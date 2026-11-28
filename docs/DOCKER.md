@@ -98,6 +98,24 @@ PEACH_MEDIA_ROOT=/srv/videos
 
 容器内 HTTP 端口固定为 8900，访问端口在 Compose 设置。默认只发布到宿主机 `127.0.0.1`，远程访问使用私有 VPN 或 SSH 隧道。需要局域网访问时，通过 `PEACH_BIND` 绑定宿主机的局域网地址，并设置访问密码。公网托管边界见 [安全说明](../SECURITY.md)。Docker 镜像不提供多人账号或租户隔离。
 
+### 在 NAS 终端配置 AI 接入
+
+使用局域网 HTTP 管理 NAS 时，在容器终端输入 AI API 密钥。终端隐藏密钥输入，Peach 将它保存在数据卷内的凭据目录。保存后，在网页「设置 → AI 接入」查看模型或测试连接，无需重启容器。
+
+在 `compose.yaml` 所在目录运行以下命令，将 `openai` 和 `gpt-5.4-mini` 换成实际的服务商 ID 与模型 ID。使用 NAS 容器管理器时，在 Peach 容器的终端执行 `peach ai-configure openai gpt-5.4-mini`。
+
+```sh
+docker compose exec peach peach ai-configure openai gpt-5.4-mini
+```
+
+自定义接入使用 `custom`，并提供 `--label`、`--protocol` 和 `--base-url`。下例的域名和模型 ID 均需替换。
+
+```sh
+docker compose exec peach peach ai-configure custom example-model --label 'My provider' --protocol openai --base-url https://api.example.com/v1
+```
+
+网页提交密钥时，请直接通过 HTTPS 或本机回环地址访问 Peach。
+
 ## 配置文件与路径
 
 配置文件位于数据卷内的 `/data/config.toml`。在浏览器配置页的「媒体目录」中添加目录：填写 `/media` 或 `/media/115` 等容器内目录，选择媒体来源和读取策略，再保存。已有目录改了位置时，修改这一行的媒体目录；数据库路径的对应关系由 Peach 管理。

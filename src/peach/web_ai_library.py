@@ -13,11 +13,10 @@ from urllib.parse import urlsplit
 from itsdangerous import BadData, URLSafeTimedSerializer
 from PIL import Image, ImageOps
 
-from . import (ai_credentials, ai_openai_oauth, ai_prompts, web_ai_timeline, ai_usage, catalog_rules, cover_artwork, genre_decisions,
+from . import (ai_connections, ai_credentials, ai_openai_oauth, ai_prompts, web_ai_timeline, ai_usage, catalog_rules, cover_artwork, genre_decisions,
                genre_taxonomy, sample_images, web_catalog)
-from .ai_endpoints import normalize_base
 from .ai_inference import (
-    PROVIDERS, InferenceError, effort_choices, external_effort_choices, infer, list_models, valid_key, valid_model, verify_model,
+    PROVIDERS, InferenceError, effort_choices, external_effort_choices, infer, list_models, valid_model, verify_model,
 )
 from .jav_discovery_metadata import discovery_metadata
 from .previews import PreviewUnavailable
@@ -81,7 +80,6 @@ VISUAL_TAGS = catalog_rules.APPEARANCE_TAGS | catalog_rules.POSITION_TAGS | cata
 TEXT_TAGS = VISUAL_TAGS | catalog_rules.STORY_TAGS | catalog_rules.ROLE_TAGS | catalog_rules.RELATIONSHIP_TAGS
 _CANDIDATES = URLSafeTimedSerializer(secrets.token_bytes(32), salt="asset-ai-review")
 _LOGGER = logging.getLogger(__name__)
-_CUSTOM_PROTOCOLS = ("openai", "anthropic")
 _STRING = {"type": "string"}
 _TRANSLATION_SCHEMA = {"type": "object", "properties": {"title": _STRING, "summary": _STRING},
                        "required": ["title", "summary"], "additionalProperties": False}
@@ -118,7 +116,7 @@ def connections(state):
 
 
 def _effort_protocol(protocol: str, base: str) -> str:
-    return protocol if base and protocol in _CUSTOM_PROTOCOLS else ""
+    return protocol if base and protocol in ai_connections.CUSTOM_PROTOCOLS else ""
 
 
 def model_choices(provider: str, model: str, *, protocol: str = "", reported: list[str] | None = None) -> dict:
@@ -228,88 +226,8 @@ def validate_task_selection(state, body, *, allow_oauth):
 
 
 def configure(state, body):
-    name = _provider_name(body)
-    store = ai_credentials.store_for(state)
-    before = None if name == "custom" else store.revision(name)
-    saved = _connection_record(store, name)
-    if body.get("remove") is True:
-        if name == "custom":
-            raise UserValueError("api.aiLibrary.invalid")
-        store.clear(name)
-        return connections(state)
-    model, key = _connection_input(body)
-    protocol, base = _connection_target(name, body, saved, key)
-    if not key and not (saved and ai_credentials.is_configured(saved.values)):
-        raise UserValueError("api.aiLibrary.unconfigured")
-    try:
-        fields = ai_credentials.protected_fields(model, key) if key else {**saved.values, "model": model}
-    except OSError:
-        raise UserValueError("api.aiLibrary.auth") from None
-    if base:
-        fields["base_url"] = base
-    if name not in PROVIDERS:
-        label = body.get("label", saved.values.get("label", "") if saved else "")
-        if (not isinstance(label, str) or not 1 <= len(label.strip()) <= 80
-                or not label.strip().isprintable()):
-            raise UserValueError("api.aiLibrary.customLabel")
-        manual = body.get("manual_model", saved and saved.values.get("manual_model") == "true") is True
-        fields.update(label=label.strip(), protocol=protocol, manual_model="true" if manual else "false")
-        if name == "custom":
-            name = "custom-" + secrets.token_hex(16)
-    if not store.save_if_unchanged(name, fields, before):
-        raise UserValueError("api.aiLibrary.changed", status_code=409)
+    ai_connections.save_connection(ai_credentials.store_for(state), body)
     return connections(state)
-
-
-def _provider_name(body):
-    name = body.get("provider")
-    if not isinstance(name, str) or (name not in PROVIDERS and name != "custom" and not ai_credentials.is_custom(name)):
-        raise UserValueError("api.aiLibrary.invalid")
-    return name
-
-
-def _connection_record(store, provider):
-    record = None if provider == "custom" else store.load(provider)
-    if ai_credentials.is_custom(provider) and not record:
-        raise UserValueError("api.aiLibrary.unconfigured")
-    return record
-
-
-def _key_input(body):
-    key = body.get("api_key", "")
-    if not isinstance(key, str) or (key.strip() and not valid_key(key.strip())):
-        raise UserValueError("api.aiLibrary.invalid")
-    return key.strip()
-
-
-def _connection_input(body):
-    model = body.get("model")
-    if not isinstance(model, str) or not valid_model(model):
-        raise UserValueError("api.aiLibrary.invalid")
-    return model, _key_input(body)
-
-
-def _connection_target(provider, body, saved, key):
-    values = saved.values if saved else {}
-    previous = values.get("base_url", "")
-    external = provider not in PROVIDERS
-    prior_protocol = values.get("protocol")
-    protocol = body.get("protocol", prior_protocol) if external else provider
-    if external and protocol not in _CUSTOM_PROTOCOLS:
-        raise UserValueError("api.aiLibrary.invalid")
-    raw = body.get("base_url", previous)
-    port = body.get("port", "")
-    if not isinstance(raw, str) or not isinstance(port, str):
-        raise UserValueError("api.aiLibrary.endpoint")
-    default = "" if external else PROVIDERS[provider].base_url
-    try:
-        base = normalize_base(raw.strip() or default, port.strip())
-    except ValueError:
-        raise UserValueError("api.aiLibrary.endpoint") from None
-    base = "" if base == default else base
-    if saved and (base != previous or (external and protocol != prior_protocol)) and not key:
-        raise UserValueError("api.aiLibrary.endpointKey")
-    return protocol, base
 
 
 def _transport_options(provider, base):
@@ -330,10 +248,10 @@ def _saved_key(credential):
 
 
 def verify_connection(state, body):
-    provider = _provider_name(body)
-    model, key = _connection_input(body)
-    saved = _connection_record(ai_credentials.store_for(state), provider)
-    protocol, base = _connection_target(provider, body, saved, key)
+    provider = ai_connections.provider_name(body)
+    model, key = ai_connections.connection_input(body)
+    saved = ai_connections.connection_record(ai_credentials.store_for(state), provider)
+    protocol, base = ai_connections.connection_target(provider, body, saved, key)
     key = key or _saved_key(saved)
     try:
         model_id = verify_model(state.http_transport.client, protocol, model, key, **_transport_options(provider, base))
@@ -343,10 +261,10 @@ def verify_connection(state, body):
 
 
 def connection_models(state, body):
-    provider = _provider_name(body)
-    key = _key_input(body)
-    saved = _connection_record(ai_credentials.store_for(state), provider)
-    protocol, base = _connection_target(provider, body, saved, key)
+    provider = ai_connections.provider_name(body)
+    key = ai_connections.key_input(body)
+    saved = ai_connections.connection_record(ai_credentials.store_for(state), provider)
+    protocol, base = ai_connections.connection_target(provider, body, saved, key)
     if (saved and saved.values.get("manual_model") == "true"
             and not any(field in body for field in ("base_url", "port", "protocol")) and not key):
         model = saved.values["model"]

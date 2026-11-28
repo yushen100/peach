@@ -163,7 +163,20 @@
     "doctorJson": "输出脱敏 JSON 报告",
     "doctorHost": "诊断指定的服务监听地址",
     "doctorPort": "诊断指定的服务端口",
-    "doctorStartupDiagnostics": "查看启动诊断，或由脚本要求保留下次记录"
+    "doctorStartupDiagnostics": "查看启动诊断，或由脚本要求保留下次记录",
+    "aiConfigure": "保存 AI 接入，输入时隐藏 API 密钥"
+  },
+  "aiConfigure": {
+    "provider": "内置服务商 ID、custom 或现有自定义连接 ID",
+    "model": "模型 ID",
+    "baseUrl": "API 基地址",
+    "protocol": "自定义连接的 API 协议",
+    "label": "自定义连接的显示名称",
+    "prompt": "AI API 密钥（隐藏输入）：",
+    "terminal": "请打开交互终端，在隐藏输入时输入密钥。",
+    "cancelled": "未输入密钥，连接未保存。",
+    "saveFailed": "无法保存连接，请检查 Peach 数据目录的写入权限。",
+    "saved": "AI 接入已保存，可到设置中的「AI 接入」测试连接。"
   },
   "server": {
     "description": "运行通过浏览器管理的 Peach 服务",

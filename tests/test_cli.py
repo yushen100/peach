@@ -842,6 +842,40 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class AiConfigureCommandTests(unittest.TestCase):
+    def test_hidden_terminal_key_is_available_to_the_web_settings(self):
+        from types import SimpleNamespace
+
+        from peach.ai_credentials import read_key, store_for
+        from peach.web_ai_library import connections
+
+        key = 'test-key-that-must-stay-private'
+        with tempfile.TemporaryDirectory() as directory:
+            config = settings_file.load_config(environ={'PEACH_DATA_ROOT': directory})
+            state = SimpleNamespace(settings=SimpleNamespace(secrets_root=config.directory('secrets')))
+            with mock.patch('peach.settings_file.active', return_value=config), \
+                    mock.patch('getpass.getpass', return_value=key) as prompt, \
+                    redirect_stdout(io.StringIO()) as output:
+                code = cli.main(['ai-configure', 'openai', 'gpt-5.4-mini'])
+            self.assertEqual(code, 0)
+            prompt.assert_called_once()
+            self.assertNotIn(key, output.getvalue())
+            self.assertEqual(read_key(store_for(state).load('openai').values), key)
+            provider = next(row for row in connections(state)['providers'] if row['id'] == 'openai')
+            self.assertEqual((provider['configured'], provider['model']), (True, 'gpt-5.4-mini'))
+            self.assertNotIn(key, str(provider))
+
+    def test_an_unavailable_hidden_prompt_leaves_the_existing_key_in_place(self):
+        import getpass
+
+        with mock.patch('getpass.getpass', side_effect=getpass.GetPassWarning), \
+                mock.patch('peach.ai_connections.save_connection') as save, \
+                mock.patch('sys.stderr', new=io.StringIO()):
+            code = cli.main(['ai-configure', 'openai', 'gpt-5.4-mini'])
+        self.assertEqual(code, 1)
+        save.assert_not_called()
+
+
 class SourceChecksCliTests(unittest.TestCase):
     def test_source_check_selection_json_and_failed_exit_status(self):
         result = {'ok': False, 'sources': [], 'elapsed_s': 0}

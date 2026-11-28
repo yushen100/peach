@@ -163,7 +163,20 @@
     "doctorJson": "Print a redacted JSON report",
     "doctorHost": "Diagnose this service listen address",
     "doctorPort": "Diagnose this service port",
-    "doctorStartupDiagnostics": "Read startup diagnostics or retain the next report for a script"
+    "doctorStartupDiagnostics": "Read startup diagnostics or retain the next report for a script",
+    "aiConfigure": "Save an AI connection with a hidden API key prompt"
+  },
+  "aiConfigure": {
+    "provider": "Built-in provider ID, custom, or an existing custom connection ID",
+    "model": "Model ID",
+    "baseUrl": "API base URL",
+    "protocol": "API protocol for a custom connection",
+    "label": "Display name for a custom connection",
+    "prompt": "AI API key (hidden): ",
+    "terminal": "Open an interactive terminal to enter the key with echo disabled.",
+    "cancelled": "No key entered. The connection was not saved.",
+    "saveFailed": "The connection could not be saved. Check write access to the Peach data directory.",
+    "saved": "AI connection saved. Open AI Connections in Settings to test it."
   },
   "server": {
     "description": "Run the Peach service managed from the browser",

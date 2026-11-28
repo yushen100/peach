@@ -807,6 +807,47 @@ def _doctor(args: argparse.Namespace) -> int:
 
 
 
+def _configure_ai(args: argparse.Namespace) -> int:
+    import getpass
+    import warnings
+
+    from .docker_entrypoint import drop_root_for_cli
+    from .follow_secrets import CredentialStore
+    from .user_messages import UserValueError
+    from .ai_connections import save_connection
+
+    drop_root_for_cli()
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", getpass.GetPassWarning)
+            key = getpass.getpass(_t("aiConfigure.prompt")).strip()
+    except getpass.GetPassWarning:
+        print(_t("aiConfigure.terminal"), file=sys.stderr)
+        return 1
+    except (EOFError, KeyboardInterrupt):
+        key = ""
+    if not key:
+        print(_t("aiConfigure.cancelled"), file=sys.stderr)
+        return 1
+
+    body = {"provider": args.provider, "model": args.model, "api_key": key}
+    for field in ("base_url", "protocol", "label"):
+        value = getattr(args, field)
+        if value is not None:
+            body[field] = value
+    try:
+        store = CredentialStore(settings_file.active().directory("secrets") / "ai")
+        save_connection(store, body)
+    except UserValueError as error:
+        print(interface_text.text(f"server:{error.code}", error.params, interface_text.local_language()), file=sys.stderr)
+        return 1
+    except OSError:
+        print(_t("aiConfigure.saveFailed"), file=sys.stderr)
+        return 1
+    print(_t("aiConfigure.saved"))
+    return 0
+
+
 def _check_sources(args: argparse.Namespace) -> int:
     import json
     from .source_preflight import check_sources
@@ -946,6 +987,14 @@ def build_parser() -> argparse.ArgumentParser:
     doctor.add_argument("--startup-diagnostics", choices=("status", "restart_recovery", "update_verification", "workflow_probe"),
                         help=_t("help.doctorStartupDiagnostics"))
     doctor.set_defaults(handler=_doctor)
+
+    ai = commands.add_parser("ai-configure", help=_t("help.aiConfigure"))
+    ai.add_argument("provider", help=_t("aiConfigure.provider"))
+    ai.add_argument("model", help=_t("aiConfigure.model"))
+    ai.add_argument("--base-url", help=_t("aiConfigure.baseUrl"))
+    ai.add_argument("--protocol", metavar="{openai,anthropic}", help=_t("aiConfigure.protocol"))
+    ai.add_argument("--label", help=_t("aiConfigure.label"))
+    ai.set_defaults(handler=_configure_ai)
 
     ledger_sync = commands.add_parser("ledger-sync", help="synchronize the local ledger now")
     ledger_sync.add_argument("--db", type=Path, default=DEFAULT_DB)

@@ -18,6 +18,7 @@ Entries are written for users to scan: one sentence each, saying where something
 
 ### Added / 新增
 
+- **Settings**: Configure AI API keys on a headless host from a hidden terminal prompt (#917). / **配置**：无桌面主机可在终端隐藏输入 AI API 密钥（#917）。
 - **Interface**: Show, hide, reorder, and reset top toolbar buttons in Appearance settings. / **界面**：外观与导航可设置顶部工具栏按钮的显隐和顺序，并恢复默认。
 - **Playback**: Change what happens when a video ends directly from the player's settings menu. / **播放**：可在播放器设置菜单里直接调整「播完之后」的行为。
 - **Following**: Hide a tag and block its works independently, with scope choices for Following and JAV New Releases. / **关注**：可分别隐藏在线标签和屏蔽作品，屏蔽范围可选关注动态和 JAV 新作。
