@@ -490,7 +490,7 @@ export function SourceList(props: SourceListProps) {
         /* `slot={null}`：表格自带一个叫 selection 的插槽，摆进去的勾不声明归属就会被它
            拦下报错。这一列的勾归 TanStack Table 那份行选择管，不走 Table 自己的选择。 */
         cell: (context) => (
-          <Checkbox slot={null} isSelected={context.row.getIsSelected()}
+          <Checkbox data-table-selection="" slot={null} isSelected={context.row.getIsSelected()}
             onChange={(on) => context.row.toggleSelected(on)}
             aria-label={t('follow:shared.selectNamed', { name: context.row.original.source.label })} />
         ),

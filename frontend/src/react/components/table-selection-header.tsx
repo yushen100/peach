@@ -19,7 +19,7 @@ export function TableSelectionHeader({ table, label, page = false, disabled = fa
   table: SelectableTable; label: string; page?: boolean; disabled?: boolean;
 }) {
   const { all, some } = selection(table, page);
-  return <Checkbox slot={null} aria-label={label} isDisabled={disabled} isSelected={all} isIndeterminate={some}
+  return <Checkbox data-table-selection="" slot={null} aria-label={label} isDisabled={disabled} isSelected={all} isIndeterminate={some}
     onChange={() => {
       const on = !selection(table, page).all;
       if (page) table.toggleAllPageRowsSelected(on);

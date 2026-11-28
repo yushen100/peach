@@ -13,10 +13,10 @@ import { AssistantSuggestInput } from './assistant-suggest';
 import './assistant-boardui-motion.css';
 
 export const assistantCopy = (key: string) => t('catalog:libraryAssistant.' + key);
-export function AssistantWorkspace({ focusKey, resultKey, active, compose, history, children, onBack }: {
+export function AssistantWorkspace({ focusKey, resultKey, active, compose, history, children, onBack, backLabel = assistantCopy('backToAssistant'), headerAction }: {
   focusKey: string; resultKey: string; active: boolean; compose: ReactNode;
-  history(close?: () => void): ReactNode; children: ReactNode;
-  onBack?(): void;
+  history(close?: () => void): ReactNode; children: ReactNode; headerAction?: ReactNode;
+  onBack?(): void; backLabel?: string;
 }) {
   const scroll = useOverlayScrollbar<HTMLDivElement>();
   const rail = useOverlayScrollbar<HTMLElement>();
@@ -63,12 +63,15 @@ export function AssistantWorkspace({ focusKey, resultKey, active, compose, histo
         <header className="flex min-h-14 min-w-0 shrink-0 items-center justify-between gap-3 px-4 py-2.5 sm:px-5">
           <div className="flex min-w-0 items-center gap-2">
             {onBack ? <IconButton icon={RiArrowLeftLine} size="small" data-ai-button="round"
-              aria-label={assistantCopy('backToAssistant')} title={assistantCopy('backToAssistant')} onClick={onBack} /> : null}
+              aria-label={backLabel} title={backLabel} onClick={onBack} /> : null}
             <h1 className="text-headline-medium text-text-primary" data-copy-key="catalog.libraryAssistant.title">{assistantCopy('title')}</h1>
           </div>
-          <Button ref={historyTrigger} size="small" variant="secondary" iconOnly leadingIcon={RiExpandLeftRightLine}
-            data-ai-button="round" className="@min-[52rem]:hidden" aria-haspopup="dialog" aria-expanded={historyOpen}
-            aria-label={assistantCopy('openHistory')} title={assistantCopy('openHistory')} onClick={() => setHistoryOpen(true)} />
+          <div className="flex shrink-0 items-center gap-2">
+            {headerAction}
+            <Button ref={historyTrigger} size="small" variant="secondary" iconOnly leadingIcon={RiExpandLeftRightLine}
+              data-ai-button="round" className="@min-[52rem]:hidden" aria-haspopup="dialog" aria-expanded={historyOpen}
+              aria-label={assistantCopy('openHistory')} title={assistantCopy('openHistory')} onClick={() => setHistoryOpen(true)} />
+          </div>
         </header>
         <div ref={scroll} data-ai-search-scroll="" data-ai-search-transcript="">
           <div data-ai-search-content="" className={cx('flex flex-col gap-4 py-4',
@@ -93,22 +96,22 @@ export function AssistantWorkspace({ focusKey, resultKey, active, compose, histo
   </div>;
 }
 
-export function SearchComposer({ query, setQuery, busy, stop, submit, conditions, model, status, loading, canSubmit, fixedTask, demo = false }: {
+export function SearchComposer({ query, setQuery, busy, stop, submit, conditions, model, status, loading, canSubmit, fixedTask, demo = false, help = false }: {
   query: string; setQuery(value: string): void; busy: boolean; stop(): void; submit(): void; demo?: boolean;
   loading: boolean;
-  fixedTask?: string;
+  fixedTask?: string; help?: boolean;
   canSubmit: boolean; conditions: ReactNode; model: ReactNode; status: ReactNode;
 }) {
-  const sendLabel = assistantCopy(fixedTask ? 'steps.fixedTask' : 'sendSearch');
+  const sendLabel = assistantCopy(help ? 'help.search' : fixedTask ? 'steps.fixedTask' : 'sendSearch');
+  const prompt = assistantCopy(help ? 'help.prompt' : fixedTask ? 'fixedTaskInput' : 'prompt');
   return <div className="flex min-w-0 flex-col gap-1.5">
     <div data-ai-search-composer-motion={loading ? 'active' : 'idle'}>
       <ComposerLoader active={loading}>
         <form aria-busy={loading} data-ai-search-composer="" className="flex min-w-0 items-center gap-2 rounded-full border border-transparent focus-within:border-border-focus-ring"
           onSubmit={event => { event.preventDefault(); if (!busy && !demo && canSubmit) submit(); }}>
           {conditions}
-          <AssistantSuggestInput label={assistantCopy(fixedTask ? 'fixedTaskInput' : 'prompt')}
-            placeholder={assistantCopy(fixedTask ? 'fixedTaskInput' : 'prompt')}
-            value={query} onChange={setQuery} disabled={busy || demo} composer suggestions={!fixedTask} />
+          <AssistantSuggestInput label={prompt} placeholder={prompt}
+            value={query} onChange={setQuery} disabled={busy || demo} composer suggestions={!fixedTask && !help} />
           {model}
           {busy || loading
             ? <Button type="button" iconOnly variant="secondary" leadingIcon={RiStopFill} data-ai-composer-send="" data-ai-composer-stop=""

@@ -8,6 +8,7 @@
 import type { InterfaceLanguage, InterfaceLanguageChoice } from '../../i18n';
 import type { NameLanguage } from '../../core/entity-names';
 import type { AfterPlayback, HomeGlow } from '@peach/appearance';
+import type { PictureInPictureMode } from '../../player/pip';
 import type { NotificationLimits } from '../../appearance/settings';
 import type { TopToolbarPreferences } from '../../appearance/top-toolbar';
 
@@ -62,6 +63,7 @@ export interface PanelSettings {
   afterPlayback: AfterPlayback;
   resumeRestartPercent: number;
   miniplayer: boolean;
+  pictureInPictureMode: PictureInPictureMode;
   seekSeconds: number;
   relatedLimit: number;
   searchHistoryLimit: number;

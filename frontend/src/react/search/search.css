@@ -77,10 +77,12 @@
 .peach-react [data-search-option] span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .peach-react [data-remove-history] {
   margin-left: auto;
+  margin-inline-end: -6px;
   border: 0;
   background: none;
   color: var(--muted);
   padding: 7px;
+  padding-inline-end: 13px;
   cursor: pointer;
 }
 /* 命中的别名跟在统称后面，作品数靠右。两个都是这一行的注脚，不与名字争分量。宽度不够时别名先让位

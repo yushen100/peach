@@ -180,7 +180,7 @@ function FolderTree({ scope, selected, current, go, reportedError }: {
               actions={<Button size="small" onClick={() => setSearch('')}>{t('catalog:shared.clearSearch')}</Button>}>{t('catalog:catalogFolders.tryAnotherName')}</EmptyState>}</div>
         : !roots.data?.roots.length ? <EmptyState size="compact" icon={RiFolder3Line} title={t('catalog:catalogFolders.noDirectories')}
           actions={<ButtonLink size="small" href="/settings/library">{t('catalog:shared.addMedia')}</ButtonLink>}>{t('catalog:catalogFolders.addInSettings')}</EmptyState>
-        : <TreeView aria-label={t('catalog:catalogFolders.mediaDirectories')} size="sm" expandedKeys={expanded} onExpandedChange={setExpanded}
+        : <TreeView data-peach-folder-tree="" aria-label={t('catalog:catalogFolders.mediaDirectories')} size="sm" expandedKeys={expanded} onExpandedChange={setExpanded}
           selectedKeys={new Set(selected ? [selected] : [])} onSelectionChange={choose}
           >
           {roots.data?.roots.map(render)}

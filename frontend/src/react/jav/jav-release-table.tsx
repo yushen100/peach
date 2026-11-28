@@ -155,7 +155,7 @@ export function ReleaseTable({ items, waiting, filters, discovery, studios = [],
         sortDescriptor={active ? { column: active, direction: direction === 'asc' ? 'ascending' : 'descending' } : undefined}
         onSortChange={next => { const key = sortColumns[String(next.column)]; if (key) onSort(key, next.direction === 'ascending' ? 'asc' : 'desc') }}>
         <TableHeader>{selection?.mode ? <TableColumn id="selection" width={44} aria-label={t('catalog:javReleases.selectVideos')}>
-          <Checkbox slot={null} aria-label={t('catalog:catalogList.selectAllOnPage')} isSelected={selection.all} isIndeterminate={selection.mixed}
+          <Checkbox data-table-selection="" slot={null} aria-label={t('catalog:catalogList.selectAllOnPage')} isSelected={selection.all} isIndeterminate={selection.mixed}
             isDisabled={waiting || !items.length} onChange={selection.selectPage} />
         </TableColumn> : null}{shown.map(column => <TableColumn key={column.id} id={column.id} isRowHeader={column.id === 'name'}
           allowsSorting={column.id in sortColumns} {...preferences.columnProps(column.id)}>
@@ -183,7 +183,7 @@ export function ReleaseTable({ items, waiting, filters, discovery, studios = [],
           </TableRow>) : items.map(item => <TableRow key={item.id} id={String(item.id)} data-catalog-row="" data-release-row="" data-release-id={item.id}
             data-rectangle-key={item.code} data-board-selected={selection?.selected.has(item.code) || undefined}
             onContextMenu={event => context.onContextMenu(event, menuContext(item))}>
-            {selection?.mode ? <TableCell><Checkbox slot={null} aria-label={t('catalog:javDiscovery.select', { code: item.code })}
+            {selection?.mode ? <TableCell><Checkbox data-table-selection="" slot={null} aria-label={t('catalog:javDiscovery.select', { code: item.code })}
               isSelected={selection.selected.has(item.code)} onChange={() => selection.toggle(item)} /></TableCell> : null}
             {shown.map(column => <TableCell key={column.id}>{cell(column.id, item)}</TableCell>)}
             <TableCell data-table-space="" />

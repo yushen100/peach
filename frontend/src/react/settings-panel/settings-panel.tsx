@@ -35,6 +35,7 @@ import { boundedPreference } from '../../number-setting';
 import { NAME_LANGUAGES, type NameLanguage } from '../../core/entity-names';
 import { normalizeGestures } from '../../player/gesture-settings';
 import { AFTER_PLAYBACK_ICONS, afterPlaybackLabel } from '../../player/after-playback';
+import { PICTURE_IN_PICTURE_MODES } from '../../player/pip';
 import { GlowSettings } from './glow-settings';
 import { Icon, RemixIcon } from './icon';
 import { IconSwitch } from './legacy-controls';
@@ -884,6 +885,12 @@ function PlaybackRows({ host: current, epoch }: Omit<GroupProps, 'tab'>) {
             <NumberSetting key={epoch} id="resumeRestartSetting" label={t('settings:playbackEnd.restart')} value={settings.resumeRestartPercent}
               onApply={(value) => { settings.resumeRestartPercent = boundedPreference(value, 0, 20, 5); save() }} />
           </div>
+        </Row>
+        <Row title={t('settings:pictureInPicture.title')} description={t('settings:pictureInPicture.help')}>
+          <SelectField id="pictureInPictureSetting" label={t('settings:pictureInPicture.title')} epoch={epoch}
+            options={PICTURE_IN_PICTURE_MODES.map(mode => [mode, t(`settings:pictureInPicture.${mode}`)] as Choice)}
+            value={settings.pictureInPictureMode}
+            onPick={value => { settings.pictureInPictureMode = allowedSetting(value, PICTURE_IN_PICTURE_MODES, 'auto'); save() }} />
         </Row>
         <ToggleRow id="miniplayerSetting" title={t('settings:preferencesPanel.miniPlayer')} checked={settings.miniplayer}
           onToggle={(on) => { settings.miniplayer = on; save(); current.changed('miniplayer') }} />

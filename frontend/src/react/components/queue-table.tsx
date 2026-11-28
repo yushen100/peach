@@ -100,7 +100,7 @@ export function QueueTable<T extends { id: number; library_id?: unknown }>({
           onSortChange={(next) => sort.onChange([{ id: String(next.column), desc: next.direction === 'descending' }])}>
           <TableHeader>
             {selecting ? <TableColumn id="select" {...preferences.columnProps('select')}>
-              <Checkbox slot={null} aria-label={label} isSelected={picked > 0 && picked === items.length}
+              <Checkbox data-table-selection="" slot={null} aria-label={label} isSelected={picked > 0 && picked === items.length}
                 isDisabled={busy} isIndeterminate={picked > 0 && picked < items.length} onChange={onPickAll} />
             </TableColumn> : null}
             {shown.map((column) => (
@@ -123,7 +123,7 @@ export function QueueTable<T extends { id: number; library_id?: unknown }>({
                 data-board-selected={selected.has(item.id) || undefined} data-work-context-row={contextOperations ? item.id : undefined}
                 {...(selecting ? undefined : context.touchProps)}
                 onContextMenu={context.onContextMenu ? event => context.onContextMenu?.(event, item, String(item.id)) : undefined}>
-                {selecting ? <TableCell><Checkbox slot={null} aria-label={rowLabel(item)} isSelected={selected.has(item.id)}
+                {selecting ? <TableCell><Checkbox data-table-selection="" slot={null} aria-label={rowLabel(item)} isSelected={selected.has(item.id)}
                   onChange={(on) => onPick(item, on)} /></TableCell> : null}
                 {shown.map((column) => <TableCell key={column.id}>{cells[column.id]?.(item)}</TableCell>)}
                 <TableCell data-table-space="" />

@@ -1,0 +1,42 @@
+/* Only extend into space owned by the control's column, row, or popover. */
+.bui-table label[data-table-selection],
+[data-selection-options] > label[data-selection-option] {
+  position: relative;
+}
+
+.bui-table label[data-table-selection]:not([data-disabled])::after {
+  content: '';
+  position: absolute;
+  inset: -4px -8px;
+}
+
+/* Extend beside the checkbox while leaving its text hit target unobstructed. */
+[data-selection-options] > label[data-selection-option]:not([data-disabled])::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 100%;
+  inline-size: 6px;
+}
+
+/* Keep the extra area above and below the button, away from adjacent controls. */
+.peach-react [data-filter-row="bottom"] button[data-filter-action]:not(:disabled)::after,
+.peach-react button[data-filter-search-clear]:not(:disabled)::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+
+.peach-react button[data-filter-search-clear] {
+  position: relative;
+}
+
+/* The disclosure sits in a 32px or taller row next to the folder name. */
+[data-peach-folder-tree] [data-has-child-items] > [role="gridcell"] > span > button[aria-label] {
+  position: relative;
+}
+[data-peach-folder-tree] [data-has-child-items] > [role="gridcell"] > span > button[aria-label]:not(:disabled, [data-disabled])::after {
+  content: '';
+  position: absolute;
+  inset: -5px 0;
+}

@@ -30,6 +30,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 
 from . import web_ai_custom_tasks, web_ai_library, ai_openai_oauth, ai_prompts, web_ai_search, ai_usage, interface_text, push_discovery, web_contract, web_tasks
+from . import web_ai_help
 from .field_owners import RevisionConflict
 from .folder_rules import FolderRuleConflict
 from .interaction import reveal_path
@@ -198,6 +199,27 @@ def ai_search_plan(request: Request, body: dict = Body(...), _args=Depends(requi
         return {**plan, "usage": usage}
     except UserFacingError as exc:
         return JSONResponse({**error_fields(exc), "usage": usage}, status_code=response_status(exc))
+
+
+@router.post("/api/ai-library/help-search")
+def ai_help_search(request: Request, response: Response, body: Any = Body(...), _args=Depends(require_auth)):
+    _ai_access(request)
+    payload = _ai_payload(body)
+    response.headers["Cache-Control"] = "no-store"
+    usage = None
+
+    def receive_usage(tokens):
+        nonlocal usage
+        usage = asdict(tokens) if tokens is not None else None
+
+    try:
+        result = web_ai_help.search(
+            request.app.state, payload, allow_oauth=host_ai_client(request), on_usage=receive_usage,
+            prompt_language=_ai_language(request, payload.get("prompt_language")),
+        )
+        return {**result, "usage": usage}
+    except UserFacingError as exc:
+        return JSONResponse(error_fields(exc), status_code=response_status(exc), headers={"Cache-Control": "no-store"})
 
 
 @router.get("/api/ai-library/external-search")

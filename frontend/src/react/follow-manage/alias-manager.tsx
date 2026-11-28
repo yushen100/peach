@@ -232,7 +232,7 @@ export function AliasManager({ groups, suggestions, sources = [], readOnly, toas
           <TableSelectionHeader table={context.table} label={t('follow:creatorAliases.selectAllPending')} />
         ),
         cell: (context) => (
-          <Checkbox slot={null} isSelected={context.row.getIsSelected()}
+          <Checkbox data-table-selection="" slot={null} isSelected={context.row.getIsSelected()}
             aria-label={t('follow:creatorAliases.selectPendingRow', { alias: context.row.original.alias, name: context.row.original.canonical })}
             onChange={(on) => context.row.toggleSelected(on)} />
         ),
@@ -263,7 +263,7 @@ export function AliasManager({ groups, suggestions, sources = [], readOnly, toas
       column.display({ id: 'select', header: ({ table }) => (
         <TableSelectionHeader table={table} label={t('follow:creatorAliases.selectAllSaved')} />
       ), cell: ({ row }) => (
-        <Checkbox slot={null} aria-label={t('follow:creatorAliases.selectSavedRow', { name: row.original.canonical_name })}
+        <Checkbox data-table-selection="" slot={null} aria-label={t('follow:creatorAliases.selectSavedRow', { name: row.original.canonical_name })}
           isSelected={row.getIsSelected()} onChange={(on) => row.toggleSelected(on)} />
       ) }),
       column.accessor('canonical_name', {

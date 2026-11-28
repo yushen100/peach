@@ -149,6 +149,7 @@
     "sidePanel": "搜索面板",
     "steps": {
       "fixedTask": "运行自定义任务",
+      "help": "正在查找使用说明",
       "interpret": "解析查询",
       "library": "查询 Peach 馆藏",
       "external": "查询 JavDB"
@@ -179,6 +180,32 @@
     "sendSearch": "搜索",
     "share": "当前提问和上一轮查询条件会发送给选定的 AI 服务。",
     "shareExternal": "当前提问和上一轮查询条件会发送给选定的 AI 服务。库外查询词会发送给 JavDB。",
+    "help": {
+      "button": "使用说明",
+      "search": "查使用说明",
+      "title": "Peach 使用帮助",
+      "assistant": "Peach 助手",
+      "intro": "选一个常见问题，或输入你想查的内容。",
+      "back": "返回使用说明",
+      "resume": "继续对话",
+      "prompt": "输入 Peach 使用问题",
+      "suggested": "常见问题",
+      "bundled": "官网搜索暂不可用，已使用应用自带的官方说明。",
+      "questions": {
+        "install": "如何用 Docker 部署 Peach？",
+        "mobile": "手机怎么打开 Peach？",
+        "storage": "升级时需要备份哪些数据？",
+        "cloud": "怎么添加网盘或 NAS 的影片？",
+        "troubleshoot": "安装或播放失败怎么排查？"
+      },
+      "share": "本次问题会发送给 Peach 官网的 Cloudflare 搜索。请勿输入密码、令牌或私有网址。",
+      "shareModel": "本次问题会发送给 Cloudflare 搜索，并与公开说明片段一同发送给选定的 AI 服务。请勿输入密码、令牌或私有网址。",
+      "openGuide": "打开使用帮助",
+      "summaryFailed": "AI 未能生成回答，已显示官方说明片段。",
+      "empty": "未找到相关说明。可以换个问法，或直接打开使用帮助。",
+      "sources": "官方说明",
+      "openSource": "打开原文"
+    },
     "conditions": "查询条件",
     "clearConditions": "清除筛选条件",
     "composerExternal": "库外搜索使用输入框里的文字生成关键词。",

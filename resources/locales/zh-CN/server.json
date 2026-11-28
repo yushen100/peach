@@ -952,6 +952,8 @@
       "privateAccess": "通过公网或代理访问时，无法使用 Peach 保存的 AI 服务。请在运行 Peach 的电脑上打开「AI 接入」。",
       "lanSignIn": "请在运行 Peach 的电脑上修改 AI 配置。要在这台设备上使用 AI，请先在那台电脑的「网络与访问」中设置访问密码，再打开 Peach 并输入密码。",
       "searchUnsupported": "缺少可用的查询条件，请补充关键词、艺人、年份或标签。",
+      "invalidHelpQuestion": "请输入 1 至 500 个字符的帮助问题。",
+      "helpUnavailable": "暂时无法连接 Peach 官网搜索。请稍后重试，或直接打开使用帮助。",
       "invalid": "请检查 AI 服务、模型和任务设置。",
       "unconfigured": "请先配置这个 AI 服务的 API Key。",
       "endpoint": "请检查 API 接入点、DNS 和端口。远程接入点需要 HTTPS，本机回环地址也支持 HTTP。",
@@ -5127,6 +5129,28 @@
     },
     "userscriptBridge": {
       "title": "Peach 用户脚本连接"
+    }
+  },
+  "helpGuide": {
+    "install": {
+      "terms": "安装|部署|容器|部署方式",
+      "excerpt": "在 compose.yaml 同目录配置 .env。把 PEACH_MEDIA_ROOT 指向宿主机的媒体目录。如果要从同一局域网的其它设备访问，把 PEACH_BIND 设为 NAS 的局域网 IP。运行 docker compose up -d，再用浏览器打开宿主机地址的 8900 端口。Peach 默认使用持久卷保存 /data，媒体单独挂到 /media。"
+    },
+    "mobile": {
+      "terms": "手机|局域网|另一台|同一网络",
+      "excerpt": "在 Peach 的首次设置或配置中启用局域网访问。在同一网络的手机、平板或电脑上打开设置页显示的地址，并按部署方式设置访问密码。若 .local 地址打不开，使用设置页显示的 IP 地址和端口。"
+    },
+    "storage": {
+      "terms": "数据|备份|迁移|升级|持久卷",
+      "excerpt": "先确认配置页「存储空间」显示的实际数据目录。升级前保留数据目录，迁移时使用应用的迁移入口。Docker 请保留 /data 的持久卷，/media 是单独的媒体挂载。账本备份和完整数据目录备份覆盖的内容不同，换设备或迁移时保留完整数据目录。"
+    },
+    "cloud": {
+      "terms": "网盘|共享|挂载",
+      "excerpt": "把网盘用 CloudDrive2 等工具挂载成 Peach 可访问的目录，再在 Peach 配置媒体来源。NAS 的 SMB 共享也可作为媒体来源。Docker 里填写容器内路径，CloudDrive2 的动态挂载需要宿主 Linux 支持挂载传播。"
+    },
+    "troubleshoot": {
+      "terms": "报错|失败|排查|打不开|播放",
+      "excerpt": "记下 Peach 版本、部署方式、复现步骤和完整报错。访问失败时先核对网络、地址和监听设置。通过应用的诊断或反馈入口整理资料，公开反馈时遮盖令牌、Cookie、数据库和带签名的私有链接。"
     }
   }
 }

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { RiBuildingLine, RiFilmLine } from '@remixicon/react';
 import { Chip } from '@/components/base/badges/chip';
-import { cx } from '@/utils/cx';
 import { cardIdentity, coverImage, coverUrl, detailPosterUrl, entityAvatar, logoUrl, relayoutCovers,
   type CoverItem, type IdentityItem } from '@peach/card-art';
 import { entityPath } from '@peach/legacy/core';
@@ -73,12 +72,11 @@ export function NotificationPlaybackProgress({ time, percent }: { time: string; 
   </div>;
 }
 
-const metadataLinkClass = 'min-w-0 rounded-sm hover:text-text-primary hover:underline focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-border-focus-ring';
-
 function NotificationTags({ tags, linkFor }: { tags?: string[]; linkFor: LinkFor }) {
   const picked = [...new Set(tags || [])].filter(Boolean).slice(0, 3);
   return picked.length ? <div data-notification-tags="" className="flex min-w-0 flex-wrap gap-1 py-0.5">
-    {picked.map(tag => <a key={tag} {...linkFor(entityPath('tag', tag))} className={cx('inline-flex max-w-full', metadataLinkClass)}>
+    {picked.map(tag => <a key={tag} {...linkFor(entityPath('tag', tag))}
+      className="inline-flex min-w-0 max-w-full rounded-md focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-border-focus-ring">
       <Chip variant="caption" color="gray" className="min-w-0 max-w-full">
         <span className="truncate" title={tagLabel(tag)}>{tagLabel(tag)}</span>
       </Chip>
@@ -106,12 +104,12 @@ export function NotificationAssetMetadata({ item, linkFor }: { item: Notificatio
             className="focus-visible:ring-2 focus-visible:ring-border-focus-ring"
             dangerouslySetInnerHTML={{ __html: entityAvatar(person, face, kind) }} />;
         })} />
-        <a {...linkFor(entityPath(kind, name, ref?.id))} className={cx('truncate', metadataLinkClass)} title={label}>
-          {kind === 'performer' && total > 1 ? t('shell:notifications.castByline', { name: label, count: total }) : label}
+        <a {...linkFor(entityPath(kind, name, ref?.id))} data-inline-action="" className="inline-flex min-w-0" title={label}>
+          <span className="truncate">{kind === 'performer' && total > 1 ? t('shell:notifications.castByline', { name: label, count: total }) : label}</span>
         </a>
       </div> : null}
-      {studio ? <a {...linkFor(entityPath('studio', studio, studioRef?.id))} data-notification-studio=""
-        className={cx('inline-flex items-center gap-1', metadataLinkClass)} title={studioLabel}>
+      {studio ? <a {...linkFor(entityPath('studio', studio, studioRef?.id))} data-notification-studio="" data-inline-action=""
+        className="inline-flex min-w-0 items-center gap-1" title={studioLabel}>
         <span className="relative flex size-5 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-background-secondary-default">
           <RiBuildingLine className="size-3.5" aria-hidden />
           {studioRef?.has_logo || item.has_studio_logo ? <ImageWithFallback
@@ -151,7 +149,7 @@ export function NotificationFollowMetadata({ item, author, credited, entityName,
   const mark = sourceIcon(item.provider);
   return <>
     <div data-notification-byline="" className="flex min-w-0 items-center gap-1.5 text-caption-1-regular text-text-secondary">
-      {entityName ? <a {...linkFor(entityPath('creator', entityName))} className={cx('truncate', metadataLinkClass)} title={author}>{author}</a>
+      {entityName ? <a {...linkFor(entityPath('creator', entityName))} data-inline-action="" className="inline-flex min-w-0" title={author}><span className="truncate">{author}</span></a>
         : author ? <span className="truncate" title={author}>{author}</span> : null}
       <span className="inline-flex shrink-0 items-center gap-1">
         {mark ? <span className="inline-flex size-3.5 [&_img]:size-full" dangerouslySetInnerHTML={{ __html: mark }} /> : null}

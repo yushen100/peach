@@ -189,9 +189,14 @@ class BoundedRunTests(unittest.TestCase):
         self.assertLess(time.monotonic() - started, 3 + process_job.REAP_SECONDS + 10)
         self.assertIn("started", outcome["error"].output or "")
         grandchild = int(marker.read_text())
-        self.assertTrue(wait_until(lambda: not psutil.pid_exists(grandchild)
-                                   or psutil.Process(grandchild).status() == psutil.STATUS_ZOMBIE),
-                        "孙进程还活着")
+
+        def grandchild_exited() -> bool:
+            try:
+                return psutil.Process(grandchild).status() == psutil.STATUS_ZOMBIE
+            except psutil.NoSuchProcess:
+                return True
+
+        self.assertTrue(wait_until(grandchild_exited), "孙进程还活着")
 
     def test_a_grandchild_holding_the_pipe_is_killed_on_timeout(self):
         self.holding_pipe("stay")

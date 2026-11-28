@@ -152,6 +152,7 @@
     "sidePanel": "Search panel",
     "steps": {
       "fixedTask": "Run custom task",
+      "help": "Looking up Peach help",
       "interpret": "Parse the query",
       "library": "Search the Peach library",
       "external": "Search JavDB"
@@ -182,6 +183,32 @@
     "sendSearch": "Search",
     "share": "The selected AI service receives your current request and the previous search filters.",
     "shareExternal": "The selected AI service receives your current request and the previous search filters. JavDB receives the external search term.",
+    "help": {
+      "button": "Help",
+      "search": "Search help",
+      "title": "Peach Help",
+      "assistant": "Peach Assistant",
+      "intro": "Choose a common question or enter your own.",
+      "back": "Back to help",
+      "resume": "Resume conversation",
+      "prompt": "Ask a question about Peach",
+      "suggested": "Common questions",
+      "bundled": "Website search is unavailable. This excerpt comes from the official guide included with Peach.",
+      "questions": {
+        "install": "How do I set up Peach with Docker?",
+        "mobile": "How do I open Peach on my phone?",
+        "storage": "What should I back up before upgrading?",
+        "cloud": "How do I add videos from a cloud drive or NAS?",
+        "troubleshoot": "How do I troubleshoot installation or playback?"
+      },
+      "share": "Cloudflare Search for the Peach website receives this question. Leave out passwords, tokens, and private URLs.",
+      "shareModel": "Cloudflare Search receives this question. Your selected AI service receives the question and excerpts from public help. Leave out passwords, tokens, and private URLs.",
+      "openGuide": "Open help guide",
+      "summaryFailed": "The AI service couldn't generate an answer. An official excerpt is shown instead.",
+      "empty": "No relevant documentation was found. Rephrase your question or open the help guide.",
+      "sources": "Official documentation",
+      "openSource": "Open source page"
+    },
     "conditions": "Search filters",
     "clearConditions": "Clear filters",
     "composerExternal": "Outside-library search uses the text you enter to prepare a keyword.",

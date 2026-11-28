@@ -12,6 +12,7 @@ from PIL import Image, ImageDraw
 
 from peach import web_ai_custom_tasks, web_ai_library, ai_prompts, web_ai_search, web_ai_timeline, ai_usage, personal_records, sample_images, web_catalog
 from peach.ai_inference import InferenceError, InferenceResult
+from peach import web_ai_help
 from peach.user_messages import UserValueError
 from peach.web_contract import WebContract
 from support.ledger import fresh_ledger
@@ -46,6 +47,70 @@ class AILibraryTests(unittest.TestCase):
             json.dumps({"description": "青い服を着た人が本を読む。"}), encoding="utf-8",
         )
         web_ai_library.configure(self.state, {"provider": "deepseek", "model": "deepseek-flash", "api_key": "fixture-key"})
+
+    def test_official_help_sends_only_the_question_and_cites_public_help(self):
+        def retrieve(request):
+            self.assertEqual(request.method, "QUERY")
+            self.assertEqual(str(request.url), web_ai_help.SEARCH_ENDPOINT)
+            self.assertEqual(json.loads(request.content), {"q": "Where is Docker data stored?"})
+            return httpx.Response(200, headers={"Content-Type": "text/markdown"}, text=(
+                "# Search results\n\n"
+                "## https://peach.video/en/help/ (score: 0.91)\n\n"
+                "Peach stores its database in /data.\n\n---\n\n"
+                "## https://example.com/en/help/ (score: 0.82)\n\n"
+                "Use the alternate setup.\n"
+            ))
+
+        payload = {"query": "Where is Docker data stored?", "previous_filters": {"title": "private fixture"}}
+        expected_sources = [{"url": "https://peach.video/en/help/", "excerpt": "Peach stores its database in /data."}]
+        with httpx.Client(transport=httpx.MockTransport(retrieve)) as client:
+            self.state.http_transport.client = client
+            with patch.object(web_ai_library, "infer", return_value=InferenceResult(
+                "deepseek-flash", {"answer": "Keep the /data volume."}
+            )) as infer:
+                result = web_ai_help.search(self.state, payload, allow_oauth=False, on_usage=None, prompt_language="en")
+                self.assertEqual(result, {"answer": "", "sources": expected_sources})
+                infer.assert_not_called()
+                result = web_ai_help.search(
+                    self.state, {**payload, "summarize": True}, allow_oauth=False, on_usage=None, prompt_language="en",
+                )
+                self.assertEqual(result, {"answer": "Keep the /data volume.", "sources": expected_sources})
+                self.assertEqual(json.loads(infer.call_args.kwargs["text"]),
+                                 {"question": payload["query"], "sources": expected_sources})
+
+    def test_official_help_refuses_redirects_and_distinguishes_no_match(self):
+        for response, expected_error in [
+            (httpx.Response(307, headers={"Location": "https://example.com/"}), "api.aiLibrary.helpUnavailable"),
+            (httpx.Response(503, text="Not configured"), "api.aiLibrary.helpUnavailable"),
+            (httpx.Response(200, headers={"Content-Type": "text/markdown"}, text="# Search results\n\nNo results."), ""),
+        ]:
+            with self.subTest(status=response.status_code), httpx.Client(
+                transport=httpx.MockTransport(lambda _, response=response: response)
+            ) as client:
+                self.state.http_transport.client = client
+                if expected_error:
+                    with self.assertRaises(UserValueError) as caught:
+                        web_ai_help.search(self.state, {"query": "fictional query"}, allow_oauth=False,
+                                           on_usage=None, prompt_language="en")
+                    self.assertEqual(caught.exception.code, expected_error)
+                    self.assertEqual(caught.exception.status_code, 502)
+                else:
+                    self.assertEqual(
+                        web_ai_help.search(self.state, {"query": "fictional query"}, allow_oauth=False,
+                                           on_usage=None, prompt_language="en"),
+                        {"answer": "", "sources": []},
+                    )
+
+    def test_official_help_remains_available_for_known_topics_when_website_fails(self):
+        with httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(503))) as client:
+            self.state.http_transport.client = client
+            result = web_ai_help.search(
+                self.state, {"query": "如何用 Docker 部署 Peach？", "topic": "install"},
+                allow_oauth=False, on_usage=None, prompt_language="zh-CN",
+            )
+        self.assertTrue(result["bundled"])
+        self.assertIn("PEACH_BIND", result["sources"][0]["excerpt"])
+        self.assertTrue(result["sources"][0]["url"].endswith("DOCKER.md#nas-快速开始"))
 
     def test_custom_task_uses_its_saved_model_and_returns_only_a_text_answer(self):
         saved = web_ai_custom_tasks.configure(self.state, {
@@ -556,6 +621,17 @@ class AILibraryTests(unittest.TestCase):
         web_ai_library.configure(self.state, {"provider": "deepseek", "remove": True})
         self.assertFalse(next(row for row in web_ai_library.connections(self.state)["providers"]
                               if row["id"] == "deepseek")["configured"])
+
+    def test_opencode_ships_as_a_builtin_preset(self):
+        row = next(row for row in web_ai_library.connections(self.state)["providers"] if row["id"] == "opencode")
+        self.assertEqual(row["label"], "OpenCode")
+        self.assertEqual(row["model"], "grok-build-0.1")
+        self.assertEqual(row["host"], "opencode.ai")
+        self.assertEqual(row["key_url"], "https://opencode.ai/console")
+        self.assertEqual(row["default_base_url"], "https://opencode.ai/inference/openai/v1")
+        self.assertFalse(row["configured"])
+        suggested = web_ai_library.connection_choices("opencode", "grok-build-0.1")["suggested_models"]
+        self.assertEqual(set(suggested), {"translate", "tags", "vision", "search"})
 
     def test_verification_does_not_replace_saved_credentials(self):
         with patch.object(web_ai_library, "verify_model", return_value="verified-model") as request:

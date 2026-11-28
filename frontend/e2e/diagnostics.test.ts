@@ -12,7 +12,7 @@ describe('配置中的系统诊断', () => {
     const opened = await visit(browser, '/jav?tab=discover', VIEWPORTS[0]!, async page => {
       await page.route('**/api/player/recent', route => route.fulfill({ json: { items: [{
         id: 55001, key: 'item:55001', kind: 'item', code: 'EXM-001', name: '续播样本',
-        is_jav: true, has_cover: true, duration: 1000, position: { seconds: 120, updated_at: 1 },
+        is_jav: true, has_cover: true, duration: 1000, position: { seconds: 120, updated_at: 1 }, tags: ['演示标签'],
         poster_box: { x0: 776, y0: 0, x1: 1480, y1: 1000, px: [1480, 1000], method: 'fold' },
       }] } }));
       await page.route('**/cover?*', route => route.fulfill({ contentType: 'image/svg+xml',
@@ -20,6 +20,7 @@ describe('配置中的系统诊断', () => {
     });
     try {
       const { page } = opened;
+      await page.emulateMedia({ colorScheme: 'light' });
       await page.locator('#notificationCenter').click();
       await page.locator('[data-notification-categories] button').filter({ hasText: '观看' }).click();
       const card = page.locator('[data-notification-presentation="resume"]');
@@ -34,6 +35,22 @@ describe('配置中的系统诊断', () => {
         return painted / frame.width;
       });
       assert.ok(share > 0.9, `正封实际覆盖宽度为 ${share}`);
+      const title = card.locator('[data-notification-title]');
+      const tag = card.locator('[data-notification-tags] a');
+      const chip = tag.locator(':scope > span');
+      const resting = await chip.evaluate(node => getComputedStyle(node).backgroundColor);
+      const restingText = await chip.evaluate(node => getComputedStyle(node).color);
+      const restingCard = await card.evaluate(node => getComputedStyle(node).backgroundColor);
+      for (const link of [title, tag]) {
+        await link.hover();
+        assert.equal(await link.evaluate(node => getComputedStyle(node).textDecorationLine), 'none');
+      }
+      assert.notEqual(await chip.evaluate(node => getComputedStyle(node).backgroundColor), resting);
+      assert.notEqual(await chip.evaluate(node => getComputedStyle(node).color), restingText);
+      await card.evaluate(node => Promise.allSettled(node.getAnimations().map(animation => animation.finished)));
+      assert.equal(await card.evaluate(node => getComputedStyle(node).backgroundColor), restingCard);
+      await page.mouse.move(0, 0);
+      await card.evaluate(node => Promise.allSettled(node.getAnimations().map(animation => animation.finished)));
       const background = await card.evaluate(node => getComputedStyle(node).backgroundColor);
       const box = (await card.boundingBox())!;
       const position = { x: box.width - 8, y: 8 };
@@ -41,6 +58,27 @@ describe('配置中的系统诊断', () => {
       await page.waitForFunction(before => getComputedStyle(document.querySelector('[data-notification-presentation="resume"]')!).backgroundColor !== before, background);
       await card.click({ position });
       await page.waitForURL('**/assets/55001');
+    } finally { await opened.close(); }
+  });
+
+  it('通知已读按钮的共享悬停底色沿用按钮圆角', async () => {
+    const opened = await visit(browser, '/settings/diagnostics', VIEWPORTS[0]!, async page => {
+      await page.route('**/api/background-issues', route => route.fulfill({ json: { issues: [{
+        key: 'notification-hover', title: '待处理通知样本', href: '/settings/diagnostics', link_label: '查看诊断',
+        since: null, noticed_at: '2026-11-28T00:04:00Z', retry: null, retry_available: false,
+      }] } }));
+    });
+    try {
+      const { page } = opened;
+      await page.locator('#notificationCenter').click();
+      const menu = page.getByRole('dialog', { name: '通知中心' });
+      await menu.locator('[data-notification-categories] button').filter({ hasText: '待处理' }).click();
+      const button = menu.getByRole('button', { name: '将这条标为已读' });
+      await button.hover();
+      const pane = menu.locator('[data-moving-surface="hover"]');
+      await pane.waitFor();
+      assert.equal(await pane.evaluate(node => getComputedStyle(node).borderRadius),
+        await button.evaluate(node => getComputedStyle(node).borderRadius));
     } finally { await opened.close(); }
   });
 

@@ -18,6 +18,9 @@ Entries are written for users to scan: one sentence each, saying where something
 
 ### Added / 新增
 
+- **Interface**: Search official setup and troubleshooting guides from the AI Assistant and open the source pages. / **界面**：AI 助手可查询官方安装与排障说明，并打开原文。
+- **Settings**: Connect OpenCode from AI settings and open its usage page there (#898). / **配置**：在 AI 配置中接入 OpenCode，并从服务卡打开用量页面（#898）。
+
 - **Settings**: Configure AI API keys on a headless host from a hidden terminal prompt (#917). / **配置**：无桌面主机可在终端隐藏输入 AI API 密钥（#917）。
 - **Settings**: Use one opt-in for feature statistics, library research, and public metadata contributions (#924). / **配置**：功能统计、馆藏研究与公开资料贡献共用一个可选遥测开关（#924）。
 - **Interface**: Show, hide, reorder, and reset top toolbar buttons in Appearance settings. / **界面**：外观与导航可设置顶部工具栏按钮的显隐和顺序，并恢复默认。
@@ -39,6 +42,7 @@ Entries are written for users to scan: one sentence each, saying where something
 
 ### Changed / 变更
 
+- **Playback**: Use one picture-in-picture mode for the toolbar, context menu, and I key, with automatic fallback to the Peach window (#910). / **播放**：工具栏、右键和 I 键共用画中画模式，自动模式在浏览器画中画不可用时使用 Peach 站内小窗（#910）。
 - **Desktop**: Windows lightweight installs fetch optional recognition models when they are first needed. / **桌面**：Windows 轻量安装在首次使用识别功能时下载所需模型。
 
 - **Desktop**: Reduce Windows installer and application size by dropping an unused OpenCV video plugin. / **桌面**：移除未使用的 OpenCV 视频插件，缩小 Windows 安装包和解压后的应用体积。
@@ -47,6 +51,8 @@ Entries are written for users to scan: one sentence each, saying where something
 - **Interface**: Switch JAV Discover between cards and list, use shared controls in Online Catalog, and open performer profiles directly from the new releases row (#891). / **界面**：JAV 发现支持卡片和列表，在线目录复用列表控件，新作横排的署名可直接打开艺人资料页（#891）。
 
 ### Fixed / 修复
+
+- **Interface**: Improve small control hit areas and restore the sidebar navigation's glass highlight. / **界面**：扩大部分小控件的点击范围，并恢复侧栏导航的玻璃高亮。
 
 - **Library**: Restore qBittorrent login on newer versions and read Windows download paths reported by the client (#894). / **馆藏**：修复新版 qBittorrent 的登录兼容性，并支持客户端上报的 Windows 下载路径（#894）。
 - **Library**: Show, sort, and filter import times consistently on hosts outside UTC, including older records (#916). / **馆藏**：非 UTC 主机的入库时间显示、排序和筛选使用同一时刻，兼容旧记录（#916）。

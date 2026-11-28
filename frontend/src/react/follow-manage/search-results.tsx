@@ -31,7 +31,7 @@ const features = tableFeatures({ rowSelectionFeature });
 const column = createColumnHelper<typeof features, SearchResult>();
 const columns = column.columns([
   column.display({ id: 'select',
-    cell: ({ row }) => <Checkbox slot={null}
+    cell: ({ row }) => <Checkbox data-table-selection="" slot={null}
       aria-label={t('follow:shared.selectNamed', {
         name: `${row.original.providerLabel} · ${row.original.selectionName ?? row.original.name}`,
       })}

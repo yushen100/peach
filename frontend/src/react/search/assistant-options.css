@@ -15,6 +15,10 @@
   --color-button-ghost-foreground: var(--color-text-secondary);
 }
 
+[data-ai-help-question] { max-width: min(88%, 60ch); }
+[data-ai-help-reply] { max-width: min(100%, 60ch); }
+[data-ai-help-avatar] > svg { stroke-linecap: round; }
+
 [data-ai-search-composer] {
   min-height: 52px;
   padding: 7px;

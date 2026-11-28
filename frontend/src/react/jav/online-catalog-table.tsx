@@ -72,7 +72,7 @@ export function OnlineCatalogTable({ items, waiting, javImage, maker, genres, so
   const renderCell = (id: string, item: CatalogItem) => {
     switch (id) {
       case 'select':
-        return item.code ? <Checkbox slot={null} aria-label={t('catalog:javDiscovery.select', { code: item.code })}
+        return item.code ? <Checkbox data-table-selection="" slot={null} aria-label={t('catalog:javDiscovery.select', { code: item.code })}
           isSelected={selection?.selected.has(item.code)} onChange={() => selection?.toggle(item)} /> : null;
       case 'name': {
         const artwork = discoveryArtwork(item, 'small', javImage);
@@ -149,7 +149,7 @@ export function OnlineCatalogTable({ items, waiting, javImage, maker, genres, so
         <TableHeader>{shown.map(header => {
           const id = header.id;
           if (id === 'select') return <TableColumn key={id} id={id} aria-label={t('catalog:javReleases.selectVideos')} {...preferences.columnProps(id)}>
-            <Checkbox slot={null} aria-label={t('catalog:catalogList.selectAllOnPage')} isSelected={selection?.all}
+            <Checkbox data-table-selection="" slot={null} aria-label={t('catalog:catalogList.selectAllOnPage')} isSelected={selection?.all}
               isIndeterminate={selection?.mixed} isDisabled={!selectable} onChange={selection?.selectPage} />
           </TableColumn>;
           return <TableColumn key={id} id={id} isRowHeader={id === 'name'} allowsSorting={header.column.getCanSort()} {...preferences.columnProps(id)}>

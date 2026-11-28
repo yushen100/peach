@@ -236,14 +236,14 @@ describe('舞台与小窗之间交接播放器', () => {
   it('i 键在详情里请求进小窗：越过播放态判定，关闭请求照常走舞台', () => {
     const shown = show(1);
     fake.mounts[0]!.player.playing = false;
-    stage.toggleMiniplayer();
+    stage.togglePictureInPicture();
     expect(requestClose).toHaveBeenCalledOnce();
     shown.leave(false);
     expect(fake.mounts[0]!.player.isDisposed()).toBe(false);
     expect(stage.miniplayerActive()).toBe(true);
 
     open = false;
-    stage.toggleMiniplayer();
+    stage.togglePictureInPicture();
     expect(expand).toHaveBeenCalledWith('item', 1, null);
   });
 });

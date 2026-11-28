@@ -17,6 +17,7 @@ import {
   disposePlayer, mountPlayer, preparePlayerFrame, resizeSoon, setDetailPlayer,
   type PlayerHost, type PlayerItem, type PlayerMedia, type PlayerResume, type VjsPlayer,
 } from '../../player';
+import { inNativePip, nativePipFailure, readyForNativePip, supportsNativePip, toggleNativePip } from '../../player/pip';
 import { t } from '../../i18n';
 
 export type StageKind = 'item' | 'follow';
@@ -71,7 +72,7 @@ let held: Held | null = null;
 let attached: Attached | null = null;
 let meta: StageMeta | null = null;
 let dom: MiniplayerDom | null = null;
-/* 右键菜单与 i 键的「迷你播放器」：越过播放态判定，把舞台上这一个送进小窗。关窗有退场动画，
+/* 用户主动进入小窗时越过播放态判定，把舞台上这一个送进小窗。关窗有退场动画，
    所以它一直留到舞台真正拆掉的那一刻才消费。 */
 let requested = false;
 let token = 0;
@@ -88,17 +89,35 @@ export function configureStagePlayer(next: StagePlayerHost, stage: {
   host = next;
   stageOpen = () => stage.isOpen();
   requestClose = () => stage.requestClose();
-  configurePlayer({ ...next.player, stage: () => document.getElementById('stage') });
+  configurePlayer({ ...next.player, stage: () => document.getElementById('stage'), togglePictureInPicture });
   configurePlayerMenu({
     inMiniplayer: (player) => held?.player === player,
     kind: (player) => (held?.player === player ? held.kind : attached?.kind ?? meta?.kind ?? 'item'),
     expand: () => expandMiniplayer(),
-    toMiniplayer: () => toggleMiniplayer(),
+    togglePictureInPicture: (player) => {
+      if (pictureInPicturePlayer() === player) togglePictureInPicture();
+      else player.el().querySelector<HTMLElement>('.vjs-picture-in-picture-control')?.click();
+    },
   });
   // 离开页面时收掉详情这一路的清晰度探测与转码会话，服务端不留孤儿进程。
-  if (!pagehideWired) { pagehideWired = true; addEventListener('pagehide', () => cancelDetailStream()) }
+  if (!pagehideWired) {
+    pagehideWired = true;
+    addEventListener('pagehide', () => cancelDetailStream());
+    for (const event of ['enterpictureinpicture', 'webkitpresentationmodechanged']) {
+      document.addEventListener(event, closeStageForNativePip, true);
+    }
+  }
 }
 let pagehideWired = false;
+
+function closeStageForNativePip(event: Event): void {
+  const video = stagePlayer()?.el().querySelector<HTMLVideoElement>('video.vjs-tech') ?? null;
+  // 普通 DOM 搬移会让部分浏览器结束原生画中画。无法原地转移时保持详情打开。
+  if (stageOpen() && typeof dom?.frame.moveBefore === 'function' && video === event.target && inNativePip(video)) {
+    requested = true;
+    requestClose?.();
+  }
+}
 
 function stageHost(): StagePlayerHost {
   if (!host) throw new Error(t('catalog:stagePlayer.hostMissing'));
@@ -352,10 +371,23 @@ function enterMiniplayer(slot: Slot, next: StageMeta): void {
   held = entry;
   token++;
   slot.player.el().classList.add('vjs-peach-mini');
-  dom.frame.prepend(slot.player.el());
+  const root = slot.player.el();
+  const video = root.querySelector<HTMLVideoElement>('video.vjs-tech');
+  const native = inNativePip(video);
+  // 保持 video 与文档连接，让浏览器的小窗跨过详情卸载继续使用同一条流。
+  if (native && typeof dom.frame.moveBefore === 'function') dom.frame.moveBefore(root, dom.frame.firstChild);
+  else dom.frame.prepend(root);
   paintMeta(next);
   bindHeld(entry);
-  showMiniplayer();
+  const sync = () => {
+    if (held !== entry || entry.pending) return;
+    if (inNativePip(video)) hideMiniplayer(); else showMiniplayer();
+  };
+  for (const event of ['enterpictureinpicture', 'leavepictureinpicture', 'webkitpresentationmodechanged']) {
+    video?.addEventListener(event, sync);
+    entry.off.push(() => video?.removeEventListener(event, sync));
+  }
+  sync();
   resizeSoon(slot.player);
 }
 
@@ -381,10 +413,36 @@ export function expandMiniplayer(): void {
   stageHost().expand(kind, item.id, mediaIndex);
 }
 
-/** i 键与 YouTube 同义：详情里进小窗，小窗里展开回详情。 */
-export function toggleMiniplayer(): void {
+function toggleInlinePip(): void {
   if (miniplayerActive() && !stageOpen()) { expandMiniplayer(); return }
   if (stageOpen() && stagePlayer() && requestClose) { requested = true; requestClose() }
+}
+
+function pictureInPicturePlayer(): VjsPlayer | null {
+  if (stageOpen()) return stagePlayer();
+  return miniplayerActive() ? held?.player ?? null : null;
+}
+
+/** 控制条、右键菜单和 I 键使用同一项播放偏好。 */
+export function togglePictureInPicture(): void {
+  const current = pictureInPicturePlayer();
+  if (!current) return;
+  const playerHost = stageHost().player;
+  const mode = playerHost.settings().pictureInPictureMode ?? 'auto';
+  const video = current.el().querySelector<HTMLVideoElement>('video.vjs-tech');
+  const active = inNativePip(video);
+  const supported = video && supportsNativePip(video);
+  const ready = video && readyForNativePip(video);
+  if (!active && (mode === 'inline' || (mode === 'auto' && (!supported || !ready)))) { toggleInlinePip(); return }
+  if (!video || (!active && (!supported || !ready))) {
+    playerHost.toast(t(supported ? 'catalog:playerPip.notReady' : 'catalog:playerPip.unsupported'), { warn: true });
+    return;
+  }
+  void toggleNativePip(video).catch(error => {
+    if (current !== pictureInPicturePlayer()) return;
+    if (!active && mode === 'auto') toggleInlinePip();
+    else playerHost.toast(nativePipFailure(error).message, { warn: true });
+  });
 }
 
 export function playMiniplayer(): void {

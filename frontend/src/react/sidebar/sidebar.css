@@ -91,8 +91,8 @@ html[data-theme-snapshot] :is([data-sidebar-drawer],[data-sidebar-glide]){backdr
    就是两套光斑叠着走，亮的那一档会把配好的颜色冲淡成灰。「玻璃原色」那一档（根上挂 `data-glow-native`）
    光晕整层算作 0，抽屉把自己那两团拿回来，否则它会是全场唯一一块不反光的玻璃。 */
 :root:not([data-glow-native]) [data-sidebar-drawer][data-sidebar-drawer]{--glass-drift-a:none;--glass-drift-b:none}
-/* 滑块在滚动层下、抽屉背景上，跟随当前项和悬停项。 */
-[data-sidebar-drawer][data-sidebar-drawer]>[data-sidebar-glide]{position:absolute;left:0;top:0;z-index:-1;pointer-events:none;border-radius:10px;will-change:translate,scale;background:var(--glass-control-selected)}
+/* 玻璃滑块在滚动层下、抽屉背景上，跟随当前项和悬停项。 */
+[data-sidebar-drawer][data-sidebar-drawer]>[data-sidebar-glide]{position:absolute;left:0;top:0;z-index:-1;pointer-events:none;border-radius:10px;will-change:translate,scale;background:linear-gradient(180deg,var(--glass-sheen),transparent 62%),var(--glass-pick-fill);backdrop-filter:var(--glass-pick);box-shadow:inset 0 0 0 1px var(--glass-rim),var(--glass-pick-shadow)}
 [data-sidebar-drawer][data-sidebar-drawer]>[data-sidebar-glide][hidden]{display:none}
 [data-sidebar-nav] :is(button,a[data-nav]){transition:scale calc(var(--spring-press-ms) * 1ms) var(--spring-press)}
 [data-sidebar-nav] :is(button,a[data-nav]):active{scale:.96;transition:scale .06s ease-out}
@@ -196,13 +196,15 @@ body[class~=drawer-open]{--railW:296px}
 [data-sidebar-drawer] [data-sidebar-body] [data-sidebar-chips]{display:flex;flex-direction:column;gap:2px;padding-left:8px}
 [data-sidebar-drawer] [data-sidebar-body] [data-sidebar-chip]{display:flex;width:100%;min-width:0;min-height:36px;gap:8px;padding:8px;border:0;border-radius:10px;background:transparent;color:var(--glass-text-secondary);font-size:14px;line-height:20px;text-align:left;font-weight:400}
 [data-sidebar-drawer] [data-sidebar-body] [data-sidebar-chip]:hover{background:var(--glass-control-hover);color:var(--glass-text)}
+[data-sidebar-drawer] [data-sidebar-body] [data-sidebar-chip]:is([data-key="tag"], [data-key="creator"], [data-follow-drawer-tag]):not(:disabled, [aria-pressed="true"]):is(:hover, :focus-visible){background:var(--metadata-hover-fill);color:var(--ink)}
 [data-sidebar-drawer] [data-sidebar-body] [data-sidebar-chip][aria-pressed=true]{color:var(--glass-text);background:var(--glass-control-selected)}
 [data-sidebar-drawer] [data-sidebar-body] [data-sidebar-chip-label]{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 [data-sidebar-drawer] [data-sidebar-body] [data-sidebar-chip] [data-sidebar-count]{margin-left:auto;flex:none;padding:1px 4px;border-radius:4px;background:var(--glass-control-subtle);color:var(--glass-text-secondary);font-size:12px;line-height:16px}
 [data-sidebar-drawer] [data-sidebar-body] [data-sidebar-chip][aria-pressed=true] [data-sidebar-count]{background:transparent;color:inherit}
 [data-sidebar-drawer] [data-sidebar-body] [data-sidebar-chip] svg{flex:none;width:var(--icon-inline);height:var(--icon-inline)}
 /* 「展开全部」：分组超过首屏条数时，底部居中一枚小药丸。 */
-[data-sidebar-drawer] [data-sidebar-body] [data-sidebar-more]{display:grid;place-items:center;width:40px;height:20px;margin:6px auto 2px;padding:0;border:1px solid var(--glass-low);border-radius:999px;background:var(--glass-control-subtle);color:var(--glass-text-secondary);transition:background-color .15s ease,color .15s ease}
+[data-sidebar-drawer] [data-sidebar-body] [data-sidebar-more]{position:relative;display:grid;place-items:center;width:40px;height:20px;margin:6px auto 2px;padding:0;border:1px solid var(--glass-low);border-radius:999px;background:var(--glass-control-subtle);color:var(--glass-text-secondary);transition:background-color .15s ease,color .15s ease}
+[data-sidebar-drawer] [data-sidebar-body] [data-sidebar-more]::after{content:'';position:absolute;inset:-5px -8px 0}
 [data-sidebar-drawer] [data-sidebar-body] [data-sidebar-more]:hover{background:var(--glass-control-hover);color:var(--glass-text)}
 [data-sidebar-drawer] [data-sidebar-body] [data-sidebar-more] svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s cubic-bezier(0,0,.2,1)}
 [data-sidebar-drawer] [data-sidebar-body] [data-sidebar-more][aria-expanded=true] svg{transform:rotate(180deg)}

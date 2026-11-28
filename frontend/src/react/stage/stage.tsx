@@ -434,7 +434,7 @@ const api: StageApi = {
   activeVideo: () => player.activeStageVideo(),
   mountWallPlayer: player.mountWallPlayer,
   toggleTheater: () => { if (view) applyTheaterMode(!stageHost().player.settings().theaterMode) },
-  toggleMiniplayer: () => player.toggleMiniplayer(),
+  togglePictureInPicture: () => player.togglePictureInPicture(),
   closeMiniplayer: () => player.closeMiniplayer(),
   miniplayerActive: () => player.miniplayerActive(),
   miniplayerTakesCard: (item) => player.miniplayerTakesCard(item),

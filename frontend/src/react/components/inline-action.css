@@ -1,3 +1,10 @@
+:where(:root, .peach-react) {
+  --metadata-hover-fill: var(--color-neutral-100);
+}
+:where(.dark, .dark .peach-react, [data-immerse-author]) {
+  --metadata-hover-fill: color-mix(in srgb, var(--color-neutral-50) 12%, transparent);
+}
+
 :is(.peach-react, .ui-project-banner, [data-immerse-author]) :is([data-inline-action], [data-inline-popover-trigger]) {
   position: relative;
   isolation: isolate;
@@ -14,7 +21,7 @@
   pointer-events: none;
 }
 :is([data-inline-action], [data-inline-popover-trigger]):not(:disabled, [aria-disabled="true"]):is(:hover, :focus-visible)::before {
-  --inline-action-fill: color-mix(in srgb, var(--inline-action-ink, var(--color-text-primary)) 12%, transparent);
+  --inline-action-fill: var(--metadata-hover-fill);
 }
 :is([data-inline-action], [data-inline-popover-trigger]):not(:disabled, [aria-disabled="true"]):is(:active, [aria-expanded="true"])::before {
   --inline-action-fill: color-mix(in srgb, var(--inline-action-ink, var(--color-text-primary)) 18%, transparent);

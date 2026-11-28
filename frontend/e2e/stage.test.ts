@@ -344,32 +344,69 @@ describe('舞台岛', () => {
     }
   });
 
-  it('右键菜单逐项：Escape 只关菜单；「迷你播放器」进小窗，小窗里的菜单换成「展开」', { timeout: 60_000 }, async () => {
+  it('右键菜单有一个画中画入口，浏览器画中画不可用时转到站内小窗', { timeout: 60_000 }, async () => {
     const opened = await openItemPage(browser, `/assets/${ITEM.plain}`, DESKTOP);
     try {
       const page = opened.page;
       await page.locator('#stage #playerStatsBtn').waitFor();
+      await page.evaluate(() => Object.defineProperty(document, 'pictureInPictureEnabled', { value: false }));
       const labels = () => page.locator('#playerMenu [data-player-menu] span').allInnerTexts();
       await page.locator('#stage .video-js').click({ button: 'right' });
       await page.locator('#stage #playerMenu:popover-open').waitFor();
-      assert.deepEqual((await labels()).filter((label) => label !== '画中画'),
-        ['循环播放', '迷你播放器', '复制视频网址', '复制当前时间的视频网址', '播放统计']);
+      assert.deepEqual(await labels(), ['循环播放', '画中画', '复制视频网址', '复制当前时间的视频网址', '播放统计']);
       await page.keyboard.press('Escape');
       await page.locator('#playerMenu:popover-open').waitFor({ state: 'detached' }).catch(() => {});
       assert.equal(await page.locator('#playerMenu:popover-open').count(), 0, 'Escape 没关掉菜单');
       assert.equal(await page.locator('#stage[open]').count(), 1, 'Escape 连舞台一起关了');
 
       await page.locator('#stage .video-js').click({ button: 'right' });
-      await page.locator('#playerMenu [data-player-menu]', { hasText: '迷你播放器' }).click();
+      await page.locator('#playerMenu [data-player-menu]', { hasText: '画中画' }).click();
       await page.locator('#miniplayer:not([hidden]) .video-js').waitFor({ timeout: 10_000 });
       await pathIs(page, '/');
       /* 小窗的按键层盖在画面上，右键直接派给播放器。 */
       await page.locator('#miniplayer .video-js').dispatchEvent('contextmenu', { clientX: 1000, clientY: 600 });
       await page.locator('#playerMenu:popover-open').waitFor();
-      const mini = (await labels()).filter((label) => label !== '画中画');
-      assert.deepEqual(mini, ['循环播放', '展开', '复制视频网址', '复制当前时间的视频网址'], '小窗里的菜单不对');
+      assert.deepEqual(await labels(), ['循环播放', '展开', '画中画', '复制视频网址', '复制当前时间的视频网址']);
       await page.keyboard.press('Escape');
       assert.deepEqual(withoutPlayer(opened.problems), []);
+    } finally {
+      await opened.close();
+    }
+  });
+
+  it('浏览器画中画收起详情，退出后同一播放器在页面小窗接续', async () => {
+    const opened = await openItemPage(browser, `/assets/${ITEM.plain}`, DESKTOP);
+    try {
+      const { page } = opened;
+      await page.locator(PLAYER).waitFor({ state: 'attached' });
+      await markPlayer(page, '#stage');
+      const video = await page.locator('#stage .video-js video.vjs-tech').elementHandle();
+      assert.ok(video);
+      await video.evaluate(node => node.dispatchEvent(new Event('enterpictureinpicture')));
+      await pathIs(page, `/assets/${ITEM.plain}`);
+      // 无窗口的浏览器只模拟原生画中画状态和事件，详情退场、导航和播放器卸载走真实路径。
+      await video.evaluate(node => {
+        Object.defineProperty(document, 'pictureInPictureEnabled', { configurable: true, value: true });
+        Object.defineProperties(node, {
+          readyState: { configurable: true, value: 4 },
+          videoWidth: { configurable: true, value: 320 },
+          requestPictureInPicture: { configurable: true, value: async () => {
+            Object.defineProperty(document, 'pictureInPictureElement', { configurable: true, value: node });
+            node.dispatchEvent(new Event('enterpictureinpicture'));
+          } },
+        });
+      });
+      await page.locator('#stage .vjs-picture-in-picture-control').click();
+      await pathIs(page, '/');
+      await page.locator('#stage[open]').waitFor({ state: 'detached' });
+      assert.equal(await page.locator('#miniplayer').isHidden(), true);
+      assert.equal(await video.evaluate(node => node.isConnected && node === document.pictureInPictureElement
+        && !!node.closest('#miniplayer [data-probe="kept"]')), true);
+      await video.evaluate(node => {
+        Reflect.deleteProperty(document, 'pictureInPictureElement');
+        node.dispatchEvent(new Event('leavepictureinpicture'));
+      });
+      await page.locator('#miniplayer:not([hidden]) [data-probe="kept"]').waitFor();
     } finally {
       await opened.close();
     }

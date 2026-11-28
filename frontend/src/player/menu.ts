@@ -1,7 +1,7 @@
 /* 播放器右键菜单。
  *
- * 项目照 YouTube 播放器 f572e43c 的 .ytp-contextmenu 取舍：循环播放、迷你播放器（小窗里是展开）、
- * 画中画、复制视频网址、复制当前时间的视频网址、播放统计；嵌入代码、调试信息和排查播放问题
+ * 项目照 YouTube 播放器 f572e43c 的 .ytp-contextmenu 取舍：循环播放、画中画、小窗内展开、
+ * 复制视频网址、复制当前时间的视频网址、播放统计；嵌入代码、调试信息和排查播放问题
  * Peach 没有对应能力，不列。 */
 import { esc, icon } from '@peach/legacy/core';
 import { dismissMenu, presentMenu, scrollMovesAnchor } from '@peach/legacy/ui';
@@ -18,8 +18,8 @@ export interface PlayerMenuHooks {
   kind(player: VjsPlayer): 'item' | 'follow';
   /** 小窗里的「展开」。 */
   expand(): void;
-  /** 详情里的「迷你播放器」：越过播放态判定，把正在放的这一条送进小窗。 */
-  toMiniplayer(): void;
+  /** 与控制条和快捷键一致，按播放设置进入画中画。 */
+  togglePictureInPicture(player: VjsPlayer): void;
 }
 
 let hooks: PlayerMenuHooks | null = null;
@@ -89,12 +89,11 @@ function playerMenuItems(player: VjsPlayer): MenuItem[] {
   };
   const items: MenuItem[] = [
     { icon: 'repeat', label: t('catalog:playerMenu.loop'), checked: !!player.loop(), run: () => player.loop(!player.loop()) },
-    mini ? { icon: 'maximize-2', label: t('catalog:playerMenu.expand'), run: () => hooks?.expand() }
-      : { icon: 'picture-in-picture-2', label: t('catalog:playerMenu.miniplayer'), run: () => hooks?.toMiniplayer() },
   ];
-  if (document.pictureInPictureEnabled) {
+  if (mini) items.push({ icon: 'maximize-2', label: t('catalog:playerMenu.expand'), run: () => hooks?.expand() });
+  if (hooks && (mini || playerHost().stage()?.contains(player.el()) || player.el().querySelector('[data-peach-pip-supported]'))) {
     items.push({ icon: 'player-pip', fill: true, label: t('catalog:playerControls.pictureInPicture'),
-      run: () => player.el().querySelector<HTMLElement>('.vjs-picture-in-picture-control')?.click() });
+      run: () => hooks?.togglePictureInPicture(player) });
   }
   items.push({ icon: 'link', label: t('catalog:playerMenu.copyUrl'), run: () => copy(false, t('catalog:playerMenu.urlCopied')) });
   items.push({ icon: 'link', label: t('catalog:playerMenu.copyUrlAtTime'), run: () => copy(true, t('catalog:playerMenu.urlAtTimeCopied')) });

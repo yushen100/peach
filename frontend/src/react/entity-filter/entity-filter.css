@@ -145,8 +145,9 @@
   border-style: solid;
   color: var(--glass-text);
 }
-.peach-react [data-entity-tag][aria-pressed="false"]:hover {
+.peach-react [data-entity-tag][aria-pressed="false"]:is(:hover, :focus-visible) {
   border-color: var(--field-ring);
+  background: var(--metadata-hover-fill);
   color: var(--ink);
 }
 .peach-react [data-entity-tag][aria-pressed="true"] {

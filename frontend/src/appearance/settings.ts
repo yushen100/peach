@@ -19,6 +19,7 @@ import { DEFAULT_ACCENT, DEFAULT_HOME_GLOW, normalizeAccent, normalizeHomeGlow, 
 import { NAME_LANGUAGES, type NameLanguage } from '../core/entity-names';
 import { configureGestureSettings, normalizeGestures, type GestureSettings } from '../player/gesture-settings';
 import { AFTER_PLAYBACK_CHOICES, type AfterPlayback } from '../player/after-playback';
+import { PICTURE_IN_PICTURE_MODES, type PictureInPictureMode } from '../player/pip';
 import { instancePreferences, type BrowsePreferences } from './instance-preferences';
 import { normalizeTopToolbar, type TopToolbarPreferences } from './top-toolbar';
 
@@ -77,6 +78,7 @@ export interface AppSettings extends BrowsePreferences {
   followImagesOnly?: boolean;
   ambientMode: boolean;
   miniplayer: boolean;
+  pictureInPictureMode: PictureInPictureMode;
   theaterMode: boolean;
   theme: string;
   groupCollapse: boolean;
@@ -126,6 +128,7 @@ export const DEFAULT_SETTINGS = {
   batchSize: 60, defaultSort: 'seed', defaultSortDirection: '', sortDefaultsVersion: 3, hoverDelaySeconds: 5, seekSeconds: 10,
   searchHistoryLimit: 10, relatedLimit: 20, feedLimit: 12, javLayout: 'big', homeLayout: 'small', javImage: 'cover',
   followLayout: 'default', followPageSize: 20, peopleLayout: 'big', photoSize: 'small', photoLayout: 'masonry', ambientMode: true, miniplayer: true,
+  pictureInPictureMode: 'auto',
   theaterMode: false, theme: 'system', groupCollapse: true, sidebarOrder: [...DEFAULT_SIDEBAR_ORDER], manageOrder: [...MANAGE_MENU_SECTIONS],
   homeGlow: DEFAULT_HOME_GLOW, accent: DEFAULT_ACCENT, performerNameLanguage: 'zh-CN', interfaceLanguage: 'auto', systemLanguage: null,
   navigationOrders: {},
@@ -176,6 +179,7 @@ export function normalizeAppSettings(raw: unknown): { settings: AppSettings; mig
   settings.afterPlayback = allowedSetting(settings.afterPlayback, AFTER_PLAYBACK_CHOICES, 'next');
   settings.resumeRestartPercent = boundedPreference(+(settings.resumeRestartPercent as number), 0, 20, 5);
   settings.miniplayer = settings.miniplayer !== false;
+  settings.pictureInPictureMode = allowedSetting(settings.pictureInPictureMode, PICTURE_IN_PICTURE_MODES, 'auto');
   settings.uiSounds = settings.uiSounds !== false;
   settings.feedAutoScroll = settings.feedAutoScroll !== false;
   settings.feedNewRows = settings.feedNewRows !== false;

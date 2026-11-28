@@ -1171,6 +1171,13 @@
     "desktop": "桌面故障提醒",
     "desktopHelp": "托盘或菜单栏提示启动失败、服务持续不可用、媒体目录失联等故障。"
   },
+  "pictureInPicture": {
+    "title": "画中画模式",
+    "help": "适用于详情播放器的画中画按钮、右键菜单和 I 键。自动模式优先打开浏览器画中画，不可用时打开站内小窗。",
+    "auto": "自动",
+    "browser": "浏览器画中画",
+    "inline": "Peach 站内小窗"
+  },
   "preferencesPanel": {
     "saving": "正在保存…",
     "saveConfirmed": "已保存",
