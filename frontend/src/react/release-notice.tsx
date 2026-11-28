@@ -7,7 +7,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
   RiArrowLeftRightLine, RiAspectRatioLine, RiCheckboxMultipleLine, RiDatabase2Line, RiDownloadCloud2Line, RiDraggable,
-  RiEditLine, RiFeedbackLine, RiFilter3Line, RiFolderLine, RiHardDrive3Line, RiRefreshLine, RiRobot2Line, RiServerLine,
+  RiEditLine, RiFeedbackLine, RiFilter3Line, RiFolderLine, RiHardDrive3Line, RiNotification3Line, RiRefreshLine, RiRobot2Line, RiServerLine,
   RiShieldCheckLine, RiSparklingLine, RiSpeedUpLine,
   RiStackLine, RiTranslate2, RiUserLine, type RemixiconComponentType,
 } from '@remixicon/react';
@@ -60,7 +60,7 @@ const ICONS: Record<string, RemixiconComponentType> = {
   stack: RiStackLine, switch: RiArrowLeftRightLine, speed: RiSpeedUpLine, refresh: RiRefreshLine,
   database: RiDatabase2Line, sparkle: RiSparklingLine, translate: RiTranslate2, download: RiDownloadCloud2Line,
   filter: RiFilter3Line, edit: RiEditLine,
-  assistant: RiRobot2Line, feedback: RiFeedbackLine,
+  assistant: RiRobot2Line, feedback: RiFeedbackLine, notifications: RiNotification3Line,
 };
 
 function progressLabel(progress: NoticeItem['progress']) {

@@ -54,11 +54,22 @@ ICON_MEANINGS = {
     "download": "downloads and intake",
     "assistant": "AI assistant and AI-assisted library work",
     "feedback": "in-app feedback and issue reporting",
+    "notifications": "notifications and reminders",
 }
 #: 说不清含义的泛用图标，`RULES_SINCE` 起不再使用。
 GENERIC_ICONS = frozenset({"sparkle"})
 
 NOTICES: dict[str, dict] = {
+    "0.64.0": {
+        "level": "notice",
+        "features": [
+            {"id": "notifications", "refs": ["#905"], "icon": "notifications"},
+            {"id": "smaller-updates", "refs": ["#911"], "icon": "refresh",
+             "platforms": ["windows+standalone", "macos+standalone"]},
+            {"id": "online-tag-controls", "icon": "filter", "route": "/jav"},
+            {"id": "toolbar-order", "icon": "reorder", "route": "/settings/appearance"},
+        ],
+    },
     "0.63.0": {
         "level": "notice",
         "features": [
