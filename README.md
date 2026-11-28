@@ -60,11 +60,14 @@ Movie demo data; see [asset credits and licenses](https://peach.video/en/credits
 | Docker / NAS | [Deployment guide](docs/DOCKER.md) |
 | Source | [Setup instructions](docs/OPERATIONS.md#从源码运行windowsmacos); requires Git, uv and Python 3.14+ |
 
-Choose your media folders after installation, then scan to start browsing and playing. Desktop test builds are unsigned, and macOS builds are not notarized. See the [Windows](docs/TESTING_DESKTOP.md) and [macOS](docs/OPERATIONS.md#macos-独立测试包) guides.
+Choose your media folders after installation, then scan to start browsing and playing. Windows test packages lack code signing. macOS test packages use ad-hoc signatures and lack Apple notarization. Verify the download before opening it. See the [Windows guide](docs/TESTING_DESKTOP.md) and [macOS guide](docs/OPERATIONS.md#macos-独立测试包).
 
 ## Documentation
 
-[Operations](docs/OPERATIONS.md) · [Sources](docs/SOURCING.md) · [Local download](docs/LOCAL_DOWNLOAD.md) · [External players](docs/EXTERNAL_PLAYERS.md) · [Diagnostics and data sharing](docs/DIAGNOSTICS.md) · [Changelog](CHANGELOG.md)
+- [Help guide](https://peach.video/en/help/) covers installation, network access, storage, cloud drives, and troubleshooting.
+- [Setup and configuration](docs/OPERATIONS.md) covers first run, access, backups, and upgrades.
+- [Media sources](docs/SOURCING.md), [local downloads](docs/LOCAL_DOWNLOAD.md), and [external players](docs/EXTERNAL_PLAYERS.md) cover individual features.
+- [Diagnostics and data sharing](docs/DIAGNOSTICS.md) explains what to collect for a report. See the [changelog](CHANGELOG.md) for version changes.
 
 Development: [Contributing](CONTRIBUTING.md) · [Development guide](AGENTS.md) · [Testing](docs/TESTING.md)
 

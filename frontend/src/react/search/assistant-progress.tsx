@@ -10,8 +10,8 @@ import { demoCatalogue, demoCollection } from './assistant-demo-catalog';
 import { SearchWorks, type SearchResult, type SearchSource } from './assistant-results';
 import { assistantCopy as copy } from './assistant-workspace';
 
-export type SearchStep = { key: 'interpret' | 'fixedTask' | SearchSource; state: 'waiting' | 'running' | 'done' | 'failed' | 'stopped' };
-const STEP_VARIANT = { interpret: 'wave', fixedTask: 'wave', library: 'spin', external: 'infinity' } as const;
+export type SearchStep = { key: 'interpret' | 'fixedTask' | 'help' | SearchSource; state: 'waiting' | 'running' | 'done' | 'failed' | 'stopped' };
+const STEP_VARIANT = { interpret: 'wave', fixedTask: 'wave', help: 'spin', library: 'spin', external: 'infinity' } as const;
 
 export function SearchTrace({ steps, demo = false }: { steps: SearchStep[]; demo?: boolean }) {
   const reduce = useLogMotion();

@@ -408,7 +408,7 @@ function DirectoryBrowser({ initial, revision }: { initial: string; revision: nu
       name: <EntryName name={item.name} folder={!file} />,
       select: <span onClickCapture={event => { shiftCheck.current = event.shiftKey }}
         onKeyDownCapture={event => { shiftCheck.current = event.shiftKey }}>
-        <Checkbox slot={null} aria-label={t('shell:dataTable.selectRow', { name: item.name })}
+        <Checkbox data-table-selection="" slot={null} aria-label={t('shell:dataTable.selectRow', { name: item.name })}
           isSelected={selected} isDisabled={busy} onChange={on => pick(key, shiftCheck.current || on, shiftCheck.current)} />
       </span>,
       type: <span className="block truncate" title={format}>{format}</span>,
@@ -507,7 +507,7 @@ function DirectoryBrowser({ initial, revision }: { initial: string; revision: nu
       {trashView && trashItems.length > 0 ? <DataTableFrame>
         <Table size="sm" aria-label={t('shell:mediaDirectory.trash')}>
           <TableHeader>
-            <TableColumn className="w-11"><Checkbox slot={null} aria-label={t('shell:dataTable.selectAll', { label: t('shell:mediaDirectory.trash') })}
+            <TableColumn className="w-11"><Checkbox data-table-selection="" slot={null} aria-label={t('shell:dataTable.selectAll', { label: t('shell:mediaDirectory.trash') })}
               isSelected={availableTrash.length > 0 && trashSelection.size === availableTrash.length}
               isIndeterminate={trashSelection.size > 0 && trashSelection.size < availableTrash.length} isDisabled={busy || !availableTrash.length}
               onChange={on => setTrashSelection(new Set(on ? availableTrash.map(item => item.id) : []))} /></TableColumn>
@@ -518,7 +518,7 @@ function DirectoryBrowser({ initial, revision }: { initial: string; revision: nu
           </TableHeader>
           <TableBody>
             {trashItems.map(item => <TableRow key={item.id} id={item.id} data-board-selected={trashSelection.has(item.id) || undefined}>
-              <TableCell><Checkbox slot={null} aria-label={t('shell:dataTable.selectRow', { name: item.name })}
+              <TableCell><Checkbox data-table-selection="" slot={null} aria-label={t('shell:dataTable.selectRow', { name: item.name })}
                 isSelected={trashSelection.has(item.id)} isDisabled={busy || !item.available} onChange={on => setTrashSelection(current => {
                   const next = new Set(current); if (on) next.add(item.id); else next.delete(item.id); return next;
                 })} /></TableCell>
@@ -565,7 +565,7 @@ function DirectoryBrowser({ initial, revision }: { initial: string; revision: nu
           onSortChange={next => changeSort([{ id: String(next.column), desc: next.direction === 'descending' }])}>
           <TableHeader>
             {shown.map(column => column.id === 'select' ? <TableColumn key={column.id} id={column.id} {...preferences.columnProps(column.id)}>
-              <Checkbox slot={null} aria-label={t('shell:dataTable.selectAll', { label: entriesLabel })}
+              <Checkbox data-table-selection="" slot={null} aria-label={t('shell:dataTable.selectAll', { label: entriesLabel })}
                 isSelected={allPage} isIndeterminate={pageHasSelected && !allPage} isDisabled={busy || !pageEntries.length}
                 onChange={on => applySelection(pageEntries, true, on)} />
             </TableColumn> : <TableColumn key={column.id} id={column.id} isRowHeader={column.id === 'name'} allowsSorting={!moveFrom}

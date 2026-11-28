@@ -25,7 +25,7 @@ export function SelectionPopover({ label, triggerLabel, leadingIcon, items, onCh
   const [open, setOpen] = useState(false);
   const actionBar = <SelectionActions key="actions" actions={actions} layout={actionLayout} onNavigate={() => setOpen(false)} />;
   const options = <div key="options" data-selection-options="" className="flex min-w-0 flex-col gap-1">
-    {items.length ? items.map(item => <Checkbox key={item.id} isSelected={item.selected}
+    {items.length ? items.map(item => <Checkbox key={item.id} data-selection-option="" isSelected={item.selected}
       className="min-w-0 [&>span:last-child]:min-w-0 [&>span:last-child]:wrap-anywhere"
       isDisabled={item.disabled} onChange={on => onChange(item.id, on)}>{item.label}</Checkbox>)
       : <span className="text-caption-1-regular text-text-secondary">{empty}</span>}

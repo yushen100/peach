@@ -123,8 +123,19 @@ describe('馆藏表格宽屏与选择操作', () => {
       await page.mouse.move(startX, y); await page.mouse.down();
       await page.mouse.move(box.x - 20, y, { steps: 10 }); await page.mouse.up();
       await page.locator('#selectMode').click();
-      await row.locator('label').waitFor();
-      await row.locator('label').click();
+      const label = row.locator('label[data-table-selection]');
+      const checkbox = label.getByRole('checkbox');
+      await label.scrollIntoViewIfNeeded();
+      const hit = await label.evaluate(node => {
+        const box = node.getBoundingClientRect();
+        const x = box.left - 6, y = box.top + box.height / 2;
+        const cell = node.closest('td')!.getBoundingClientRect();
+        return { x, y, hitsCheckbox: node.contains(document.elementFromPoint(x, y)), insideCell: x > cell.left };
+      });
+      assert.ok(hit.hitsCheckbox && hit.insideCell);
+      if (viewport.mobile) await page.touchscreen.tap(hit.x, hit.y);
+      else await page.mouse.click(hit.x, hit.y);
+      assert.equal(await checkbox.isChecked(), true);
       await page.locator('[data-batch-group="clear"]').click();
       await page.waitForFunction(() => !document.body.classList.contains('select-mode'));
       assert.equal(await scope.getByRole('checkbox').count(), 0);

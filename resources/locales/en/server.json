@@ -952,6 +952,8 @@
       "privateAccess": "Saved AI services are unavailable over public or proxied connections. Open AI Connections on the computer running Peach.",
       "lanSignIn": "Change AI settings on the computer running Peach. To use AI on this device, set an access password under Network and access on that computer, then open Peach here and enter the password.",
       "searchUnsupported": "No supported filters were found. Add a keyword, performer, year, or tag.",
+      "invalidHelpQuestion": "Enter a help question between 1 and 500 characters.",
+      "helpUnavailable": "Peach's website search is unavailable. Try again later or open the help guide.",
       "invalid": "Check the AI service, model, and task settings.",
       "unconfigured": "Set up an API key for this AI service first.",
       "endpoint": "Check the API base URL, DNS, and port. Remote endpoints require HTTPS. Loopback addresses also support HTTP.",
@@ -5127,6 +5129,28 @@
     },
     "userscriptBridge": {
       "title": "Peach userscript connection"
+    }
+  },
+  "helpGuide": {
+    "install": {
+      "terms": "docker|compose|deploy",
+      "excerpt": "Create an .env file alongside compose.yaml and set PEACH_MEDIA_ROOT to your host media directory. For LAN access, set PEACH_BIND to the host LAN IP. Run docker compose up -d and open the host address on port 8900. Keep the persistent /data volume and mount videos separately at /media."
+    },
+    "mobile": {
+      "terms": "phone|lan|another device",
+      "excerpt": "Enable LAN access in Peach. Connect your phone, tablet, or computer to the same network, open the address shown in Settings, and set an access password if appropriate for your setup. If the .local address does not resolve, try the displayed IP address and port."
+    },
+    "storage": {
+      "terms": "backup|migrate|storage|database|data volume|/data",
+      "excerpt": "Check Configuration → Storage for the actual data directory. Keep that directory when upgrading and use Peach's migration action when moving it. In Docker, preserve the persistent /data volume. The media mount at /media is separate. For a move to a new device, keep the full data directory, including the database."
+    },
+    "cloud": {
+      "terms": "cloud drive|clouddrive|smb",
+      "excerpt": "Mount the cloud drive as a directory that Peach can read, for example with CloudDrive2, then add it under Storage. Peach can also connect to SMB shares. In Docker, use the path inside the container and check the host requirements for CloudDrive2 mount propagation."
+    },
+    "troubleshoot": {
+      "terms": "error|troubleshoot|playback|cannot open",
+      "excerpt": "Record the Peach version, deployment method, reproduction steps, and full error. For access issues, first check the network, URL, and bind settings. Use the diagnostics or feedback tools to gather evidence and redact tokens, cookies, databases, and signed private links before posting publicly."
     }
   }
 }

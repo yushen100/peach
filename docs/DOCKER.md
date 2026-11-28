@@ -1,6 +1,8 @@
 # Docker 部署
 
-Peach 的 Docker 镜像用于单人 VPS 与 NAS，通过浏览器管理，镜像仓库为 [longmeidao/peach](https://hub.docker.com/r/longmeidao/peach)，同一镜像也发布到 [ghcr.io/peach-mitao/peach](https://github.com/peach-mitao/peach/pkgs/container/peach)，拉取受 Docker Hub 频率限制时可以改用后者；配置页的检查更新与 Watchtower 一键更新仍以 Docker Hub 为准。每次发布推送版本号标签，并把 `edge` 与 `latest` 更新为同一镜像；版本号标签对应发布提交。NAS 容器面板和不写标签的 `docker pull` 只认 `latest`，在 `.env` 写 `PEACH_VERSION=latest` 后面板能提示新版本，一键更新同样可用。镜像同时提供 `linux/amd64` 与 `linux/arm64`，Docker 按宿主机架构自动选择。2026-10-15 在 WSL 的独立 Docker Engine 中，用正式锁定依赖通过空数据卷初始化、非 root、鉴权、配置保存、合成视频扫描、HTTP Range、配置重载与重启持久化验收。
+Peach 的 Docker 镜像用于单人 VPS 与 NAS，从浏览器访问。镜像提供 `linux/amd64` 和 `linux/arm64`，Docker 自动选择宿主机支持的架构。Docker Hub 受拉取频率限制时，可以改用 GitHub Container Registry 的同一镜像。[Docker Hub](https://hub.docker.com/r/longmeidao/peach) · [GitHub Container Registry](https://github.com/peach-mitao/peach/pkgs/container/peach)
+
+新装从 [NAS 快速开始](#nas-快速开始)进入。重建或迁移容器前，先确认[数据卷与媒体挂载](#数据与媒体)。如需手动更新、指定版本或使用 Watchtower，见[更新与范围](#更新与范围)。
 
 Docker 不使用桌面托盘。在网页配置中添加媒体目录时，只需填写容器内实际目录，例如 `/media`；Peach 自动保存所需的路径配置。Windows 安装包、macOS 源码运行和 Docker 的入口分别见 [下载与使用](../README.zh-CN.md#下载与使用)。
 
@@ -199,6 +201,8 @@ VAAPI 尝试顺序为硬件解码加 `scale_vaapi` / `h264_vaapi`、软件解码
 
 ## 健康检查与容器日志
 
+2026-10-15 在 WSL 的独立 Docker Engine 中，用正式锁定依赖通过空数据卷初始化、非 root、鉴权、配置保存、合成视频扫描、HTTP Range、配置重载与重启持久化验收。
+
 镜像的 `HEALTHCHECK` 每 30 秒请求一次 `/healthz?ready=1`，超时 5 秒，启动后 60 秒内的失败不计，连续 3 次失败判为不健康。`compose.yaml` 的 `healthcheck` 只写时间参数，检查命令仍用镜像里的；它的值覆盖镜像的设置，`.env` 不填时与镜像相同。容器标准输出的日志由 `logging` 指定，默认 `json-file`，单个文件 10 MB，保留 3 个。Peach 自己的运行日志写在 `/data/logs`，诊断报告读取那里，不受这两项影响。
 
 | 环境变量 | 默认值 | 用途 |
@@ -249,6 +253,8 @@ docker compose cp peach:/tmp/peach-support.zip ./peach-support.zip
 报告包含版本、运行日志和任务状态，不包含数据库、媒体或配置原文。发送前检查内容，脱敏范围见 [日志与诊断](DIAGNOSTICS.md)。容器不连接宿主机桌面托盘；管理与诊断入口均在网页和 CLI 中提供。
 
 ## 更新与范围
+
+每次发布推送对应发布提交的版本号标签，并让 `edge` 与 `latest` 指向同一镜像。Compose 默认用 `edge`，`docker pull` 省略标签时使用 `latest`。NAS 面板按 `latest` 检查更新时，可在 `.env` 设 `PEACH_VERSION=latest`。`edge` 和 `latest` 均可使用 Watchtower 一键更新，固定版本号时使用手动更新。Peach 的检查更新与 Watchtower 一键更新以 Docker Hub 为准。
 
 配置页「检查更新」在容器里显示安装方式「Docker 镜像」。容器里的「有新版本」以 Docker Hub 为准：版本号标签已推送、`edge` 指向同一镜像才算；发布页已有新版而镜像还没推送时显示「镜像尚未发布」。检查只读镜像清单的摘要，不下载镜像。
 

@@ -21,7 +21,10 @@
 /* 长标签单行省略：按钮高度随外框定死，折成两行时第二行会被切掉一半。全名在 title 上。 */
 .peach-react :is([data-detail-tags] [data-detail-tag] [data-tag], [data-entity-chips] [data-entity-chip] [data-entity-name]) { min-width: 0; padding: 3px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .peach-react :is([data-detail-tags] [data-detail-tag] [data-remove-tag], [data-entity-chips] [data-entity-chip] [data-entity-remove]) { flex:none; width: calc(var(--control-h-inline) - 2px); padding: 0; display: grid; place-items: center; color: var(--muted); }
-.peach-react [data-detail-tags] [data-detail-tag] button[data-tag]:hover { background: var(--hover); color: var(--ink); }
+.peach-react [data-detail-tags] [data-detail-tag] button[data-tag]:is(:hover, :focus-visible) {
+  background: var(--metadata-hover-fill);
+  color: var(--ink);
+}
 .peach-react :is([data-detail-tags] [data-detail-tag] [data-remove-tag], [data-entity-chips] [data-entity-chip] [data-entity-remove]):hover {
   color: var(--drop);
   background: color-mix(in srgb, var(--drop) 12%, transparent);

@@ -1,6 +1,6 @@
 import { useState, useSyncExternalStore } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { RiAddLine, RiArrowGoBackLine, RiCloseLine, RiDeleteBinLine, RiHistoryLine } from '@remixicon/react';
+import { RiAddLine, RiArrowGoBackLine, RiBookOpenLine, RiCloseLine, RiDeleteBinLine, RiHistoryLine } from '@remixicon/react';
 import { Button, ButtonLink } from '@/components/base/buttons/button';
 import { ApiError, apiGet, apiSend, errorMessage } from '../../api';
 import { validRange, writeColumnFilters } from '../../column-filters';
@@ -15,6 +15,7 @@ import { Disclosure, ErrorText, Help } from '../settings/section';
 import { useAction } from '../settings/use-action';
 import { preferredAIConnection } from '../settings/use-ai-models';
 import { AssistantFooter, AssistantWorkspace, ConfigureAIButton, SearchComposer, SearchWelcome, assistantCopy as copy } from './assistant-workspace';
+import { useAssistantHelp } from './assistant-help';
 import { ConversationUsagePopover, DemoReplayButton, DemoStatus, EMPTY_USAGE, SearchLibraryPicker, type ConversationUsage, type TokenUsage } from './assistant-footer';
 import { SearchDemo, SearchDemoCases, SearchTrace, useSearchDemo, type SearchDemoId, type SearchStep } from './assistant-progress';
 import { SearchWorks, snapshotSearchResult, type SearchResult, type SearchSource } from './assistant-results';
@@ -157,6 +158,7 @@ export function LibraryAssistant() {
     </Note>
     : null;
   const hasPlanner = Boolean(selection || fallback);
+  const help = useAssistantHelp(hasPlanner, selection);
   const seeds = Object.fromEntries(Object.entries(conditions).filter(([, value]) => value?.trim()));
   const seedTargets = searchTargets(scope, seeds, library);
   const invalidPeriod = (input: Filters) => Boolean(input.releaseFrom && input.releaseTo && input.releaseFrom > input.releaseTo);
@@ -198,6 +200,7 @@ export function LibraryAssistant() {
       ...recent.filter(row => row.id !== id)].slice(0, historyLimit));
   };
   const reset = () => {
+    help.reset();
     setWorkTask(null);
     setFixedId('');
     setDemoId(null); setTurn(null); setQuery(''); setScope('library'); setConditions({}); setModelChoice(null);
@@ -317,6 +320,7 @@ export function LibraryAssistant() {
     record({ turn, filters, results, stopped: true }, usage);
   };
   const restore = (entry: Recent) => {
+    help.reset();
     setFixedId('');
     setWorkTask(null);
     setDemoId(null);
@@ -358,6 +362,9 @@ export function LibraryAssistant() {
     setShowDemos(next);
     try { localStorage.setItem(DEMOS_HIDDEN_KEY, next ? '0' : '1'); } catch { /* 当前页面仍可切换。 */ }
   };
+  const modelPicker = <SearchModelPicker providers={providers} fallback={fallback} value={selection}
+    onChange={setModelChoice} canConfigure={canConfigure}
+    disabled={busy || help.busy || demo || setup.isPending || Boolean(setupError) || (!canConfigure && !connections.length)} />;
   const compose = <SearchComposer
     fixedTask={demo ? undefined : fixed?.name}
     query={demo ? '' : query} setQuery={setQuery} busy={busy} submit={submitQuery} stop={stop} demo={demo}
@@ -390,9 +397,7 @@ export function LibraryAssistant() {
           </div>)}
         </div> : null}
       </>} />}
-    model={fixed && !demo ? null : <SearchModelPicker providers={providers} fallback={fallback} value={selection}
-      onChange={setModelChoice} canConfigure={canConfigure}
-      disabled={busy || demo || setup.isPending || Boolean(setupError) || (!canConfigure && !connections.length)} />}
+    model={fixed && !demo ? null : modelPicker}
     status={demo ? <>
       <DemoStatus />
       <div className="ml-auto flex flex-wrap items-center gap-1">
@@ -427,7 +432,7 @@ export function LibraryAssistant() {
       </p> : null}
     </>} />;
   const history = (close?: () => void) => <SearchHistory recent={recent.slice(0, historyLimit)} historyEnabled={historyLimit > 0}
-    active={chatId ?? undefined} busy={busy}
+    active={chatId ?? undefined} busy={busy || help.busy}
     create={() => { reset(); close?.(); }}
     openRecent={entry => { restore(entry); close?.(); }}
     removeRecent={entry => {
@@ -440,11 +445,18 @@ export function LibraryAssistant() {
     <DemoStatus />
     {taskPlayback.phase === 'complete' ? <DemoReplayButton onReplay={taskPlayback.restart} /> : null}
   </AssistantFooter> : null;
-  return <AssistantWorkspace active={Boolean(turn || workTask) || demo}
-    focusKey={workTask ? workTask + '-' + taskPlayback.run : (demo ? 'demo-' + simulation.run : turn?.id || '')}
-    resultKey={workTask ? '' : demo ? demoResultKey : searching ? '' : answer ? 'fixed-answer' : resultKey} compose={workTask ? taskFooter : compose} history={history}
-    onBack={workTask || demo ? () => { setWorkTask(null); setDemoId(null); } : undefined}>
-    {workTask ? <WorkTaskWorkspace key={workTask} task={workTask} library={library}>
+  return <AssistantWorkspace active={help.open ? Boolean(help.turnId) : Boolean(turn || workTask) || demo}
+    focusKey={help.open ? 'help-' + (help.turnId ?? '') : workTask ? workTask + '-' + taskPlayback.run : (demo ? 'demo-' + simulation.run : turn?.id || '')}
+    resultKey={help.open || workTask ? '' : demo ? demoResultKey : searching ? '' : answer ? 'fixed-answer' : resultKey}
+    compose={help.open ? help.compose(modelPicker) : workTask ? taskFooter : compose} history={history}
+    headerAction={help.open ? help.guideButton : !workTask && !demo ? <Button type="button" size="small" variant="secondary"
+      leadingIcon={RiBookOpenLine} data-copy-interact="" disabled={busy}
+      onClick={event => { if (!event.altKey) help.enter(); }}>
+      <span data-copy-key="catalog.libraryAssistant.help.button">{copy('help.button')}</span>
+    </Button> : null}
+    backLabel={help.open ? help.backLabel : undefined}
+    onBack={help.open ? help.back : workTask || demo ? () => { setWorkTask(null); setDemoId(null); } : undefined}>
+    {help.open ? help.content : workTask ? <WorkTaskWorkspace key={workTask} task={workTask} library={library}>
       {workTaskDemo ? <RecordedTaskDemo task={workTask} phase={taskPlayback.phase} run={taskPlayback.run} /> : null}
     </WorkTaskWorkspace>
       : demoId ? <SearchDemo key={simulation.run} id={demoId} simulation={simulation} /> : <>

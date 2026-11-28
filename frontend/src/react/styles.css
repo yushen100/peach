@@ -17,6 +17,7 @@
 @import "./boardui/styles/typography.css";
 @import "./components/selection-dock.css";
 @import "./components/inline-action.css";
+@import "./components/control-hitbox.css";
 @import "./components/media-card.css";
 @import "./components/detail-tags.css";
 @import "./components/surface-motion.css";
@@ -384,11 +385,26 @@ html:has([data-selection-dock]) {
 .peach-react [data-error-details-toggle]:hover:not(:disabled,[aria-disabled="true"]){background:var(--control-hover);color:var(--ink)}
 .peach-react [data-error-details-toggle]:active:not(:disabled,[aria-disabled="true"]){background:var(--hover);color:var(--ink)}
 
+.peach-react[data-notification-menu] [data-notification-openable]:is(:hover, :has(:focus-visible)):not(:where(:has(:is([data-notification-tags] a, [data-notification-byline] [data-inline-action]):is(:hover, :focus-visible)))) {
+  background: var(--hover);
+}
 .peach-react[data-notification-menu] [data-notification-quiet-action] {
+  position: relative;
+  overflow: visible;
   --color-button-ghost-background: transparent;
   --color-button-ghost-foreground: var(--color-text-secondary);
   --color-button-ghost-hover: var(--color-background-tertiary-default);
   --color-button-ghost-active: var(--color-background-primary-active);
+}
+.peach-react[data-notification-menu] [data-notification-quiet-action]:not(:disabled)::after {
+  content: '';
+  position: absolute;
+  inset-block: -6px 0;
+  inset-inline: 0 -6px;
+}
+.peach-react[data-notification-menu] [data-surface-host="hover"]:has([data-notification-quiet-action]:hover) > [data-moving-surface="hover"] {
+  border-radius: var(--radius-sm);
+  background: var(--color-background-tertiary-default);
 }
 .peach-react [data-smb-encryption] {
   --color-background-tertiary-default: var(--color-border-button-default);
@@ -558,7 +574,7 @@ html:has([data-selection-dock]) {
   background: linear-gradient(135deg, #55a7ff, #d783ff);
 }
 
-/* 标签云那一枚：线和底都取自己的类型色，悬停把底提一档、线不动。选中换成浮层选中那一档面。
+/* 标签云保留类型色边线，悬停使用标签与署名共用的底色，选中使用浮层选中态。
  * 类型色掺透明要按 sRGB 掺，与卡片上那枚同一副配色；工具类的透明度修饰按 oklab 掺，
  * 同一个百分比在两个色彩空间里不是同一块颜色。 */
 .peach-react [data-tag-token] {
@@ -566,8 +582,11 @@ html:has([data-selection-dock]) {
   border-color: color-mix(in srgb, var(--tag-color) 32%, transparent);
   background: color-mix(in srgb, var(--tag-color) 7%, transparent);
 }
-.peach-react [data-tag-token]:hover {
-  background: color-mix(in srgb, var(--tag-color) 13%, transparent);
+.peach-react [data-tag-token]:is(:hover, :has([data-tag-chip]:focus-visible)) {
+  background: var(--metadata-hover-fill);
+}
+.peach-react [data-tag-chip]:is(:hover, :focus-visible) {
+  color: var(--ink);
 }
 .peach-react [data-tag-token] :is([data-entity-action], [data-tag-chip]) { border-radius: calc(var(--control-radius) - 4px); }
 .peach-react [data-tag-token] [data-entity-action] {
@@ -586,9 +605,9 @@ html:has([data-selection-dock]) {
   background: color-mix(in srgb, var(--tag-color, var(--ink)) 12%, transparent);
   color: var(--ink);
 }
-/* 字母表那一行悬停抬一层主文字色 6% 的薄底，取的是排名行那一档身量。 */
-.peach-react [data-alpha-tag]:not([aria-pressed="true"]):hover {
-  background: color-mix(in srgb, var(--ink) 6%, transparent);
+.peach-react [data-alpha-tag]:not([aria-pressed="true"]):is(:hover, :focus-visible) {
+  background: var(--metadata-hover-fill);
+  color: var(--ink);
 }
 
 /* 分组卡的上沿要让出吸顶的浮层：浮层下排那排跳转键滚过来时，卡顶正好落在浮层下面。 */

@@ -236,7 +236,7 @@ export function BoardNotificationCenter({
                   className={cx(
                     "group/item relative flex gap-3 rounded-notification-card border border-separator-border bg-background-primary-default p-3 shadow-2xs",
                     item.presentation === "recommendation" && "flex-col",
-                    titleLink && "cursor-pointer transition-colors hover:bg-background-primary-hover has-[:focus-visible]:bg-background-primary-hover motion-reduce:transition-none",
+                    titleLink && "cursor-pointer transition-colors motion-reduce:transition-none",
                   )}
                 >
                   <NotificationVisual item={item} />
@@ -244,7 +244,7 @@ export function BoardNotificationCenter({
                     {item.label}
                     <div className="flex min-w-0 items-start justify-between gap-2">
                       {titleLink ? <a {...titleLink} data-notification-title=""
-                        className="line-clamp-2 min-w-0 wrap-anywhere rounded-sm text-body-medium text-text-primary hover:underline focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-border-focus-ring"
+                        className="line-clamp-2 min-w-0 wrap-anywhere rounded-sm text-body-medium text-text-primary focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-border-focus-ring"
                         title={item.title}>{item.title}</a> : <p className="line-clamp-2 min-w-0 wrap-anywhere text-body-medium text-text-primary" title={item.title}>{item.title}</p>}
                       {item.timestamp || controlLabel ? <div className="flex shrink-0 items-center gap-1">
                         {item.timestamp ? <span className="text-caption-1-medium whitespace-nowrap text-text-secondary">

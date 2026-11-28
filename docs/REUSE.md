@@ -648,6 +648,8 @@ OneJAV、Free JAV Torrent 只给种子链接。这类条目经索引器同源的
 
 ## Board 界面与数值设置
 
+紧凑控件参考 [Hitbox](https://marcelochaman.com/repository/hitbox) 的方向性点击区，复用原有按钮与复选框。表格选择框借用选择列内的留白，筛选按钮、对话框关闭按钮和目录树箭头向上下扩，多选弹层的选项借用左右内边距。侧栏分组的展开按钮借用两侧和上方间距。搜索历史删除键用按钮自身的内边距覆盖外沿，使触摸落在删除键上。通知操作借用卡片外侧间距。
+
 全站 `title` 提示由 `board-tooltip.ts` 共用原生 Popover、Range 和既有滚动锚点判据；完整可见文字不复述，截断原文、图标名称和补充说明可查看。无自身布局盒子的元素按可见子元素定位，文字外链按实际文字定位；弹窗提示留在对应 dialog 内。播放器继续共用带快捷键的 Video.js 提示，无新增依赖。
 
 关注图片瀑布流复用浏览器 [CSS Grid](https://www.w3.org/TR/css-grid-1/#auto-placement-algo)、`ResizeObserver` 和现有 React，不新增依赖。`use-masonry-grid.ts` 按列表顺序固定列归属，按卡片边界生成网格行；轨道数随卡片数增长，图片取得尺寸和续页只影响各自列的后续位置。卡片保留 DOM 顺序、键盘入口和选择范围。图片加载后立即使用固有宽高，固定比例卡面用 `cover`，详情完整显示。

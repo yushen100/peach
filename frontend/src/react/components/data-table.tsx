@@ -103,7 +103,7 @@ export function DataTable<T extends RowData>({ preferenceId, label, items, colum
       ...(canSelect ? [helper.display({ id: 'select', header: ({ table }) => (
         <TableSelectionHeader table={table} label={t('shell:dataTable.selectAll', { label })} disabled={busy} />
       ), cell: ({ row }) => (
-        <Checkbox slot={null} aria-label={t('shell:dataTable.selectRow', { name: rowLabel(row.original) })} isSelected={row.getIsSelected()}
+        <Checkbox data-table-selection="" slot={null} aria-label={t('shell:dataTable.selectRow', { name: rowLabel(row.original) })} isSelected={row.getIsSelected()}
           onChange={(on) => row.toggleSelected(on)} />
       ) })] : []),
       ...columns.map((column) => helper.accessor((item: T) => column.value?.(item) ?? '', {

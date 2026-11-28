@@ -62,7 +62,7 @@ export function ScanDirectoryPicker({ libraryId, confirmButton, onSelect }: {
       </Button>
     }>{errorMessage(failed[0]?.error)}</Note> : null}
     {roots.isSuccess ? <div className="max-h-64 min-w-0 overflow-x-hidden overflow-y-auto rounded-3xl">
-      <TreeView aria-label={t('catalog:catalogFolders.mediaDirectories')} size="sm"
+      <TreeView data-peach-folder-tree="" aria-label={t('catalog:catalogFolders.mediaDirectories')} size="sm"
         expandedKeys={expanded} onExpandedChange={setExpanded} disallowEmptySelection
         selectedKeys={selected ? new Set([selected]) : new Set()} onSelectionChange={select}
         renderEmptyState={() => <p className="p-2 text-body-2-regular text-text-secondary">{t('catalog:catalogFolders.noDirectories')}</p>}>

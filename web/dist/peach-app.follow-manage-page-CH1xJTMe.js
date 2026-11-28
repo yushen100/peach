@@ -1,7 +1,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "4eca726e-712b-406c-b036-405445b2b803", e._sentryDebugIdIdentifier = "sentry-dbid-4eca726e-712b-406c-b036-405445b2b803");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "42729ed1-d23c-4b86-8a3c-5388c6bec28e", e._sentryDebugIdIdentifier = "sentry-dbid-42729ed1-d23c-4b86-8a3c-5388c6bec28e");
 	} catch {}
 })();
 import { $2ec61d1d4f780267$export$a8a3e93435678ff9 as e, $76d00c5a4edb230a$export$76ccd210b9029917 as t, $76d00c5a4edb230a$export$816b5d811295e6bc as n, $76d00c5a4edb230a$export$b59bdbef9ce70de2 as r, $76d00c5a4edb230a$export$f6f0c3fe4ec306ea as i, $76d00c5a4edb230a$export$f850895b287ef28e as a, $ea3928288112382f$export$439d29a4e110a164 as o, $l as s, ActionSpinner as c, Button as l, ButtonLink as u, Bx as d, COLUMN_SORT as f, Checkbox as p, ChevronSortDown as m, Chip as h, CollapseChevron as g, CollapseRegion as _, ColumnFilterAvatar as v, ColumnFilterChips as y, Ct as b, DataTableFooter as x, DataTableFrame as S, DataTableSort as C, EmptyFocusButton as w, EmptyState as T, ErrorText as ee, ExternalLink as E, FEEDS_KEY as D, FEED_SOURCE_CARD as te, FEED_SOURCE_COLUMNS as ne, FEED_SOURCE_COLUMN_LABELS as O, FEED_SOURCE_FOOTER as re, FEED_SOURCE_TABLE as k, FOLLOW_CHECK_KEY as ie, FOLLOW_CHECK_TASK as ae, FOLLOW_CREDENTIALS_KEY$1 as A, FOLLOW_MANAGE_KEY as j, FOLLOW_MANAGE_NAV as M, FOLLOW_RESOLVE_KEY as N, FieldLabel as P, FollowSearch as oe, Gg as F, H7 as se, Help as I, IndexSearch as ce, Input as le, LAYOUTS as ue, LEGACY_AVATAR_IMG as L, LinkButton as de, M6 as fe, ModalFrame as pe, Note as R, OV as me, P7 as z, QueryErrorNote as B, SORT_DEFAULT_DIR as he, SORT_OPTIONS as V, STAT_STRIP_SIX as H, Select as ge, SelectItem as _e, SelectionDock as ve, SelectionPopover as ye, SiteIcon as be, SiteLabel as U, SortDirectionIcon as xe, SortableBoardTabs as Se, Switch as Ce, Table as we, TableColumnControls as Te, TableColumnResizer as Ee, TableSelectionHeader as De, TaskProgress as Oe, Un as ke, Wt as W, Xf as Ae, __toESM as je, activityKind as Me, addAlias as Ne, addSource as Pe, apiGet as Fe, authorGroups as Ie, authorName as Le, avatarInner as Re, busyProps as G, cardClass as ze, checkEvidenceGap as Be, checkFailures as Ve, checkFeeds as He, checkReceipt as Ue, checkSummary as We, checkedText as Ge, clickedBlank as Ke, codedText as qe, columnOrderingFeature as Je, columnVisibilityFeature as Ye, confirmModal as Xe, createColumnHelper as Ze, createPaginatedRowModel as Qe, createSortedRowModel as $e, credentialDone as K, dZ as et, dropSources as tt, du as nt, enterPageSelection as rt, errorHeadline as it, errorMessage as q, exitPageSelection as at, feedIntervalText as ot, feedSourcesSkeleton as st, fetchCheckJob as ct, fetchCredentials as lt, fetchFeeds as J, fetchFollow as ut, fetchResolveJob as dt, fetchSuggestions as ft, flexRender as pt, followFeedPages as mt, followListSurfaceSkeleton as ht, groupByAuthor as gt, isBroken as _t, isLayout as vt, jobText as yt, joinList as bt, keepSelected as xt, l7 as St, localTime as Ct, lookupFeedActor as wt, mapLimit as Tt, markAllPending as Et, pageSizeOf as Dt, pageWindow as Ot, patchSource as kt, queryClient as At, quoted as jt, reloadFollowManage as Mt, removeAlias as Nt, removeFeed as Pt, removeSource as Ft, renameAliasGroup as It, require_jsx_runtime as Lt, require_react as Rt, resolveFollowSort as zt, rowPaginationFeature as Bt, rowSelectionFeature as Vt, rowSelectionOperation as Ht, rowSortingFeature as Ut, runBulkAction as Wt, selectionState as Gt, serverLabel as Kt, setFeedEnabled as qt, setSourceEnabled as Jt, sortLabel as Yt, startCheck as Xt, startResolve as Zt, statusText as Qt, suggestFeedActors as $t, t as Y, tableFeatures as en, tableRows as tn, th as nn, toggleGroup as rn, unmarkItems as an, useAction as on, useBackgroundJob as sn, useMutation as cn, usePageSelection as ln, useQuery as un, useRectangleSelection as dn, useRememberedPageSize as fn, useRememberedPagination as pn, useRowWorkContext as mn, useTable as hn, useTableFilters as gn, useTablePreferences as _n, useTableSelection as vn, useWorkContextMenu as yn, utcDate as bn } from "./peach-app.js";
@@ -12,6 +12,7 @@ var X = /* @__PURE__ */ je(Rt(), 1), Z = Lt(), On = en({ rowSelectionFeature: Vt
 	kn.display({
 		id: "select",
 		cell: ({ row: e }) => /* @__PURE__ */ (0, Z.jsx)(p, {
+			"data-table-selection": "",
 			slot: null,
 			"aria-label": Y("follow:shared.selectNamed", { name: `${e.original.providerLabel} · ${e.original.selectionName ?? e.original.name}` }),
 			isSelected: e.getIsSelected(),
@@ -942,6 +943,7 @@ function lr({ groups: e, suggestions: o, sources: s = [], readOnly: c, toast: u 
 					label: Y("follow:creatorAliases.selectAllPending")
 				}),
 				cell: (e) => /* @__PURE__ */ (0, Z.jsx)(p, {
+					"data-table-selection": "",
 					slot: null,
 					isSelected: e.row.getIsSelected(),
 					"aria-label": Y("follow:creatorAliases.selectPendingRow", {
@@ -993,6 +995,7 @@ function lr({ groups: e, suggestions: o, sources: s = [], readOnly: c, toast: u 
 					label: Y("follow:creatorAliases.selectAllSaved")
 				}),
 				cell: ({ row: e }) => /* @__PURE__ */ (0, Z.jsx)(p, {
+					"data-table-selection": "",
 					slot: null,
 					"aria-label": Y("follow:creatorAliases.selectSavedRow", { name: e.original.canonical_name }),
 					isSelected: e.getIsSelected(),
@@ -1649,6 +1652,7 @@ function yr({ readOnly: e, toast: o, selection: s }) {
 					page: !0
 				}),
 				cell: (e) => /* @__PURE__ */ (0, Z.jsx)(p, {
+					"data-table-selection": "",
 					slot: null,
 					isSelected: e.row.getIsSelected(),
 					onChange: (t) => e.row.toggleSelected(t),
@@ -2485,6 +2489,7 @@ function jr(e) {
 					page: !0
 				}),
 				cell: (e) => /* @__PURE__ */ (0, Z.jsx)(p, {
+					"data-table-selection": "",
 					slot: null,
 					isSelected: e.row.getIsSelected(),
 					onChange: (t) => e.row.toggleSelected(t),
@@ -4790,4 +4795,4 @@ function kc(e) {
 }
 export { kc as FollowManagePage };
 
-//# debugId=4eca726e-712b-406c-b036-405445b2b803
+//# debugId=42729ed1-d23c-4b86-8a3c-5388c6bec28e

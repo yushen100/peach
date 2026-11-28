@@ -757,7 +757,10 @@ body .peach-react [data-media-card][data-pending-delete][data-jav-card] button[d
 }
 .peach-react button[data-media-who] { cursor: pointer; }
 .peach-react [data-media-who][data-inline-action] { overflow: visible; }
-.peach-react [data-media-who][data-inline-action]:is(:hover, :focus-visible) { color: var(--color-text-primary); }
+.peach-react [data-media-who][data-inline-action]:is(:hover, :focus-visible),
+.peach-react [data-notification-byline] a[data-inline-action]:is(:hover, :focus-visible) {
+  color: var(--color-text-primary);
+}
 .peach-react [data-media-who] > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .peach-react :is([data-media-release], [data-media-size]) { display: inline-flex; flex: none; align-items: center; gap: 4px; white-space: nowrap; }
 .peach-react [data-media-facts] { display: inline-flex; flex: none; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
@@ -830,15 +833,25 @@ body .peach-react [data-media-card][data-pending-delete][data-jav-card] button[d
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--tag-radius);
-  background: var(--tag-fill);
-  color: var(--ink-2);
   font-size: var(--fs-xs);
   line-height: 1.45;
   text-overflow: ellipsis;
   white-space: nowrap;
   cursor: pointer;
 }
-.peach-react :is(a, button)[data-media-tag]:is(:hover, :focus-visible) { background: var(--hover); color: var(--ink); }
+.peach-react [data-media-tag],
+:where(:root:not(.dark)) .peach-react [data-notification-tags] a > span {
+  background: var(--tag-fill);
+  color: var(--ink-2);
+}
+:where(:root:not(.dark)) .peach-react [data-notification-tags] a > span {
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.peach-react :is(a, button)[data-media-tag]:not(:disabled, [aria-disabled="true"]):is(:hover, :focus-visible),
+.peach-react [data-notification-tags] a:is(:hover, :focus-visible) > span {
+  background: var(--metadata-hover-fill);
+  color: var(--ink);
+}
 /* 只读的标签（关注卡、关注来的作品）是同一张脸的文字，不接筛选：不给手形，悬停也不变色。 */
 .peach-react span[data-media-tag] { cursor: default; }
 .peach-react span[data-media-tag]:hover { background: var(--tag-fill); color: var(--ink-2); }

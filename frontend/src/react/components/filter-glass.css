@@ -13,8 +13,9 @@
   flex-shrink: 0;
 }
 
-.peach-react [data-filter-tag]:hover {
-  background: var(--glass-control-hover);
+.peach-react [data-filter-tag]:not([aria-pressed="true"]):is(:hover, :focus-visible) {
+  background: var(--metadata-hover-fill);
+  color: var(--ink);
 }
 
 .peach-react [data-filter-tag][aria-pressed="true"] {

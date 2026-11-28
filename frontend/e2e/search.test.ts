@@ -413,7 +413,15 @@ describe('顶栏搜索', () => {
         ? route.fulfill({ status: 409, json: { error: 'read-only' } }) : route.fallback());
       await page.locator('#q').click();
       const remove = page.locator(`${MENU} [data-remove-history="保留的记录"]`);
-      await remove.click();
+      await remove.scrollIntoViewIfNeeded();
+      const hit = await remove.evaluate(button => {
+        const box = button.getBoundingClientRect();
+        const row = button.closest('[data-search-option]')!.getBoundingClientRect();
+        const x = row.right - 8, y = box.top + box.height / 2;
+        return { x, y, hitsRemove: button.contains(document.elementFromPoint(x, y)) };
+      });
+      assert.ok(hit.hitsRemove);
+      await page.mouse.click(hit.x, hit.y);
       const notice = page.locator(MENU).getByRole('alert');
       await notice.getByText('未能删除搜索记录', { exact: true }).waitFor();
       assert.equal(await remove.isVisible(), true);
