@@ -28,7 +28,7 @@ classifiers = [
 dependencies = [
   "ebmlite==3.4.1",
   "itsdangerous==2.2.0",
-  "filelock==4.3.1",
+  "filelock==4.3.2",
   "tldextract==5.4.0",
   "APScheduler==3.11.3",
   "beautifulsoup4==4.15.0",
@@ -58,7 +58,7 @@ dependencies = [
   "starlette==1.10.0",
   "torznab==0.2.1",
   "tzlocal==5.4.5",
-  "uvicorn==0.54.0",
+  "uvicorn==0.55.0",
   "watchdog==7.1.1",
   "zeroconf==0.154.0",
   "smbprotocol==1.17.0",
@@ -77,7 +77,7 @@ peach-tray = "peach.error_reporting:tray_main"
 
 [project.optional-dependencies]
 dev = [
-    "filelock==4.3.1",
+    "filelock==4.3.2",
     "httpx2==2.16.2",
     "ruff==0.17.6",
     "seiso==0.4.0",

@@ -12,7 +12,7 @@
 
 ### 采用稳定版 v0.29.0
 
-2026-11-24 复核官方 [v0.29.0](https://github.com/sqzw-x/amane/releases/tag/v0.29.0) 和 [15 个提交的差集](https://github.com/sqzw-x/amane/compare/391af4fdc9fec4c7eb279ce8de53fbf693f09d5a...888dff820194fce4449f1cc6e1540a17e4e6b417)，固定到发布提交 `888dff820194fce4449f1cc6e1540a17e4e6b417`。Prestige 查询 SKU 索引以查到带前缀的同捆版本。AVSOX 的后备匹配保留番号的短横线位置。桥继续独立核对结果番号。
+2026-11-28 复核官方 [v0.30.0](https://github.com/sqzw-x/amane/releases/tag/v0.30.0) 与 [20 个提交的差集](https://github.com/sqzw-x/amane/compare/888dff820194fce4449f1cc6e1540a17e4e6b417...b8cd4ff27a7a56c6c2ac88358a091d57b2f684d3)。Prestige 与 MGS 查询 SKU 索引时优先使用精确匹配。Peach 继续在薄桥中核对返回番号、失败分档与 60 秒总时限。
 
 升级后重新判断 Prestige 的旧缺失记忆和对应的聚合封面缺失，保留其他来源的记忆和已有资料。新增的官网爬虫未进入 Peach 的来源链。仅自检使用的 IQQTV 不改动线上调用路径。
 

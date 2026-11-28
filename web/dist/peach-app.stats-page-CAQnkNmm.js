@@ -1,7 +1,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "68b3437d-ad8f-4223-95fe-b3a7388ad4b2", e._sentryDebugIdIdentifier = "sentry-dbid-68b3437d-ad8f-4223-95fe-b3a7388ad4b2");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "8dfce145-bbb6-437f-80c2-7f9aac9b0a77", e._sentryDebugIdIdentifier = "sentry-dbid-8dfce145-bbb6-437f-80c2-7f9aac9b0a77");
 	} catch {}
 })();
 import { $b4f18e3395fe64d7$export$3d96ec278d3efce4 as e, $b4f18e3395fe64d7$export$3e41faf802a29e71 as t, $b4f18e3395fe64d7$export$b2539bed5023c21c as n, $b4f18e3395fe64d7$export$e51a686c67fdaa2d as r, AnimatedItems as i, ButtonLink as a, CHART_CARD as o, CHART_COLORS as s, Cell as c, ChartBackground as l, ChartContainer as u, ChartEmpty as d, ChartLegend as f, ChartLegendContent as p, ChartTip as m, ChartTooltip as h, ChartTooltipContent as g, DataLabelColorsContextProvider as _, DataLabelThemeContextProvider as v, DefaultZIndexes as y, EmptyState as b, EntryFillDefinitions as x, FillObjectDefinition as S, LOC as C, LabelListFromLabelProp as w, Layer as T, LoadingIndicator as E, MEDIA_SOURCE_ICONS as D, NR as ee, PolarLabelListContextProvider as O, Progress as k, QueryErrorNote as A, RegisterGraphicalItemId as j, SEGMENT as M, SEGMENTED_TRACK as te, STATS_KEY as ne, STAT_STRIP as re, Sector as N, SegmentedTabList as ie, SetPolarGraphicalItem as ae, SetPolarLegendPayload as oe, SetTooltipEntrySettings as se, Shape as ce, SourceMark as le, StatCard as ue, StatusLabel as de, Xc as fe, Xt as pe, ZIndexLayer as me, _8 as he, __toESM as ge, adaptEventsOfChild as _e, arrayTooltipSearcher as ve, bandRows as ye, cardClass as be, clsx as xe, codedText as Se, combineAllBarPositions as Ce, combineBarPosition as we, combineBarSizeList as Te, combineStackedData as Ee, createSelector as P, fetchStats as De, findAllByType as Oe, fmtCount as F, fmtSize as I, getActiveStyleOverrides as ke, getBandSizeOfAxis as L, getBaseValueOfBar as Ae, getCateCoordinateOfBar as je, getColorsCount as Me, getEntryColor as Ne, getEntryFillId as Pe, getEntryFillObject as Fe, getEntryShapeColors as Ie, getEntryStyleOverrides as Le, getFillUrl as Re, getNormalizedStackId as ze, getSeriesFillId as Be, getTooltipNameProp as Ve, getValueByDataKey as He, getZIndexFromUnknown as Ue, hasEntryFillObjects as We, interpolate as Ge, isCategoricalAxis as Ke, isNullish as qe, known as Je, lengthRows as Ye, mM as R, matchAppend as Xe, mathSign as Ze, mediumRows as Qe, noop as $e, omit as et, omitEntrySvgProps as tt, percentText as nt, playedFor as rt, playedItemUrl as it, radialArc as at, radialBarSize as ot, radialCeiling as st, radialSlices as ct, reachedShare as lt, readEntryFill as ut, replayRows as dt, require_jsx_runtime as ft, require_react as pt, resolveDefaultProps as mt, selectActiveTooltipIndex as ht, selectAngleAxis as gt, selectBarCategoryGap as _t, selectBarGap as vt, selectChartDataAndAlwaysIgnoreIndexes as yt, selectChartDataWithIndexes as bt, selectChartLayout as z, selectPolarViewBox as xt, selectRadiusAxis as St, selectRootBarSize as Ct, selectRootMaxBarSize as wt, settingsPath as Tt, sliceConfig as Et, sliceKey as Dt, splitFill as Ot, statCardClass as kt, statsSkeleton as At, svgPropertiesNoEvents as jt, svgPropertiesNoEventsFromUnknown as Mt, t as B, truncateByDomain as Nt, uo as Pt, useAnimationCallbacks as Ft, useAppSelector as It, useBackwardsCompatibleTheme as Lt, useEffectiveDataKey as Rt, useGraphicalItemIdentity as zt, useGraphicalItemThemeFill as Bt, useMouseClickItemDispatch as Vt, useMouseEnterItemDispatch as Ht, useMouseLeaveItemDispatch as Ut, usePolarChartLayout as Wt, useQuery as Gt, useSeriesLabelThemeResolver as Kt, useThemedActiveStyles as qt, useUnthemedColors as Jt, watchNote as Yt, watchedShare as Xt, withEntryFillColor as Zt } from "./peach-app.js";
@@ -150,7 +150,7 @@ var W = P([(e, t) => St(e, t), (e, t) => tn(e, "radiusAxis", t)], (e, t) => {
 	var p = i.chartData, m = i.dataStartIndex, h = i.dataEndIndex;
 	if (a == null || n == null || e == null || p == null || o == null || d == null || s !== "centric" && s !== "radial" || r == null || l == null) return [];
 	var g = a.dataKey, _ = a.minAngle, v = a.minPointSize, y = l.cx, b = l.cy, x = l.startAngle, S = l.endAngle;
-	return or({
+	return sr({
 		angleAxis: e,
 		angleAxisTicks: t,
 		bandSize: o,
@@ -264,8 +264,8 @@ function qn(e, t) {
 	}
 	return n;
 }
-var Jn = [];
-function Yn(e) {
+var Jn = [], Yn = [];
+function Xn(e) {
 	var t = e.showLabels, n = e.sectors, r = e.fill, i = e.stroke, a = e.unthemedColors, o = e.children, s = H.useMemo(() => ({
 		hasFilledShapes: !0,
 		getShapeColors: (e) => Ie(n[e], r, i, a)
@@ -292,9 +292,9 @@ function Yn(e) {
 	}));
 	return /*#__PURE__*/ H.createElement(O, { value: t ? c : void 0 }, /*#__PURE__*/ H.createElement(_, { value: s }, o));
 }
-function Xn(e) {
+function Zn(e) {
 	var t = e.sectors, n = e.allOtherRadialBarProps, r = e.showLabels, i = e.animationElapsedTime, a = e.isAnimating, o = e.isEntrance, s = n.shape, c = n.activeShape, l = n.cornerRadius, u = n.id, d = n.unthemedColors, f = n.themedActiveStyles, p = n.fillObject, m = Kn(n, zn), h = jt(m), g = p == null ? h : q(q({}, h), {}, { fill: Re(Be(u)) }), _ = It(ht), v = n.onMouseEnter, b = n.onClick, x = n.onMouseLeave, S = Kn(n, Bn), C = Ht(v, n.dataKey, u), T = Ut(x), E = Vt(b, n.dataKey, u);
-	return t == null ? null : /*#__PURE__*/ H.createElement(Yn, {
+	return t == null ? null : /*#__PURE__*/ H.createElement(Xn, {
 		showLabels: r,
 		sectors: t,
 		fill: m.fill,
@@ -321,11 +321,11 @@ function Xn(e) {
 		}, /*#__PURE__*/ H.createElement(gn, v)) : /*#__PURE__*/ H.createElement(gn, K({ key: `sector-${t}` }, v));
 	}), /*#__PURE__*/ H.createElement(w, { label: n.label }), n.children);
 }
-var Zn = (e, t) => e == null ? [] : t === 1 ? e.flatMap((e) => e.status === "removed" ? [] : [e.next]) : e.flatMap((e) => e.status === "removed" ? [] : e.status === "matched" ? [q(q({}, e.next), {}, {
+var Qn = (e, t) => e == null ? [] : t === 1 ? e.flatMap((e) => e.status === "removed" ? [] : [e.next]) : e.flatMap((e) => e.status === "removed" ? [] : e.status === "matched" ? [q(q({}, e.next), {}, {
 	startAngle: Ge(e.prev.startAngle, e.next.startAngle, t),
 	endAngle: Ge(e.prev.endAngle, e.next.endAngle, t)
 })] : [q(q({}, e.next), {}, { endAngle: Ge(e.next.startAngle, e.next.endAngle, t) })]);
-function Qn(e) {
+function $n(e) {
 	var t = e.props, n = e.previousSectorsRef, r = t.sectors, a = t.isAnimationActive, o = t.animationBegin, s = t.animationDuration, c = t.animationEasing, l = t.onAnimationStart, u = t.onAnimationEnd, d = Ft(l, u), f = d.isAnimating, p = d.handleAnimationStart, m = d.handleAnimationEnd, h = Wt();
 	return h == null ? null : /*#__PURE__*/ H.createElement(i, {
 		animationInput: t,
@@ -341,7 +341,7 @@ function Qn(e) {
 		animationInterpolateFn: t.animationInterpolateFn,
 		animationMatchBy: t.animationMatchBy,
 		layout: h
-	}, (e, n, r) => /*#__PURE__*/ H.createElement(Xn, {
+	}, (e, n, r) => /*#__PURE__*/ H.createElement(Zn, {
 		sectors: e,
 		allOtherRadialBarProps: t,
 		showLabels: !f,
@@ -350,24 +350,31 @@ function Qn(e) {
 		isEntrance: r
 	}));
 }
-function $n(e) {
+function er(e) {
 	var t = (0, H.useRef)(null);
-	return /*#__PURE__*/ H.createElement(Qn, {
+	return /*#__PURE__*/ H.createElement($n, {
 		props: e,
 		previousSectorsRef: t
 	});
 }
-function er(e) {
-	var t = e.legendType, n = e.fill, r = e.stroke, i = e.unthemedColors, a = e.fillObject, o = e.children, s = H.useMemo(() => Oe(o, c), [o]), l = It((e) => Rn(e, t))?.map((e, t) => {
+function tr(e) {
+	var t = e.legendType, n = e.fill, r = e.stroke, i = e.unthemedColors, a = e.fillObject, o = e.children, s = H.useMemo(() => Oe(o, c), [o]), l = It((e) => Rn(e, t)), u = H.useMemo(() => l?.map((e, t) => {
 		var o = q(q({}, e.payload), s[t]?.props);
 		return q(q({}, e), {}, {
 			color: Ne(o, n, r, i),
 			fill: Fe(o, a)
 		});
-	});
-	return /*#__PURE__*/ H.createElement(oe, { legendPayload: l ?? [] });
+	}) ?? Yn, [
+		l,
+		s,
+		n,
+		r,
+		i,
+		a
+	]);
+	return /*#__PURE__*/ H.createElement(oe, { legendPayload: u });
 }
-var tr = /*#__PURE__*/ H.memo((e) => {
+var nr = /*#__PURE__*/ H.memo((e) => {
 	var t = e.dataKey, n = e.sectors, r = e.stroke, i = e.strokeWidth, a = e.name, o = e.hide, s = e.fill, c = e.tooltipType, l = e.formatter, u = e.id, d = e.unthemedColors, f = {
 		dataDefinedOnItem: n,
 		getPosition: $e,
@@ -388,9 +395,9 @@ var tr = /*#__PURE__*/ H.memo((e) => {
 		}
 	};
 	return /*#__PURE__*/ H.createElement(se, { tooltipEntrySettings: f });
-}), nr = { fill: "#eee" };
-function rr(e) {
-	var t = e.sectors, n = e.allOtherRadialBarProps, r = n.cornerRadius, i = n.background, a = Mt(i), o = Lt((e) => e.barBackground, a ?? {}, nr);
+}), rr = { fill: "#eee" };
+function ir(e) {
+	var t = e.sectors, n = e.allOtherRadialBarProps, r = n.cornerRadius, i = n.background, a = Mt(i), o = Lt((e) => e.barBackground, a ?? {}, rr);
 	return t == null ? null : /*#__PURE__*/ H.createElement(me, { zIndex: Ue(i, y.barBackground) }, t.map((e, t) => {
 		e.value;
 		var s = e.background, c = Kn(e, Vn);
@@ -404,9 +411,9 @@ function rr(e) {
 		return /*#__PURE__*/ H.createElement(gn, K({ key: `background-${c.cx}-${c.cy}-${c.innerRadius}-${c.outerRadius}-${c.startAngle}-${c.endAngle}-${t}` }, l));
 	}));
 }
-var ir = class extends H.PureComponent {
+var ar = class extends H.PureComponent {
 	renderBackground(e) {
-		return /*#__PURE__*/ H.createElement(rr, {
+		return /*#__PURE__*/ H.createElement(ir, {
 			sectors: e,
 			allOtherRadialBarProps: this.props
 		});
@@ -426,10 +433,10 @@ var ir = class extends H.PureComponent {
 				payload: e.payload,
 				color: Ie(e.payload, s, c, l).fill
 			}))
-		})), i && /*#__PURE__*/ H.createElement(T, { className: "recharts-radial-bar-background" }, this.renderBackground(n)), /*#__PURE__*/ H.createElement(T, { className: "recharts-radial-bar-sectors" }, /*#__PURE__*/ H.createElement($n, this.props))));
+		})), i && /*#__PURE__*/ H.createElement(T, { className: "recharts-radial-bar-background" }, this.renderBackground(n)), /*#__PURE__*/ H.createElement(T, { className: "recharts-radial-bar-sectors" }, /*#__PURE__*/ H.createElement(er, this.props))));
 	}
 };
-function ar(e) {
+function or(e) {
 	var t = H.useMemo(() => Oe(e.children, c), [e.children]), n = H.useMemo(() => ({
 		data: void 0,
 		hide: !1,
@@ -454,7 +461,7 @@ function ar(e) {
 		e.angleAxisId,
 		e.radiusAxisId
 	]), r = It((r) => Ln(r, e.radiusAxisId, e.angleAxisId, n, t)) ?? Jn;
-	return /*#__PURE__*/ H.createElement(H.Fragment, null, /*#__PURE__*/ H.createElement(tr, {
+	return /*#__PURE__*/ H.createElement(H.Fragment, null, /*#__PURE__*/ H.createElement(nr, {
 		dataKey: e.dataKey,
 		sectors: r,
 		stroke: e.stroke,
@@ -466,7 +473,7 @@ function ar(e) {
 		formatter: e.formatter,
 		id: e.id,
 		unthemedColors: e.unthemedColors
-	}), /*#__PURE__*/ H.createElement(ir, K({}, e, { sectors: r })));
+	}), /*#__PURE__*/ H.createElement(ar, K({}, e, { sectors: r })));
 }
 var J = {
 	angleAxisId: 0,
@@ -474,7 +481,7 @@ var J = {
 	animationDuration: 1500,
 	animationEasing: "ease",
 	animationMatchBy: Xe,
-	animationInterpolateFn: Zn,
+	animationInterpolateFn: Qn,
 	background: !1,
 	cornerIsExternal: !1,
 	cornerRadius: 0,
@@ -489,7 +496,7 @@ var J = {
 	shape: mn,
 	zIndex: y.bar
 };
-function or(e) {
+function sr(e) {
 	var t = e.displayedData, n = e.stackedData, r = e.dataStartIndex, i = e.stackedDomain, a = e.dataKey, o = e.baseValue, s = e.layout, c = e.radiusAxis, l = e.radiusAxisTicks, u = e.bandSize, d = e.pos, f = e.angleAxis, p = e.minAngle, m = e.minPointSize, h = e.cx, g = e.cy, _ = e.angleAxisTicks, v = e.cells, y = e.startAngle, b = e.endAngle;
 	return _ == null || l == null ? Jn : (t ?? []).map((e, t) => {
 		var x = typeof e == "object" && e ? et(e, ["id"]) : e, S, C, w, T, E, D;
@@ -550,7 +557,7 @@ function or(e) {
 		}, v && v[t] && v[t].props), e);
 	});
 }
-function sr(e) {
+function cr(e) {
 	var t = Ot(e.fill), n = t.color, r = t.fillObject, i = q(q({}, e), {}, { fill: n }), a = Rt({
 		dataKey: i.dataKey,
 		angleAxisId: i.angleAxisId ?? J.angleAxisId,
@@ -572,22 +579,22 @@ function sr(e) {
 		minAngle: p.minAngle,
 		minPointSize: p.minPointSize,
 		maxBarSize: p.maxBarSize
-	}), /*#__PURE__*/ H.createElement(er, {
+	}), /*#__PURE__*/ H.createElement(tr, {
 		legendType: p.legendType,
 		fill: x.fill,
 		stroke: x.stroke,
 		unthemedColors: u,
 		fillObject: c
-	}, p.children), /*#__PURE__*/ H.createElement(v, { value: l }, /*#__PURE__*/ H.createElement(ar, K({}, p, x, {
+	}, p.children), /*#__PURE__*/ H.createElement(v, { value: l }, /*#__PURE__*/ H.createElement(or, K({}, p, x, {
 		id: e,
 		fillObject: c,
 		unthemedColors: u,
 		themedActiveStyles: d
 	})))));
 }
-sr.displayName = "RadialBar";
+cr.displayName = "RadialBar";
 // node_modules/recharts/es6/chart/RadialBarChart.js
-function cr(e, t) {
+function lr(e, t) {
 	var n = Object.keys(e);
 	if (Object.getOwnPropertySymbols) {
 		var r = Object.getOwnPropertySymbols(e);
@@ -597,30 +604,30 @@ function cr(e, t) {
 	}
 	return n;
 }
-function lr(e) {
+function ur(e) {
 	for (var t = 1; t < arguments.length; t++) {
 		var n = arguments[t] == null ? {} : arguments[t];
-		t % 2 ? cr(Object(n), !0).forEach(function(t) {
-			ur(e, t, n[t]);
-		}) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(n)) : cr(Object(n)).forEach(function(t) {
+		t % 2 ? lr(Object(n), !0).forEach(function(t) {
+			dr(e, t, n[t]);
+		}) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(n)) : lr(Object(n)).forEach(function(t) {
 			Object.defineProperty(e, t, Object.getOwnPropertyDescriptor(n, t));
 		});
 	}
 	return e;
 }
-function ur(e, t, n) {
-	return (t = dr(t)) in e ? Object.defineProperty(e, t, {
+function dr(e, t, n) {
+	return (t = fr(t)) in e ? Object.defineProperty(e, t, {
 		value: n,
 		enumerable: !0,
 		configurable: !0,
 		writable: !0
 	}) : e[t] = n, e;
 }
-function dr(e) {
-	var t = fr(e, "string");
+function fr(e) {
+	var t = pr(e, "string");
 	return typeof t == "symbol" ? t : t + "";
 }
-function fr(e, t) {
+function pr(e, t) {
 	if (typeof e != "object" || !e) return e;
 	var n = e[Symbol.toPrimitive];
 	if (n !== void 0) {
@@ -630,28 +637,28 @@ function fr(e, t) {
 	}
 	return (t === "string" ? String : Number)(e);
 }
-var pr = ["axis", "item"], mr = lr(lr({}, cn), {}, {
+var mr = ["axis", "item"], hr = ur(ur({}, cn), {}, {
 	layout: "radial",
 	startAngle: 0,
 	endAngle: 360
-}), hr = /*#__PURE__*/ (0, H.forwardRef)((e, t) => {
-	var n = mt(e, mr);
+}), gr = /*#__PURE__*/ (0, H.forwardRef)((e, t) => {
+	var n = mt(e, hr);
 	return /*#__PURE__*/ H.createElement(sn, {
 		chartName: "RadialBarChart",
 		defaultTooltipEventType: "axis",
-		validateTooltipEventTypes: pr,
+		validateTooltipEventTypes: mr,
 		tooltipPayloadSearcher: ve,
 		categoricalChartProps: n,
 		ref: t
 	});
-}), Y = ft(), gr = "30%", _r = "100%", vr = 5, yr = 14, br = 5, xr = 1500, Sr = (0, H.createContext)(null);
-function Cr() {
-	let e = (0, H.use)(Sr);
+}), Y = ft(), _r = "30%", vr = "100%", yr = 5, br = 14, xr = 5, Sr = 1500, Cr = (0, H.createContext)(null);
+function wr() {
+	let e = (0, H.use)(Cr);
 	if (!e) throw Error("Radial chart parts (<RadialBar />, <Tooltip />, …) must be used within <EvilRadialChart />");
 	return e;
 }
-function X({ config: e, data: t, nameKey: n, children: r, className: i, chartProps: a, variant: o = "full", max: s, innerRadius: c = gr, outerRadius: d = _r, defaultSelectedDataKey: f = null, onSelectionChange: p, isLoading: m = !1, backgroundVariant: h }) {
-	let g = (0, H.useId)().replace(/:/g, ""), [_, v] = (0, H.useState)(f), y = Dr(m), b = wr(o), x = (0, H.useCallback)((e, t) => {
+function X({ config: e, data: t, nameKey: n, children: r, className: i, chartProps: a, variant: o = "full", max: s, innerRadius: c = _r, outerRadius: d = vr, defaultSelectedDataKey: f = null, onSelectionChange: p, isLoading: m = !1, backgroundVariant: h }) {
+	let g = (0, H.useId)().replace(/:/g, ""), [_, v] = (0, H.useState)(f), y = Or(m), b = Tr(o), x = (0, H.useCallback)((e, t) => {
 		v(e), p?.(e === null ? null : {
 			dataKey: e,
 			value: t ?? 0
@@ -678,12 +685,12 @@ function X({ config: e, data: t, nameKey: n, children: r, className: i, chartPro
 		_,
 		x
 	]);
-	return /* @__PURE__ */ (0, Y.jsx)(Sr, {
+	return /* @__PURE__ */ (0, Y.jsx)(Cr, {
 		value: C,
 		children: /* @__PURE__ */ (0, Y.jsxs)(u, {
 			className: i,
 			config: e,
-			children: [/* @__PURE__ */ (0, Y.jsx)(E, { isLoading: m }), /* @__PURE__ */ (0, Y.jsxs)(hr, {
+			children: [/* @__PURE__ */ (0, Y.jsx)(E, { isLoading: m }), /* @__PURE__ */ (0, Y.jsxs)(gr, {
 				id: g,
 				data: m ? y : S,
 				innerRadius: c,
@@ -702,8 +709,8 @@ function X({ config: e, data: t, nameKey: n, children: r, className: i, chartPro
 					}),
 					h && /* @__PURE__ */ (0, Y.jsx)(l, { variant: h }),
 					r,
-					m && /* @__PURE__ */ (0, Y.jsx)(Or, {}),
-					/* @__PURE__ */ (0, Y.jsx)("defs", { children: /* @__PURE__ */ (0, Y.jsx)(Tr, {
+					m && /* @__PURE__ */ (0, Y.jsx)(kr, {}),
+					/* @__PURE__ */ (0, Y.jsx)("defs", { children: /* @__PURE__ */ (0, Y.jsx)(Er, {
 						config: e,
 						chartId: g
 					}) })
@@ -712,7 +719,7 @@ function X({ config: e, data: t, nameKey: n, children: r, className: i, chartPro
 		})
 	});
 }
-function wr(e) {
+function Tr(e) {
 	return e === "semi" ? {
 		startAngle: 180,
 		endAngle: 0,
@@ -725,7 +732,7 @@ function wr(e) {
 		cy: "50%"
 	};
 }
-var Tr = ({ config: e, chartId: t }) => /* @__PURE__ */ (0, Y.jsx)(Y.Fragment, { children: Object.entries(e).map(([e, n]) => {
+var Er = ({ config: e, chartId: t }) => /* @__PURE__ */ (0, Y.jsx)(Y.Fragment, { children: Object.entries(e).map(([e, n]) => {
 	let r = Me(n);
 	return /* @__PURE__ */ (0, Y.jsx)("linearGradient", {
 		id: `${t}-radial-colors-${e}`,
@@ -748,29 +755,29 @@ var Tr = ({ config: e, chartId: t }) => /* @__PURE__ */ (0, Y.jsx)(Y.Fragment, {
 		})
 	}, `${t}-radial-colors-${e}`);
 }) });
-function Er() {
-	return Array.from({ length: br }, (e, t) => ({
+function Dr() {
+	return Array.from({ length: xr }, (e, t) => ({
 		name: `loading${t}`,
 		value: 40 + Math.random() * 60
 	}));
 }
-function Dr(e) {
+function Or(e) {
 	let [t, n] = (0, H.useState)(0);
 	return (0, H.useEffect)(() => {
 		if (!e) return;
 		let t = setInterval(() => {
 			n((e) => e + 1);
-		}, xr);
+		}, Sr);
 		return () => clearInterval(t);
-	}, [e]), (0, H.useMemo)(() => Er(), [t]);
+	}, [e]), (0, H.useMemo)(() => Dr(), [t]);
 }
-var Or = () => /* @__PURE__ */ (0, Y.jsx)(sr, {
+var kr = () => /* @__PURE__ */ (0, Y.jsx)(cr, {
 	dataKey: "value",
-	cornerRadius: vr,
-	barSize: yr,
+	cornerRadius: yr,
+	barSize: br,
 	background: !0,
 	isAnimationActive: !0,
-	animationDuration: xr,
+	animationDuration: Sr,
 	animationEasing: "ease-in-out",
 	shape: (e) => /* @__PURE__ */ (0, Y.jsx)(N, {
 		...e,
@@ -778,9 +785,9 @@ var Or = () => /* @__PURE__ */ (0, Y.jsx)(sr, {
 		fillOpacity: .25
 	})
 });
-X.RadialBar = function({ dataKey: e, cornerRadius: t = vr, barSize: n = yr, showBackground: r = !0, isClickable: i = !1, radialBarProps: a }) {
-	let { nameKey: o, isLoading: s, selectedBar: c, selectBar: l } = Cr();
-	return s ? null : /* @__PURE__ */ (0, Y.jsx)(sr, {
+X.RadialBar = function({ dataKey: e, cornerRadius: t = yr, barSize: n = br, showBackground: r = !0, isClickable: i = !1, radialBarProps: a }) {
+	let { nameKey: o, isLoading: s, selectedBar: c, selectBar: l } = wr();
+	return s ? null : /* @__PURE__ */ (0, Y.jsx)(cr, {
 		dataKey: e,
 		cornerRadius: t,
 		barSize: n,
@@ -803,7 +810,7 @@ X.RadialBar = function({ dataKey: e, cornerRadius: t = vr, barSize: n = yr, show
 		...a
 	});
 }, X.Tooltip = function({ variant: e, roundness: t, defaultIndex: n }) {
-	let { nameKey: r, isLoading: i } = Cr();
+	let { nameKey: r, isLoading: i } = wr();
 	return i ? null : /* @__PURE__ */ (0, Y.jsx)(h, {
 		defaultIndex: n,
 		cursor: !1,
@@ -815,7 +822,7 @@ X.RadialBar = function({ dataKey: e, cornerRadius: t = vr, barSize: n = yr, show
 		})
 	});
 }, X.Legend = function({ variant: e, align: t = "center", verticalAlign: n = "bottom", isClickable: r = !1 }) {
-	let { nameKey: i, isLoading: a, selectedBar: o, selectBar: s } = Cr();
+	let { nameKey: i, isLoading: a, selectedBar: o, selectBar: s } = wr();
 	return a ? null : /* @__PURE__ */ (0, Y.jsx)(f, {
 		verticalAlign: n,
 		align: t,
@@ -829,14 +836,14 @@ X.RadialBar = function({ dataKey: e, cornerRadius: t = vr, barSize: n = yr, show
 	});
 };
 // src/react/stats/radial-card.tsx
-var kr = [
+var Ar = [
 	"bg-chart-1",
 	"bg-chart-2",
 	"bg-chart-3",
 	"bg-chart-4",
 	"bg-chart-5",
 	"bg-chart-6"
-], Ar = [
+], jr = [
 	"aria-pressed:bg-chart-1/10 aria-pressed:ring-chart-1",
 	"aria-pressed:bg-chart-2/10 aria-pressed:ring-chart-2",
 	"aria-pressed:bg-chart-3/10 aria-pressed:ring-chart-3",
@@ -844,7 +851,7 @@ var kr = [
 	"aria-pressed:bg-chart-5/10 aria-pressed:ring-chart-5",
 	"aria-pressed:bg-chart-6/10 aria-pressed:ring-chart-6"
 ];
-function jr({ title: e, rows: t, empty: n, unit: r = (e) => B("manage:radialCard.videoUnit", { count: e }) }) {
+function Mr({ title: e, rows: t, empty: n, unit: r = (e) => B("manage:radialCard.videoUnit", { count: e }) }) {
 	let [i, a] = (0, H.useState)(-1), [s, c] = (0, H.useState)(-1), l = ct(t);
 	if (!l.length) return /* @__PURE__ */ (0, Y.jsx)(d, {
 		title: e,
@@ -914,13 +921,13 @@ function jr({ title: e, rows: t, empty: n, unit: r = (e) => B("manage:radialCard
 					onPointerLeave: () => c(-1),
 					onFocus: () => c(t),
 					onBlur: () => c(-1),
-					className: `flex min-w-0 cursor-pointer flex-col items-start gap-1 rounded-xl bg-background-tertiary-default p-2.5 text-left outline-none aria-pressed:ring-1 aria-pressed:ring-inset focus-visible:ring-2 focus-visible:ring-border-focus-ring ${Ar[t % 6]}`,
+					className: `flex min-w-0 cursor-pointer flex-col items-start gap-1 rounded-xl bg-background-tertiary-default p-2.5 text-left outline-none aria-pressed:ring-1 aria-pressed:ring-inset focus-visible:ring-2 focus-visible:ring-border-focus-ring ${jr[t % 6]}`,
 					children: [
 						/* @__PURE__ */ (0, Y.jsxs)("span", {
 							className: "flex min-w-0 max-w-full items-start gap-1.5 text-caption-1-regular text-text-secondary",
 							children: [/* @__PURE__ */ (0, Y.jsx)("i", {
 								"aria-hidden": !0,
-								className: `mt-0.5 size-3 shrink-0 rounded-sm ${kr[t % 6]}`
+								className: `mt-0.5 size-3 shrink-0 rounded-sm ${Ar[t % 6]}`
 							}), /* @__PURE__ */ (0, Y.jsxs)("span", {
 								className: "inline-flex min-w-0 items-start gap-1.5 wrap-anywhere",
 								children: [e.mark ? /* @__PURE__ */ (0, Y.jsx)(le, { mark: e.mark }) : null, e.name]
@@ -941,7 +948,7 @@ function jr({ title: e, rows: t, empty: n, unit: r = (e) => B("manage:radialCard
 	});
 }
 // src/react/stats/stats-page.tsx
-var Mr = Tt("library"), Nr = 10, Pr = s[5], Fr = s[4], Ir = `${be()} flex flex-col gap-4`, Lr = (e) => B("manage:radialCard.videoUnit", { count: e }), Rr = (e) => B("manage:stats.viewingUnit", { count: e }), zr = B("manage:stats.noVideoHint"), Br = B("manage:stats.noTagHint"), Vr = B("manage:stats.noWatchHint"), Hr = B("manage:stats.noTagSourceHint"), Ur = B("manage:stats.noVolumeHint"), Wr = B("manage:stats.noLibraryHint"), Gr = B("manage:stats.noLengthHint"), Kr = B("manage:stats.noQualityHint"), qr = B("manage:stats.noPlayTimeHint"), Jr = B("manage:stats.noReplayHint"), Yr = (e, t) => Math.min(Math.max(e, 0), t);
+var Nr = Tt("library"), Pr = 10, Fr = s[5], Ir = s[4], Lr = `${be()} flex flex-col gap-4`, Rr = (e) => B("manage:radialCard.videoUnit", { count: e }), zr = (e) => B("manage:stats.viewingUnit", { count: e }), Br = B("manage:stats.noVideoHint"), Vr = B("manage:stats.noTagHint"), Hr = B("manage:stats.noWatchHint"), Ur = B("manage:stats.noTagSourceHint"), Wr = B("manage:stats.noVolumeHint"), Gr = B("manage:stats.noLibraryHint"), Kr = B("manage:stats.noLengthHint"), qr = B("manage:stats.noQualityHint"), Jr = B("manage:stats.noPlayTimeHint"), Yr = B("manage:stats.noReplayHint"), Xr = (e, t) => Math.min(Math.max(e, 0), t);
 function Z({ term: e, value: t }) {
 	return /* @__PURE__ */ (0, Y.jsxs)("div", {
 		className: "flex min-h-16 min-w-0 flex-col gap-1.5 rounded-2lg bg-background-primary-default p-3",
@@ -974,12 +981,12 @@ function Q({ term: e, value: t, total: n }) {
 				value: F(t),
 				total: n.toLocaleString()
 			}),
-			value: Je(t) ? Yr(t, r) : 0,
+			value: Je(t) ? Xr(t, r) : 0,
 			max: r
 		})]
 	});
 }
-function Xr({ term: e, figure: t, unit: n }) {
+function Zr({ term: e, figure: t, unit: n }) {
 	return /* @__PURE__ */ (0, Y.jsxs)("div", {
 		className: "flex shrink-0 flex-col gap-0.5 pb-5 md:w-64 md:pr-6 md:pb-0",
 		children: [
@@ -998,32 +1005,32 @@ function Xr({ term: e, figure: t, unit: n }) {
 		]
 	});
 }
-function Zr({ headline: e, children: t }) {
+function Qr({ headline: e, children: t }) {
 	return /* @__PURE__ */ (0, Y.jsxs)("div", {
-		className: `${Ir} md:flex-row md:gap-6`,
+		className: `${Lr} md:flex-row md:gap-6`,
 		children: [e, /* @__PURE__ */ (0, Y.jsx)("div", {
 			className: "min-w-0 grow",
 			children: t
 		})]
 	});
 }
-function Qr({ data: e }) {
+function $r({ data: e }) {
 	return e.by_loc.reduce((e, t) => e + t.videos, 0) ? /* @__PURE__ */ (0, Y.jsxs)("div", {
 		className: "flex flex-col gap-5",
 		children: [/* @__PURE__ */ (0, Y.jsxs)("div", {
 			className: "inline-grid w-full gap-5 md:grid-cols-2",
-			children: [/* @__PURE__ */ (0, Y.jsx)(jr, {
+			children: [/* @__PURE__ */ (0, Y.jsx)(Mr, {
 				title: B("manage:stats.cloudAndLocal"),
-				empty: zr,
+				empty: Br,
 				rows: e.by_loc.map((e) => ({
 					name: C[e.k] ?? e.k,
 					value: e.videos,
 					bytes: e.bytes,
 					mark: D[e.k] || "database"
 				}))
-			}), /* @__PURE__ */ (0, Y.jsx)(jr, {
+			}), /* @__PURE__ */ (0, Y.jsx)(Mr, {
 				title: B("manage:shared.library"),
-				empty: Wr,
+				empty: Gr,
 				rows: e.by_library.map((e) => ({
 					name: e.name,
 					value: e.videos,
@@ -1036,28 +1043,28 @@ function Qr({ data: e }) {
 			children: [
 				/* @__PURE__ */ (0, Y.jsx)(V, {
 					title: B("manage:shared.duration"),
-					unit: Lr,
+					unit: Rr,
 					series: B("manage:processingTraffic.sourceVideos"),
-					color: Pr,
+					color: Fr,
 					rows: Ye(e.by_length),
-					empty: Gr
+					empty: Kr
 				}),
 				/* @__PURE__ */ (0, Y.jsx)(V, {
 					title: B("manage:shared.quality"),
-					unit: Lr,
+					unit: Rr,
 					series: B("manage:processingTraffic.sourceVideos"),
-					color: Pr,
+					color: Fr,
 					rows: ye(e.by_quality),
-					empty: Kr
+					empty: qr
 				}),
 				/* @__PURE__ */ (0, Y.jsx)(V, {
 					title: B("manage:stats.fileTypes"),
 					unit: (e) => B("manage:stats.itemsUnit", { count: e }),
 					series: B("manage:stats.itemsSeries"),
-					color: Pr,
+					color: Fr,
 					layout: "horizontal",
 					rows: Qe(e.by_medium),
-					empty: zr
+					empty: Br
 				})
 			]
 		})]
@@ -1071,35 +1078,35 @@ function Qr({ data: e }) {
 			children: B("manage:stats.newFollow")
 		}), /* @__PURE__ */ (0, Y.jsx)(a, {
 			variant: "primary",
-			href: Mr,
+			href: Nr,
 			size: "small",
 			children: B("manage:shared.addMedia")
 		})] }),
-		children: zr
+		children: Br
 	});
 }
-function $r({ data: e }) {
+function ei({ data: e }) {
 	return /* @__PURE__ */ (0, Y.jsxs)(Y.Fragment, { children: [/* @__PURE__ */ (0, Y.jsx)(Qt, {
 		activity: e.play_activity,
 		title: B("manage:stats.playTimes"),
 		dailyTitle: B("manage:stats.dailyPlays"),
 		words: {
-			unit: Rr,
+			unit: zr,
 			series: B("manage:shared.video"),
 			cell: (e) => B("manage:stats.viewingCell", { count: e })
 		},
 		tone: 5,
-		empty: qr
+		empty: Jr
 	}), /* @__PURE__ */ (0, Y.jsx)(V, {
 		title: B("manage:stats.plays"),
-		unit: Rr,
+		unit: zr,
 		series: B("manage:shared.video"),
-		color: Fr,
+		color: Ir,
 		rows: dt(e.replays),
-		empty: Jr
+		empty: Yr
 	})] });
 }
-function ei({ attribution: e }) {
+function ti({ attribution: e }) {
 	let t = e.videos;
 	return /* @__PURE__ */ (0, Y.jsxs)("div", {
 		className: "flex flex-col",
@@ -1132,7 +1139,7 @@ function ei({ attribution: e }) {
 		]
 	});
 }
-function ti({ volume: e }) {
+function ni({ volume: e }) {
 	let t = e.total, n = e.used ?? 0, r = Se(e, "label");
 	return /* @__PURE__ */ (0, Y.jsxs)("article", {
 		className: "flex min-w-0 flex-col gap-1.5 border-b border-separator-border py-3 last:border-b-0",
@@ -1153,7 +1160,7 @@ function ti({ volume: e }) {
 			t == null ? null : /* @__PURE__ */ (0, Y.jsx)(k, {
 				meter: !0,
 				label: B("manage:stats.volumeUsage", { volume: r }),
-				value: Yr(n, Math.max(t, 1)),
+				value: Xr(n, Math.max(t, 1)),
 				max: Math.max(t, 1)
 			}),
 			/* @__PURE__ */ (0, Y.jsxs)("p", {
@@ -1172,25 +1179,25 @@ function ti({ volume: e }) {
 		]
 	});
 }
-function ni({ volumes: e }) {
+function ri({ volumes: e }) {
 	return e.length ? /* @__PURE__ */ (0, Y.jsx)("div", {
 		className: "flex flex-col",
-		children: e.map((e) => /* @__PURE__ */ (0, Y.jsx)(ti, { volume: e }, `${e.kind}:${e.label}`))
+		children: e.map((e) => /* @__PURE__ */ (0, Y.jsx)(ni, { volume: e }, `${e.kind}:${e.label}`))
 	}) : /* @__PURE__ */ (0, Y.jsx)(b, {
 		icon: fe,
 		title: B("manage:stats.noStorageTitle"),
 		actions: /* @__PURE__ */ (0, Y.jsx)(a, {
 			variant: "primary",
-			href: Mr,
+			href: Nr,
 			size: "small",
 			children: B("manage:shared.addMedia")
 		}),
-		children: Ur
+		children: Wr
 	});
 }
-function ri({ tags: e, tagLabel: t, onTag: n, hasMedia: r }) {
+function ii({ tags: e, tagLabel: t, onTag: n, hasMedia: r }) {
 	return e.length ? /* @__PURE__ */ (0, Y.jsx)($t, {
-		previewCount: Nr,
+		previewCount: Pr,
 		className: "inline-grid w-full gap-x-6 gap-y-1 sm:grid-cols-2",
 		children: e.map((e, r) => /* @__PURE__ */ (0, Y.jsx)("li", {
 			className: "min-w-0",
@@ -1223,10 +1230,10 @@ function ri({ tags: e, tagLabel: t, onTag: n, hasMedia: r }) {
 			size: "small",
 			children: B(r ? "manage:shared.fillInMetadata" : "manage:shared.addMedia")
 		}),
-		children: Br
+		children: Vr
 	});
 }
-function ii({ rows: e, hasMedia: t }) {
+function ai({ rows: e, hasMedia: t }) {
 	return e.length ? /* @__PURE__ */ (0, Y.jsx)("div", {
 		className: "flex flex-col gap-5",
 		children: e.map((e) => {
@@ -1275,10 +1282,10 @@ function ii({ rows: e, hasMedia: t }) {
 			size: "small",
 			children: B(t ? "manage:shared.browseCollection" : "manage:shared.addMedia")
 		}),
-		children: Vr
+		children: Hr
 	});
 }
-function ai({ sources: e, videos: t }) {
+function oi({ sources: e, videos: t }) {
 	return e.length ? /* @__PURE__ */ (0, Y.jsx)("div", {
 		className: "inline-grid w-full gap-x-8 gap-y-6 sm:grid-cols-2",
 		children: e.map((e) => /* @__PURE__ */ (0, Y.jsxs)("article", {
@@ -1293,14 +1300,14 @@ function ai({ sources: e, videos: t }) {
 						className: "text-body-2-medium whitespace-nowrap text-text-primary",
 						children: [e.assets.toLocaleString(), /* @__PURE__ */ (0, Y.jsx)("small", {
 							className: "ml-1 text-caption-1-regular font-normal text-text-secondary",
-							children: Lr(e.assets)
+							children: Rr(e.assets)
 						})]
 					})]
 				}),
 				/* @__PURE__ */ (0, Y.jsx)(k, {
 					meter: !0,
 					label: B("manage:stats.tagSourceCoverage", { source: e.k }),
-					value: Yr(e.assets, Math.max(t, 1)),
+					value: Xr(e.assets, Math.max(t, 1)),
 					max: Math.max(t, 1)
 				}),
 				/* @__PURE__ */ (0, Y.jsx)("small", {
@@ -1318,7 +1325,7 @@ function ai({ sources: e, videos: t }) {
 			size: "small",
 			children: B(t ? "manage:shared.fillInMetadata" : "manage:shared.addMedia")
 		}),
-		children: Hr
+		children: Ur
 	});
 }
 function $({ id: e, label: n, figure: r, detail: i, icon: a, accent: o }) {
@@ -1337,7 +1344,7 @@ function $({ id: e, label: n, figure: r, detail: i, icon: a, accent: o }) {
 		})
 	});
 }
-function oi(i) {
+function si(i) {
 	let a = Gt({
 		queryKey: ne,
 		queryFn: ({ signal: e }) => De(e)
@@ -1399,7 +1406,7 @@ function oi(i) {
 				}),
 				/* @__PURE__ */ (0, Y.jsx)(e, {
 					id: "inventory",
-					children: /* @__PURE__ */ (0, Y.jsx)(Qr, {
+					children: /* @__PURE__ */ (0, Y.jsx)($r, {
 						data: o,
 						...i
 					})
@@ -1407,8 +1414,8 @@ function oi(i) {
 				/* @__PURE__ */ (0, Y.jsxs)(e, {
 					id: "viewing",
 					className: "flex flex-col gap-5",
-					children: [/* @__PURE__ */ (0, Y.jsx)(Zr, {
-						headline: /* @__PURE__ */ (0, Y.jsx)(Xr, {
+					children: [/* @__PURE__ */ (0, Y.jsx)(Qr, {
+						headline: /* @__PURE__ */ (0, Y.jsx)(Zr, {
 							term: B("manage:stats.watchedTerm"),
 							figure: F(s.played),
 							unit: B("manage:stats.videosWithPlays", { count: s.played ?? 0 })
@@ -1450,28 +1457,28 @@ function oi(i) {
 								})
 							]
 						})
-					}), /* @__PURE__ */ (0, Y.jsx)($r, { data: o })]
+					}), /* @__PURE__ */ (0, Y.jsx)(ei, { data: o })]
 				}),
 				/* @__PURE__ */ (0, Y.jsx)(e, {
 					id: "coverage",
-					children: /* @__PURE__ */ (0, Y.jsx)(Zr, {
-						headline: /* @__PURE__ */ (0, Y.jsx)(Xr, {
+					children: /* @__PURE__ */ (0, Y.jsx)(Qr, {
+						headline: /* @__PURE__ */ (0, Y.jsx)(Zr, {
 							term: B("manage:stats.contentTagCoverage"),
 							figure: d,
 							unit: f
 						}),
-						children: /* @__PURE__ */ (0, Y.jsx)(ei, { attribution: o.attribution })
+						children: /* @__PURE__ */ (0, Y.jsx)(ti, { attribution: o.attribution })
 					})
 				}),
 				/* @__PURE__ */ (0, Y.jsx)(e, {
 					id: "storage",
-					children: /* @__PURE__ */ (0, Y.jsx)(Zr, {
-						headline: /* @__PURE__ */ (0, Y.jsx)(Xr, {
+					children: /* @__PURE__ */ (0, Y.jsx)(Qr, {
+						headline: /* @__PURE__ */ (0, Y.jsx)(Zr, {
 							term: B("manage:statsSkeleton.spaceUsed"),
 							figure: c.measured.toLocaleString(),
 							unit: B("manage:stats.volumesMeasured", { count: c.measured })
 						}),
-						children: /* @__PURE__ */ (0, Y.jsx)(ni, {
+						children: /* @__PURE__ */ (0, Y.jsx)(ri, {
 							volumes: o.storage_volumes,
 							...i
 						})
@@ -1510,7 +1517,7 @@ function oi(i) {
 				/* @__PURE__ */ (0, Y.jsx)(e, {
 					id: "tags",
 					className: "px-4 pt-3.5 pb-4",
-					children: /* @__PURE__ */ (0, Y.jsx)(ri, {
+					children: /* @__PURE__ */ (0, Y.jsx)(ii, {
 						tags: o.top_tags,
 						hasMedia: l > 0,
 						...i
@@ -1519,7 +1526,7 @@ function oi(i) {
 				/* @__PURE__ */ (0, Y.jsx)(e, {
 					id: "recent",
 					className: "px-4 pt-3.5 pb-4",
-					children: /* @__PURE__ */ (0, Y.jsx)(ii, {
+					children: /* @__PURE__ */ (0, Y.jsx)(ai, {
 						rows: o.recent,
 						hasMedia: l > 0
 					})
@@ -1527,7 +1534,7 @@ function oi(i) {
 				/* @__PURE__ */ (0, Y.jsx)(e, {
 					id: "sources",
 					className: "px-4 pt-3.5 pb-4",
-					children: /* @__PURE__ */ (0, Y.jsx)(ai, {
+					children: /* @__PURE__ */ (0, Y.jsx)(oi, {
 						sources: o.tag_source,
 						videos: o.attribution.videos
 					})
@@ -1536,6 +1543,6 @@ function oi(i) {
 		}) : null
 	] });
 }
-export { oi as StatsPage };
+export { si as StatsPage };
 
-//# debugId=68b3437d-ad8f-4223-95fe-b3a7388ad4b2
+//# debugId=8dfce145-bbb6-437f-80c2-7f9aac9b0a77
