@@ -1,7 +1,7 @@
-# @videojs/cdn 10.6.0
+# @videojs/cdn 10.7.0
 
-- npm 包：`@videojs/cdn@10.6.0`
-- npm lock integrity：`sha512-DsuXvdxbqvaTBiecbiDJ/pF4/ttso3JHfGxSMuN7K43UvPY8zUTKJqhAY9f+DTDN/Xjuen491FKDMcgP4Gr7kQ==`
+- npm 包：`@videojs/cdn@10.7.0`
+- npm lock integrity：`sha512-86qyQfLsf7dNUWFDB5QelT9CEzmaPD2jeSkDCRBHJAbGiGYeupkuq4UAHRqMAo7kmPUpAOlCp2/OwfzrEL1l2w==`
 - 许可证：见同目录 `LICENSE`
 - `abort-CDkm8-HH.js` SHA-256：`13BF62DFCBFDB09181E24628786F85DA608CAC74844229146EB52085FB043CCA`
 - `adapter-CKRZ8Gb-.js` SHA-256：`3D519012418653FE39E83135C8BA5D484D421F11A2FA2DAC6BB771B0726969FB`
