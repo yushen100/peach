@@ -3602,7 +3602,7 @@
       },
       "librarySharing": {
         "title": "馆藏分享上传失败",
-        "link": "打开 Peach 共建计划设置"
+        "link": "打开可选遥测设置"
       },
       "automaticUpdates": {
         "title": "自动更新出错",

@@ -518,25 +518,32 @@
     "privacy": "Data and privacy"
   },
   "dataSharing": {
-    "communityTitle": "Contribute to Peach",
-    "diagnosticsTitle": "Diagnostics",
+    "communityTitle": "Optional telemetry",
+    "diagnosticsTitle": "Basic diagnostics",
     "reportErrors": "Send version stats and error reports (recommended)",
-    "reportErrorsHelp": "Uploads version, system info, failure type, code location, and occurrence count."
+    "reportErrorsHelp": "Sends version, system info, failure type, code location, and occurrence count to Sentry."
   },
   "communitySharing": {
-    "agree": "Agree and join",
-    "complete": "Preview and join the full program",
+    "agree": "Agree and enable",
+    "complete": "Review full scope",
     "deliveryStatus": "Delivery status",
-    "description": "Share library research data and public metadata candidates weekly.",
-    "enable": "Join the contribution program",
-    "onlyMetadata": "Currently contributing public metadata only",
-    "onlyStudy": "Currently participating in the study only",
+    "description": "Share feature usage statistics, library and preference research, and public metadata candidates. Review the scope before enabling.",
+    "enable": "Send optional telemetry",
+    "partial": "Peach is sharing the data you previously authorized. Review the full scope or turn off sharing.",
+    "productUsageScope": "Daily totals for attempts, successes, and failures in search, filters, library scans, metadata collection, playback, and adding subscriptions go to PostHog. They include the Peach version, environment, and a separate random installation ID. Search terms, file paths, and individual actions stay on this device.",
+    "productDelivery": {
+      "accepted": "Feature statistics accepted",
+      "partial": "Some feature statistics accepted",
+      "failed": "Feature statistics could not be sent",
+      "unknown": "Feature statistics delivery status unavailable",
+      "blocked": "Feature statistics delivery disabled"
+    },
     "preview": "Preview shared data",
     "previewDetails": "Sharing scope and data details",
     "previewTitle": "Sharing preview",
-    "readFailed": "Could not load the contribution status. Refresh to retry.",
+    "readFailed": "Could not load optional telemetry status. Refresh to retry.",
     "refresh": "Refresh status",
-    "saved": "Contribution settings saved",
+    "saved": "Optional telemetry settings saved",
     "saveFailed": "Some choices could not be saved. Check your current participation status and try again.",
     "study": "Collection and preference study"
   },

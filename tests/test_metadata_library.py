@@ -1227,7 +1227,7 @@ class LibraryNfoTests(unittest.TestCase):
                         patch('peach.web_library_processing.w_library_processing') as start:
                     retry_after_network_recovery(contract, sync)
                 if expected:
-                    start.assert_called_once_with(contract, {'job_id': 'one', 'retry': []})
+                    start.assert_called_once_with(contract, {'job_id': 'one', 'retry': []}, automatic=True)
                 else:
                     start.assert_not_called()
         # 断网那一趟还在收尾：这次恢复不算用掉，留给探测器下一次判回联网。

@@ -516,25 +516,32 @@
     "privacy": "数据与隐私"
   },
   "dataSharing": {
-    "communityTitle": "Peach 共建计划",
-    "diagnosticsTitle": "技术诊断",
+    "communityTitle": "可选遥测",
+    "diagnosticsTitle": "基础诊断",
     "reportErrors": "发送版本统计与错误诊断（推荐）",
-    "reportErrorsHelp": "上传版本、系统信息、故障类型、代码位置与发生次数。"
+    "reportErrorsHelp": "向 Sentry 发送版本、系统信息、故障类型、代码位置与发生次数。"
   },
   "communitySharing": {
-    "agree": "同意并参与",
-    "complete": "预览并参加完整计划",
+    "agree": "同意并开启",
+    "complete": "查看完整范围",
     "deliveryStatus": "发送状态",
-    "description": "每周分享馆藏研究数据与公开资料候选。",
-    "enable": "参与共建计划",
-    "onlyMetadata": "当前仅参与公开资料共建",
-    "onlyStudy": "当前仅参与馆藏与偏好研究",
+    "description": "分享功能使用统计、馆藏与偏好研究数据及公开资料候选。开启前可查看发送范围。",
+    "enable": "发送可选遥测",
+    "partial": "当前仅发送已授权的部分。可查看完整范围，或关闭现有分享。",
+    "productUsageScope": "功能计数每天发送到 PostHog，涵盖搜索、筛选、入库扫描、采集、播放和添加订阅的尝试、成功与失败次数，附 Peach 版本、运行环境和独立的随机安装标识。搜索词、文件路径和逐次操作记录留在本机。",
+    "productDelivery": {
+      "accepted": "功能统计已被接收",
+      "partial": "部分功能统计已被接收",
+      "failed": "功能统计发送失败",
+      "unknown": "功能统计接收状态未取得",
+      "blocked": "功能统计发送已停用"
+    },
     "preview": "预览分享内容",
     "previewDetails": "分享范围与数据明细",
     "previewTitle": "分享内容预览",
-    "readFailed": "共建计划状态读取失败，请刷新重试。",
+    "readFailed": "可选遥测状态读取失败，请刷新重试。",
     "refresh": "刷新状态",
-    "saved": "共建计划设置已保存",
+    "saved": "可选遥测设置已保存",
     "saveFailed": "部分选择未能保存。请核对当前参与状态后重试。",
     "study": "馆藏与偏好研究"
   },

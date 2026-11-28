@@ -712,20 +712,6 @@ class LibrarySharingTests(unittest.TestCase):
                                          'watched': 0, 'ratings': {'80': 2}}}]
         self.assertFalse(sharing.valid_payload(altered))
 
-    def test_installer_saves_explicit_selection_without_reading_or_sending(self):
-        import runpy
-        entry = runpy.run_path(str(Path(__file__).resolve().parents[1] / 'scripts/build_app_entry.py'))
-        with mock.patch('peach.settings_file.active', return_value=self.config), \
-                mock.patch.object(sharing, 'collect') as collect, \
-                mock.patch('peach.remote_reporting._new_client') as client, \
-                mock.patch('peach.remote_reporting._disabled', False):
-            for argument in ('1', '0'):
-                self.assertEqual(entry['main'](['Peach.exe', '--installer-library-sharing', argument]), 0)
-                self.assertEqual(bool(sharing.consent(self.config)), argument == '1')
-            self.assertEqual(entry['main'](['Peach.exe', '--installer-library-sharing', 'true']), 2)
-            collect.assert_not_called()
-            client.assert_not_called()
-
     def test_real_sdk_sends_only_research_event_and_reviewed_attachment_once_per_week(self):
         from sentry_sdk.transport import HttpTransport
         self.add_work()

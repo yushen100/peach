@@ -705,7 +705,7 @@
     "eyebrow": "设置完成",
     "importHistory": "导入浏览器历史记录",
     "installInSettings": "可在配置页「应用与维护」里安装。",
-    "librarySharingSaveFailed": "首次设置已完成。馆藏与偏好研究选项未能保存，可在「应用与维护 → Peach 共建计划」重新选择。",
+    "librarySharingSaveFailed": "首次设置已完成。馆藏与偏好研究设置未能保存，可在「应用与维护 → 可选遥测」重新确认。",
     "ready": "你的 Peach 已准备就绪。",
     "restored": "已连接已有数据目录。",
     "runtime": "运行信息",

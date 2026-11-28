@@ -696,6 +696,7 @@
     "missingVariables": "The release build is missing CI variables: {{names}}",
     "badDsn": "PEACH_SENTRY_DSN is not a public DSN of the hosted Sentry service",
     "badLibraryDsn": "PEACH_LIBRARY_SENTRY_DSN is not a public DSN, or it points at the same Sentry project as error diagnostics",
+    "badPosthog": "Configure both a valid POSTHOG_PROJECT_TOKEN and a PostHog Cloud ingestion URL in POSTHOG_HOST",
     "requireHelp": "Release build: both DSNs must be present and valid"
   },
   "scrub_avatar_watermarks": {

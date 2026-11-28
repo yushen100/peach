@@ -38,7 +38,7 @@ describe('版本统计与错误诊断', () => {
     const host = await mount(<RemoteReportingSettings initial={initial} receipt={receipt} />);
     expect(switches(host).map((node) => node.checked)).toEqual([false]);
     expect(host.textContent).toContain('上传服务未配置');
-    expect(host.textContent).toContain('上传版本、系统信息、故障类型、代码位置与发生次数。');
+    expect(host.textContent).toContain('向 Sentry 发送版本、系统信息、故障类型、代码位置与发生次数。');
     await click(switches(host)[0]!);
     await settle();
     const [url, init] = fetcher.mock.calls[0]! as unknown as [string, RequestInit];

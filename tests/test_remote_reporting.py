@@ -11,13 +11,84 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest import mock
 
-from peach import remote_reporting as reporting
+from peach import posthog_reporting, product_usage, remote_reporting as reporting
 from peach.settings_file import PeachConfig
 
 DSN = "https://public@o123.ingest.us.sentry.io/456"
+POSTHOG_TOKEN = "phc_test_project"
+POSTHOG_HOST = "https://us.i.posthog.com"
 
 
 class RemoteReportingTests(unittest.TestCase):
+    def test_product_usage_uses_separate_consent_and_discards_old_actions(self):
+        config = self.config
+        feature = ('catalog_search',)
+        self.assertEqual(product_usage.snapshot(config), {'enabled': False, 'available': True, 'delivery': None})
+        product_usage.observe_response(config, feature, lambda: {})
+        path = product_usage._path(config)
+        self.assertFalse(path.exists())
+
+        product_usage.save(config, True)
+        first = json.loads(path.read_text())['instance']
+        finish = product_usage.measure(config, feature)
+        product_usage.save(config, False)
+        product_usage.save(config, True)
+        finish(True)
+        new_state = json.loads(path.read_text())
+        self.assertNotEqual(new_state['instance'], first)
+        self.assertFalse(new_state['days'])
+        self.assertFalse(reporting.consent(config)['usage'])
+
+    def test_product_usage_sends_one_personless_event_per_feature_and_day(self):
+        from datetime import date
+        import httpx
+        from starlette.responses import Response
+
+        config = self.config
+        product_usage.save(config, True)
+        features = product_usage.catalog_features('items', {'q': 'private-search', 'tag': 'private-tag'})
+        self.assertEqual(features, ('catalog_search', 'catalog_filter'))
+        self.assertFalse(product_usage.catalog_features('items', {'q': 'private-search', 'offset': '60'}))
+        self.assertFalse(product_usage.catalog_features('items', {'q': 'private-search', 'summary_only': '1'}))
+        self.assertEqual(product_usage.post_features('feeds/source', {'action': 'follow', 'enabled': True}),
+                         ('subscription_add',))
+        self.assertFalse(product_usage.post_features('feeds/source', {'action': 'follow', 'enabled': False}))
+        with mock.patch.object(product_usage, '_today', return_value=date(2026, 11, 27)):
+            for status in (200, 200, 500, 409):
+                response = Response(status_code=status)
+                result = product_usage.observe_response(config, features, lambda response=response: response)
+                self.assertEqual(result.status_code, status)
+            self.assertEqual(product_usage._take(product_usage._path(config))[1], {})
+
+        captured = []
+
+        def receive(request):
+            self.assertEqual(str(request.url), POSTHOG_HOST + '/i/v1/analytics/events')
+            self.assertEqual(request.headers['Authorization'], 'Bearer ' + POSTHOG_TOKEN)
+            batch = json.loads(request.content)['batch']
+            captured.extend(batch)
+            return httpx.Response(200, json={'results': {row['uuid']: {'result': 'ok'} for row in batch}})
+
+        with (mock.patch.object(product_usage, '_today', return_value=date(2026, 11, 28)),
+              mock.patch.object(posthog_reporting, 'http_client',
+                                side_effect=lambda **kwargs: httpx.Client(transport=httpx.MockTransport(receive), **kwargs)),
+              mock.patch.dict(os.environ, {'PEACH_REPORTING_TEST_MODE': '0'})):
+            product_usage.flush(config)
+            product_usage.flush(config)
+        self.assertEqual(len(captured), 2)
+        self.assertEqual({event['properties']['feature'] for event in captured}, set(features))
+        for event in captured:
+            self.assertEqual(event['event'], 'peach_feature_usage')
+            self.assertFalse(event['options']['process_person_profile'])
+            self.assertTrue(event['properties']['$geoip_disable'])
+            self.assertEqual(event['timestamp'], '2026-11-27T23:59:59.000Z')
+            self.assertEqual(event['properties']['attempts'], 3)
+            self.assertEqual(event['properties']['successes'], 2)
+            self.assertEqual(event['properties']['failures'], 1)
+        self.assertNotIn('private-search', json.dumps(captured))
+        self.assertNotIn('private-tag', json.dumps(captured))
+        self.assertEqual(product_usage.snapshot(config)['delivery']['status'], 'accepted')
+
     def test_last_sent_date_survives_queued_and_failed_delivery(self):
         from peach import reporting_delivery
         reporting.save({'usage': True, 'errors': True}, self.config)
@@ -35,7 +106,8 @@ class RemoteReportingTests(unittest.TestCase):
         self.root = Path(folder.name).resolve()
         self.config = PeachConfig(self.root, self.root / "config.toml")
         self.addCleanup(mock.patch.stopall)
-        mock.patch.dict(os.environ, {"PEACH_DATA_ROOT": str(self.root), "PEACH_SENTRY_DSN": DSN}).start()
+        mock.patch.dict(os.environ, {"PEACH_DATA_ROOT": str(self.root), "PEACH_SENTRY_DSN": DSN,
+                                     "POSTHOG_PROJECT_TOKEN": POSTHOG_TOKEN, "POSTHOG_HOST": POSTHOG_HOST}).start()
         mock.patch("peach.settings_file.active", return_value=self.config).start()
         mock.patch.object(reporting, "_disabled", False).start()
         self.addCleanup(reporting.close)
