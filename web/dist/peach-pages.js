@@ -2,7 +2,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "f0137e29-7af0-444d-aa0a-4f196f839994", e._sentryDebugIdIdentifier = "sentry-dbid-f0137e29-7af0-444d-aa0a-4f196f839994");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "23037e31-a2c3-418a-8dfd-06c10d1554bc", e._sentryDebugIdIdentifier = "sentry-dbid-23037e31-a2c3-418a-8dfd-06c10d1554bc");
 	} catch {}
 })();
 var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescriptor, r = Object.getOwnPropertyNames, i = Object.getPrototypeOf, a = Object.prototype.hasOwnProperty, o = (e, t, n) => () => {
@@ -8305,6 +8305,27 @@ var Ue = "peach.settings.v1", We = {
 				"english-interface": {
 					body: "Pages, messages and task progress can all show in English",
 					title: "Full English interface"
+				}
+			}
+		},
+		"v0-64-0": {
+			headline: "Notifications, smaller desktop updates, and navigation settings",
+			items: {
+				notifications: {
+					body: "Open the notification center in the toolbar for recent updates, playback, recommendations, and items that need attention",
+					title: "See recommendations and items that need attention"
+				},
+				"smaller-updates": {
+					body: "The desktop app downloads a smaller signed update when a patch matches your installed version",
+					title: "Download smaller desktop updates"
+				},
+				"online-tag-controls": {
+					body: "Hide a tag or block its works independently, and choose whether the rule applies to Following or JAV New Releases",
+					title: "Control which online tags and works appear"
+				},
+				"toolbar-order": {
+					body: "Change which toolbar buttons appear and their order in Appearance and Navigation",
+					title: "Customize the top toolbar"
 				}
 			}
 		},
@@ -16660,6 +16681,27 @@ var Ue = "peach.settings.v1", We = {
 				"english-interface": {
 					body: "页面、提示和任务进度都能显示英文",
 					title: "完整英文界面"
+				}
+			}
+		},
+		"v0-64-0": {
+			headline: "通知中心、较小的桌面更新与导航设置",
+			items: {
+				notifications: {
+					body: "在顶部通知中心查看近期更新、继续观看、推荐与待处理事项",
+					title: "从通知中心打开待办和推荐"
+				},
+				"smaller-updates": {
+					body: "有适用补丁时，桌面版自动下载体积更小的签名更新包",
+					title: "下载更小的桌面更新"
+				},
+				"online-tag-controls": {
+					body: "可分别隐藏标签和屏蔽作品，并选择应用于关注动态或 JAV 新作",
+					title: "单独设置在线标签的可见范围"
+				},
+				"toolbar-order": {
+					body: "在「外观与导航」调整顶部工具栏按钮的显隐和顺序",
+					title: "自定义顶部工具栏"
 				}
 			}
 		},
@@ -60631,4 +60673,4 @@ Lt(), dF();
 var pF = document.getElementById("peach-page"), mF = pF ? fF[pF.dataset.page ?? ""] : void 0;
 pF && mF && (0, Kt.createRoot)(pF).render(/* @__PURE__ */ (0, K.jsx)(b3, { children: /* @__PURE__ */ (0, K.jsx)(mF, { data: { ...pF.dataset } }) }));
 
-//# debugId=f0137e29-7af0-444d-aa0a-4f196f839994
+//# debugId=23037e31-a2c3-418a-8dfd-06c10d1554bc

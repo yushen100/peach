@@ -286,6 +286,27 @@
         }
       }
     },
+    "v0-64-0": {
+      "headline": "Notifications, smaller desktop updates, and navigation settings",
+      "items": {
+        "notifications": {
+          "body": "Open the notification center in the toolbar for recent updates, playback, recommendations, and items that need attention",
+          "title": "See recommendations and items that need attention"
+        },
+        "smaller-updates": {
+          "body": "The desktop app downloads a smaller signed update when a patch matches your installed version",
+          "title": "Download smaller desktop updates"
+        },
+        "online-tag-controls": {
+          "body": "Hide a tag or block its works independently, and choose whether the rule applies to Following or JAV New Releases",
+          "title": "Control which online tags and works appear"
+        },
+        "toolbar-order": {
+          "body": "Change which toolbar buttons appear and their order in Appearance and Navigation",
+          "title": "Customize the top toolbar"
+        }
+      }
+    },
     "v0-63-0": {
       "headline": "Library AI, file management, in-app feedback, and list search",
       "items": {
