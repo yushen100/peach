@@ -10,11 +10,13 @@
   inset: -4px -8px;
 }
 
-/* Leave the gaps between options and the action bar alone. */
+/* Extend beside the checkbox while leaving its text hit target unobstructed. */
 [data-selection-options] > label[data-selection-option]:not([data-disabled])::after {
   content: '';
   position: absolute;
-  inset: 0 -6px;
+  inset-block: 0;
+  inset-inline-end: 100%;
+  inline-size: 6px;
 }
 
 /* Keep the extra area above and below the button, away from adjacent controls. */
