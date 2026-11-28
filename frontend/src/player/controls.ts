@@ -11,7 +11,7 @@ import type { PlayerItem, SourceQuality, VjsPlayer } from './types';
 import { SubtitleControls, languageName, subtitleIcon } from './subtitles';
 import { createSeekPreview } from './seek-preview';
 import { mountPlayerRotation } from './rotation';
-import { mountPlayerPipControl } from './pip';
+import { inNativePip, mountPlayerPipControl } from './pip';
 import { mountPlaybackRate, playerMemory, qualityPixels as resolution, setAdaptiveQuality } from './memory';
 import { AFTER_PLAYBACK_CHOICES, AFTER_PLAYBACK_ICONS, afterPlaybackLabel, type AfterPlayback } from './after-playback';
 import { t } from '../i18n';
@@ -614,12 +614,33 @@ function mountPlayerChromeLayout(player: VjsPlayer): void {
   time.onclick = (event) => { event.stopPropagation(); remaining = !remaining; syncTime() };
   player.on(['timeupdate', 'durationchange', 'loadedmetadata'], syncTime); syncTime();
   if (volume) volume.insertAdjacentElement('afterend', time); else controlBar.append(time);
-  const pip = controlBar.querySelector<HTMLElement>(':scope>.vjs-picture-in-picture-control');
+  let pip = controlBar.querySelector<HTMLElement>(':scope>.vjs-picture-in-picture-control');
   playerControlTooltip(controlBar.querySelector('.vjs-subtitles-control>button'), t('catalog:playerControls.subtitles'));
+  const host = playerHost();
+  const togglePip = host.stage()?.contains(player.el()) ? host.togglePictureInPicture : undefined;
+  if (pip && togglePip) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = pip.className;
+    button.addEventListener('click', togglePip);
+    pip.replaceWith(button);
+    pip = button;
+    const label = playerControlTooltip(button, t('catalog:playerControls.pictureInPicture'), 'I');
+    const video = player.el().querySelector<HTMLVideoElement>('video.vjs-tech');
+    const sync = () => {
+      const native = inNativePip(video);
+      button.setAttribute('aria-pressed', String(native));
+      label(native ? t('catalog:playerPip.exit') : t('catalog:playerControls.pictureInPicture'));
+    };
+    const events = ['enterpictureinpicture', 'leavepictureinpicture', 'webkitpresentationmodechanged'];
+    events.forEach(event => video?.addEventListener(event, sync));
+    player.on('dispose', () => events.forEach(event => video?.removeEventListener(event, sync)));
+    sync();
+  } else {
+    const pipLabel = playerControlTooltip(pip, t('catalog:playerControls.pictureInPicture'));
+    mountPlayerPipControl(player, pip, pipLabel, message => host.toast(message, { warn: true }));
+  }
   explicitIcon(pip, 'player-pip');
-  // i 键归迷你播放器（YouTube 的 aria-keyshortcuts="i"），画中画只留按钮。
-  const syncPipTooltip = playerControlTooltip(pip, t('catalog:playerControls.pictureInPicture'));
-  mountPlayerPipControl(player, pip, syncPipTooltip, text => playerHost().toast(text, { warn: true }));
   const fullscreen = controlBar.querySelector<HTMLElement>(':scope>.vjs-fullscreen-control');
   const fullscreenUse = explicitIcon(fullscreen, 'player-fullscreen-enter');
   const syncFullscreenTooltip = playerControlTooltip(fullscreen, t('catalog:playerControls.fullScreen'), 'F');

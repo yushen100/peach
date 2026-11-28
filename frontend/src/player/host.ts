@@ -5,6 +5,7 @@
  * 挂播放器之前由持有方调一次 `configurePlayer` 接上。 */
 import { t } from '../i18n';
 import type { AfterPlayback } from './after-playback';
+import type { PictureInPictureMode } from './pip';
 
 /** 播放器读写的那几项设置。对象由持有方给出，播放器改了就地写回再调 `save`。 */
 export interface PlayerSettings {
@@ -12,6 +13,7 @@ export interface PlayerSettings {
   theaterMode: boolean;
   seekSeconds: number;
   miniplayer: boolean;
+  pictureInPictureMode?: PictureInPictureMode;
   detailAutoplay: boolean;
   afterPlayback?: AfterPlayback;
   /** 没手动选过字幕的影片，打开时自动选同目录的中文字幕（#428），默认关。 */
@@ -33,6 +35,7 @@ export interface PlayerHost {
   offlineReason(location: string): string;
   /** 舞台元素：氛围光的 `--video-glow`、`data-ambient` 与 `data-theater` 挂在它身上。 */
   stage(): HTMLElement | null;
+  togglePictureInPicture?(): void;
 }
 
 let current: PlayerHost | null = null;

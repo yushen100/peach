@@ -1182,6 +1182,13 @@
     "desktop": "Desktop fault alerts",
     "desktopHelp": "The tray or menu bar alerts you to startup failures, prolonged service outages, and unavailable media folders."
   },
+  "pictureInPicture": {
+    "title": "Picture-in-picture mode",
+    "help": "Applies to the picture-in-picture button, context menu, and I key in the detail player. Auto uses browser picture-in-picture when available and otherwise opens the in-app window.",
+    "auto": "Auto",
+    "browser": "Browser picture-in-picture",
+    "inline": "Peach in-app window"
+  },
   "preferencesPanel": {
     "saving": "Saving…",
     "saveConfirmed": "Settings saved",

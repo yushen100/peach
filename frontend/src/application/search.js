@@ -203,7 +203,7 @@ applicationEffects.listen(document, 'keydown', e=>{
     }
     if(e.key==='m'||e.key==='M'){e.preventDefault();clickPlayerControl(video,'.vjs-mute-control');return}
     if(e.key==='f'||e.key==='F'){e.preventDefault();clickPlayerControl(video,'.vjs-fullscreen-control');return}
-    if(e.key==='i'||e.key==='I'){e.preventDefault();stageApi()?.toggleMiniplayer();return}
+    if(e.key==='i'||e.key==='I'){e.preventDefault();stageApi()?.togglePictureInPicture();return}
   }
 });
 }

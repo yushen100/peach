@@ -54,8 +54,8 @@ export interface StageApi {
   /** 该响应播放快捷键的 video：舞台开着取舞台里的，否则取小窗里的。 */
   activeVideo(): HTMLVideoElement | null;
   toggleTheater(): void;
-  /** i 键：详情里进小窗，小窗里展开回详情。 */
-  toggleMiniplayer(): void;
+  /** 控制条、右键菜单和 I 键按播放设置进入画中画。 */
+  togglePictureInPicture(): void;
   closeMiniplayer(): void;
   miniplayerActive(): boolean;
   miniplayerTakesCard(item: PlayerItem | null | undefined): boolean;

@@ -334,7 +334,7 @@ describe('常驻组件', () => {
       expect(api.activeVideo()).toBeNull();
       expect(() => api.update({ selectMode: true })).not.toThrow();
       expect(() => api.toggleTheater()).not.toThrow();
-      expect(() => api.toggleMiniplayer()).not.toThrow();
+      expect(() => api.togglePictureInPicture()).not.toThrow();
       expect(() => api.closeMiniplayer()).not.toThrow();
       expect(api.miniplayerActive()).toBe(false);
       expect(api.miniplayerTakesCard(detail(2))).toBe(false);

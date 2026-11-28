@@ -117,6 +117,7 @@ const settings = (): PanelSettings => ({
   sidebarOrder: [''], batchSize: 60, defaultSort: 'seed', defaultSortDirection: '', groupCollapse: true,
   javImage: 'cover', performerNameLanguage: 'zh-CN', interfaceLanguage: 'zh-CN', systemLanguage: null, feedAutoScroll: true, feedLimit: 12, feedHideGroupCompilations: true, feedHideSoloCompilations: false,
   feedHideExcerpts: true, hoverDelaySeconds: 5, hoverPreview: true, touchGestures: true, holdRate: 2, swipeMinutes: 20, doubleTapPercent: 35, autoFullscreen: false, detailAutoplay: false, autoChineseSubtitles: false, afterPlayback: 'next', resumeRestartPercent: 5, miniplayer: true, seekSeconds: 10,
+  pictureInPictureMode: 'auto',
   relatedLimit: 24, searchHistoryLimit: 10, followInitialDays: 30, avatarRefreshDays: 90, faviconRefreshDays: 365,
   feedNewRows: true, homeShortsLimit: 18, homeTiers: true, homePreviewOnly: false, containHomeScroll: false,
   completionPrompt: true, searchRecommendations: true, ingestNotices: true, ingestToasts: true, browserNotices: false, showFeedbackButton: true,
@@ -431,6 +432,21 @@ describe('设置面板与壳的接缝', () => {
     expect(current.value.resumeRestartPercent).toBe(10);
     await click(panel.querySelector('#resumeRestartSetting input[role=switch]'));
     expect([current.value.resumeRestartPercent, effects(current.changed)]).toEqual([0, []]);
+    await close(current);
+  });
+
+  it('画中画模式落盘，并保留离开详情时的站内小窗设置', async () => {
+    const current = await setup();
+    const panel = await open(current, '浏览与播放');
+    const field = () => selectButton(panel, 'pictureInPictureSetting');
+    expect(field()?.textContent).toBe('自动');
+    current.save.mockClear();
+    await choose(field(), '浏览器画中画');
+    expect(current.value.pictureInPictureMode).toBe('browser');
+    await choose(field(), 'Peach 站内小窗');
+    expect(current.value.pictureInPictureMode).toBe('inline');
+    expect(current.value.miniplayer).toBe(true);
+    expect(current.save.mock.calls.length).toBe(2);
     await close(current);
   });
 
