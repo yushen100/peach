@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""把构建环境里的公开 Sentry DSN 写成包根 `sentry.json`，Windows 与 macOS 打包共用。
+"""把构建环境里的遥测接收配置写成包根 `sentry.json`。
 
-只读环境变量 `PEACH_SENTRY_DSN` 与 `PEACH_LIBRARY_SENTRY_DSN`，不读检出里的 `sentry.json`。
+从构建环境读取 Sentry DSN 和 PostHog 接收配置。
 本地构建缺 DSN 时写空值，安装后显示上传服务未配置；发行构建带 `--require`，
 缺失、格式不合法或两项指向同一 Sentry 项目都直接失败，不产出静默的安装包。
 """
@@ -16,7 +16,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from peach import library_sharing, remote_reporting
+from peach import library_sharing, posthog_reporting, remote_reporting
 from peach.interface_text import dev as t
 
 TARGETS = {"dsn": "PEACH_SENTRY_DSN", "library_dsn": "PEACH_LIBRARY_SENTRY_DSN"}
@@ -24,6 +24,13 @@ TARGETS = {"dsn": "PEACH_SENTRY_DSN", "library_dsn": "PEACH_LIBRARY_SENTRY_DSN"}
 
 def reporting_config(*, require: bool = False) -> dict[str, str]:
     config = {key: os.environ.get(name, "").strip() for key, name in TARGETS.items()}
+    token = os.environ.get(posthog_reporting.TOKEN_ENV, '').strip()
+    host = os.environ.get(posthog_reporting.HOST_ENV, '').strip()
+    if token or host:
+        destination = posthog_reporting.parse_target(token, host)
+        if destination is None:
+            raise SystemExit(t('write_reporting_config.badPosthog'))
+        config.update(posthog_project_token=destination[0], posthog_host=destination[1])
     if not require:
         return config
     missing = [name for key, name in TARGETS.items() if not config[key]]

@@ -19,6 +19,8 @@ concurrency:
 env:
   PEACH_SENTRY_DSN: ${{ vars.PEACH_SENTRY_DSN }}
   PEACH_LIBRARY_SENTRY_DSN: ${{ vars.PEACH_LIBRARY_SENTRY_DSN }}
+  POSTHOG_PROJECT_TOKEN: ${{ vars.POSTHOG_PROJECT_TOKEN }}
+  POSTHOG_HOST: ${{ vars.POSTHOG_HOST }}
   PEACH_SOURCE_CACHE_BASE: https://downloads.peach.video/_sources
   PYTHONUTF8: "1"
   PYTHONIOENCODING: "utf-8"
@@ -605,6 +607,11 @@ jobs:
           context: .
           load: true
           tags: longmeidao/peach:candidate-${{ matrix.arch }}
+          build-args: |
+            PEACH_SENTRY_DSN
+            PEACH_LIBRARY_SENTRY_DSN
+            POSTHOG_PROJECT_TOKEN
+            POSTHOG_HOST
           # ghcr 包页显示 description；带上这一版的发行说明链接，镜像页能直接点到更新内容。
           labels: |
             org.opencontainers.image.version=${{ steps.version.outputs.version }}

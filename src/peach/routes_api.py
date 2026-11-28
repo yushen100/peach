@@ -722,6 +722,15 @@ def _json(payload) -> Response:
 
 @router.get("/api/{route:path}")
 def api_get(request: Request, route: str, args: dict[str, str] = Depends(require_auth)):
+    from . import product_usage, settings_file
+
+    features = product_usage.catalog_features(route, args)
+    if features:
+        return product_usage.observe_response(settings_file.active(), features, lambda: _api_get(request, route, args))
+    return _api_get(request, route, args)
+
+
+def _api_get(request: Request, route: str, args: dict[str, str]):
     if f"/api/{route}" in LOCAL_ONLY_ROUTES:
         request.app.state.local_only(request)
     state = request.app.state
@@ -763,6 +772,15 @@ def api_post(
     body: dict[str, Any] = Body(default_factory=dict),
     _args: dict[str, str] = Depends(require_auth),
 ):
+    from . import product_usage, settings_file
+
+    features = product_usage.post_features(route, body)
+    if features:
+        return product_usage.observe_response(settings_file.active(), features, lambda: _api_post(request, route, body))
+    return _api_post(request, route, body)
+
+
+def _api_post(request: Request, route: str, body: dict[str, Any]):
     sync = request.app.state.sync
     route_path = f"/api/{route}"
     if route_path in LOCAL_ONLY_ROUTES:

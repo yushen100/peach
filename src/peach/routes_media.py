@@ -247,6 +247,12 @@ def _session_plan(state, asset_id: int, session: str, force_transcode: bool = Fa
 
 @router.post("/api/external-playback")
 def external_playback(request: Request, id: int, args: dict[str, str] = Depends(require_auth)):
+    from . import product_usage, settings_file
+    return product_usage.observe_response(settings_file.active(), ('external_playback',),
+                                          lambda: _external_playback(request, id))
+
+
+def _external_playback(request: Request, id: int):
     from .external_playback import TTL_SECONDS, issue
     from .routes_auth import _named_origin, _origin_key, _tunnel_origin
     from fastapi import HTTPException
@@ -296,6 +302,12 @@ def _local_playback_client(request: Request) -> bool:
 
 @router.post('/api/local-playback')
 def local_playback(request: Request, id: int, player: str = 'default', args=Depends(require_auth)):
+    from . import product_usage, settings_file
+    return product_usage.observe_response(settings_file.active(), ('external_playback',),
+                                          lambda: _local_playback(request, id, player))
+
+
+def _local_playback(request: Request, id: int, player: str):
     from . import local_playback as launcher
     from .folder_picker import PickerBusy, PickerUnavailable
     from .routes_auth import same_origin

@@ -1,7 +1,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "623a1edd-94bf-4be7-8220-8fa31601c280", e._sentryDebugIdIdentifier = "sentry-dbid-623a1edd-94bf-4be7-8220-8fa31601c280");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "7a70ed3e-d957-4cad-aac8-644d0729b5d4", e._sentryDebugIdIdentifier = "sentry-dbid-7a70ed3e-d957-4cad-aac8-644d0729b5d4");
 	} catch {}
 })();
 import { $2ec61d1d4f780267$export$a8a3e93435678ff9 as e, $542a13ca2fa5b484$export$5b6b19405a83ff9d as t, $72abaeab4d80592f$export$78efe591171d7d45 as n, $ea3928288112382f$export$439d29a4e110a164 as r, $f2ff30fde7b014be$export$3ddf2d174ce01153 as i, $fe21c36db05242bb$export$a98f0dcb43a68a25 as a, $fe21c36db05242bb$export$d7b12c4107be0d61 as o, ACCENTS as s, AILibrarySettings as c, ActionSpinner as l, ActivityStatus as u, AnimatedItems as d, AnimatedNumber as f, ApiError as p, Button as m, ButtonLink as h, CLOUD_LOCATIONS as g, CLOUD_PROXY_HELP as _, CONFIGURATION_KEY as v, CONFIGURATION_SECTIONS as y, CONFIGURATION_URL as b, CREDENTIAL_STATE as x, Cell as S, ChartBackground as C, ChartContainer as w, ChartLegend as T, ChartLegendContent as E, ChartTip as D, ChartTooltip as O, ChartTooltipContent as ee, Checkbox as k, Chip as A, CommandSteps as te, Curve as ne, DATA_ITEM_GRAPHICAL_ITEM_ID_ATTRIBUTE_NAME as re, DATA_ITEM_INDEX_ATTRIBUTE_NAME as ie, DataLabelColorsContextProvider as ae, DataLabelThemeContextProvider as oe, DefaultZIndexes as se, Disclosure as ce, EDITION_TONE as le, ENTRY_LINKS_HELP as ue, ENTRY_LINKS_HINT as de, EmptyState as fe, ErrorText as j, Eu as pe, EvilBarChart as me, ExternalLink as he, FOLLOW_CREDENTIALS_KEY as ge, FOLLOW_CREDENTIALS_KEY$1 as _e, FOLLOW_INITIAL_RANGE_OPTIONS as ve, Fact as M, FactList as ye, FieldLabel as be, FillObjectDefinition as xe, Footer as N, Help as P, Input as F, L1 as Se, LIBRARY_FOLDER_HELP as Ce, LIBRARY_PROCESSING_KEY as we, Label as Te, LabelList as Ee, LabelListFromLabelProp as De, Layer as Oe, LinkButton as ke, LoadingIndicator as Ae, M6 as je, MEDIA_PROCESSING_KEY as Me, MEDIA_PROCESSING_URL as Ne, MEDIA_SOURCE_ICONS as Pe, MENU_POPOVER_SURFACE as Fe, NavigationOrderRows as Ie, Note as I, PICK_FOLDER_URL as Le, POLICY_COLUMNS as Re, POLICY_COVER_NOTE as ze, POLICY_MATRIX as Be, POLICY_SUMMARY as Ve, PathLine as He, PolarLabelContextProvider as Ue, PolarLabelListContextProvider as We, ProcessingMode as Ge, Progress as Ke, QueryErrorNote as qe, RELEASE_NOTICE_EVENT as Je, REPAIR_CENTER_PATH as Ye, RegisterGraphicalItemId as Xe, Rows as L, SCHEDULES as Ze, SCRAPING_KEY as Qe, SCRAPING_SETTINGS_URL as $e, SEGMENT as et, SEGMENTED_TRACK as tt, SETTINGS_KEY as nt, SETTINGS_URL as rt, Section as R, SectionSkeleton as it, SectionToc as at, Sector as ot, SegmentedRadioGroup as st, Select as ct, Select$1 as lt, SelectItem as ut, SelectItem$1 as dt, SetPolarGraphicalItem as ft, SetPolarLegendPayload as pt, SetTooltipEntrySettings as mt, SettingsCard as ht, SettingsRow as z, Shape as gt, SiteLabel as _t, SortableBoardTabs as vt, SourceLabel as yt, SourceMark as bt, Stack as B, StatusLabel as xt, Switch as V, THUMBNAIL_JOBS_KEY as St, TIP_SWATCH as Ct, TaskCenterLink as wt, TaskProgress as Tt, Text as Et, Textarea as Dt, Uz as Ot, ZIndexLayer as kt, __toESM as At, _p as jt, activityKind as Mt, adaptEventsOfChild as Nt, apiGet as H, apiSend as U, appSettingsStore as Pt, applyLabelTheme as Ft, arrayTooltipSearcher as It, bodyFieldErrors as Lt, boundedPreference as Rt, busyProps as W, cardClass as zt, checkClientUpdates as Bt, cloudProxySkeleton as Vt, clsx as Ht, cn$1 as Ut, codedText as G, configurationDescriptionKey as Wt, confirmModal as Gt, createSelector as Kt, credentialDone as qt, credentialsSkeleton as Jt, cx as Yt, d6 as Xt, devicesSkeleton as Zt, editionName as Qt, errorMessage as K, fetchConfiguration as $t, fetchCredentials as en, fetchLibraryProcessing as tn, fetchMediaProcessing as nn, fetchSettings as rn, fetchSources as an, fetchThumbnailJobs as on, filledShapeLabelColors as sn, findAllByType as cn, fmtSize as ln, get as un, getActiveStyleOverrides as dn, getClassNameFromUnknown as fn, getColorGraphicalItems as pn, getColorsCount as mn, getEntryFillId as hn, getFillUrl as gn, getIndexedEntryFillObject as _n, getMaxRadius as vn, getOwnStyles as yn, getPercentValue as bn, getTooltipNameProp as xn, getValueByDataKey as Sn, h8 as Cn, hasOwnColors as wn, i2 as Tn, indexersSkeleton as En, interfaceLanguage as Dn, interpolate as On, isDataAttribute as kn, isNumber as An, isSvgElementPropKey as jn, javBrowserSkeleton as Mn, jobText as Nn, joinList as Pn, l1 as Fn, ledgerBackupsSkeleton as In, localizedFact as Ln, matchAppend as Rn, mathSign as zn, momentText as Bn, motion as Vn, overlayHost as Hn, peachHistory$1 as Un, pickServerFolder as Wn, polarToCartesian as Gn, pollUntil as Kn, previewLibraryColor as qn, processingActive as Jn, providerIcon as Yn, queryClient as Xn, randomId as Zn, readEntryFill as Qn, rememberShape as $n, require_jsx_runtime as er, require_react as tr, resolveDefaultProps as nr, restartEffectText as rr, saveCredential as ir, schedulePollInterval as ar, sectionTitle as or, selectActiveTooltipDataKey as sr, selectActiveTooltipGraphicalItemId as cr, selectActiveTooltipIndex as lr, selectChartDataAndAlwaysIgnoreIndexes as ur, selectChartOffsetInternal as dr, serverLabel as q, serverLabelList as fr, serverText as pr, settingsPath as mr, shellNavigate as hr, sourceDefaultCost as gr, spinnerHtml as _r, splitFill as vr, stageText as yr, svgPropertiesNoEvents as br, svgPropertiesNoEventsFromUnknown as xr, t as J, t3 as Sr, tone as Cr, translateWithNodes as wr, useAction as Y, useAnimationCallbacks as Tr, useAppSelector as Er, useBackwardsCompatibleTheme as Dr, useClientUpdates as Or, useDataLabelThemeResolver as kr, useIndexedLabelThemeResolver as Ar, useLibraryTints as jr, useMouseClickItemDispatch as Mr, useMouseEnterItemDispatch as Nr, useMouseLeaveItemDispatch as Pr, useMutation as Fr, useOrderedLibraries as Ir, usePolarChartLayout as Lr, useQuery as X, useQueryClient as Rr, useRunSchedule as zr, useSaveSchedule as Br, useSaveSettings as Vr, useSaveThumbnailMode as Hr, useThemeFillObjects as Ur, we as Wr, withoutColors as Gr, z3 as Kr } from "./peach-app.js";
@@ -2628,7 +2628,7 @@ function Wo({ label: e, description: t, selected: n, available: r, disabled: i, 
 var Go = "/api/configuration/community-sharing", Ko = ["community-sharing"];
 async function qo(e) {
 	let t = await H(Go, e);
-	if (!t?.library || !t.metadata) throw Error(J("settings:communitySharing.readFailed"));
+	if (!t?.library || !t.metadata || !t.product_usage) throw Error(J("settings:communitySharing.readFailed"));
 	return t;
 }
 function Jo(e) {
@@ -2656,13 +2656,13 @@ function Xo({ active: e, receipt: t }) {
 	(0, Z.useEffect)(() => {
 		i && o.current?.focus();
 	}, [i]);
-	let s = Y(), c = r.data, l = c?.library.enabled === !0, u = c?.metadata.enabled === !0, d = l && u, f = c ? c.library.available && c.metadata.available : void 0, p = l !== u, h = c?.library.participation, g = !!(c && (c.library.consent_state === "needs-consent" || c.library.last_sent_at || c.library.last_attempt?.status || h?.pending_state || h?.status && h.status !== "not-attempted" || c.metadata.last_attempt.status || Object.values(c.metadata.name_candidates ?? {}).some(Boolean))), _ = (e) => n.setQueryData(Ko, e), v = () => void s.run("refresh", qo, _), y = () => void s.run("preview", async (e) => {
+	let s = Y(), c = r.data, l = c?.library.enabled === !0, u = c?.metadata.enabled === !0, d = c?.product_usage.enabled === !0, f = l || u || d, p = l && u && d, h = c ? c.library.available && c.metadata.available && c.product_usage.available : void 0, g = f && !p, _ = c?.library.participation, v = c?.product_usage.delivery, y = !!(c && (c.library.consent_state === "needs-consent" || c.library.last_sent_at || c.library.last_attempt?.status || _?.pending_state || _?.status && _.status !== "not-attempted" || c.metadata.last_attempt.status || v || Object.values(c.metadata.name_candidates ?? {}).some(Boolean))), b = (e) => n.setQueryData(Ko, e), x = () => void s.run("refresh", qo, b), S = () => void s.run("preview", async (e) => {
 		let [t, n] = await Promise.all([H("/api/configuration/library-sharing/preview", e), H("/api/configuration/seed-sharing/preview", e)]);
 		return {
 			library: t,
 			metadata: n
 		};
-	}, a), b = (e) => void s.run("save", (t) => U(Go, {
+	}, a), C = (e) => void s.run("save", (t) => U(Go, {
 		enabled: e,
 		...e && i ? {
 			consent: !0,
@@ -2676,7 +2676,7 @@ function Xo({ active: e, receipt: t }) {
 			}
 		} : {}
 	}, "POST", t), (e) => {
-		_(e), a(null), e.failed?.length || t(J("settings:communitySharing.saved"));
+		b(e), a(null), e.failed?.length || t(J("settings:communitySharing.saved"));
 	}, (e) => {
 		s.setError(K(e)), r.refetch();
 	});
@@ -2684,18 +2684,18 @@ function Xo({ active: e, receipt: t }) {
 		/* @__PURE__ */ (0, $.jsx)(Wo, {
 			label: J("settings:communitySharing.enable"),
 			description: J("settings:communitySharing.description"),
-			selected: l || u,
-			available: f,
+			selected: f,
+			available: h,
 			disabled: !c,
 			busy: !!s.busy,
-			onChange: (e) => e ? y() : b(!1)
+			onChange: (e) => e ? S() : C(!1)
 		}),
-		p ? /* @__PURE__ */ (0, $.jsx)(B, {
+		g ? /* @__PURE__ */ (0, $.jsx)(B, {
 			divided: !0,
 			children: /* @__PURE__ */ (0, $.jsx)(xt, {
 				className: "self-start",
 				tone: "warning",
-				children: J(l ? "settings:communitySharing.onlyStudy" : "settings:communitySharing.onlyMetadata")
+				children: J("settings:communitySharing.partial")
 			})
 		}) : null,
 		c && i ? /* @__PURE__ */ (0, $.jsx)("section", {
@@ -2710,6 +2710,7 @@ function Xo({ active: e, receipt: t }) {
 						className: "text-body-semibold text-text-primary",
 						children: J("settings:communitySharing.previewTitle")
 					}),
+					/* @__PURE__ */ (0, $.jsx)(P, { children: J("settings:communitySharing.productUsageScope") }),
 					/* @__PURE__ */ (0, $.jsx)(P, { children: J("settings:librarySharing.previewSummary", {
 						count: i.library.data.library.length,
 						uncoded: i.library.data.coverage.uncoded_items,
@@ -2740,24 +2741,28 @@ function Xo({ active: e, receipt: t }) {
 			divided: !0,
 			children: /* @__PURE__ */ (0, $.jsx)(j, { children: s.error || (c?.failed?.length ? J("settings:communitySharing.saveFailed") : J("settings:communitySharing.readFailed")) })
 		}) : null,
-		c && !i && g ? /* @__PURE__ */ (0, $.jsx)("div", {
+		c && !i && y ? /* @__PURE__ */ (0, $.jsx)("div", {
 			id: "seedSharing",
 			children: /* @__PURE__ */ (0, $.jsx)(B, {
 				divided: !0,
 				children: /* @__PURE__ */ (0, $.jsxs)(ce, {
 					summary: J("settings:communitySharing.deliveryStatus"),
-					children: [/* @__PURE__ */ (0, $.jsx)(Yo, {
-						title: J("settings:communitySharing.study"),
-						children: /* @__PURE__ */ (0, $.jsx)(zo, { value: c.library })
-					}), /* @__PURE__ */ (0, $.jsx)(Yo, {
-						title: J("settings:seedSharing.title"),
-						children: /* @__PURE__ */ (0, $.jsx)(Ho, { value: c.metadata })
-					})]
+					children: [
+						v ? /* @__PURE__ */ (0, $.jsx)(P, { children: J("settings:communitySharing.productDelivery." + v.status) }) : null,
+						/* @__PURE__ */ (0, $.jsx)(Yo, {
+							title: J("settings:communitySharing.study"),
+							children: /* @__PURE__ */ (0, $.jsx)(zo, { value: c.library })
+						}),
+						/* @__PURE__ */ (0, $.jsx)(Yo, {
+							title: J("settings:seedSharing.title"),
+							children: /* @__PURE__ */ (0, $.jsx)(Ho, { value: c.metadata })
+						})
+					]
 				})
 			})
 		}) : null,
 		/* @__PURE__ */ (0, $.jsx)(N, {
-			status: c && !i && !g ? /* @__PURE__ */ (0, $.jsx)("span", {
+			status: c && !i && !y ? /* @__PURE__ */ (0, $.jsx)("span", {
 				id: "seedSharing",
 				children: /* @__PURE__ */ (0, $.jsx)(xt, {
 					"aria-label": J("settings:communitySharing.deliveryStatus"),
@@ -2775,24 +2780,24 @@ function Xo({ active: e, receipt: t }) {
 					onClick: () => Jo(i),
 					children: J("settings:librarySharing.downloadPreview")
 				}),
-				d ? null : /* @__PURE__ */ (0, $.jsx)(m, {
+				p ? null : /* @__PURE__ */ (0, $.jsx)(m, {
 					variant: "primary",
-					disabled: !f,
-					onClick: () => b(!0),
+					disabled: !h,
+					onClick: () => C(!0),
 					...W(s.busy === "save"),
 					children: J("settings:communitySharing.agree")
 				})
-			] }) : /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [g || l || u || r.isError ? /* @__PURE__ */ (0, $.jsx)(m, {
+			] }) : /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [y || f || r.isError ? /* @__PURE__ */ (0, $.jsx)(m, {
 				variant: "secondary",
-				onClick: v,
+				onClick: x,
 				...W(s.busy === "refresh"),
 				children: J("settings:communitySharing.refresh")
 			}) : null, /* @__PURE__ */ (0, $.jsx)(m, {
 				variant: "secondary",
 				disabled: !c,
-				onClick: y,
+				onClick: S,
 				...W(s.busy === "preview"),
-				children: J(p ? "settings:communitySharing.complete" : "settings:communitySharing.preview")
+				children: J(g ? "settings:communitySharing.complete" : "settings:communitySharing.preview")
 			})] })
 		})
 	] });
@@ -7912,4 +7917,4 @@ function Cu({ data: e, receipt: t, reopenTutorial: n, section: r, diagnostics: i
 }
 export { yu as ConfigurationPage };
 
-//# debugId=623a1edd-94bf-4be7-8220-8fa31601c280
+//# debugId=7a70ed3e-d957-4cad-aac8-644d0729b5d4

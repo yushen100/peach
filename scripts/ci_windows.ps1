@@ -103,7 +103,8 @@ if ($Mode -eq 'docker-build') {
         exit 0
     }
     docker build --pull --label "org.opencontainers.image.version=$Version" --label "org.opencontainers.image.revision=$Revision" `
-        --build-arg PEACH_SENTRY_DSN --build-arg PEACH_LIBRARY_SENTRY_DSN --build-arg PEACH_REQUIRE_REPORTING=1 -t $Candidate .
+        --build-arg PEACH_SENTRY_DSN --build-arg PEACH_LIBRARY_SENTRY_DSN `
+        --build-arg POSTHOG_PROJECT_TOKEN --build-arg POSTHOG_HOST --build-arg PEACH_REQUIRE_REPORTING=1 -t $Candidate .
     Assert-Exit '镜像构建失败'
     try {
         & (Get-Command python.exe).Source -X utf8 scripts/smoke_docker.py $Candidate

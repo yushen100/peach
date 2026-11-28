@@ -867,7 +867,7 @@ def create_app(
     contract.task_runs.enabled = (
         (sync is None or not sync.read_only) and contract.task_runs.available())
     from .library_sharing import Service as LibrarySharing
-    from . import settings_file
+    from . import product_usage, settings_file
     sharing = LibrarySharing(settings_file.active(), contract)
     from .seed_sharing import Service as SeedSharing
     seed_sharing = SeedSharing(settings_file.active(), contract)
@@ -929,10 +929,13 @@ def create_app(
                 mdns.status = "unavailable"
                 logging.getLogger(__name__).exception("mDNS publication failed")
         resource_sampling = asyncio.create_task(_app.state.runtime_diagnostics.run())
+        usage_reporting = asyncio.create_task(product_usage.run(settings_file.active()))
         try:
             yield
         finally:
             resource_sampling.cancel()
+            usage_reporting.cancel()
+            await asyncio.gather(usage_reporting, return_exceptions=True)
             await _stop_startup_mount_report(mount_report)
             # 外部播放器的最后一段观看要赶在账本收尾前落下。
             await asyncio.to_thread(_app.state.playback_trackers.stop)

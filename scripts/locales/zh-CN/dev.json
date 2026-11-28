@@ -696,6 +696,7 @@
     "missingVariables": "发行构建缺少 CI 变量：{{names}}",
     "badDsn": "PEACH_SENTRY_DSN 不是 Sentry 托管服务的公开 DSN",
     "badLibraryDsn": "PEACH_LIBRARY_SENTRY_DSN 不是公开 DSN，或与错误诊断指向同一 Sentry 项目",
+    "badPosthog": "请同时提供有效的 POSTHOG_PROJECT_TOKEN 和 PostHog Cloud 接收地址 POSTHOG_HOST",
     "requireHelp": "发行构建：两项 DSN 必须齐全且合法"
   },
   "scrub_avatar_watermarks": {

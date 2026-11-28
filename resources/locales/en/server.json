@@ -3602,7 +3602,7 @@
       },
       "librarySharing": {
         "title": "Library sharing upload failed",
-        "link": "Open data upload settings"
+        "link": "Open optional telemetry settings"
       },
       "automaticUpdates": {
         "title": "Automatic update ran into an error",

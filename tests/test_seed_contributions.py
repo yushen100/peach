@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import unittest
 from unittest import mock
 
-from peach import community_sharing, library_sharing, seed_catalog, seed_contribution_archive as archive, seed_sharing
+from peach import community_sharing, library_sharing, posthog_reporting, seed_catalog, seed_contribution_archive as archive, seed_sharing
 from peach.repository import LedgerDatabase
 from peach.seed_contributions import Claim, Snapshot, claim_key, collect, public_url
 from peach.settings_file import PeachConfig
@@ -105,7 +105,8 @@ class ContributionTests(unittest.TestCase):
         seed = seed_sharing.Service(config, object())
         library_sharing.save_choice(config, True)
         previous = library_sharing.consent(config)
-        with (mock.patch.object(library_sharing, 'collect', return_value=({}, b'{}')),
+        with (mock.patch.object(posthog_reporting, 'target', return_value=('phc_test', 'https://us.i.posthog.com')),
+              mock.patch.object(library_sharing, 'collect', return_value=({}, b'{}')),
               mock.patch.object(seed_sharing, 'collect', return_value=Snapshot(period='2026-W47', claims=[]))):
             library_preview = library.preview()
             metadata_preview = seed.preview()
@@ -114,12 +115,15 @@ class ContributionTests(unittest.TestCase):
                 community_sharing.save(library, seed, draft)
             self.assertEqual(library_sharing.consent(config), previous)
             self.assertFalse(seed.choice())
+            self.assertFalse(community_sharing.snapshot(library, seed)['product_usage']['enabled'])
             result = community_sharing.save(library, seed, {**draft, 'metadata': metadata_preview})
         self.assertTrue(result['metadata']['enabled'])
+        self.assertTrue(result['product_usage']['enabled'])
         self.assertEqual(library_sharing.consent(config), previous)
         disabled = community_sharing.save(library, seed, {'enabled': False})
         self.assertFalse(disabled['library']['enabled'])
         self.assertFalse(disabled['metadata']['enabled'])
+        self.assertFalse(disabled['product_usage']['enabled'])
         self.assertEqual(disabled['failed'], [])
 
     def test_a_reenabled_choice_does_not_reset_the_weekly_attempt(self):

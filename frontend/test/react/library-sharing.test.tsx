@@ -9,7 +9,7 @@ import { buttonNamed, click, mount, settle, switches } from './render';
 const initial: LibrarySharingState = { enabled: false, available: true, schema: 4,
   fields: ['作品编号、标签、评分与全部偏好维度'], notice: '上传馆藏与各类偏好明细。' };
 const metadata = { enabled: false, available: true, schema: 1, last_attempt: {} };
-const state = { library: initial, metadata };
+const state = { library: initial, metadata, product_usage: { enabled: false, available: true } };
 
 async function mountPlan(receipt = vi.fn()) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -40,15 +40,15 @@ describe('共建计划的明确同意', () => {
     expect(host.textContent).toContain(message);
   });
 
-  it('仅参加研究时显示部分参与，可直接关闭两类分享', async () => {
+  it('仅参加研究时显示原授权范围，可从同一个开关关闭分享', async () => {
     const fetcher = vi.fn(async (_url: string, init: RequestInit) => ({ ok: true, json: async () =>
       init.method === 'POST' ? state : { ...state, library: { ...initial, enabled: true } } }));
     vi.stubGlobal('fetch', fetcher);
     const host = await mountPlan();
     expect(switches(host)).toHaveLength(1);
     expect(switches(host)[0].checked).toBe(true);
-    expect(host.textContent).toContain('当前仅参与馆藏与偏好研究');
-    expect(buttonNamed('预览并参加完整计划', host)).not.toBeNull();
+    expect(host.textContent).toContain('当前仅发送已授权的部分');
+    expect(buttonNamed('查看完整范围', host)).not.toBeNull();
     await click(switches(host)[0]);
     await settle();
     expect(JSON.parse(String(fetcher.mock.calls[1]?.[1].body))).toEqual({ enabled: false });
@@ -72,6 +72,7 @@ describe('共建计划的明确同意', () => {
 
   it('刷新未取得时保留原参与状态', async () => {
     const enabled = {
+      ...state,
       library: { ...initial, enabled: true, participation: { status: 'not-attempted', pending_state: 'enabled' } },
       metadata: { ...metadata, enabled: true },
     };
@@ -82,7 +83,7 @@ describe('共建计划的明确同意', () => {
     const host = await mountPlan();
     await click(buttonNamed('刷新状态', host));
     await settle();
-    expect(host.querySelector('[role="alert"]')?.textContent).toContain('共建计划状态读取失败');
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain('可选遥测状态读取失败');
     expect(switches(host)[0].checked).toBe(true);
   });
 });

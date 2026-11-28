@@ -56,7 +56,7 @@ describe('馆藏与口味分享', () => {
         assert.deepEqual(opened.problems, []);
       } finally { await opened.close() }
     });
-    it(`${viewport.name}：一个开关先预览两类资料，再一起确认和关闭`, async () => {
+    it(`${viewport.name}：从同一个开关预览、确认和关闭可选遥测`, async () => {
       const posts: Record<string, unknown>[] = [];
       const state = { enabled: false, available: true, schema: 4,
         fields: ['作品编号、标签、人物、评分与全部偏好维度'],
@@ -78,15 +78,16 @@ describe('馆藏与口味分享', () => {
             return route.fulfill({ json: {
               library: { ...state, enabled: body.enabled },
               metadata: { enabled: body.enabled, available: true, schema: 1, last_attempt: {} },
+              product_usage: { enabled: body.enabled, available: true },
             } });
           });
         });
       const { page } = opened;
       try {
-        const region = page.getByRole('region', { name: 'Peach 共建计划', exact: true });
+        const region = page.getByRole('region', { name: '可选遥测', exact: true });
         await region.waitFor();
         assert.equal(await region.getByRole('switch').count(), 1);
-        const toggle = region.getByRole('switch', { name: '参与共建计划', exact: true });
+        const toggle = region.getByRole('switch', { name: '发送可选遥测', exact: true });
         await region.getByRole('button', { name: '预览分享内容', exact: true }).waitFor();
         await settle(page);
         assert.equal(await toggle.isChecked(), false);
@@ -98,6 +99,7 @@ describe('馆藏与口味分享', () => {
         assert.equal(await fields.count(), 0);
         await toggle.locator('xpath=ancestor::label').click();
         const previewRegion = region.getByRole('region', { name: '分享内容预览', exact: true });
+        await previewRegion.getByText(/功能计数每天发送到 PostHog/).waitFor();
         await previewRegion.getByText('分享范围与数据明细', { exact: true }).click();
         const preview = previewRegion.getByLabel('馆藏与偏好研究预览', { exact: true });
         await preview.waitFor();
@@ -118,7 +120,7 @@ describe('馆藏与口味分享', () => {
         await page.screenshot({ path: fileURLToPath(new URL(`../../build/library-sharing-${viewport.name}.png`, import.meta.url)) });
         assert.match(await previewRegion.getByLabel('公开资料候选预览', { exact: true }).innerText(), /EXM-001/);
         assert.equal(posts.length, 0);
-        await region.getByRole('button', { name: '同意并参与', exact: true }).click();
+        await region.getByRole('button', { name: '同意并开启', exact: true }).click();
         await preview.waitFor({ state: 'hidden' });
         await settle(page);
         assert.deepEqual(posts[0], { enabled: true, consent: true,
@@ -129,7 +131,7 @@ describe('馆藏与口味分享', () => {
         await region.getByRole('button', { name: '预览分享内容', exact: true }).click();
         await previewRegion.waitFor();
         assert.equal(posts.length, 1, '查看预览不重复保存同意');
-        assert.equal(await region.getByRole('button', { name: '同意并参与', exact: true }).count(), 0);
+        assert.equal(await region.getByRole('button', { name: '同意并开启', exact: true }).count(), 0);
         await region.getByRole('button', { name: '取消', exact: true }).click();
         await toggle.focus();
         const disabled = page.waitForResponse(response => response.url().endsWith('/api/configuration/community-sharing')

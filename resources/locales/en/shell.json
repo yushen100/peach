@@ -766,7 +766,7 @@
     "eyebrow": "Setup complete",
     "importHistory": "Import browser history",
     "installInSettings": "Install it in Settings > Maintenance.",
-    "librarySharingSaveFailed": "Setup is complete. The study participation setting could not be saved. You can choose again under Maintenance > Contribute to Peach.",
+    "librarySharingSaveFailed": "Setup is complete. The study setting could not be saved. Review it under Maintenance > Optional telemetry.",
     "ready": "Your Peach is ready.",
     "restored": "Connected to your existing data directory.",
     "runtime": "Runtime",
