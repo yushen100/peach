@@ -66,8 +66,8 @@ NOTICES: dict[str, dict] = {
             {"id": "notifications", "refs": ["#905"], "icon": "notifications"},
             {"id": "smaller-updates", "refs": ["#911"], "icon": "refresh",
              "platforms": ["windows+standalone", "macos+standalone"]},
-            {"id": "online-tag-controls", "refs": ["#918"], "icon": "filter", "route": "/jav"},
-            {"id": "toolbar-order", "refs": ["#918"], "icon": "reorder", "route": "/settings/appearance"},
+            {"id": "online-tag-controls", "icon": "filter", "route": "/jav"},
+            {"id": "toolbar-order", "icon": "reorder", "route": "/settings/appearance"},
         ],
     },
     "0.63.0": {
