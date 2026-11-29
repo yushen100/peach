@@ -1598,14 +1598,20 @@ class WebDataTests(unittest.TestCase):
         """
         con = sqlite3.connect(self.db_path)
         con.execute("UPDATE asset SET disposal='trash' WHERE id IN (2,3)")
+        con.execute("UPDATE asset SET location='mounted' WHERE id=3")
         con.commit()
         con.close()
         trash = rm_web.q_items(self.contract, {"state": "trash", "limit": "10"})
         self.assertEqual(trash["total"], 2)
         self.assertEqual(trash["bytes"], 210, "回收站里是 200 和 10 两条")
+        mounted = rm_web.q_items(self.contract, {"state": "trash", "loc": "mounted", "limit": "10"})
+        self.assertEqual([item["id"] for item in mounted["items"]], [3])
         live = rm_web.q_items(self.contract, {"limit": "10"})
         self.assertEqual(live["total"], 1)
         self.assertEqual(live["bytes"], 100, "体积口径必须跟着同一条筛选走")
+        rm_web.w_batch(self.contract, {"ids": [3], "operation": "restore"})
+        trash = rm_web.q_items(self.contract, {"state": "trash", "limit": "10"})
+        self.assertEqual([item["id"] for item in trash["items"]], [2])
 
     def test_vanished_rows_stay_out_of_lists_search_stats_and_feed_landing(self):
         """标「已消失」的行文件不在盘上：列表、搜索、补全、统计与 Feed 落地都不认它。"""

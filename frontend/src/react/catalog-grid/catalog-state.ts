@@ -36,6 +36,11 @@ export function resolveSort(rawSort: string | null, rawDir: string | null,
   return sortFromAddress(rawSort, rawDir, preferences.defaultSort, preferences.defaultSortDirection, fallback);
 }
 
+/** 回收站默认覆盖所有来源，显式来源范围仍以地址为准。 */
+export function catalogLocationFromAddress(params: URLSearchParams, state: string, fallback = 'local,115'): string {
+  return params.get('loc') ?? (state === 'trash' ? '' : fallback);
+}
+
 /** 启动时只在目录地址读目录参数；来源范围同时适用于其它页面。 */
 export function initialCatalogFilters(address: CatalogAddress, preferences: CatalogPreferences,
   seed: () => string): CatalogState {
@@ -43,12 +48,13 @@ export function initialCatalogFilters(address: CatalogAddress, preferences: Cata
   const params = new URLSearchParams(address.search);
   const catalog = isCatalogPath(pathname) || pathname === '/trash';
   const read = (key: string) => catalog ? params.get(key) : null;
+  const state = pathname === '/trash' ? 'trash' : ROUTE_STATES[pathname] || read('state') || '';
   return {
-    loc: params.get('loc') ?? 'local,115', creator: read('creator') || '', performer: read('performer') || '', studio: read('studio') || '',
+    loc: catalogLocationFromAddress(params, state), creator: read('creator') || '', performer: read('performer') || '', studio: read('studio') || '',
     owner: read('owner') === 'none' ? 'none' : '', tag: cleanTagFilter(read('tag')),
     tag_match: read('tag_match') === 'any' ? 'any' : 'all', len: lengthParam(read('len')),
     dur_min: read('dur_min') || '', dur_max: read('dur_max') || '', orient: orientParam(read('orient')),
-    region: read('region') || '', year: read('year') || '', state: ROUTE_STATES[pathname] || read('state') || '',
+    region: read('region') || '', year: read('year') || '', state,
     ...resolveSort(read('sort'), read('dir'), preferences), seed: read('seed') || seed(),
     q: read('q') || '', jav: read('jav') || '', thumb: read('thumb') || previewDefault(preferences),
     browse: read('browse') === 'folders' || read('folder') ? 'folders' : '',

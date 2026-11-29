@@ -171,6 +171,46 @@ async function stubTrash(page: Page) {
   });
 }
 
+it('从数据管理进入回收站和刷新都显示已挂载网盘，显式来源仍筛选', { timeout: 60_000 }, async () => {
+  const browser = await launch();
+  try {
+    const trash = [
+      { id: 93301, location: 'local', name: 'local-file.txt' },
+      { id: 93302, location: 'mounted', name: 'mounted-file.txt' },
+    ].map(item => ({ ...item, medium: 'other', disposal: 'trash', size: 100 }));
+    const opened = await visit(browser, '/data-cleanup', WIDE, async (page) => {
+      await page.route(url => url.pathname === '/api/items' && url.searchParams.get('state') === 'trash', (route) => {
+        const params = new URL(route.request().url()).searchParams;
+        const sources = params.get('loc');
+        const matching = sources ? trash.filter(item => sources.split(',').includes(item.location)) : trash;
+        return route.fulfill({ json: { total: matching.length, bytes: matching.length * 100,
+          items: matching.slice(0, Number(params.get('limit') || matching.length)) } });
+      });
+    });
+    try {
+      const { page } = opened;
+      const entry = page.locator('[data-cleanup-go="trash"]');
+      await entry.filter({ hasText: /2/ }).waitFor();
+      await entry.click();
+      await page.waitForFunction(() => location.pathname === '/trash');
+      const local = page.locator('#grid [data-id="93301"]').first();
+      const mounted = page.locator('#grid [data-id="93302"]').first();
+      await Promise.all([local.waitFor(), mounted.waitFor()]);
+
+      await page.reload({ waitUntil: 'load' });
+      await Promise.all([local.waitFor(), mounted.waitFor()]);
+
+      await page.goto(new URL('/trash?loc=mounted', page.url()).href, { waitUntil: 'load' });
+      await mounted.waitFor();
+      assert.equal(await local.count(), 0);
+    } finally {
+      await opened.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
 /** 垃圾候选挑没有预览的类型：造出来的 id 取不到缩略图。 */
 const junkItem = (id: number) => ({ id, name: `推广-${id}.zip`, junk_kind: 'archive', why: '文件名像推广',
   size: 1048576 * id, location: 'local', cost: '' });
