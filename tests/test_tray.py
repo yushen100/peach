@@ -180,6 +180,35 @@ class TrayTests(unittest.TestCase):
 
         load_dll.assert_not_called()
 
+    def test_background_windows_menu_refresh_waits_for_the_window_thread(self):
+        refresh = Mock()
+        win32 = Mock()
+        icon = Mock(_hwnd=None, _message_handlers={}, update_menu=refresh)
+        with patch.dict(sys.modules, {"pystray._util.win32": win32}):
+            tray_module.attach_windows_menu_updates(icon)
+
+        def request_from_background():
+            worker = threading.Thread(target=icon.update_menu)
+            worker.start()
+            worker.join()
+
+        request_from_background()
+        win32.PostMessage.assert_not_called()
+        icon._hwnd = 42
+        icon.update_menu()
+        refresh.assert_called_once_with()
+        refresh.reset_mock()
+
+        request_from_background()
+        win32.PostMessage.assert_called_once_with(42, tray_module.WINDOWS_MENU_REFRESH, 0, 0)
+        refresh.assert_not_called()
+
+        icon._message_handlers[tray_module.WINDOWS_MENU_REFRESH](0, 0)
+        refresh.assert_called_once_with()
+        win32.PostMessage.return_value = False
+        request_from_background()
+        refresh.assert_called_once_with()
+
     def test_update_check_is_background_notification_not_modal_dialog(self):
         snapshot = VersionSnapshot("0.2.1", "master", "abc12345", False, False, None)
         completed = threading.Event()
@@ -797,6 +826,7 @@ class LogRetentionAtStartupTests(unittest.TestCase):
                 mock.patch.object(tray, "Lifecycle"), \
                 mock.patch.object(tray.log_retention, "sweep", side_effect=sweep), \
                 mock.patch.object(tray, "log_to_file"), \
+                mock.patch.object(tray, "attach_windows_menu_updates"), \
                 mock.patch.object(tray, "build_setup_service_specs", return_value=()), \
                 mock.patch.object(tray, "ServiceManager", side_effect=manager), \
                 mock.patch.object(tray, "PeachTray", return_value=icon) as windows_tray, \
