@@ -880,11 +880,11 @@ wheels = [
 
 [[package]]
 name = "kompress"
-version = "0.4.20261017"
+version = "0.5.20261129"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/2d/b5/9b4e2ee2adca3968ef04f7f51e004faded8d19db2b1432ea53a1c67ed55f/kompress-0.4.20261017.tar.gz", hash = "sha256:6f93bbacea3d7afd5e953e4f8e1c3172fa511fc3ba7cc799c85deba985fd2ae5", size = 33931, upload-time = "2026-10-17T22:49:29.768Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/45/48/5379d3ab763c6dc1b99b5e535034a983321dfee8cf90c588e36daea94623/kompress-0.5.20261129.tar.gz", hash = "sha256:daf6a4e6a6c278024254765bd44f5e3c420923953fb0fe379f24158e6e6323d8", size = 37409, upload-time = "2026-11-29T16:53:51.336Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/1a/7a/8331008e927adaf244cf793db165a5022f5c231b26736b2530d7cc4ec9fd/kompress-0.4.20261017-py3-none-any.whl", hash = "sha256:b45391312fa4c431d24e9167112d97f1edf250ebae41bf835fa83705d48d5ccf", size = 27698, upload-time = "2026-10-17T22:49:28.727Z" },
+    { url = "https://files.pythonhosted.org/packages/4b/4c/158ce5c63deff91b02101a75518c8fb5ef8c1789bab63e4a86bc7a8aa3b0/kompress-0.5.20261129-py3-none-any.whl", hash = "sha256:c7ed2220bc2ae4cdc6279837398ad23e00fa46f5e0ef913d712dbab8a18ecbd1", size = 31740, upload-time = "2026-11-29T16:53:50.475Z" },
 ]
 
 [[package]]
