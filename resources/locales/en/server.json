@@ -1220,7 +1220,7 @@
       "sourceMissing": "Unknown source: (empty)",
       "unknownSource": "Unknown source: {{location}}",
       "confirmRequired": "Organizing needs confirmation",
-      "unverifiedMount": "Renames on the {{location}} mount can't be verified in the cloud, so only a preview is shown and nothing runs",
+      "cloudRollbackRequired": "Some file locations from a previous PikPak batch still need confirmation. Roll back the last batch, then preview again.",
       "rollbackConfirmRequired": "Rolling back needs confirmation",
       "noBatchToRollBack": "No batch to roll back"
     },

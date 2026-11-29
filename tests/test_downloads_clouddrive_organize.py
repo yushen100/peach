@@ -136,7 +136,7 @@ class ConfiguredPaths(unittest.TestCase):
                 patch.object(organize_clouddrive, 'CloudDriveClient') as client, \
                 patch.object(organize_clouddrive, '_download_headers', return_value={}) as headers, \
                 patch.object(organize_clouddrive, 'http_client'), \
-                patch.object(organize_clouddrive.organize, 'verified_renames'):
+                patch.object(organize_clouddrive.organize, 'verified_renames') as registration:
             settings.return_value.load.return_value = SimpleNamespace(prefixes=(prefix,))
             credentials.return_value.load.return_value = SimpleNamespace(values={'token': 'test-token'})
             downloads.return_value.load.return_value = SimpleNamespace(clouddrive_address='http://example.test')
@@ -144,8 +144,9 @@ class ConfiguredPaths(unittest.TestCase):
             cloud.root = '/'
             cloud.find.return_value = pb.CloudDriveFile(isDirectory=True,
                 CloudAPI=pb.CloudAPI(name='WebDAV', path='/Renamed account'))
-            with organize_clouddrive.pikpak_renames('P:\\Library\\a.mp4', roots) as dav:
+            with organize_clouddrive.pikpak_drive('P:\\Library\\a.mp4', roots) as dav:
                 self.assertEqual(dav.url('P:\\Library\\a.mp4'), DAV_ORIGIN + '/Movies/a.mp4')
+            registration.assert_not_called()
             cloud.find.assert_called_once_with('/Renamed account/Movies')
             self.assertEqual(headers.call_args.args[2].dav_root, '/Movies')
 
@@ -189,6 +190,116 @@ class OfficialMoves(unittest.TestCase):
             if name == source or name.startswith(source + '\\'):
                 self.entries[target + name[len(source):]] = self.entries.pop(name)
         return ACCEPTED
+
+    def test_settle_resumes_either_leg_without_repeating_a_completed_submission(self):
+        source, middle, target = r'A:\old\film.mp4', r'A:\old\title.mp4', r'A:\new\title.mp4'
+        for stopped_after in (middle, target):
+            with self.subTest(stopped_after=stopped_after):
+                self.entries = {source: 20, r'A:\old': True, r'A:\new': True}
+                intent, persisted, calls = {}, {}, []
+
+                def submit(old, new, receipt=persisted, submissions=calls, stop=stopped_after):
+                    self.assertTrue(receipt)
+                    submissions.append((old, new))
+                    self.relocate(old, new)
+                    if new == stop:
+                        raise KeyboardInterrupt()
+                    return ACCEPTED
+
+                self.dav.rename = self.dav.move_remote = submit
+                with self.assertRaises(KeyboardInterrupt):
+                    self.dav.settle_file(source, target, intent, lambda state=intent, disk=persisted: disk.update(state))
+                self.dav.settle_file(source, target, persisted, lambda: None)
+                self.assertEqual(calls, [(source, middle), (middle, target)])
+                self.assertEqual(self.entries[target], 20)
+
+    def test_settle_preserves_evidence_when_both_paths_appear_or_mapping_changes(self):
+        source, target = r'A:\old\film.mp4', r'A:\new\film.mp4'
+        intent = {}
+
+        def copy(old, new):
+            self.entries[new] = self.entries[old]
+            return ACCEPTED
+
+        self.dav.move_remote.side_effect = copy
+        with self.assertRaises(UnconfirmedMove):
+            self.dav.settle_file(source, target, intent, Mock())
+        with self.assertRaises(UnconfirmedMove):
+            self.dav.restore_file(source, target, intent, Mock())
+        self.entries.pop(source)
+        self.dav.mapping = organize_clouddrive.PikPakPaths('A:\\', '/AnotherAccount')
+        with self.assertRaises(UnconfirmedMove):
+            self.dav.settle_file(source, target, intent, Mock(), verify_only=True)
+        self.dav.move_remote.assert_called_once()
+
+    def test_restore_undoes_only_the_legs_present_in_the_cloud(self):
+        source, middle, target = r'A:\old\film.mp4', r'A:\old\title.mp4', r'A:\new\title.mp4'
+        for stopped_after in (source, middle, target):
+            with self.subTest(stopped_after=stopped_after):
+                self.entries = {source: 20, r'A:\old': True, r'A:\new': True}
+                intent, calls = {}, []
+
+                def submit(old, new, stop=stopped_after):
+                    if stop == source:
+                        raise KeyboardInterrupt()
+                    self.relocate(old, new)
+                    if new == stop:
+                        raise KeyboardInterrupt()
+                    return ACCEPTED
+
+                self.dav.rename = self.dav.move_remote = submit
+                with self.assertRaises(KeyboardInterrupt):
+                    self.dav.settle_file(source, target, intent, Mock())
+
+                def restore(old, new, submissions=calls):
+                    submissions.append((old, new))
+                    self.relocate(old, new)
+                    raise KeyboardInterrupt()
+
+                self.dav.rename = self.dav.move_remote = restore
+                while source not in self.entries:
+                    with self.assertRaises(KeyboardInterrupt):
+                        self.dav.restore_file(source, target, intent, Mock())
+                self.dav.restore_file(source, target, intent, Mock())
+                moves = [(target, middle)] if stopped_after == target else []
+                if stopped_after != source:
+                    moves.append((middle, source))
+                self.assertEqual(calls, moves)
+                self.assertEqual(self.entries[source], 20)
+
+    def test_settle_file_refuses_a_collision_at_either_reserved_path(self):
+        source, target = r'A:\old\film.mp4', r'A:\new\title.mp4'
+        for occupied in (r'A:\old\title.mp4', target):
+            with self.subTest(occupied=occupied):
+                self.entries[occupied] = 20
+                with self.assertRaises(FileExistsError):
+                    self.dav.settle_file(source, target, {}, Mock())
+                self.entries.pop(occupied)
+        self.dav.rename.assert_not_called()
+        self.dav.move_remote.assert_not_called()
+
+    def test_settle_file_verification_never_submits_and_requires_original_size(self):
+        source, target = r'A:\old\film.mp4', r'A:\new\film.mp4'
+        intent = {}
+        self.dav.move_remote.side_effect = None
+        self.dav.move_remote.return_value = REJECTED
+        with self.assertRaises(MoveNotExecuted):
+            self.dav.settle_file(source, target, intent, Mock())
+        with self.assertRaises(UnconfirmedMove):
+            self.dav.settle_file(source, target, intent, Mock(), verify_only=True)
+        self.relocate(source, target)
+        self.entries[target] = 19
+        with self.assertRaises(UnconfirmedMove):
+            self.dav.settle_file(source, target, intent, Mock(), verify_only=True)
+        self.entries[target] = 20
+        self.dav.settle_file(source, target, intent, Mock(), verify_only=True)
+        self.dav.move_remote.assert_called_once()
+
+    def test_settle_case_only_rename_requires_the_cloud_spelling(self):
+        source, target = r'A:\old\film.mp4', r'A:\old\FILM.mp4'
+        self.dav.settle_file(source, target, {}, Mock())
+        self.assertEqual(self.entries[target], 20)
+        self.dav.rename.assert_called_once_with(source, target)
 
     def test_official_move_preserves_size_and_refreshes_both_parents(self):
         self.dav.move('A:\\old\\film.mp4', 'A:\\new\\film.mp4')
@@ -440,6 +551,16 @@ class AuthenticationSamples(unittest.TestCase):
             headers = organize_clouddrive._download_headers(cloud, 'A:\\moved\\image.jpg', MAPPING)
         self.assertEqual(headers, {'Authorization': 'test-credential'})
         self.assertEqual([c.args[0].path for c in stub.call_args_list], ['/Pikpak/moved/image.jpg', '/Pikpak/available/image.jpg'])
+
+    def test_moved_sample_tries_the_receipt_target_before_catalog_images(self):
+        cloud = Mock(token='test-token')
+        cloud.channel.unary_unary.return_value.side_effect = [
+            self.Missing(), SimpleNamespace(directUrl=DAV_ORIGIN + '/target.mp4', userAgent='',
+                                            additionalHeaders={'Authorization': 'test-credential'})]
+        with patch.object(organize_clouddrive, '_fallback_samples') as catalog:
+            headers = organize_clouddrive._download_headers(cloud, r'A:\old.mp4', MAPPING, (r'A:\target.mp4',))
+        self.assertIn('Authorization', headers)
+        catalog.assert_not_called()
 
     def test_missing_samples_stop_after_three_calls(self):
         cloud = Mock(token='test-token')

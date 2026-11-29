@@ -246,6 +246,130 @@ class PikPakDav:
             return self.rename(source, target)
         return self.move_remote(source, target)
 
+    def _file_entries(self, route):
+        """按云端目录的实际拼写定位各步文件，大小写相同的另一个目标也算冲突。"""
+        listings = {}
+        entries = []
+        for path in route:
+            if path.parent not in listings:
+                try:
+                    listings[path.parent] = self.list(str(path.parent))
+                except UserFileNotFoundError as error:
+                    if error.code != 'errors.organizeClouddrive.cloudParentMissing':
+                        raise
+                    listings[path.parent] = []
+            matches = [row for row in listings[path.parent] if PureWindowsPath(row['path']) == path]
+            if len(matches) > 1:
+                raise UserValueError('errors.organizeClouddrive.cloudListingInvalid')
+            row = next(iter(matches), None)
+            if row and PureWindowsPath(row['path']).name != path.name:
+                if not any(other == path and other.name == PureWindowsPath(row['path']).name for other in route):
+                    raise UserFileExistsError('errors.organizeClouddrive.webdavTargetExists')
+                row = None
+            entries.append(row)
+        return entries
+
+    def _file_position(self, route, intent):
+        """同一时刻只有已准备步骤的起点或终点能持有相同体积的文件。"""
+        entries = self._file_entries(route)
+        occupied = [(index, row) for index, row in enumerate(entries) if row is not None]
+        if len(occupied) == 1:
+            index, row = occupied[0]
+            if index in (intent['step'], intent['step'] + 1) and not row['directory'] and row['size'] == intent['size']:
+                return index
+        raise UnconfirmedMove()
+
+    def _submit_file_step(self, route, intent, position, destination):
+        """提交一次，按有界的只读核验确认结果；部分移动的失败仍保留意图。"""
+        source, target = route[position], route[destination]
+        self.ensure_parent(str(target))
+        if self._file_position(route, intent) != position:
+            raise UnconfirmedMove()
+        try:
+            status = self.submit_move(str(source), str(target))
+        except OSError:
+            status = None
+        for attempt in range(self.confirm_attempts):
+            final = attempt + 1 == self.confirm_attempts
+            try:
+                for parent in {source.parent, target.parent}:
+                    self.refresh(str(parent))
+                if self._file_position(route, intent) == destination:
+                    return
+            except (UnconfirmedMove, OSError, ValueError):
+                if final or status == REJECTED:
+                    raise UnconfirmedMove() from None
+            else:
+                if status == REJECTED or final:
+                    if position == 0:
+                        raise MoveNotExecuted('errors.organizeClouddrive.moveNotExecuted')
+                    raise UnconfirmedMove()
+            time.sleep(2)
+
+    def settle_file(self, source: str, target: str, intent: dict, save, *, verify_only=False) -> None:
+        """按官方目录续做单个文件的改名与移动。只读核验要求目标已经到位。"""
+        self._settle_file(source, target, intent, save, 'verify' if verify_only else 'apply')
+
+    def restore_file(self, source: str, target: str, intent: dict, save) -> None:
+        """根据同一份意图退回实际走过的步骤，原件到位才结束。"""
+        self._settle_file(source, target, intent, save, 'restore')
+
+    def _original_file_size(self, route):
+        """确认原件是文件，且中间路径和最终路径均未被占用。"""
+        original, *destinations = self._file_entries(route)
+        if original is None or original['directory']:
+            raise UserFileNotFoundError('errors.organizeClouddrive.webdavSourceNotFound')
+        if any(destinations):
+            raise UserFileExistsError('errors.organizeClouddrive.webdavTargetExists')
+        return original['size']
+
+    def _settle_file(self, source, target, intent, save, mode):
+        old, new = PureWindowsPath(source), PureWindowsPath(target)
+        self.mapping.relative(source)
+        self.mapping.relative(target)
+        if self.root in (old, new) or str(old) == str(new):
+            raise UserValueError('errors.organizeClouddrive.moveMismatch')
+        route = [old]
+        if old.parent != new.parent and old.name != new.name:
+            route.append(old.with_name(new.name))
+        route.append(new)
+        identity = {'source': str(old), 'target': str(new), 'root': self.mapping.root, 'remote': self.mapping.remote,
+                    'dav_root': self.mapping.dav_root}
+        if not intent and mode != 'verify':
+            size = self._original_file_size(route)
+            if mode == 'restore':
+                return
+            self.ensure_parent(target)
+            intent.update(identity, size=size, step=0)
+            try:
+                save()
+            except OSError:
+                raise UnconfirmedMove() from None
+        if (any(intent.get(key) != value for key, value in identity.items())
+                or type(intent.get('step')) is not int or not 0 <= intent['step'] < len(route) - 1
+                or type(intent.get('size')) is not int or intent['size'] < 0
+                or (mode == 'apply' and intent.get('restoring'))):
+            raise UnconfirmedMove()
+        try:
+            position = self._file_position(route, intent)
+            goal = 0 if mode == 'restore' else len(route) - 1
+            if mode == 'verify' and position != goal:
+                raise UnconfirmedMove()
+            while position != goal:
+                destination = position - 1 if mode == 'restore' else position + 1
+                step = min(position, destination)
+                if intent['step'] != step or (mode == 'restore' and not intent.get('restoring')):
+                    intent['step'] = step
+                    if mode == 'restore':
+                        intent['restoring'] = True
+                    save()
+                self._submit_file_step(route, intent, position, destination)
+                position = destination
+        except MoveNotExecuted:
+            raise
+        except (OSError, ValueError):
+            raise UnconfirmedMove() from None
+
     def move(self, source, target):
         self.url(source)
         self.url(target)
@@ -404,8 +528,11 @@ def _refresh_listing(cloud, path, mapping):
     return _cloud_listing(cloud, path, mapping)
 
 
-def _download_headers(cloud, sample_path, mapping):
-    paths = [sample_path]
+def _download_headers(cloud, sample_path, mapping, alternate_samples=()):
+    paths = list(dict.fromkeys((sample_path, *alternate_samples)))[:3]
+    for path in paths:
+        mapping.relative(path)
+    tried_catalog = False
     stub = cloud.channel.unary_unary(SERVICE + 'GetDownloadUrlPath',
         request_serializer=DownloadRequest.SerializeToString, response_deserializer=DownloadReply.FromString)
     for index in range(3):
@@ -419,8 +546,9 @@ def _download_headers(cloud, sample_path, mapping):
         except grpc.RpcError as error:
             if error.code() != grpc.StatusCode.NOT_FOUND:
                 raise UserValueError('errors.organizeClouddrive.directLinkAuthMissing') from None
-            if index == 0:
-                paths.extend(p for p in _fallback_samples(mapping) if p != sample_path)
+            if index + 1 == len(paths) and len(paths) < 3 and not tried_catalog:
+                paths.extend(p for p in _fallback_samples(mapping) if p not in paths)
+                tried_catalog = True
             continue
         url = urlsplit(reply.directUrl)
         if url.hostname != 'dav.mypikpak.com' or url.scheme not in ('http', 'https') or url.username or url.query or unquote(url.path) != relative:
@@ -435,8 +563,8 @@ def _download_headers(cloud, sample_path, mapping):
 
 
 @contextmanager
-def pikpak_renames(sample_path: str, roots):
-    """仅显式启用的目录批次复用既有 CloudDrive 认证。"""
+def pikpak_drive(sample_path: str, roots, *, alternate_samples=()):
+    """为样本所属媒体根建立官方核验客户端。备用路径用于文件移动后的认证。"""
     prefixes = PushDiscoverySettings(STATE_DIR).load(roots).prefixes
     mapping = _configured_paths(sample_path, roots, prefixes)
     credential = CredentialStore(SECRETS_DIR).load(CLOUDDRIVE_CREDENTIAL)
@@ -460,12 +588,18 @@ def pikpak_renames(sample_path: str, roots):
         except ValueError:
             raise UserValueError('errors.organizeClouddrive.prefixOutsideAccountRoot') from None
         mapping = PikPakPaths(mapping.root, mapping.remote, '/' + '/'.join(tail.parts))
-        headers = _download_headers(cloud, sample_path, mapping)
+        headers = _download_headers(cloud, sample_path, mapping, alternate_samples)
         with http_client(root=SECRETS_DIR, headers=headers, timeout=20, follow_redirects=False) as http:
             dav = PikPakDav(http, mapping, lambda path: _refresh_listing(cloud, path, mapping),
                             listing=lambda path: _cloud_listing(cloud, path, mapping),
                             rename=lambda source, target: _rename_remote(cloud, source, target, mapping),
                             move_remote=lambda source, target: _move_remote(cloud, source, target, mapping),
                             confirm_attempts=4)
-            with organize.verified_renames('pikpak', dav.move):
-                yield dav
+            yield dav
+
+
+@contextmanager
+def pikpak_renames(sample_path: str, roots):
+    """为已有目录整理入口启用官方核验改名。"""
+    with pikpak_drive(sample_path, roots) as dav, organize.verified_renames('pikpak', dav.move):
+        yield dav

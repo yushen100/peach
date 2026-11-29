@@ -1220,7 +1220,7 @@
       "sourceMissing": "不认识的来源：(空)",
       "unknownSource": "不认识的来源：{{location}}",
       "confirmRequired": "整理需要确认",
-      "unverifiedMount": "{{location}} 挂载上的改名无法核验云端结果，界面只出预览，不执行",
+      "cloudRollbackRequired": "上次 PikPak 整理还有文件位置待确认，请先回滚上一批，再重新预览",
       "rollbackConfirmRequired": "回滚需要确认",
       "noBatchToRollBack": "没有可以回滚的批次"
     },
