@@ -71,6 +71,14 @@ describe('目录地址与默认范围', () => {
     expect(defaultCatalogLoc('local,115', '?q=test', { '115': false })).toBe('local');
   });
 
+  it('回收站默认含所有来源并保留显式来源，首页仍使用原有默认范围', () => {
+    expect(initial('/trash')).toMatchObject({ state: 'trash', loc: '' });
+    expect(initial('/', '?state=trash')).toMatchObject({ state: 'trash', loc: '' });
+    expect(initial('/trash', '?loc=mounted')).toMatchObject({ state: 'trash', loc: 'mounted' });
+    expect(initial('/trash', '?loc=')).toMatchObject({ state: 'trash', loc: '' });
+    expect(initial('/')).toMatchObject({ state: '', loc: 'local,115' });
+  });
+
   it('重置保留来源并更新种子，首页筛选条与目录状态共用对象', () => {
     const previous = initial('/flagged', '?loc=pikpak&owner=none&creator=x&region=CN&jav=1&thumb=1');
     const state = resetCatalogFilters(previous, preferences, seed);

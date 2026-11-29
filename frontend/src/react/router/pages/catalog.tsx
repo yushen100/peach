@@ -34,6 +34,7 @@ import {
 } from '../../../history/page-navigation';
 import { ShellActionsContext, useOpenEpoch } from '../router';
 import type { CatalogShell, ShellActions } from '../shell-actions';
+import { catalogLocationFromAddress } from '../../catalog-grid/catalog-state';
 import { JavPageHeader } from '../../jav/jav-header';
 import { CatalogFolders } from '../../catalog-folders/catalog-folders-page';
 import { removeWallBootSkeleton } from '../../video-wall/wall-boot';
@@ -78,23 +79,27 @@ function seen(opened: boolean): Seen {
   };
 }
 
-/** 按地址重建的目录筛选，同壳启动时那一份的写法；回收站只钉死状态、清掉别的筛选。产地与缩略图不随地址重读。 */
+/** 按地址重建的目录筛选，同壳启动时那一份的写法；回收站状态固定，来源按地址读取。 */
 function filtersAt(pathname: string, search: string, entering: boolean, shell: CatalogShell): CatalogFilters {
   const previous: CatalogFilters = { ...state };
   const restored = restoredPageState<CatalogFilters>('catalog');
   if (restored) return { ...restored };
-  if (pathname === '/trash') return { ...previous, creator: '', studio: '', tag: '', orient: '', state: 'trash', q: '' };
   const params = new URLSearchParams(search);
+  if (pathname === '/trash') {
+    return { ...previous, loc: catalogLocationFromAddress(params, 'trash'),
+      creator: '', studio: '', tag: '', orient: '', state: 'trash', q: '' };
+  }
   const { defaultSort, defaultSortDirection } = appSettingsStore().value;
+  const nextState = ROUTE_STATES[pathname] || params.get('state') || '';
   return {
     ...previous,
-    loc: params.get('loc') ?? shell.defaultLoc(),
+    loc: catalogLocationFromAddress(params, nextState, shell.defaultLoc()),
     creator: params.get('creator') || '', studio: params.get('studio') || '',
     owner: params.get('owner') === 'none' ? 'none' : '',
     tag: cleanTagFilter(params.get('tag')), tag_match: params.get('tag_match') === 'any' ? 'any' : 'all',
     len: lengthParam(params.get('len')), dur_min: params.get('dur_min') || '', dur_max: params.get('dur_max') || '',
     orient: orientParam(params.get('orient')),
-    state: ROUTE_STATES[pathname] || params.get('state') || '',
+    state: nextState,
     ...sortFromAddress(params.get('sort'), params.get('dir'), defaultSort, defaultSortDirection),
     seed: params.get('seed') || (entering ? newSeed() : previous.seed || newSeed()),
     q: params.get('q') || '', jav: params.get('jav') || '',
