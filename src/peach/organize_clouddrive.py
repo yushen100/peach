@@ -562,6 +562,33 @@ def _download_headers(cloud, sample_path, mapping, alternate_samples=()):
     raise UserValueError('errors.organizeClouddrive.authSampleMissing')
 
 
+def _webdav_directory_at(info, path):
+    return (info is not None and info.isDirectory and info.fullPathName == path
+            and info.CloudAPI.name.casefold() == 'webdav')
+
+
+def _webdav_account_root(cloud, path):
+    info = cloud.find(path)
+    if not _webdav_directory_at(info, path):
+        raise UserValueError('errors.organizeClouddrive.webdavSourceMissing')
+    if info.CloudAPI.path:
+        return info.CloudAPI.path
+    if info.isCloudRoot:
+        return path
+
+    account = info.CloudAPI.userName
+    if account:
+        # 最后一层是 CloudDrive 的虚拟根；只查询媒体路径自身的云端祖先。
+        for parent in PurePosixPath(path).parents[:-1]:
+            parent_path = str(parent)
+            ancestor = cloud.find(parent_path)
+            if not _webdav_directory_at(ancestor, parent_path) or ancestor.CloudAPI.userName != account:
+                break
+            if ancestor.isCloudRoot:
+                return parent_path
+    raise UserValueError('errors.organizeClouddrive.accountRootMissing')
+
+
 @contextmanager
 def pikpak_drive(sample_path: str, roots, *, alternate_samples=()):
     """为样本所属媒体根建立官方核验客户端。备用路径用于文件移动后的认证。"""
@@ -575,14 +602,7 @@ def pikpak_drive(sample_path: str, roots, *, alternate_samples=()):
         # 下面直接调官方接口传完整路径；限定根目录的令牌会把路径接在根目录后面，移动与改名会落到别处。
         if cloud.root != '/':
             raise UserValueError('errors.organizeClouddrive.tokenRootRestricted', {'root': cloud.root})
-        info = cloud.find(mapping.remote)
-        if info is None or info.CloudAPI.name.casefold() != 'webdav':
-            raise UserValueError('errors.organizeClouddrive.webdavSourceMissing')
-        account_root = info.CloudAPI.path if info.CloudAPI.HasField('path') else ''
-        if not account_root and info.isCloudRoot:
-            account_root = mapping.remote
-        if not account_root:
-            raise UserValueError('errors.organizeClouddrive.accountRootMissing')
+        account_root = _webdav_account_root(cloud, mapping.remote)
         try:
             tail = PurePosixPath(mapping.remote).relative_to(PurePosixPath(account_root))
         except ValueError:

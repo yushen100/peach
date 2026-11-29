@@ -3,7 +3,7 @@ import ssl
 import unittest
 from pathlib import PureWindowsPath
 from types import SimpleNamespace
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 from urllib.parse import unquote, urlsplit
 
 import httpx
@@ -11,7 +11,7 @@ import grpc
 
 from peach.organize_clouddrive import (ACCEPTED, DAV_ORIGIN, REJECTED, MoveNotExecuted, PikPakDav,
                                        UnconfirmedMove)
-from peach import organize_clouddrive
+from peach import downloads_clouddrive_pb2 as pb, organize_clouddrive
 from peach.task_retry import transient_delay
 from peach.os_errors import UserFileNotFoundError
 
@@ -126,37 +126,88 @@ class ConfiguredPaths(unittest.TestCase):
                                             'P:\\Library', self.mapping)
         cloud.channel.unary_unary.assert_not_called()
 
-    def test_channel_uses_the_configured_webdav_account_subdirectory(self):
-        from peach import downloads_clouddrive_pb2 as pb
-        roots = {'pikpak': ('P:\\Library',)}
-        prefix = organize_clouddrive.CloudPrefix('/Renamed account/Movies', 'P:\\Library')
-        with patch.object(organize_clouddrive, 'PushDiscoverySettings') as settings, \
-                patch.object(organize_clouddrive, 'CredentialStore') as credentials, \
-                patch.object(organize_clouddrive, 'DownloadSettings') as downloads, \
-                patch.object(organize_clouddrive, 'CloudDriveClient') as client, \
-                patch.object(organize_clouddrive, '_download_headers', return_value={}) as headers, \
-                patch.object(organize_clouddrive, 'http_client'), \
-                patch.object(organize_clouddrive.organize, 'verified_renames') as registration:
-            settings.return_value.load.return_value = SimpleNamespace(prefixes=(prefix,))
-            credentials.return_value.load.return_value = SimpleNamespace(values={'token': 'test-token'})
-            downloads.return_value.load.return_value = SimpleNamespace(clouddrive_address='http://example.test')
-            cloud = client.return_value.__enter__.return_value
-            cloud.root = '/'
-            cloud.find.return_value = pb.CloudDriveFile(isDirectory=True,
-                CloudAPI=pb.CloudAPI(name='WebDAV', path='/Renamed account'))
-            with organize_clouddrive.pikpak_drive('P:\\Library\\a.mp4', roots) as dav:
-                self.assertEqual(dav.url('P:\\Library\\a.mp4'), DAV_ORIGIN + '/Movies/a.mp4')
-            registration.assert_not_called()
-            cloud.find.assert_called_once_with('/Renamed account/Movies')
-            self.assertEqual(headers.call_args.args[2].dav_root, '/Movies')
 
-            cloud.root = '/Renamed account'
-            cloud.find.reset_mock()
-            with self.assertRaises(organize_clouddrive.UserValueError) as raised:
-                with organize_clouddrive.pikpak_renames('P:\\Library\\a.mp4', roots):
-                    pass
-            self.assertEqual(raised.exception.code, 'errors.organizeClouddrive.tokenRootRestricted')
-            cloud.find.assert_not_called()
+class AccountRootDiscovery(unittest.TestCase):
+    remote = '/Renamed account/Movies'
+    roots = {'pikpak': (r'P:\Library',)}
+    sample = r'P:\Library\a.mp4'
+
+    def setUp(self):
+        prefix = organize_clouddrive.CloudPrefix(self.remote, self.roots['pikpak'][0])
+        settings = self.enterContext(patch.object(organize_clouddrive, 'PushDiscoverySettings'))
+        settings.return_value.load.return_value = SimpleNamespace(prefixes=(prefix,))
+        credentials = self.enterContext(patch.object(organize_clouddrive, 'CredentialStore'))
+        credentials.return_value.load.return_value = SimpleNamespace(values={'token': 'test-token'})
+        downloads = self.enterContext(patch.object(organize_clouddrive, 'DownloadSettings'))
+        downloads.return_value.load.return_value = SimpleNamespace(clouddrive_address='http://example.test')
+        client = self.enterContext(patch.object(organize_clouddrive, 'CloudDriveClient'))
+        self.cloud = client.return_value.__enter__.return_value
+        self.cloud.root = '/'
+        self.headers = self.enterContext(patch.object(organize_clouddrive, '_download_headers', return_value={}))
+        self.enterContext(patch.object(organize_clouddrive, 'http_client'))
+
+    @staticmethod
+    def folder(full_path, *, cloud='WebDAV', account='one', directory=True, root=False, **fields):
+        return pb.CloudDriveFile(fullPathName=full_path, isDirectory=directory, isCloudRoot=root,
+                                 CloudAPI=pb.CloudAPI(name=cloud, userName=account, **fields))
+
+    def test_channel_uses_the_configured_webdav_account_subdirectory(self):
+        self.cloud.find.return_value = self.folder(self.remote, path='/Renamed account')
+        with patch.object(organize_clouddrive.organize, 'verified_renames') as registration:
+            with organize_clouddrive.pikpak_drive(self.sample, self.roots) as dav:
+                self.assertEqual(dav.url(self.sample), DAV_ORIGIN + '/Movies/a.mp4')
+            registration.assert_not_called()
+        self.cloud.find.assert_called_once_with(self.remote)
+        self.assertEqual(self.headers.call_args.args[2].dav_root, '/Movies')
+
+    def test_restricted_token_stops_before_account_discovery(self):
+        self.cloud.root = '/Renamed account'
+        with self.assertRaises(organize_clouddrive.UserValueError) as raised:
+            with organize_clouddrive.pikpak_renames(self.sample, self.roots):
+                pass
+        self.assertEqual(raised.exception.code, 'errors.organizeClouddrive.tokenRootRestricted')
+        self.cloud.find.assert_not_called()
+
+    def test_subdirectory_without_account_path_uses_the_verified_parent_root(self):
+        parent = '/Renamed account'
+        self.cloud.find.side_effect = {self.remote: self.folder(self.remote),
+                                       parent: self.folder(parent, root=True)}.__getitem__
+        with organize_clouddrive.pikpak_drive(self.sample, self.roots) as dav:
+            self.assertEqual(dav.url(self.sample), DAV_ORIGIN + '/Movies/a.mp4')
+        self.assertEqual(self.cloud.find.call_args_list, [call(self.remote), call(parent)])
+        self.cloud.call.assert_not_called()
+
+    def test_an_unidentified_account_cannot_adopt_an_ancestor(self):
+        self.cloud.find.return_value = self.folder(self.remote, account='')
+        with self.assertRaises(organize_clouddrive.UserValueError) as raised:
+            with organize_clouddrive.pikpak_drive(self.sample, self.roots):
+                pass
+        self.assertEqual(raised.exception.code, 'errors.organizeClouddrive.accountRootMissing')
+        self.cloud.find.assert_called_once_with(self.remote)
+        self.headers.assert_not_called()
+
+    def test_source_must_be_the_exact_webdav_directory(self):
+        for source in (self.folder('/Other', root=True), self.folder(self.remote, directory=False, root=True)):
+            with self.subTest(source=source):
+                self.cloud.find.return_value = source
+                with self.assertRaises(organize_clouddrive.UserValueError) as raised:
+                    with organize_clouddrive.pikpak_drive(self.sample, self.roots):
+                        pass
+                self.assertEqual(raised.exception.code, 'errors.organizeClouddrive.webdavSourceMissing')
+                self.headers.assert_not_called()
+
+    def test_subdirectory_requires_a_matching_directory_and_account_before_using_a_parent(self):
+        parent = '/Renamed account'
+        for candidate in (None, self.folder('/Other', root=True), self.folder(parent, directory=False, root=True),
+                          self.folder(parent, cloud='115', root=True), self.folder(parent, account='two', root=True),
+                          self.folder(parent, account='', root=True), self.folder(parent)):
+            with self.subTest(candidate=candidate):
+                self.cloud.find.side_effect = {self.remote: self.folder(self.remote), parent: candidate}.__getitem__
+                with self.assertRaises(organize_clouddrive.UserValueError) as raised:
+                    with organize_clouddrive.pikpak_drive(self.sample, self.roots):
+                        pass
+                self.assertEqual(raised.exception.code, 'errors.organizeClouddrive.accountRootMissing')
+                self.headers.assert_not_called()
 
 
 class OfficialMoves(unittest.TestCase):
