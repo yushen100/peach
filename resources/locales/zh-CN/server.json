@@ -1630,6 +1630,9 @@
     "organizeClouddrive": {
       "pikpakRootInvalid": "PikPak 媒体根必须是已声明的 Windows 格式绝对路径",
       "cloudDirectoryInvalid": "PikPak 云端目录格式无效",
+      "mountMismatch": "CloudDrive 的当前挂载和配置的云端路径无法唯一对应。",
+      "accountMismatch": "CloudDrive 未能确认此目录属于同一 WebDAV 账号。",
+      "folderNotConfirmed": "CloudDrive 刷新父目录后未找到新建的目录。",
       "cloudPrefixIsRoot": "PikPak 云端前缀不能是 CloudDrive 总根目录",
       "pathOutsideSource": "路径越出已声明的 PikPak 来源",
       "sampleOutsideRoot": "认证样本不属于已声明的 PikPak 媒体根",

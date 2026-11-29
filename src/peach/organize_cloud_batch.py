@@ -30,7 +30,7 @@ def file_writers(moves, roots, *, rollback=False):
                 intermediate = str(PureWindowsPath(source).with_name(PureWindowsPath(target).name))
                 sample, alternate = (target, source) if rollback else (source, target)
                 drives[index] = stack.enter_context(pikpak_drive(
-                    sample, roots, alternate_samples=(alternate, intermediate)))
+                    sample, roots, alternate_samples=(alternate, intermediate), verify_mount=True))
             writers[source, target] = drives[index]
         yield writers
 

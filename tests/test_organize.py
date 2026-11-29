@@ -793,6 +793,7 @@ class EndpointTests(unittest.TestCase):
         def open_drive(sample, declared, **_options):
             self.assertIn(sample, files)
             self.assertEqual(declared, roots)
+            self.assertIs(_options['verify_mount'], True)
             yield drive
 
         def ledger_path():

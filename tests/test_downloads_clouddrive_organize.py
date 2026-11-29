@@ -151,6 +151,63 @@ class AccountRootDiscovery(unittest.TestCase):
         return pb.CloudDriveFile(fullPathName=full_path, isDirectory=directory, isCloudRoot=root,
                                  CloudAPI=pb.CloudAPI(name=cloud, userName=account, **fields))
 
+    def mount_binding(self, *points, account='one'):
+        root = '/Renamed account'
+        folders = {self.remote: self.folder(self.remote, path=root), root: self.folder(root, root=True, account=account)}
+        self.cloud.find.side_effect = folders.get
+        self.cloud.token_info.return_value.permissions.allow_get_mounts = True
+        self.cloud.call.return_value = pb.GetMountPointsResult(mountPoints=[
+            pb.MountPoint(mountPoint=local, sourceDir=remote, isMounted=True) for local, remote in points])
+        self.enterContext(patch.object(organize_clouddrive, 'translate_ledger_path', return_value=r'T:\Movies'))
+
+    def test_verified_drive_mount_creates_and_checks_directory_without_download_credentials(self):
+        self.mount_binding(('T:', '/Renamed account'))
+        with patch.object(organize_clouddrive, '_cloud_listing', return_value=[]), \
+                patch.object(organize_clouddrive, '_refresh_listing', return_value=[
+                    dict(path=r'P:\Library\new', directory=True, size=0)]) as refresh, \
+                organize_clouddrive.pikpak_drive(self.sample, self.roots, verify_mount=True) as drive:
+            drive.ensure_parent(r'P:\Library\new\video.mp4')
+            refresh.return_value = []
+            with self.assertRaises(OSError):
+                drive.ensure_parent(r'P:\Library\other\video.mp4')
+        self.cloud.create_folder.assert_any_call('/Renamed account/Movies/new')
+        self.headers.assert_not_called()
+
+    def test_most_specific_mount_must_be_unique_and_match_the_cloud_path(self):
+        points = (('T:', '/Other'), (r'T:\Movies', self.remote))
+        self.mount_binding(*points)
+        with organize_clouddrive.pikpak_drive(self.sample, self.roots, verify_mount=True):
+            pass
+        for point in (pb.MountPoint(mountPoint=r'T:\Movies', sourceDir=self.remote, isMounted=True),
+                      pb.MountPoint(mountPoint=r'T:\Movies', sourceDir='/Foreign', isMounted=True)):
+            with self.subTest(point=point.sourceDir):
+                self.cloud.call.return_value = pb.GetMountPointsResult(mountPoints=[point,
+                    pb.MountPoint(mountPoint=points[1][0], sourceDir=points[1][1], isMounted=True)])
+                with self.assertRaises(ValueError), organize_clouddrive.pikpak_drive(
+                        self.sample, self.roots, verify_mount=True):
+                    pass
+        self.headers.assert_not_called()
+
+    def test_mount_evidence_rejects_another_account_and_a_nested_redirection(self):
+        self.mount_binding(('T:', '/Renamed account'), (r'T:\Movies\other', '/Other'), account='two')
+        with self.assertRaises(ValueError), organize_clouddrive.pikpak_drive(self.sample, self.roots, verify_mount=True):
+            pass
+        self.cloud.find.side_effect = {self.remote: self.folder(self.remote, path='/Renamed account'),
+                                      '/Renamed account': self.folder('/Renamed account', root=True)}.get
+        with organize_clouddrive.pikpak_drive(self.sample, self.roots, verify_mount=True) as drive:
+            with self.assertRaises(ValueError):
+                drive.settle_file(self.sample, r'P:\Library\other\a.mp4', {}, Mock())
+        self.headers.assert_not_called()
+        self.cloud.create_folder.assert_not_called()
+
+    def test_unavailable_mount_listing_keeps_strict_download_authentication(self):
+        self.mount_binding(('T:', '/Renamed account'))
+        self.cloud.token_info.return_value.permissions.allow_get_mounts = False
+        with organize_clouddrive.pikpak_drive(self.sample, self.roots, verify_mount=True):
+            pass
+        self.headers.assert_called_once()
+        self.cloud.call.assert_not_called()
+
     def test_channel_uses_the_configured_webdav_account_subdirectory(self):
         self.cloud.find.return_value = self.folder(self.remote, path='/Renamed account')
         with patch.object(organize_clouddrive.organize, 'verified_renames') as registration:
@@ -345,6 +402,39 @@ class OfficialMoves(unittest.TestCase):
         self.entries[target] = 20
         self.dav.settle_file(source, target, intent, Mock(), verify_only=True)
         self.dav.move_remote.assert_called_once()
+
+    def test_directory_creation_rejection_preserves_an_intermediate_move(self):
+        source, middle, target = r'A:\old\film.mp4', r'A:\old\title.mp4', r'A:\new\title.mp4'
+        intent = {}
+
+        def stop_after_rename(old, new):
+            self.relocate(old, new)
+            raise KeyboardInterrupt()
+
+        self.dav.rename.side_effect = stop_after_rename
+        with self.assertRaises(KeyboardInterrupt):
+            self.dav.settle_file(source, target, intent, Mock())
+        self.entries.pop(r'A:\new')
+        self.dav.create_folder = Mock(side_effect=organize_clouddrive.DownloadError(
+            'rejected', 'errors.organizeClouddrive.folderNotConfirmed'))
+        with self.assertRaises(UnconfirmedMove):
+            self.dav.settle_file(source, target, intent, Mock())
+        self.assertEqual(self.entries[middle], 20)
+        self.dav.move_remote.assert_not_called()
+        self.dav.create_folder.assert_called_once_with(r'A:\new')
+
+    def test_receipt_refuses_a_replacement_account_and_accepts_a_legacy_receipt(self):
+        source, target = r'A:\old\film.mp4', r'A:\new\film.mp4'
+        self.dav.account_id = 'first-digest'
+        intent = {}
+        self.dav.settle_file(source, target, intent, Mock())
+        self.dav.account_id = 'replacement-digest'
+        with self.assertRaises(UnconfirmedMove):
+            self.dav.restore_file(source, target, intent, Mock())
+        intent.pop('account_id')
+        self.dav.restore_file(source, target, intent, Mock())
+        self.assertEqual(self.entries[source], 20)
+        self.assertEqual(intent['account_id'], 'replacement-digest')
 
     def test_settle_case_only_rename_requires_the_cloud_spelling(self):
         source, target = r'A:\old\film.mp4', r'A:\old\FILM.mp4'
@@ -569,6 +659,20 @@ class OfficialDirectoryEvidence(unittest.TestCase):
         self.assertEqual(rows, [dict(path='A:\\old\\creator@handle\\film.mp4', directory=False, size=20)])
         self.assertEqual(self.paths, [('/Pikpak', True), ('/Pikpak/old', True), ('/Pikpak/old/creator@handle', True)])
         self.assertTrue(all(stream.cancelled for stream in self.streams))
+
+    def test_bound_account_refuses_explicitly_foreign_members_and_accepts_unspecified_ownership(self):
+        mapping = organize_clouddrive.PikPakPaths('A:\\', '/Pikpak', account='first')
+        cloud = Mock(token='test-token')
+        for account in (pb.CloudAPI(), pb.CloudAPI(name='WebDAV'), pb.CloudAPI(userName='first')):
+            with self.subTest(account=account):
+                member = pb.CloudDriveFile(fullPathName='/Pikpak/a.mp4', size=20, CloudAPI=account)
+                cloud.channel.unary_stream.return_value.return_value = self.Stream([member])
+                self.assertEqual(organize_clouddrive._cloud_listing(cloud, 'A:\\', mapping)[0]['size'], 20)
+        for account in (pb.CloudAPI(name='115'), pb.CloudAPI(userName='second')):
+            with self.subTest(account=account), self.assertRaises(ValueError):
+                member = pb.CloudDriveFile(fullPathName='/Pikpak/a.mp4', size=20, CloudAPI=account)
+                cloud.channel.unary_stream.return_value.return_value = self.Stream([member])
+                organize_clouddrive._cloud_listing(cloud, 'A:\\', mapping)
 
     def test_missing_ancestor_does_not_read_an_unverified_child(self):
         self.entries['/Pikpak/old'] = []

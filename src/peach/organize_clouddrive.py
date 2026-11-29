@@ -1,14 +1,15 @@
 """PikPak 的同来源官方移动与有界核验。
 
 改名与移动只走 CloudDrive 官方接口：同父改名用 `RenameFile`，保留名称的跨目录移动用
-`MoveFile`；目录证据只取 `GetSubFiles(forceRefresh=True)` 的完整成员。HTTPS WebDAV 只用来
-`MKCOL` 建父目录。官方接口的回答不能代替目录证据：`RenameFile` 改文件时回 `success=true`，
+`MoveFile`。目录证据取自 `GetSubFiles(forceRefresh=True)` 的完整成员。核实挂载的模板批次通过
+`CreateFolder` 建目录，WebDAV 通道使用 `MKCOL`。`RenameFile` 改文件时可能回 `success=true`，
 目录列表却没变。
 """
 from __future__ import annotations
 
-from contextlib import closing, contextmanager
-from dataclasses import dataclass
+from contextlib import closing, contextmanager, nullcontext
+from dataclasses import dataclass, field
+from hashlib import sha256
 from pathlib import PurePosixPath, PureWindowsPath
 import time
 from urllib.parse import quote, unquote, urlsplit
@@ -21,12 +22,13 @@ from google.protobuf.empty_pb2 import Empty
 from . import interface_text, organize
 from .task_retry import TRANSIENT_STATUS, RetryableIOError, transient_delay
 from .downloads_clouddrive import CloudDriveClient, SERVICE, discover
-from .downloads import CLOUDDRIVE_CREDENTIAL, DownloadSettings
+from .downloads import CLOUDDRIVE_CREDENTIAL, DownloadError, DownloadSettings
 from .follow_secrets import CredentialStore
 from .config import DATABASE_PATH, SECRETS_DIR, STATE_DIR
 from . import downloads_clouddrive_pb2 as pb
 from .peach_proxy import http_client
 from .scripting import open_readonly
+from .platform import translate_ledger_path
 from .push_discovery import CloudPrefix, PushDiscoverySettings, map_cloud_path, normalise_prefix
 from .os_errors import UserFileExistsError, UserFileNotFoundError
 from .user_messages import UserFacingError, UserOSError, UserValueError
@@ -108,12 +110,44 @@ ListRequest, ListReply = pb.FileRequest, pb.SubFilesReply
 
 
 @dataclass(frozen=True)
+class _CloudMount:
+    """CloudDrive 当前进程报告的活动挂载，按本机实际路径选择最深的挂载点。"""
+
+    local: PureWindowsPath | PurePosixPath
+    points: tuple
+
+    def remote(self, parts):
+        target = self.local.joinpath(*parts)
+        candidates = []
+        for point in self.points:
+            raw = point.mountPoint
+            if len(raw) == 2 and raw[0].isalpha() and raw[1] == ':':
+                raw += '\\'
+            local = type(target)(raw)
+            if local.is_absolute() and target.is_relative_to(local):
+                candidates.append((len(local.parts), point, target.relative_to(local).parts))
+        if not candidates:
+            return None
+        depth = max(entry[0] for entry in candidates)
+        matches = [entry for entry in candidates if entry[0] == depth]
+        if len(matches) != 1:
+            raise UserValueError('errors.organizeClouddrive.mountMismatch')
+        _, point, tail = matches[0]
+        source = PurePosixPath(point.sourceDir or '/')
+        if point.localMount or not source.is_absolute() or '..' in source.parts or '\\' in str(source):
+            raise UserValueError('errors.organizeClouddrive.mountMismatch')
+        return str(source.joinpath(*tail))
+
+
+@dataclass(frozen=True)
 class PikPakPaths:
     """已声明媒体根、CloudDrive 前缀和账号内 WebDAV 目录的对应关系。"""
 
     root: str
     remote: str
     dav_root: str = ""
+    mount: _CloudMount | None = None
+    account: str = field(default="", repr=False)
 
     def __post_init__(self):
         root = PureWindowsPath(self.root)
@@ -133,9 +167,12 @@ class PikPakPaths:
                 ':' in part or any(ord(char) < 32 for char in part) for part in item.parts[1:]):
             raise UserValueError('errors.organizeClouddrive.pathOutsideSource')
         try:
-            return item.relative_to(PureWindowsPath(self.root)).parts
+            parts = item.relative_to(PureWindowsPath(self.root)).parts
         except ValueError:
             raise UserValueError('errors.organizeClouddrive.pathOutsideSource') from None
+        if self.mount and self.mount.remote(parts) != str(PurePosixPath(self.remote, *parts)):
+            raise UserValueError('errors.organizeClouddrive.mountMismatch')
+        return parts
 
     def cloud_path(self, path: str) -> str:
         return normalise_prefix(self.remote) + ''.join('/' + part for part in self.relative(path))
@@ -167,12 +204,15 @@ class PikPakDav:
     跨目录移动，回 `ACCEPTED`、`REJECTED` 或 `None`。
     """
 
-    def __init__(self, http: httpx.Client, mapping: PikPakPaths, refresh, *, listing, rename, move_remote, confirm_attempts=1):
+    def __init__(self, http: httpx.Client | None, mapping: PikPakPaths, refresh, *, listing, rename, move_remote,
+                 confirm_attempts=1, create_folder=None, account_id=None):
         self.mapping = mapping
         self.http, self.root, self.refresh = http, PureWindowsPath(mapping.root), refresh
         self.rename = rename
         self.listing = listing
         self.move_remote = move_remote
+        self.create_folder = create_folder
+        self.account_id = account_id
         if not 1 <= confirm_attempts <= 4:
             raise ValueError('confirm_attempts must be between 1 and 4')
         self.confirm_attempts = confirm_attempts
@@ -235,6 +275,9 @@ class PikPakDav:
         if matches:
             if not matches[0]['directory']:
                 raise UserValueError('errors.organizeClouddrive.targetParentNotDirectory')
+            return
+        if self.create_folder is not None:
+            self.create_folder(str(parent))
             return
         status, _ = self.request('MKCOL', str(parent))
         if status != 201:
@@ -323,24 +366,33 @@ class PikPakDav:
             raise UserFileExistsError('errors.organizeClouddrive.webdavTargetExists')
         return original['size']
 
-    def _settle_file(self, source, target, intent, save, mode):
+    def _file_route(self, source, target, intent):
         old, new = PureWindowsPath(source), PureWindowsPath(target)
-        self.mapping.relative(source)
-        self.mapping.relative(target)
+        try:
+            self.mapping.relative(source)
+            self.mapping.relative(target)
+        except UserValueError:
+            if intent:
+                raise UnconfirmedMove() from None
+            raise
         if self.root in (old, new) or str(old) == str(new):
             raise UserValueError('errors.organizeClouddrive.moveMismatch')
         route = [old]
         if old.parent != new.parent and old.name != new.name:
             route.append(old.with_name(new.name))
         route.append(new)
-        identity = {'source': str(old), 'target': str(new), 'root': self.mapping.root, 'remote': self.mapping.remote,
+        return route
+
+    def _settle_file(self, source, target, intent, save, mode):
+        route = self._file_route(source, target, intent)
+        identity = {'source': str(route[0]), 'target': str(route[-1]), 'root': self.mapping.root, 'remote': self.mapping.remote,
                     'dav_root': self.mapping.dav_root}
         if not intent and mode != 'verify':
             size = self._original_file_size(route)
             if mode == 'restore':
                 return
             self.ensure_parent(target)
-            intent.update(identity, size=size, step=0)
+            intent.update(identity, size=size, step=0, account_id=self.account_id)
             try:
                 save()
             except OSError:
@@ -352,6 +404,7 @@ class PikPakDav:
             raise UnconfirmedMove()
         try:
             position = self._file_position(route, intent)
+            self._check_file_account(intent, save, mode)
             goal = 0 if mode == 'restore' else len(route) - 1
             if mode == 'verify' and position != goal:
                 raise UnconfirmedMove()
@@ -367,8 +420,16 @@ class PikPakDav:
                 position = destination
         except MoveNotExecuted:
             raise
-        except (OSError, ValueError):
+        except (OSError, ValueError, DownloadError):
             raise UnconfirmedMove() from None
+
+    def _check_file_account(self, intent, save, mode):
+        previous = intent.get('account_id')
+        if previous and previous != self.account_id:
+            raise UnconfirmedMove()
+        if self.account_id and not previous and mode != 'verify':
+            intent['account_id'] = self.account_id
+            save()
 
     def move(self, source, target):
         self.url(source)
@@ -430,6 +491,13 @@ class PikPakDav:
             raise UnconfirmedMove() from None
 
 
+def _confirm_member_account(member, account):
+    if account:
+        api = member.CloudAPI
+        if (api.name and api.name.casefold() != 'webdav') or (api.userName and api.userName != account):
+            raise UserValueError('errors.organizeClouddrive.accountMismatch')
+
+
 def _cloud_listing(cloud, path, mapping):
     """逐层完整读取官方目录元数据并校验来源、父目录与重名。"""
     relative = mapping.relative(path)
@@ -452,6 +520,7 @@ def _cloud_listing(cloud, path, mapping):
                         (CloudPrefix(mapping.remote, mapping.root),)))
                     if name.parent != parent or str(name).casefold() in seen or member.size < 0:
                         raise UserValueError('errors.organizeClouddrive.cloudListingInvalid')
+                    _confirm_member_account(member, mapping.account)
                     seen.add(str(name).casefold())
                     rows.append(dict(path=str(name),size=member.size,directory=member.isDirectory))
                 if len(rows) > MAX_FILES:
@@ -567,8 +636,7 @@ def _webdav_directory_at(info, path):
             and info.CloudAPI.name.casefold() == 'webdav')
 
 
-def _webdav_account_root(cloud, path):
-    info = cloud.find(path)
+def _webdav_account_root(cloud, path, info):
     if not _webdav_directory_at(info, path):
         raise UserValueError('errors.organizeClouddrive.webdavSourceMissing')
     if info.CloudAPI.path:
@@ -589,8 +657,49 @@ def _webdav_account_root(cloud, path):
     raise UserValueError('errors.organizeClouddrive.accountRootMissing')
 
 
+def _active_mount(cloud, mapping):
+    if not cloud.token_info().permissions.allow_get_mounts:
+        return None
+    try:
+        points = cloud.call('GetMountPoints', Empty(), 'readMountPoints').mountPoints
+    except DownloadError:
+        return None
+    physical = str(translate_ledger_path(mapping.root))
+    local = PureWindowsPath(physical) if PureWindowsPath(physical).drive else PurePosixPath(physical)
+    mount = _CloudMount(local, tuple(point for point in points if point.isMounted))
+    remote = mount.remote(())
+    if remote is None:
+        return None
+    if remote != mapping.remote:
+        raise UserValueError('errors.organizeClouddrive.mountMismatch')
+    return mount
+
+
+def _confirm_webdav_account(cloud, info, remote, root):
+    account = info.CloudAPI.userName
+    owner = info if remote == root else cloud.find(root)
+    if (not account or not _webdav_directory_at(owner, root) or not owner.isCloudRoot
+            or owner.CloudAPI.userName != account or (owner.CloudAPI.path and owner.CloudAPI.path != root)):
+        raise UserValueError('errors.organizeClouddrive.accountMismatch')
+
+
+def _create_cloud_folder(cloud, path, mapping):
+    try:
+        cloud.create_folder(mapping.cloud_path(path))
+    except DownloadError as error:
+        failure = error
+    else:
+        failure = None
+    rows = _refresh_listing(cloud, str(PureWindowsPath(path).parent), mapping)
+    if any(row['directory'] and row['path'] == path for row in rows):
+        return
+    if failure is not None:
+        raise failure
+    raise UserOSError('errors.organizeClouddrive.folderNotConfirmed')
+
+
 @contextmanager
-def pikpak_drive(sample_path: str, roots, *, alternate_samples=()):
+def pikpak_drive(sample_path: str, roots, *, alternate_samples=(), verify_mount=False):
     """为样本所属媒体根建立官方核验客户端。备用路径用于文件移动后的认证。"""
     prefixes = PushDiscoverySettings(STATE_DIR).load(roots).prefixes
     mapping = _configured_paths(sample_path, roots, prefixes)
@@ -602,20 +711,30 @@ def pikpak_drive(sample_path: str, roots, *, alternate_samples=()):
         # 下面直接调官方接口传完整路径；限定根目录的令牌会把路径接在根目录后面，移动与改名会落到别处。
         if cloud.root != '/':
             raise UserValueError('errors.organizeClouddrive.tokenRootRestricted', {'root': cloud.root})
-        account_root = _webdav_account_root(cloud, mapping.remote)
+        info = cloud.find(mapping.remote)
+        account_root = _webdav_account_root(cloud, mapping.remote, info)
         try:
             tail = PurePosixPath(mapping.remote).relative_to(PurePosixPath(account_root))
         except ValueError:
             raise UserValueError('errors.organizeClouddrive.prefixOutsideAccountRoot') from None
-        mapping = PikPakPaths(mapping.root, mapping.remote, '/' + '/'.join(tail.parts))
-        headers = _download_headers(cloud, sample_path, mapping, alternate_samples)
-        with http_client(root=SECRETS_DIR, headers=headers, timeout=20, follow_redirects=False) as http:
-            dav = PikPakDav(http, mapping, lambda path: _refresh_listing(cloud, path, mapping),
+        mount = _active_mount(cloud, mapping) if verify_mount else None
+        account = info.CloudAPI.userName
+        if mount is not None:
+            _confirm_webdav_account(cloud, info, mapping.remote, account_root)
+        mapping = PikPakPaths(mapping.root, mapping.remote, '/' + '/'.join(tail.parts), mount, account if mount else '')
+        account_id = sha256('\0'.join((address, 'webdav', account_root, account)).encode()).hexdigest() if account else None
+        if mount is None:
+            headers = _download_headers(cloud, sample_path, mapping, alternate_samples)
+            client = http_client(root=SECRETS_DIR, headers=headers, timeout=20, follow_redirects=False)
+        else:
+            client = nullcontext(None)
+        with client as http:
+            yield PikPakDav(http, mapping, lambda path: _refresh_listing(cloud, path, mapping),
                             listing=lambda path: _cloud_listing(cloud, path, mapping),
                             rename=lambda source, target: _rename_remote(cloud, source, target, mapping),
                             move_remote=lambda source, target: _move_remote(cloud, source, target, mapping),
-                            confirm_attempts=4)
-            yield dav
+                            confirm_attempts=4, account_id=account_id,
+                            create_folder=(lambda path: _create_cloud_folder(cloud, path, mapping)) if mount else None)
 
 
 @contextmanager
