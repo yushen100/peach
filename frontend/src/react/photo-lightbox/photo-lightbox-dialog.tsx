@@ -22,8 +22,8 @@ import { t } from '../../i18n';
 import { InterfaceLocale } from '../interface-locale';
 import { SpriteIcon } from '../settings/section';
 import './photo-lightbox.css';
-import { ModalClose } from '../components/modal-frame';
 
+const CloseIcon = () => <SpriteIcon name="x" />;
 const ChevronIcon = () => <SpriteIcon name="chevron-left" />;
 const DetailsIcon = () => <SpriteIcon name="info" />;
 const ZoomOutIcon = () => <SpriteIcon name="zoom-out" />;
@@ -237,7 +237,8 @@ export function PhotoLightbox({ slides, index, Swiper, host: actions, onClose, d
         if (detail.current?.dismissOutside(target)) return;
         if (target === box.current || target.classList.contains('swiper-zoom-container')) dismissLightbox();
       }}>
-      <ModalClose data-photo-close="" onClick={() => dismissLightbox()} />
+      <Button data-photo-close="" variant="ghost" iconOnly leadingIcon={CloseIcon}
+        aria-label={t('catalog:shared.close')} onClick={() => dismissLightbox()} />
       {imageAction && <div className="absolute start-3 top-3 z-5">{imageAction(active, dismissLightbox)}</div>}
       <div ref={mainEl} className="swiper" data-photo-main="" role="region" aria-roledescription={t('catalog:photoLightbox.carousel')}
         aria-label={t('catalog:photoLightbox.label')}>

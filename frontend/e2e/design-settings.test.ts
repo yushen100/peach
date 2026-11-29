@@ -433,7 +433,7 @@ describe('设计决定：设置、口味、统计与筛选玻璃', () => {
       assert.equal(resting.mask, 'none', '正文边缘保持清晰');
       assert.equal(resting.navigationClip, 'inset(0px)', '玻璃导航的外部投影越过列边界');
       const scroll = page.locator(`${PANEL} [data-settings-scroll]`);
-      const edges = page.locator(`${PANEL} [data-settings-scroll] ~ .ui-ov-edges`);
+      const edges = page.locator(`${PANEL} [data-settings-scroll] ~ [data-modal-edges]`);
       const topEdge = edges.locator('.ui-ov-edge-top');
       const bottomEdge = edges.locator('.ui-ov-edge-bottom');
       await edges.waitFor({ state: 'attached' });

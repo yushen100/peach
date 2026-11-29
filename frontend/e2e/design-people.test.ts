@@ -591,7 +591,7 @@ describe('设计决定：人物与厂牌资料页', () => {
           const cancel = element.querySelector('[data-modal-cancel]')!.getBoundingClientRect();
           const body = element.querySelector('.ui-geist-modal-body')!;
           return {modal:{left:modal.left,right:modal.right},cancelRight:cancel.right,
-            expectedRight:modal.right-parseFloat(getComputedStyle(body).paddingRight),
+            expectedRight:body.getBoundingClientRect().right-parseFloat(getComputedStyle(body).paddingRight),
             overflow:body.scrollWidth-body.clientWidth};
         });
         assert.ok(bounds.modal.left >= 0 && bounds.modal.right <= viewport.width);
