@@ -8,6 +8,7 @@ import { apiGet, errorMessage } from '../../api';
 import { textLang } from '../../core/text-lang';
 import { Button, ButtonLink } from '@/components/base/buttons/button';
 import { CloudDownloadDialog, type DownloadPrefill } from '../activity/cloud-download-dialog';
+import { ModalClose } from '../components/modal-frame';
 import { Note } from '../components/note';
 import { QueryErrorNote } from '../components/query-error-note';
 import { DetailFailure } from '../components/detail-failure';
@@ -46,8 +47,8 @@ export function JavDetailPage(props: JavDetailProps) {
   </div>;
 }
 
-const Close = ({ close }: { close(): void }) => <button type="button" data-stage-close="" id="closeStage"
-  aria-label={t('catalog:shared.close')} title={t('catalog:shared.close')} onClick={close} dangerouslySetInnerHTML={{ __html: icon('x') }} />;
+const Close = ({ close }: { close(): void }) => <ModalClose data-stage-close="" id="closeStage"
+  title={t('catalog:shared.close')} onClick={close} />;
 
 function Work({ code, item, actions, readOnly }: JavDetailProps & { item: JavDetail }) {
   const part = useAction();

@@ -1,12 +1,12 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "d41489d2-0d91-4bd9-8d1c-9b35ddb9a375", e._sentryDebugIdIdentifier = "sentry-dbid-d41489d2-0d91-4bd9-8d1c-9b35ddb9a375");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "bd7d86a0-3057-4458-9195-12691281a991", e._sentryDebugIdIdentifier = "sentry-dbid-bd7d86a0-3057-4458-9195-12691281a991");
 	} catch {}
 })();
-import { $2ec61d1d4f780267$export$a8a3e93435678ff9 as e, $542a13ca2fa5b484$export$5b6b19405a83ff9d as t, Button as n, EmptyFocusButton as r, EmptyState as i, IndexSearch as a, Input as o, MENU_ITEM as s, MENU_ITEM_INTERACTIVE as c, MENU_POPOVER_SURFACE as l, MenuDialog as u, MixCard as d, ModalFrame as f, ObjectOrderDialog as p, PLAYLISTS_KEY as m, RetryNote as h, __toESM as g, busyProps as _, confirmModal as v, createPlaylist as y, cx as b, deletePlaylist as x, errorMessage as S, fetchPlaylist as C, fetchPlaylists as w, keepPlaylist as T, posterUrl as E, recreatePlaylist as D, refreshPlaylists as O, renamePlaylist as k, reorderPlaylist as A, require_jsx_runtime as j, require_react as M, resumeAssetId as N, spriteGlyph as P, t as F, useMutation as I, useQuery as L } from "./peach-app.js";
+import { $542a13ca2fa5b484$export$5b6b19405a83ff9d as e, Button as t, EmptyFocusButton as n, EmptyState as r, IndexSearch as i, Input as a, MENU_ITEM as o, MENU_ITEM_INTERACTIVE as s, MENU_POPOVER_SURFACE as c, MenuDialog as l, MixCard as u, ModalFrame as d, ModalHeader as f, ObjectOrderDialog as p, PLAYLISTS_KEY as m, RetryNote as h, __toESM as g, busyProps as _, confirmModal as v, createPlaylist as y, cx as b, deletePlaylist as x, errorMessage as S, fetchPlaylist as C, fetchPlaylists as w, keepPlaylist as T, posterUrl as E, recreatePlaylist as D, refreshPlaylists as O, renamePlaylist as k, reorderPlaylist as A, require_jsx_runtime as j, require_react as M, resumeAssetId as N, spriteGlyph as P, t as F, useMutation as I, useQuery as L } from "./peach-app.js";
 // src/react/playlists/playlists-page.tsx
-var R = /* @__PURE__ */ g(M(), 1), z = j(), B = P("ellipsis"), V = P("pencil"), H = P("trash"), U = P("playlist"), W = b(s, c, "text-body-2-medium"), G = F("catalog:playlistsPage.nameRequired"), K = (e) => async () => {
+var R = /* @__PURE__ */ g(M(), 1), z = j(), B = P("ellipsis"), V = P("pencil"), H = P("trash"), U = P("playlist"), W = b(o, s, "text-body-2-medium"), G = F("catalog:playlistsPage.nameRequired"), K = (e) => async () => {
 	try {
 		await e();
 	} finally {
@@ -14,118 +14,123 @@ var R = /* @__PURE__ */ g(M(), 1), z = j(), B = P("ellipsis"), V = P("pencil"), 
 	}
 };
 function q({ toast: e }) {
-	let [t, r] = (0, R.useState)(""), [i, a] = (0, R.useState)(""), s = I({
+	let [n, r] = (0, R.useState)(""), [i, o] = (0, R.useState)(""), s = I({
 		mutationFn: (e) => y(e),
 		onSuccess: (t) => {
-			r(""), a(""), O(), e(F("catalog:playlistsPage.created"), { undo: K(() => x(t.playlist.id)) });
+			r(""), o(""), O(), e(F("catalog:playlistsPage.created"), { undo: K(() => x(t.playlist.id)) });
 		},
-		onError: (e) => a(S(e) || F("catalog:playlistsPage.createFailed"))
+		onError: (e) => o(S(e) || F("catalog:playlistsPage.createFailed"))
 	});
 	return /* @__PURE__ */ (0, z.jsxs)("form", {
 		"data-playlist-create": "",
 		"aria-label": F("catalog:playlistsPage.create"),
 		onSubmit: (e) => {
-			e.preventDefault(), s.isPending || (t.trim() ? s.mutate(t) : a(G));
+			e.preventDefault(), s.isPending || (n.trim() ? s.mutate(n) : o(G));
 		},
 		className: "flex flex-wrap items-end gap-2",
 		children: [/* @__PURE__ */ (0, z.jsx)("div", {
 			className: "min-w-50 max-w-80 flex-1 basis-50 max-board-narrow:min-w-0 max-board-narrow:max-w-none",
-			children: /* @__PURE__ */ (0, z.jsx)(o, {
+			children: /* @__PURE__ */ (0, z.jsx)(a, {
 				label: F("catalog:playlistsPage.newPlaylistLabel"),
 				placeholder: F("catalog:playlistsPage.enterName"),
 				maxLength: 80,
-				value: t,
+				value: n,
 				onChange: (e) => {
-					r(e), a("");
+					r(e), o("");
 				},
 				validationBehavior: "aria",
 				isInvalid: !!i,
 				hint: i || void 0
 			})
-		}), /* @__PURE__ */ (0, z.jsx)(n, {
+		}), /* @__PURE__ */ (0, z.jsx)(t, {
 			type: "submit",
 			..._(s.isPending),
 			children: F("catalog:playlistsPage.createButton")
 		})]
 	});
 }
-function J({ target: t, close: r, toast: i }) {
-	let [a, s] = (0, R.useState)(""), [c, l] = (0, R.useState)(""), u = (0, R.useRef)(null);
+function J({ target: e, close: n, toast: r }) {
+	let [i, o] = (0, R.useState)(""), [s, c] = (0, R.useState)(""), l = (0, R.useRef)(null);
 	(0, R.useEffect)(() => {
-		if (!t) return;
-		s(t.name), l("");
-		let e = requestAnimationFrame(() => {
-			u.current?.focus(), u.current?.select();
+		if (!e) return;
+		o(e.name), c("");
+		let t = requestAnimationFrame(() => {
+			l.current?.focus(), l.current?.select();
 		});
-		return () => cancelAnimationFrame(e);
-	}, [t]);
-	let d = I({
+		return () => cancelAnimationFrame(t);
+	}, [e]);
+	let u = I({
 		mutationFn: ({ row: e, value: t }) => k(e.id, t),
 		onSuccess: (e, { row: t }) => {
-			r(), O(), i(F("catalog:playlistsPage.renamed"), { undo: K(() => k(t.id, t.name)) });
+			n(), O(), r(F("catalog:playlistsPage.renamed"), { undo: K(() => k(t.id, t.name)) });
 		},
-		onError: (e) => l(S(e))
+		onError: (e) => c(S(e))
 	});
-	return /* @__PURE__ */ (0, z.jsx)(f, {
-		isOpen: !!t,
+	return /* @__PURE__ */ (0, z.jsx)(d, {
+		isOpen: !!e,
 		onOpenChange: (e) => {
-			e || r();
+			e || n();
 		},
 		width: "form",
 		children: /* @__PURE__ */ (0, z.jsxs)("form", {
 			"data-playlist-rename": "",
-			onSubmit: (e) => {
-				if (e.preventDefault(), !t || d.isPending) return;
-				let n = a.trim();
-				n ? d.mutate({
-					row: t,
+			onSubmit: (t) => {
+				if (t.preventDefault(), !e || u.isPending) return;
+				let n = i.trim();
+				n ? u.mutate({
+					row: e,
 					value: n
-				}) : l(G);
+				}) : c(G);
 			},
 			className: "flex min-h-0 flex-col",
-			children: [/* @__PURE__ */ (0, z.jsxs)("div", {
-				className: "flex flex-col gap-4 p-5",
-				children: [/* @__PURE__ */ (0, z.jsx)(e, {
-					slot: "title",
-					className: "text-title-2-semibold text-text-primary",
-					children: F("catalog:playlistsPage.editName")
-				}), /* @__PURE__ */ (0, z.jsx)(o, {
-					ref: u,
-					label: F("catalog:catalogList.sortName"),
-					placeholder: F("catalog:playlistsPage.enterName"),
-					maxLength: 80,
-					value: a,
-					onChange: (e) => {
-						s(e), l("");
-					},
-					validationBehavior: "aria",
-					isInvalid: !!c,
-					hint: c || void 0
-				})]
-			}), /* @__PURE__ */ (0, z.jsxs)("div", {
-				className: "flex justify-between gap-4 p-3",
-				children: [/* @__PURE__ */ (0, z.jsx)(n, {
-					variant: "secondary",
-					onClick: r,
-					children: F("catalog:shared.cancel")
-				}), /* @__PURE__ */ (0, z.jsx)(n, {
-					type: "submit",
-					..._(d.isPending),
-					children: F("catalog:playlistsPage.saveName")
-				})]
-			})]
+			children: [
+				/* @__PURE__ */ (0, z.jsx)(f, {
+					title: F("catalog:playlistsPage.editName"),
+					onClose: n
+				}),
+				/* @__PURE__ */ (0, z.jsx)("div", {
+					"data-modal-body": "footer",
+					"data-modal-content": "",
+					className: "overflow-y-auto",
+					children: /* @__PURE__ */ (0, z.jsx)(a, {
+						ref: l,
+						label: F("catalog:catalogList.sortName"),
+						placeholder: F("catalog:playlistsPage.enterName"),
+						maxLength: 80,
+						value: i,
+						onChange: (e) => {
+							o(e), c("");
+						},
+						validationBehavior: "aria",
+						isInvalid: !!s,
+						hint: s || void 0
+					})
+				}),
+				/* @__PURE__ */ (0, z.jsxs)("footer", {
+					"data-modal-footer": "actions",
+					children: [/* @__PURE__ */ (0, z.jsx)(t, {
+						variant: "secondary",
+						onClick: n,
+						children: F("catalog:shared.cancel")
+					}), /* @__PURE__ */ (0, z.jsx)(t, {
+						type: "submit",
+						..._(u.isPending),
+						children: F("catalog:playlistsPage.saveName")
+					})]
+				})
+			]
 		})
 	});
 }
-function Y({ name: e, onRename: n, onDelete: r, onSort: i }) {
-	let a = (0, R.useRef)(null), [o, s] = (0, R.useState)(!1), c = (e) => {
+function Y({ name: t, onRename: n, onDelete: r, onSort: i }) {
+	let a = (0, R.useRef)(null), [o, s] = (0, R.useState)(!1), u = (e) => {
 		s(!1), e();
 	};
 	return /* @__PURE__ */ (0, z.jsxs)(z.Fragment, { children: [/* @__PURE__ */ (0, z.jsx)("button", {
 		ref: a,
 		type: "button",
 		title: F("catalog:playlistsPage.moreActions"),
-		"aria-label": F("catalog:playlistsPage.menuLabel", { name: e }),
+		"aria-label": F("catalog:playlistsPage.menuLabel", { name: t }),
 		"aria-haspopup": "dialog",
 		"aria-expanded": o,
 		"data-playlist-menu": "",
@@ -135,21 +140,21 @@ function Y({ name: e, onRename: n, onDelete: r, onSort: i }) {
 			"aria-hidden": !0,
 			className: "size-4.5"
 		})
-	}), /* @__PURE__ */ (0, z.jsx)(t, {
+	}), /* @__PURE__ */ (0, z.jsx)(e, {
 		triggerRef: a,
 		isOpen: o,
 		onOpenChange: s,
 		placement: "bottom end",
 		offset: 4,
-		className: l,
-		children: /* @__PURE__ */ (0, z.jsxs)(u, {
-			"aria-label": F("catalog:playlistsPage.menuLabel", { name: e }),
+		className: c,
+		children: /* @__PURE__ */ (0, z.jsxs)(l, {
+			"aria-label": F("catalog:playlistsPage.menuLabel", { name: t }),
 			className: "flex w-37.5 flex-col gap-0.5 outline-none",
 			children: [
 				/* @__PURE__ */ (0, z.jsxs)("button", {
 					type: "button",
 					className: W,
-					onClick: () => c(n),
+					onClick: () => u(n),
 					children: [/* @__PURE__ */ (0, z.jsx)(V, {
 						"aria-hidden": !0,
 						className: "size-(--icon-inline) shrink-0"
@@ -158,7 +163,7 @@ function Y({ name: e, onRename: n, onDelete: r, onSort: i }) {
 				/* @__PURE__ */ (0, z.jsxs)("button", {
 					type: "button",
 					className: W,
-					onClick: () => c(i),
+					onClick: () => u(i),
 					children: [/* @__PURE__ */ (0, z.jsx)(U, {
 						"aria-hidden": !0,
 						className: "size-(--icon-inline) shrink-0"
@@ -167,7 +172,7 @@ function Y({ name: e, onRename: n, onDelete: r, onSort: i }) {
 				/* @__PURE__ */ (0, z.jsxs)("button", {
 					type: "button",
 					className: W,
-					onClick: () => c(r),
+					onClick: () => u(r),
 					children: [/* @__PURE__ */ (0, z.jsx)(H, {
 						"aria-hidden": !0,
 						className: "size-(--icon-inline) shrink-0"
@@ -177,11 +182,11 @@ function Y({ name: e, onRename: n, onDelete: r, onSort: i }) {
 		})
 	})] });
 }
-function X({ openPlaylist: e, openEntity: t, canFlip: o, toast: s, revision: c }) {
+function X({ openPlaylist: e, openEntity: a, canFlip: o, toast: s, revision: c }) {
 	let l = L({
 		queryKey: m,
 		queryFn: ({ signal: e }) => w(e)
-	}), [u, f] = (0, R.useState)(null), [p, g] = (0, R.useState)(null), _ = (0, R.useRef)(c);
+	}), [d, f] = (0, R.useState)(null), [p, g] = (0, R.useState)(null), _ = (0, R.useRef)(c);
 	(0, R.useEffect)(() => {
 		_.current !== c && (_.current = c, O());
 	}, [c]);
@@ -216,17 +221,17 @@ function X({ openPlaylist: e, openEntity: t, canFlip: o, toast: s, revision: c }
 				children: y ? b.length ? /* @__PURE__ */ (0, z.jsxs)(z.Fragment, { children: [
 					/* @__PURE__ */ (0, z.jsx)("div", {
 						className: "mb-4 flex",
-						children: /* @__PURE__ */ (0, z.jsx)(a, {
+						children: /* @__PURE__ */ (0, z.jsx)(i, {
 							label: F("catalog:playlistsPage.search"),
 							value: C,
 							onQuery: k
 						})
 					}),
-					A.length ? null : /* @__PURE__ */ (0, z.jsx)(i, {
+					A.length ? null : /* @__PURE__ */ (0, z.jsx)(r, {
 						size: "compact",
 						icon: U,
 						title: F("catalog:playlistsPage.noMatches"),
-						actions: /* @__PURE__ */ (0, z.jsx)(n, {
+						actions: /* @__PURE__ */ (0, z.jsx)(t, {
 							size: "small",
 							onClick: () => k(""),
 							children: F("catalog:shared.clearFilters")
@@ -236,13 +241,13 @@ function X({ openPlaylist: e, openEntity: t, canFlip: o, toast: s, revision: c }
 					/* @__PURE__ */ (0, z.jsx)("div", {
 						"data-playlist-grid": "",
 						className: "card-grid-cover gap-4.5",
-						children: A.map((n) => {
-							let r = N(n), i = n.name.trim() || F("catalog:playlistsPage.untitled"), a = () => f(n), s = () => g(n), c = () => j(n), l = [
+						children: A.map((t) => {
+							let n = N(t), r = t.name.trim() || F("catalog:playlistsPage.untitled"), i = () => f(t), s = () => g(t), c = () => j(t), l = [
 								{
 									id: "rename",
 									label: F("catalog:playlistsPage.editName"),
 									icon: V,
-									run: a
+									run: i
 								},
 								{
 									id: "sort",
@@ -258,37 +263,37 @@ function X({ openPlaylist: e, openEntity: t, canFlip: o, toast: s, revision: c }
 									run: c
 								}
 							];
-							return r && l.unshift({
+							return n && l.unshift({
 								id: "open",
 								label: F("catalog:mediaActions.open"),
 								icon: P("play"),
-								run: () => e(n.id, r)
-							}), /* @__PURE__ */ (0, z.jsx)(d, {
-								"data-playlist-card": String(n.id),
-								name: i,
-								caption: n.source_kind === "mix" ? F("catalog:playlistsPage.savedFromMix") : F("catalog:playlistsPage.manual"),
-								count: n.item_count,
-								poster: n.preview_asset_id ? E(n.preview_asset_id) : null,
-								flipImages: async () => (n.preview_ids || []).map(E),
+								run: () => e(t.id, n)
+							}), /* @__PURE__ */ (0, z.jsx)(u, {
+								"data-playlist-card": String(t.id),
+								name: r,
+								caption: t.source_kind === "mix" ? F("catalog:playlistsPage.savedFromMix") : F("catalog:playlistsPage.manual"),
+								count: t.item_count,
+								poster: t.preview_asset_id ? E(t.preview_asset_id) : null,
+								flipImages: async () => (t.preview_ids || []).map(E),
 								canFlip: o,
-								faces: n.faces || [],
-								onOpenEntity: t,
-								...r ? { onOpen: () => e(n.id, r) } : {},
-								openLabel: F("catalog:playlistsPage.open", { name: i }),
+								faces: t.faces || [],
+								onOpenEntity: a,
+								...n ? { onOpen: () => e(t.id, n) } : {},
+								openLabel: F("catalog:playlistsPage.open", { name: r }),
 								contextOperations: l,
 								menu: /* @__PURE__ */ (0, z.jsx)(Y, {
-									name: i,
-									onRename: a,
+									name: r,
+									onRename: i,
 									onDelete: c,
 									onSort: s
 								})
-							}, n.id);
+							}, t.id);
 						})
 					})
-				] }) : /* @__PURE__ */ (0, z.jsx)(i, {
+				] }) : /* @__PURE__ */ (0, z.jsx)(r, {
 					icon: U,
 					title: F("catalog:playlistsPage.emptyTitle"),
-					actions: /* @__PURE__ */ (0, z.jsx)(r, {
+					actions: /* @__PURE__ */ (0, z.jsx)(n, {
 						target: "[data-playlist-create] input",
 						children: F("catalog:playlistsPage.create")
 					}),
@@ -299,7 +304,7 @@ function X({ openPlaylist: e, openEntity: t, canFlip: o, toast: s, revision: c }
 				}) : null
 			}),
 			/* @__PURE__ */ (0, z.jsx)(J, {
-				target: u,
+				target: d,
 				close: () => f(null),
 				toast: s
 			}),
@@ -339,4 +344,4 @@ function Z({ row: e, close: t, toast: n }) {
 }
 export { X as PlaylistsPage };
 
-//# debugId=d41489d2-0d91-4bd9-8d1c-9b35ddb9a375
+//# debugId=bd7d86a0-3057-4458-9195-12691281a991

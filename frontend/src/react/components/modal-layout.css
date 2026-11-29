@@ -1,0 +1,43 @@
+:root {
+  --modal-inline-space: 24px;
+  --modal-panel-radius: 24px;
+}
+
+[data-modal-header] {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px var(--modal-inline-space) 16px;
+}
+
+[data-modal-heading] { flex: 1; min-width: 0; }
+[data-modal-title-row] { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+[data-modal-title] { margin: 0; font: var(--board-heading); color: var(--color-text-primary); }
+[data-modal-description] {
+  margin-top: 4px;
+  font: var(--board-compact);
+  color: var(--color-text-secondary);
+}
+
+[data-modal-body] { min-height: 0; overscroll-behavior: contain; }
+[data-modal-content] { padding: 0 var(--modal-inline-space) 20px; }
+
+[data-modal-footer] {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 16px var(--modal-inline-space);
+}
+[data-modal-footer="spread"] { justify-content: space-between; }
+[data-modal-footer="tools"] { align-items: stretch; }
+
+@media (max-width: 600px) {
+  :root { --modal-inline-space: 16px; }
+  [data-modal-header] { padding-block: 16px 12px; }
+  [data-modal-footer="actions"] > button { flex: 1 1 max-content; max-width: 100%; min-height: 40px; }
+}

@@ -1,10 +1,8 @@
-import { Heading } from 'react-aria-components';
 import { useQuery } from '@tanstack/react-query';
-import { CloseButton } from '@/components/base/buttons/close-button';
 import { apiGet } from '../../api';
 import { entityDisplayName } from '../../core/entity-names';
 import { ImageWithFallback } from '../components/image-with-fallback';
-import { ModalFrame } from '../components/modal-frame';
+import { ModalFrame, ModalHeader } from '../components/modal-frame';
 import { QueryErrorNote } from '../components/query-error-note';
 import { WantMagnets } from '../wants/want-magnets';
 import { DOWNLOADS_KEY, DOWNLOADS_URL } from '../activity/downloads-panel';
@@ -54,14 +52,13 @@ export function JavBatchResources({ items, close, readOnly, receipt }: {
     queryFn: ({ signal }) => apiGet<DownloadsSnapshot>(`${DOWNLOADS_URL}?limit=50`, signal), enabled: Boolean(items) });
   const provider = downloads.data?.providers.find(row => row.configured)?.key || '';
   return <ModalFrame isOpen={Boolean(items)} onOpenChange={open => { if (!open) close() }} width="collections">
-    <div className="sticky top-0 z-10 flex items-center justify-between gap-4 bg-background-full px-5 pt-4 pb-3">
-      <Heading slot="title" className="text-title-2-medium text-text-primary"><span data-copy-key="jav.resources.title">{t('catalog:javBatch.title')}</span> · {t('catalog:countLabel.works', { count: items?.length || 0 })}</Heading>
-      <CloseButton size="sm" aria-label={t('catalog:javBatch.close')} onClick={close} />
-    </div>
-    <div className="flex min-w-0 flex-col gap-4 px-3 pb-5 sm:px-5">
+    <ModalHeader title={<span data-copy-key="jav.resources.title">{t('catalog:javBatch.title')}</span>}
+      meta={<span className="text-caption-1-regular text-text-secondary">{t('catalog:countLabel.works', { count: items?.length || 0 })}</span>}
+      closeLabel={t('catalog:javBatch.close')} onClose={close} />
+    <div data-modal-body="" data-modal-content="" className="flex min-w-0 flex-col gap-4 overflow-y-auto">
       {downloads.error ? <QueryErrorNote titleKey="manage:cloudDownloadDialog.settingsLoadFailed" query={downloads} /> : null}
       {items?.map(item => <section key={item.id + ':' + item.code} aria-label={item.code}
-        className="flex min-w-0 flex-col gap-4 rounded-2xl bg-background-secondary-default p-3 sm:p-4">
+        className="flex min-w-0 shrink-0 flex-col gap-4 rounded-2xl bg-background-secondary-default p-3 sm:p-4">
         <ResourceWorkIdentity item={item} />
         <WantMagnets want={{ id: item.id, code: item.code, title: item.title, release_date: item.release_date || null }}
           queryUrl={`/api/jav/resources?code=${encodeURIComponent(item.code)}`} eager compact

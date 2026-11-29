@@ -65,7 +65,7 @@ it('无桌面的数据目录可手填，容器数据卷只提供配置说明', a
   await act(async () => { selected = pickServerFolder('/data', request, 'data') });
   expect(buttonNamed('使用此目录')).toBeNull();
   expect(document.querySelector<HTMLInputElement>('input')?.readOnly).toBe(true);
-  await click(buttonNamed('关闭'));
+  await click(document.querySelector('[role="dialog"] button[aria-label="关闭"]'));
   expect(await selected).toBeNull();
 });
 
@@ -75,7 +75,7 @@ it('服务端位置提供可选中的路径，不声称已打开桌面', async (
   const input = document.querySelector<HTMLInputElement>('input[aria-label="服务端文件位置"]')!;
   expect(input.value).toBe('/media/影片.mp4');
   expect(input.readOnly).toBe(true);
-  await click(buttonNamed('关闭'));
+  await click(document.querySelector('[role="dialog"] button[aria-label="关闭"]'));
   await done;
   expect(document.querySelector('[role="dialog"]')).toBeNull();
 });
@@ -85,7 +85,7 @@ it('位置回执共用服务端弹层，不误报桌面成功', async () => {
   let done!: Promise<void>;
   await act(async () => { done = completeReveal({ mode: 'server', path: '/media/影片.mp4' }, success) });
   expect(success).not.toHaveBeenCalled();
-  await click(buttonNamed('关闭'));
+  await click(document.querySelector('[role="dialog"] button[aria-label="关闭"]'));
   await done;
   await completeReveal({ ok: true }, success);
   expect(success).toHaveBeenCalledOnce();

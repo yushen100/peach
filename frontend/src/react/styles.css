@@ -52,6 +52,7 @@
 @import "../ui-kit/controls.css";
 @import "../ui-kit/scroll.css";
 @import "../ui-kit/overlay-scrollbar.css";
+@import "./components/modal-layout.css";
 @import "../ui-kit/modal.css";
 @import "../board-skeleton.css";
 @import "../ui-kit/skeleton.css";

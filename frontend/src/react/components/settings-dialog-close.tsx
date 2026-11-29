@@ -1,8 +1,10 @@
+import { RiCloseLine } from '@remixicon/react';
 import './settings-dialog-close.css';
 
-/** 设置类弹层共用的关闭控件。 */
+/** BoardUI Settings Modal 的紧凑关闭键。 */
 export function SettingsDialogClose({ label, id, onPress }: { label: string; id?: string; onPress(): void }) {
-  return <button type="button" id={id} data-settings-dialog-close="" aria-label={label} onClick={onPress}>
-    <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-x" /></svg>
+  return <button type="button" id={id} data-settings-dialog-close="" aria-label={label} onClick={onPress}
+    className="relative flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-background-tertiary-default p-0 text-foreground-icon-secondary outline-none transition-colors duration-150 hover:bg-background-tertiary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring">
+    <RiCloseLine className="size-4" aria-hidden />
   </button>;
 }

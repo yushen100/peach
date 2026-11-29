@@ -168,6 +168,8 @@ export function attachOverlayScrollbar(
     const g=measure();
     verticalRange=g.contentHeight-g.height;
     if(edges){
+      const modalBody=container.dataset.modalBody;
+      if(modalBody!==undefined)edges.dataset.modalEdges=modalBody;
       edges.style.left=`${g.left}px`;
       edges.style.top=`${g.top}px`;
       edges.style.width=`${g.width}px`;

@@ -5,13 +5,15 @@
  * 那档 `z-50` 都高，遮罩压不住它们，弹层开着时那两块还亮着。
  *
  * 宽度按用途取一档：换头像一排四张候选、裁剪封面放得下整张封套、填一份表同
- * `ui-kit/modal.css` 里 `.ui-geist-modal` 的 540px。
- *
- * 页头左边那枚 56px 图标方块也在这里（`ModalGlyph`）：它是弹层页头的一部分，不是卡。 */
+ * `ui-kit/modal.css` 里 `.ui-geist-modal` 的同档宽度。 */
+import type { ComponentProps } from 'react';
 import { useCallback, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useFocusVisible } from 'react-aria';
-import { Dialog, Modal, ModalOverlay } from 'react-aria-components';
+import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
+import { RiCloseLine } from '@remixicon/react';
+import { IconButton } from '@/components/base/buttons/icon-button';
 import { cx } from '@/utils/cx';
+import { t } from '../../i18n';
 
 const WIDTH = {
   'avatar-picker': 'max-w-avatar-picker',
@@ -22,7 +24,7 @@ const WIDTH = {
 } as const;
 
 export function ModalFrame({ isOpen, onOpenChange, width, label, children, surfaceClassName = '', surfaceData, portalContainer, shouldCloseOnInteractOutside,
-  fullScreen = false, fitVisualViewport = false, onExited, side }: {
+  fullScreen = false, fitVisualViewport = false, onExited, side, role }: {
   isOpen: boolean;
   onOpenChange(open: boolean): void;
   width: keyof typeof WIDTH;
@@ -37,6 +39,7 @@ export function ModalFrame({ isOpen, onOpenChange, width, label, children, surfa
   /** 含搜索输入的移动端目录浮层随软键盘后的可见视口定位。 */
   fitVisualViewport?: boolean;
   side?: 'right';
+  role?: 'dialog' | 'alertdialog';
   onExited?(): void;
   children: ReactNode;
 }) {
@@ -74,20 +77,40 @@ export function ModalFrame({ isOpen, onOpenChange, width, label, children, surfa
       <Modal {...surfaceData} data-modal-surface="" data-modal-width={fullScreen ? 'fullscreen' : width}
         className={cx('relative flex max-h-full w-full transform-gpu flex-col overflow-hidden bg-background-full',
           fullScreen ? 'h-dvh' : side ? 'modal-drawer-width rounded-l-3xl shadow-dropdown'
-            : ['rounded-2-5xl border border-separator-border shadow-dropdown', WIDTH[width]], surfaceClassName)}>
+            : ['rounded-(--modal-panel-radius) border border-separator-border shadow-dropdown', WIDTH[width]], surfaceClassName)}>
         {/* 调用方自己的正文滚动区收得下时这一层不滚；矮视口里连页头加按钮都放不下，就整块滚，
             关闭键总够得着。 */}
-        <Dialog aria-label={label} className={cx('flex min-h-0 flex-col overflow-y-auto overscroll-contain outline-none', (fullScreen || side) && 'flex-1')}>{children}</Dialog>
+        <Dialog role={role} aria-label={label} className={cx('flex min-h-0 flex-col overflow-y-auto overscroll-contain outline-none', (fullScreen || side) && 'flex-1')}>{children}</Dialog>
       </Modal>
     </ModalOverlay>
   );
 }
 
-/** 弹层页头左边的方图标槽，字形由调用方给（`size-6`）。 */
-export function ModalGlyph({ children }: { children: ReactNode }) {
-  return (
-    <span aria-hidden className="flex size-14 shrink-0 items-center justify-center rounded-2xl border border-separator-border bg-background-secondary-default text-foreground-icon-secondary">
-      {children}
-    </span>
-  );
+export function ModalClose({ label = t('catalog:shared.close'), ...props }: Omit<ComponentProps<typeof IconButton>, 'aria-label' | 'icon' | 'size'> & { label?: string }) {
+  return <IconButton {...props} data-modal-close="" size="small" icon={RiCloseLine} aria-label={label} />;
+}
+
+export function ModalHeader({ title, description, meta, leading, actions, onClose, closeLabel, closeDisabled, ...props }:
+  Omit<ComponentProps<'header'>, 'title' | 'children'> & {
+    title: ReactNode;
+    description?: ReactNode;
+    meta?: ReactNode;
+    leading?: ReactNode;
+    actions?: ReactNode;
+    onClose?: () => void;
+    closeLabel?: string;
+    closeDisabled?: boolean;
+  }) {
+  return <header {...props} data-modal-header="">
+    {leading}
+    <div data-modal-heading="">
+      <div data-modal-title-row="">
+        <Heading slot="title" data-modal-title="">{title}</Heading>
+        {meta}
+      </div>
+      {description && <div data-modal-description="">{description}</div>}
+    </div>
+    {actions}
+    {onClose && <ModalClose label={closeLabel} onClick={onClose} disabled={closeDisabled} />}
+  </header>;
 }

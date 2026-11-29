@@ -14,6 +14,7 @@ body[data-folder-browse] #catalogFoldersTree .folder-tree-scroller{max-height:no
 [data-folder-header-host]{margin-bottom:20px}
 .folder-crumb-name{display:block;max-width:180px;overflow:hidden;text-overflow:ellipsis}
 .folder-tree-scroller{min-height:0;max-height:calc(100dvh - var(--topH) - 124px);overflow:auto;overscroll-behavior:contain;scroll-padding-block:4px}
+[data-folder-modal-tree] .folder-tree-scroller{max-height:none;overflow:visible}
 .folder-tree-frame>[data-overlay-track="y"]{translate:-8px 0;overflow:hidden}
 .folder-tree-frame>[data-overlay-track="y"] [data-overlay-thumb]{transition-property:width}
 .folder-drawer-trigger{display:none}

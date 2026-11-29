@@ -414,7 +414,7 @@ body.settings-open>.ovtrack.page,body.photolight-open>.ovtrack.page{display:none
 [data-overlay-scrollbar]{scrollbar-width:none}
 [data-overlay-scrollbar]::-webkit-scrollbar{display:none}
 /* 边缘只提示仍可滚动的方向；透明渐隐适配每一档底色，覆盖层不拦点击与滚轮。 */
-[data-scroll-edges]{mask-image:linear-gradient(to bottom,transparent,#000 var(--scroll-edge-top),#000 calc(100% - var(--scroll-edge-bottom)),transparent)}
+[data-scroll-edges]{mask-image:var(--scroll-edges-mask,linear-gradient(to bottom,transparent,#000 var(--scroll-edge-top),#000 calc(100% - var(--scroll-edge-bottom)),transparent))}
 /* 横向行不显示滚动条（本来就能拖动/滚轮横滚） */
 .tier,.tagbar,.srow{scrollbar-width:none}
 .tier::-webkit-scrollbar,.tagbar::-webkit-scrollbar,
@@ -439,10 +439,6 @@ body.settings-open>.ovtrack.page,body.photolight-open>.ovtrack.page{display:none
    margin:auto 的居中盒，菜单会被拉宽并落在屏幕正中，而定位算的是 left/top。 */
 .popmenu[popover]{inset:auto;margin:0}
 
-/* Geist Modal 的操作条；弹层本身、正文与表单的几何在 frontend/src/ui-kit/modal.css。 */
-.geist-modal-footer{position:sticky;bottom:0;display:flex;justify-content:space-between;gap:16px;
-  padding:12px;background:var(--surface)}
-.geist-modal-footer>div{display:flex;gap:16px}
 .modalfield{display:grid;gap:8px}
 .modalfield>span{color:var(--muted);font-size:var(--fs-xs)}
 /* 一排能撤掉的名牌。整块不是命中区，能点的只有每块右边那一枚——名字本身在这里

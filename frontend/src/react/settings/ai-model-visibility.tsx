@@ -1,5 +1,4 @@
 import { useState, useSyncExternalStore } from 'react';
-import { Heading } from 'react-aria-components';
 import { RiEyeLine } from '@remixicon/react';
 import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
@@ -7,9 +6,8 @@ import { appSettingsStore } from '../../appearance/settings';
 import { errorMessage } from '../../api';
 import { t } from '../../i18n';
 import { AIProviderLabel } from '../components/ai-provider-logo';
-import { ModalFrame } from '../components/modal-frame';
+import { ModalFrame, ModalHeader } from '../components/modal-frame';
 import { OrderedPreferenceList } from '../components/ordered-preference-list';
-import { SettingsDialogClose } from '../components/settings-dialog-close';
 import { ErrorText, Help } from './section';
 import { aiModelLabel, matchesAIModel, useAIConnectionModels, type AIModel } from './use-ai-models';
 
@@ -76,16 +74,9 @@ export function AIModelVisibilityButton({ connection, disabled }: { connection: 
     <ModalFrame isOpen={open} onOpenChange={setOpen} width="form" fitVisualViewport
       shouldCloseOnInteractOutside={element => !element.closest('[data-trigger="Select"]')}
       surfaceClassName="peach-react">
-      <header className="flex items-start justify-between gap-4 border-b border-separator-border px-5 py-4">
-        <div className="flex min-w-0 flex-col gap-1">
-          <Heading slot="title" className="text-title-2-medium text-text-primary" data-copy-key="settings.aiLibrary.visibility.title">{copy('title')}</Heading>
-          <p className="text-body-2-regular text-text-secondary">
-            <AIProviderLabel provider={connection.id} label={connection.label} />
-          </p>
-        </div>
-        <SettingsDialogClose label={t('catalog:shared.close')} onPress={() => setOpen(false)} />
-      </header>
-      <div className="flex min-w-0 flex-col gap-4 px-5 py-4">
+      <ModalHeader title={<span data-copy-key="settings.aiLibrary.visibility.title">{copy('title')}</span>}
+        description={<AIProviderLabel provider={connection.id} label={connection.label} />} onClose={() => setOpen(false)} />
+      <div data-modal-body="footer" data-modal-content="" className="flex min-w-0 flex-col gap-4 overflow-y-auto">
         <Help><span data-copy-key="settings.aiLibrary.visibility.description">{copy('description')}</span></Help>
         {catalog.isPending ? <Help role="status">{t('settings:aiLibrary.modelsLoading')}</Help> : null}
         {catalog.error ? <div className="flex flex-wrap items-center gap-2">
@@ -108,7 +99,7 @@ export function AIModelVisibilityButton({ connection, disabled }: { connection: 
           </> : <Help>{copy('noModels')}</Help>}
         </> : null}
       </div>
-      <footer className="flex flex-wrap justify-end gap-2 border-t border-separator-border px-5 py-4">
+      <footer data-modal-footer="actions">
         <Button type="button" size="small" variant="secondary" onClick={() => setOpen(false)}>{t('settings:aiLibrary.cancelProvider')}</Button>
         <Button type="button" size="small" disabled={draft.mode === 'picked' && !catalog.isSuccess} onClick={save}>
           {t('settings:shared.saveSettings')}

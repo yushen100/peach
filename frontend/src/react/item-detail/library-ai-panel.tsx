@@ -1,8 +1,6 @@
 import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Heading } from 'react-aria-components';
 import { Button, ButtonLink } from '@/components/base/buttons/button';
-import { CloseButton } from '@/components/base/buttons/close-button';
 import { Checkbox } from '@/components/base/checkbox/checkbox';
 import { Select, SelectItem } from '@/components/base/select/select';
 import { Input } from '@/components/base/input/input';
@@ -15,7 +13,7 @@ import { aiModelLabel, AI_ASSET_TASKS, preferredAIConnection } from '../settings
 import { ErrorText, Help } from '../settings/section';
 import { Note } from '../components/note';
 import { busyProps, useAction } from '../settings/use-action';
-import { ModalFrame } from '../components/modal-frame';
+import { ModalFrame, ModalHeader } from '../components/modal-frame';
 import { spriteGlyph } from '../components/sprite-glyph';
 
 const LANGUAGES = ['zh-TW', 'zh-CN', 'en'] as const;
@@ -210,22 +208,19 @@ export function LibraryAIPanel({ id, code, cover, onSaved, initialTask = 'transl
       <AssistantIcon />
     </button>
     <ModalFrame isOpen={open} onOpenChange={setOpen} width="form" fitVisualViewport>
-      <header className="sticky top-0 z-1 flex items-center justify-between gap-3 border-b border-separator-border bg-background-full px-5 py-3">
-        <Heading slot="title" className="text-title-2-medium text-text-primary">
-          <span data-copy-key="catalog.aiLibrary.title">{t('catalog:aiLibrary.title')}</span>
-        </Heading>
-        <CloseButton size="sm" aria-label={t('catalog:shared.close')} onClick={() => setOpen(false)} />
-      </header>
-      <div className="flex min-w-0 flex-col gap-3 p-5 wrap-anywhere">{content}</div>
-      <div className="flex flex-wrap items-center justify-end gap-3 px-5 pb-5">
-        {alreadySaved ? <Help>{t('catalog:aiLibrary.translationSaved')}</Help> : null}
-        <Button size="small" disabled={!source.data || !active || Boolean(setupError) || busy || Boolean(alreadySaved)}
-          {...busyProps(action.busy === 'generate')} onClick={generate}>
-          <span data-copy-key={task === 'translate' ? 'catalog.aiLibrary.startTranslation' : 'catalog.aiLibrary.generate'}>
-            {t(task === 'translate' ? 'catalog:aiLibrary.startTranslation' : 'catalog:aiLibrary.generate')}
-          </span>
-        </Button>
+      <ModalHeader title={<span data-copy-key="catalog.aiLibrary.title">{t('catalog:aiLibrary.title')}</span>} onClose={() => setOpen(false)} />
+      <div data-modal-body="footer" data-modal-content="" className="flex min-w-0 flex-col gap-3 overflow-y-auto wrap-anywhere">
+        {content}
       </div>
+      <footer data-modal-footer="">
+          {alreadySaved ? <Help>{t('catalog:aiLibrary.translationSaved')}</Help> : null}
+          <Button size="small" disabled={!source.data || !active || Boolean(setupError) || busy || Boolean(alreadySaved)}
+            {...busyProps(action.busy === 'generate')} onClick={generate}>
+            <span data-copy-key={task === 'translate' ? 'catalog.aiLibrary.startTranslation' : 'catalog.aiLibrary.generate'}>
+              {t(task === 'translate' ? 'catalog:aiLibrary.startTranslation' : 'catalog:aiLibrary.generate')}
+            </span>
+          </Button>
+      </footer>
     </ModalFrame>
   </>;
 }

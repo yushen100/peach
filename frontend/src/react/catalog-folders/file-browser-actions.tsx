@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Heading } from 'react-aria-components';
 import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
 import { apiSend } from '../../api';
 import { serverLabel } from '../../core/server-text';
 import { t } from '../../i18n';
 import { attachHoldToConfirm } from '../../ui-kit/hold-to-confirm';
-import { ModalFrame } from '../components/modal-frame';
+import { ModalFrame, ModalHeader } from '../components/modal-frame';
 import { Note } from '../components/note';
 import { busyProps } from '../settings/busy-props';
 
@@ -36,14 +35,16 @@ export function FileNameDialog({ mode, item, busy, errors, portal, submit, close
   };
   return <ModalFrame isOpen label={label} onOpenChange={open => { if (!open && !busy) close() }} width="form"
     portalContainer={portal} surfaceClassName="peach-react">
-    <form className="flex min-w-0 flex-col gap-4 p-6" onSubmit={onSubmit}>
-      <Heading slot="title" className="text-title-2-medium">{label}</Heading>
+    <form className="flex min-h-0 min-w-0 flex-col" onSubmit={onSubmit}>
+      <ModalHeader title={label} onClose={close} closeDisabled={busy} />
+      <div data-modal-body="footer" data-modal-content="" className="flex flex-col gap-3 overflow-y-auto">
       <Input label={t('shell:mediaDirectory.name')} value={name} onChange={setName} autoFocus isReadOnly={busy} />
       {errors.length ? <Note tone="error">{errors.join('\n')}</Note> : null}
-      <div className="flex flex-wrap justify-end gap-2">
+      </div>
+      <footer data-modal-footer="actions">
         <Button variant="secondary" disabled={busy} onClick={close}>{t('shell:shared.cancel')}</Button>
         <Button type="submit" variant="primary" {...busyProps(busy)} disabled={!name.trim() || name === item?.name}>{label}</Button>
-      </div>
+      </footer>
     </form>
   </ModalFrame>;
 }
@@ -54,21 +55,23 @@ export function FileTrashDialog({ items, busy, errors, portal, submit, close }: 
   const button = useRef<HTMLButtonElement>(null);
   useEffect(() => button.current ? attachHoldToConfirm(button.current) : undefined, []);
   const label = t('shell:mediaDirectory.moveToTrash');
-  return <ModalFrame isOpen width="form" label={label} surfaceClassName="peach-react" portalContainer={portal}
+  return <ModalFrame isOpen width="form" role="alertdialog" label={label} surfaceClassName="peach-react" portalContainer={portal}
     onOpenChange={open => { if (!open && !busy) close() }}>
-    <div className="flex min-w-0 flex-col gap-4 p-6">
-      <Heading slot="title" className="text-title-2-medium">{label}</Heading>
+    <div className="flex min-h-0 min-w-0 flex-col">
+      <ModalHeader title={label} />
+      <div data-modal-body="footer" data-modal-content="" className="flex flex-col gap-3 overflow-y-auto">
       <p className="text-body-regular text-text-secondary">{t('shell:mediaDirectory.trashConfirm', { count: items.length })}</p>
       <ul className="max-h-40 overflow-auto text-body-regular text-text-secondary" aria-label={t('shell:confirmModal.selectedItems')}>
         {items.map(item => <li className="break-all" key={item.name}>{item.name}</li>)}
       </ul>
       {errors.length ? <Note tone="error">{errors.join('\n')}</Note> : null}
-      <div className="flex flex-wrap justify-end gap-2">
+      </div>
+      <footer data-modal-footer="actions">
         <Button variant="secondary" autoFocus disabled={busy} onClick={close}>{t('shell:shared.cancel')}</Button>
         <Button ref={button} variant="danger" {...busyProps(busy)} onClick={() => { if (!busy) submit() }}>
           {t('shell:holdToConfirm.label', { action: label })}
         </Button>
-      </div>
+      </footer>
     </div>
   </ModalFrame>;
 }

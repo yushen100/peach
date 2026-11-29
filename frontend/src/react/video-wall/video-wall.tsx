@@ -29,6 +29,7 @@ import { exitWall, unfilteredWallAddress } from './wall-route';
 import { removeWallBootSkeleton } from './wall-boot';
 import { t } from '../../i18n';
 import './video-wall.css';
+import { ModalClose } from '../components/modal-frame';
 
 interface VideoWallProps {
   sessionKey: string;
@@ -447,9 +448,8 @@ export function VideoWall({ items, finite, hasMore, busy, loading = false, error
               onClick={() => pageDetail(1)}><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevron-right" /></svg></button>
             <span>{catalogIndex + 1} / {items.length}</span>
           </div> : null}
-          <button type="button" data-wall-focus-close="" aria-label={t('catalog:videoWall.collapseVideo')} title={t('catalog:shared.collapse')} onClick={() => close()}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-x" /></svg>
-          </button>
+          <ModalClose data-wall-focus-close="" label={t('catalog:videoWall.collapseVideo')}
+            title={t('catalog:shared.collapse')} onClick={() => close()} />
         </div>
         <div ref={detailContent} data-wall-details-content="">
           <header data-wall-focus-head="">

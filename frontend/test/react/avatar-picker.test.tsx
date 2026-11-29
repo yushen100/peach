@@ -160,7 +160,7 @@ it('人像框选里能整张使用，作品画面不给这条路', async () => {
   await click(cells()[1]);
   await settle();
   expect(buttonNamed('整张使用')).toBeNull();
-  await click(buttonNamed('返回备选图片'));
+  await click(dialog()?.querySelector('button[aria-label="返回备选图片"]'));
   await settle();
   await click(cells()[0]);
   await settle();
@@ -394,7 +394,7 @@ it('保存失败返回候选并重新选图时只显示当前操作的错误', a
   await click(buttonNamed('用这一块'));
   await settle();
   expect(dialog()?.textContent).toContain('图片数据不完整或无法解码');
-  await click(buttonNamed('返回备选图片'));
+  await click(dialog()?.querySelector('button[aria-label="返回备选图片"]'));
   await settle();
   expect(dialog()?.textContent).not.toContain('图片数据不完整或无法解码');
   await click(cells()[0]);
@@ -611,7 +611,7 @@ it('框错了能返回备选图片，回去还是那一屏', async () => {
   await openPicker();
   await click(cells()[0]);
   await settle();
-  await click(buttonNamed('返回备选图片'));
+  await click(dialog()?.querySelector('button[aria-label="返回备选图片"]'));
   await settle();
   expect(cells()).toHaveLength(1);
   expect(calls).toHaveLength(1);

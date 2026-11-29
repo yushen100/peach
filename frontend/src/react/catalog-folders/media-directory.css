@@ -13,20 +13,13 @@
 @media (prefers-reduced-motion: reduce) {
   [data-directory-refresh][aria-busy='true'] svg { animation: none; }
 }
-[data-media-directory-header] { display: flex; flex: none; align-items: center; justify-content: space-between; padding: 20px 24px 8px; }
 [data-media-directory-toolbar] { display: flex; flex: none; align-items: center; gap: 12px; min-width: 0; padding: 4px 24px 12px; }
 [data-media-directory-body] { --media-directory-row-height: 40px; display: flex; flex: 0 1 auto; flex-direction: column; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 24px; }
 .peach-react [data-media-directory-body] [data-board-data-table] { display: flex; min-height: 0; max-height: 100%; border: 0; border-radius: 0; background: transparent; }
 [data-media-directory-body] [data-resizable-table] > :first-child { display: flex; width: 100%; min-height: 0; }
 [data-media-directory-body] [data-board-data-table] .overflow-x-auto { overflow: auto; }
-[data-media-directory-body] [data-board-data-table] [data-scroll-edges] {
-  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--scroll-edge-bottom)), transparent);
-}
 [data-media-directory-body] [data-board-data-table] .ui-ov-edge-top {
-  /* 覆盖表头下沿的亚像素接缝。 */
-  top: calc(var(--media-directory-row-height) - 1px);
-  height: 21px;
-  backdrop-filter: blur(4px);
+  top: var(--media-directory-row-height);
 }
 [data-media-directory-body] .bui-table { table-layout: fixed; }
 [data-directory-column] > [data-table-column-filter] { flex: 0 1 auto; }

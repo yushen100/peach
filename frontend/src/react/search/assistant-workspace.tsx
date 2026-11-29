@@ -1,12 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Heading } from 'react-aria-components';
-import { RiArrowLeftLine, RiArrowUpLine, RiCloseLine, RiExpandLeftRightLine, RiSettings3Line, RiStopFill } from '@remixicon/react';
+import { RiArrowLeftLine, RiArrowUpLine, RiExpandLeftRightLine, RiSettings3Line, RiStopFill } from '@remixicon/react';
 import { Button, ButtonLink } from '@/components/base/buttons/button';
 import { IconButton } from '@/components/base/buttons/icon-button';
 import { ComposerLoader } from '@/components/application/composer-loader/composer-loader';
 import { cx } from '@/utils/cx';
 import { t } from '../../i18n';
-import { ModalFrame } from '../components/modal-frame';
+import { ModalFrame, ModalHeader } from '../components/modal-frame';
 import { useOverlayScrollbar } from '../components/overlay-scrollbar';
 import { AssistantMascot } from './assistant-mascot';
 import { AssistantSuggestInput } from './assistant-suggest';
@@ -86,12 +85,8 @@ export function AssistantWorkspace({ focusKey, resultKey, active, compose, histo
       </aside>
     </div>
     <ModalFrame width="form" side="right" isOpen={historyOpen} onOpenChange={setHistoryOpen} fitVisualViewport>
-      <div className="flex items-center justify-between gap-3 px-4 pt-4">
-        <Heading slot="title" className="text-title-2-medium text-text-primary">{assistantCopy('history')}</Heading>
-        <Button size="small" variant="ghost" iconOnly leadingIcon={RiCloseLine} aria-label={t('catalog:shared.close')}
-          onClick={() => setHistoryOpen(false)} />
-      </div>
-      <div className="min-w-0 p-4">{history(() => setHistoryOpen(false))}</div>
+      <ModalHeader title={assistantCopy('history')} onClose={() => setHistoryOpen(false)} />
+      <div data-modal-body="" data-modal-content="" className="min-w-0 overflow-y-auto">{history(() => setHistoryOpen(false))}</div>
     </ModalFrame>
   </div>;
 }

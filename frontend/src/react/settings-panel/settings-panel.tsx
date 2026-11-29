@@ -377,25 +377,11 @@ function SettingsPanel({ host: current, view: shown }: { host: SettingsPanelHost
   };
   const editor: SettingsEditorHost = { ...current, saveLocal: save, feedback };
 
-  /* 标题下那道影子的门槛是那段留白自己：它长在这一栏的上内边距上，滚掉它就等于两块重合，
-     差 4px 时点亮。留白的值只写在 `--settings-gap` 一处，这里读它。 */
-  const fade = () => {
-    const [box, body] = [card.current, scroll.current];
-    if (!box || !body) return;
-    const gap = parseFloat(getComputedStyle(box).getPropertyValue('--settings-gap')) || 0;
-    box.toggleAttribute('data-scrolled', body.scrollTop > Math.max(gap - 4, 0));
-  };
-  const fadeRef = useRef(fade);
-  fadeRef.current = fade;
-
   useLayoutEffect(() => {
     const body = scroll.current;
     if (!body || !panel.current) return undefined;
     resync.current = attachOverlayScrollbar(body) ?? resync.current;
     current.attached(panel.current);
-    const listener = () => fadeRef.current();
-    body.addEventListener('scroll', listener, { passive: true });
-    return () => body.removeEventListener('scroll', listener);
   }, [current]);
   /* 换分区、每次打开都回到顶上；换了分区时标题逐字揭示，只开合不放。 */
   useLayoutEffect(() => {
@@ -403,10 +389,9 @@ function SettingsPanel({ host: current, view: shown }: { host: SettingsPanelHost
     lastTab.current = shown.tab;
     if (scroll.current) scroll.current.scrollTop = 0;
     if (moved && head.current) revealTexts(head.current, 'h2');
-    fadeRef.current();
   }, [shown.tab, shown.epoch]);
   /* 换分区、展开收起一组都只切 `hidden`，滚动条的观察器只看子树增删，内容长短变了它不知道。
-     每次画完按新的内容长度重量一遍滑块和两端渐隐。 */
+     每次画完按新的内容长度重量一遍滑块和两端阴影。 */
   useLayoutEffect(() => { resync.current?.() });
 
   const epoch = shown.epoch;
@@ -426,8 +411,8 @@ function SettingsPanel({ host: current, view: shown }: { host: SettingsPanelHost
       onClick={(event) => { if (event.target === event.currentTarget) close() }}>
       <UNSAFE_PortalProvider getContainer={() => overlayHost(panel.current)}>
       <div data-settings-card="" ref={card}>
-        <div data-settings-head="" ref={head}>
-          <h2 id="settingsTitle">{SECTIONS[shown.tab].title}</h2>
+        <div data-settings-head="" data-modal-header="" ref={head}>
+          <h2 id="settingsTitle" data-modal-title="">{SECTIONS[shown.tab].title}</h2>
           <span data-settings-save-status={receiptState ?? ''} role="status" aria-live="polite" aria-atomic="true">
             {receiptState ? <>
               {receiptState !== 'saving' ? <Icon name={receiptState === 'saved' ? 'check' : 'circle-alert'} /> : null}
@@ -442,7 +427,7 @@ function SettingsPanel({ host: current, view: shown }: { host: SettingsPanelHost
         </div>
         <SettingsNav tab={shown.tab} epoch={epoch} configurable={shown.configurable} onSelect={select} feedback={feedback}
           openConfiguration={() => { close(false); current.openConfiguration() }} />
-        <div data-settings-scroll="" ref={scroll} onInputCapture={(event) => {
+        <div data-settings-scroll="" data-modal-body="" ref={scroll} onInputCapture={(event) => {
           if (event.target instanceof HTMLInputElement && event.target.type === 'number') clearReceipt();
         }}>
           <Group index={0} tab={shown.tab}>
