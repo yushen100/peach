@@ -435,7 +435,8 @@ def playback_request(opener, base: str, path: str, body: dict | None = None, met
 
 
 def assert_playback_fixture_stream(opener, base: str, asset: int) -> None:
-    request = urllib.request.Request(base + f"/stream?id={asset}", headers={"Range": "bytes=0-15"})
+    """Read the original asset bytes after restart without starting a conversion."""
+    request = urllib.request.Request(base + f"/stream?id={asset}&original=1", headers={"Range": "bytes=0-15"})
     with opener.open(request, timeout=15) as response:
         assert response.status == 206
         assert response.read(16) == base64.b64decode(_AV1_SAMPLE)[:16]
