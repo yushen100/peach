@@ -442,6 +442,58 @@ class OfficialMoves(unittest.TestCase):
         self.assertEqual(self.entries[target], 20)
         self.dav.rename.assert_called_once_with(source, target)
 
+    def test_rename_reads_each_parent_once_per_observation_and_rechecks_after_save(self):
+        source, target = r'A:\old\film.mp4', r'A:\old\title.mp4'
+        self.dav.listing = Mock(wraps=self.listing)
+        self.dav.settle_file(source, target, {}, Mock())
+        observed = [call.args[0] for call in self.dav.listing.call_args_list]
+        # 初次取证、写回执后的提交前核对、提交后的落点核验。
+        self.assertEqual(observed.count(r'A:\old'), 3)
+        self.assertEqual(self.entries[target], 20)
+        self.relocate(target, source)
+        self.dav.rename.reset_mock()
+        def occupy():
+            self.entries[target] = 42
+        with self.assertRaises(UnconfirmedMove):
+            self.dav.settle_file(source, target, {}, occupy)
+        self.dav.rename.assert_not_called()
+
+    def test_confirmation_retries_read_fresh_rows_and_submit_a_file_only_once(self):
+        source, target = r'A:\old\film.mp4', r'A:\new\film.mp4'
+        self.dav.confirm_attempts = 2
+        self.dav.move_remote.side_effect = None
+        self.dav.move_remote.return_value = ACCEPTED
+        with patch.object(organize_clouddrive.time, 'sleep', side_effect=lambda _: self.relocate(source, target)) as wait:
+            self.dav.settle_file(source, target, {}, Mock())
+        wait.assert_called_once()
+        self.dav.move_remote.assert_called_once_with(source, target)
+
+    def test_confirmation_requires_a_complete_listing_of_both_changed_parents(self):
+        source, target = r'A:\old\film.mp4', r'A:\new\film.mp4'
+        def remove_old_directory(old, new):
+            self.relocate(old, new)
+            self.entries.pop(r'A:\old')
+            return ACCEPTED
+        self.dav.move_remote.side_effect = remove_old_directory
+        intent = {}
+        with self.assertRaises(UnconfirmedMove):
+            self.dav.settle_file(source, target, intent, Mock())
+        self.assertEqual(intent['size'], 20)
+        for verify_only in (False, True):
+            with self.subTest(verify_only=verify_only), self.assertRaises(UnconfirmedMove):
+                self.dav.settle_file(source, target, intent, Mock(), verify_only=verify_only)
+        self.dav.move_remote.assert_called_once_with(source, target)
+
+    def test_missing_destination_parent_after_creation_stops_before_submission(self):
+        source, target = r'A:\old\film.mp4', r'A:\new\film.mp4'
+        def remove_new_parent():
+            self.entries.pop(r'A:\new')
+        self.dav.create_folder = Mock()
+        with self.assertRaises(UnconfirmedMove):
+            self.dav.settle_file(source, target, {}, remove_new_parent)
+        self.dav.create_folder.assert_called_once_with(r'A:\new')
+        self.dav.move_remote.assert_not_called()
+
     def test_official_move_preserves_size_and_refreshes_both_parents(self):
         self.dav.move('A:\\old\\film.mp4', 'A:\\new\\film.mp4')
         self.assertEqual(self.entries['A:\\new\\film.mp4'], 20)
@@ -659,6 +711,22 @@ class OfficialDirectoryEvidence(unittest.TestCase):
         self.assertEqual(rows, [dict(path='A:\\old\\creator@handle\\film.mp4', directory=False, size=20)])
         self.assertEqual(self.paths, [('/Pikpak', True), ('/Pikpak/old', True), ('/Pikpak/old/creator@handle', True)])
         self.assertTrue(all(stream.cancelled for stream in self.streams))
+
+    def test_siblings_share_ancestor_evidence_only_within_the_same_read(self):
+        self.entries['/Pikpak/old'].append(('other', True, 0))
+        self.entries['/Pikpak/old/other'] = []
+        parents = [PureWindowsPath(r'A:\old\creator@handle'), PureWindowsPath(r'A:\old\other')]
+        def read(path):
+            return organize_clouddrive._read_cloud_directory(self.cloud, path, MAPPING)
+        rows = organize_clouddrive._directory_listings(MAPPING, parents, read)
+        self.assertEqual(rows[parents[0]][0]['size'], 20)
+        self.assertEqual(rows[parents[1]], [])
+        self.assertCountEqual(self.paths, [(path, True) for path in self.entries])
+        self.entries['/Pikpak/old'] = []
+        self.paths.clear()
+        self.assertEqual(organize_clouddrive._directory_listings(MAPPING, parents, read),
+                         dict.fromkeys(parents))
+        self.assertEqual(self.paths, [('/Pikpak', True), ('/Pikpak/old', True)])
 
     def test_bound_account_refuses_explicitly_foreign_members_and_accepts_unspecified_ownership(self):
         mapping = organize_clouddrive.PikPakPaths('A:\\', '/Pikpak', account='first')

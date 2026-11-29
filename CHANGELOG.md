@@ -18,7 +18,7 @@ Entries are written for users to scan: one sentence each, saying where something
 
 ### Added / 新增
 
-- **Library**: Organize PikPak files by template and roll back a batch after CloudDrive verifies the changes (#928). / **馆藏**：PikPak 文件可按模板批量改名、归入目录和回滚，操作结果由 CloudDrive 核验（#928）。
+- **Library**: Organize PikPak files by template and roll back a batch. CloudDrive verifies each change with fewer directory reads (#928). / **馆藏**：PikPak 文件可按模板批量改名、归入目录和回滚。CloudDrive 逐步核验结果，减少重复读取目录（#928）。
 
 - **Interface**: Search official setup and troubleshooting guides from the AI Assistant and open the source pages. / **界面**：AI 助手可查询官方安装与排障说明，并打开原文。
 - **Settings**: Connect OpenCode from AI settings and open its usage page there (#898). / **配置**：在 AI 配置中接入 OpenCode，并从服务卡打开用量页面（#898）。

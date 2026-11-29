@@ -197,6 +197,38 @@ def _configured_paths(sample_path: str, roots, prefixes) -> PikPakPaths:
     return mapping
 
 
+def _directory_listings(mapping, parents, read):
+    """一次核验只读每层一次。缺失目录返回 None，已读空目录返回空列表。"""
+    root = PureWindowsPath(mapping.root)
+    results = dict.fromkeys(parents)
+    needed, ancestors = set(results), set()
+    for parent in results:
+        parts = mapping.relative(str(parent))
+        if len(parts) > 32:
+            raise UserValueError('errors.organizeClouddrive.cloudPathTooDeep')
+        ancestors.update(root.joinpath(*parts[:depth]) for depth in range(len(parts)))
+    needed.update(ancestors)
+    reachable = {root}
+    for parent in sorted(needed, key=lambda path: (len(path.parts), path)):
+        if parent not in reachable:
+            continue
+        rows = read(str(parent))
+        if parent in results:
+            results[parent] = rows
+        if parent in ancestors:
+            children = (PureWindowsPath(row['path']) for row in rows if row['directory'])
+            reachable.update(child for child in children if child in needed)
+    return results
+
+
+def _listed_directory(mapping, path, read):
+    parent = PureWindowsPath(path)
+    rows = _directory_listings(mapping, (parent,), read)[parent]
+    if rows is None:
+        raise UserFileNotFoundError('errors.organizeClouddrive.cloudParentMissing')
+    return rows
+
+
 class PikPakDav:
     """已声明 PikPak 目录的一次移动：官方接口提交一次，官方完整目录确认结果。
 
@@ -204,10 +236,10 @@ class PikPakDav:
     跨目录移动，回 `ACCEPTED`、`REJECTED` 或 `None`。
     """
 
-    def __init__(self, http: httpx.Client | None, mapping: PikPakPaths, refresh, *, listing, rename, move_remote,
+    def __init__(self, http: httpx.Client | None, mapping: PikPakPaths, expire, *, listing, rename, move_remote,
                  confirm_attempts=1, create_folder=None, account_id=None):
         self.mapping = mapping
-        self.http, self.root, self.refresh = http, PureWindowsPath(mapping.root), refresh
+        self.http, self.root, self.expire = http, PureWindowsPath(mapping.root), expire
         self.rename = rename
         self.listing = listing
         self.move_remote = move_remote
@@ -242,8 +274,11 @@ class PikPakDav:
             raise UserOSError('errors.organizeClouddrive.webdavNoResponse') from None
 
     def list(self, path):
-        self.url(path)
-        return self.listing(path)
+        return _listed_directory(self.mapping, path, self.listing)
+
+    def refresh(self, path):
+        self.expire(path)
+        return self.list(path)
 
     def tree(self, path):
         pending, files, visited = [path], [], set()
@@ -289,19 +324,14 @@ class PikPakDav:
             return self.rename(source, target)
         return self.move_remote(source, target)
 
-    def _file_entries(self, route):
+    def _file_listings(self, route):
+        return _directory_listings(self.mapping, (path.parent for path in route), self.listing)
+
+    def _file_entries(self, route, listings):
         """按云端目录的实际拼写定位各步文件，大小写相同的另一个目标也算冲突。"""
-        listings = {}
         entries = []
         for path in route:
-            if path.parent not in listings:
-                try:
-                    listings[path.parent] = self.list(str(path.parent))
-                except UserFileNotFoundError as error:
-                    if error.code != 'errors.organizeClouddrive.cloudParentMissing':
-                        raise
-                    listings[path.parent] = []
-            matches = [row for row in listings[path.parent] if PureWindowsPath(row['path']) == path]
+            matches = [row for row in listings[path.parent] or () if PureWindowsPath(row['path']) == path]
             if len(matches) > 1:
                 raise UserValueError('errors.organizeClouddrive.cloudListingInvalid')
             row = next(iter(matches), None)
@@ -312,21 +342,37 @@ class PikPakDav:
             entries.append(row)
         return entries
 
-    def _file_position(self, route, intent):
+    def _file_position(self, route, intent, listings, *, resuming=False):
         """同一时刻只有已准备步骤的起点或终点能持有相同体积的文件。"""
-        entries = self._file_entries(route)
+        entries = self._file_entries(route, listings)
         occupied = [(index, row) for index, row in enumerate(entries) if row is not None]
-        if len(occupied) == 1:
-            index, row = occupied[0]
-            if index in (intent['step'], intent['step'] + 1) and not row['directory'] and row['size'] == intent['size']:
-                return index
-        raise UnconfirmedMove()
+        if len(occupied) != 1:
+            raise UnconfirmedMove()
+        index, row = occupied[0]
+        step = intent['step']
+        if index not in (step, step + 1) or row['directory'] or row['size'] != intent['size']:
+            raise UnconfirmedMove()
+        # 续跑时，文件仍在这一步的起点可以补建目标目录。提交与确认到位都要读到两端目录。
+        origin = step + 1 if intent.get('restoring') else step
+        if not (resuming and index == origin):
+            if any(listings[path.parent] is None for path in route[step:step + 2]):
+                raise UnconfirmedMove()
+        return index
+
+    def _position_after_submission(self, route, intent, parents):
+        for parent in parents:
+            self.expire(str(parent))
+        listings = self._file_listings(route)
+        return self._file_position(route, intent, listings)
 
     def _submit_file_step(self, route, intent, position, destination):
         """提交一次，按有界的只读核验确认结果；部分移动的失败仍保留意图。"""
         source, target = route[position], route[destination]
-        self.ensure_parent(str(target))
-        if self._file_position(route, intent) != position:
+        listings = self._file_listings(route)
+        if listings[target.parent] is None:
+            self.ensure_parent(str(target))
+            listings = self._file_listings(route)
+        if self._file_position(route, intent, listings) != position:
             raise UnconfirmedMove()
         try:
             status = self.submit_move(str(source), str(target))
@@ -335,9 +381,7 @@ class PikPakDav:
         for attempt in range(self.confirm_attempts):
             final = attempt + 1 == self.confirm_attempts
             try:
-                for parent in {source.parent, target.parent}:
-                    self.refresh(str(parent))
-                if self._file_position(route, intent) == destination:
+                if self._position_after_submission(route, intent, {source.parent, target.parent}) == destination:
                     return
             except (UnconfirmedMove, OSError, ValueError):
                 if final or status == REJECTED:
@@ -357,9 +401,9 @@ class PikPakDav:
         """根据同一份意图退回实际走过的步骤，原件到位才结束。"""
         self._settle_file(source, target, intent, save, 'restore')
 
-    def _original_file_size(self, route):
+    def _original_file_size(self, route, listings):
         """确认原件是文件，且中间路径和最终路径均未被占用。"""
-        original, *destinations = self._file_entries(route)
+        original, *destinations = self._file_entries(route, listings)
         if original is None or original['directory']:
             raise UserFileNotFoundError('errors.organizeClouddrive.webdavSourceNotFound')
         if any(destinations):
@@ -387,11 +431,14 @@ class PikPakDav:
         route = self._file_route(source, target, intent)
         identity = {'source': str(route[0]), 'target': str(route[-1]), 'root': self.mapping.root, 'remote': self.mapping.remote,
                     'dav_root': self.mapping.dav_root}
-        if not intent and mode != 'verify':
-            size = self._original_file_size(route)
+        preparing = not intent and mode != 'verify'
+        if preparing:
+            listings = self._file_listings(route)
+            size = self._original_file_size(route, listings)
             if mode == 'restore':
                 return
-            self.ensure_parent(target)
+            if listings[route[-1].parent] is None:
+                self.ensure_parent(target)
             intent.update(identity, size=size, step=0, account_id=self.account_id)
             try:
                 save()
@@ -403,7 +450,8 @@ class PikPakDav:
                 or (mode == 'apply' and intent.get('restoring'))):
             raise UnconfirmedMove()
         try:
-            position = self._file_position(route, intent)
+            position = 0 if preparing else self._file_position(
+                route, intent, self._file_listings(route), resuming=mode != 'verify')
             self._check_file_account(intent, save, mode)
             goal = 0 if mode == 'restore' else len(route) - 1
             if mode == 'verify' and position != goal:
@@ -498,42 +546,38 @@ def _confirm_member_account(member, account):
             raise UserValueError('errors.organizeClouddrive.accountMismatch')
 
 
+def _read_cloud_directory(cloud, path, mapping):
+    """读取单个官方目录的全部成员，校验账号、父目录、重名和体积。"""
+    parent = PureWindowsPath(path)
+    request = ListRequest(path=mapping.cloud_path(path), forceRefresh=True)
+    call = cloud.channel.unary_stream(SERVICE + 'GetSubFiles',
+        request_serializer=ListRequest.SerializeToString, response_deserializer=ListReply.FromString)
+    stream = call(request, timeout=15, metadata=(('authorization', 'Bearer ' + cloud.token),))
+    rows, seen = [], set()
+    prefix = (CloudPrefix(mapping.remote, mapping.root),)
+    try:
+        for response in stream:
+            for member in response.subFiles:
+                name = PureWindowsPath(map_cloud_path(member.fullPathName, prefix))
+                if name.parent != parent or str(name).casefold() in seen or member.size < 0:
+                    raise UserValueError('errors.organizeClouddrive.cloudListingInvalid')
+                _confirm_member_account(member, mapping.account)
+                seen.add(str(name).casefold())
+                rows.append(dict(path=str(name), size=member.size, directory=member.isDirectory))
+            if len(rows) > MAX_FILES:
+                raise UserValueError('errors.organizeClouddrive.cloudListingTooLarge')
+    except grpc.RpcError as error:
+        params = {'status': error.code().name}
+        if error.code() in {grpc.StatusCode.UNAVAILABLE, grpc.StatusCode.DEADLINE_EXCEEDED, grpc.StatusCode.ABORTED}:
+            raise RetryableIOError('errors.organizeClouddrive.cloudListingUnavailable', params) from None
+        raise UserOSError('errors.organizeClouddrive.cloudListingUnavailable', params) from None
+    finally:
+        stream.cancel()
+    return rows
+
+
 def _cloud_listing(cloud, path, mapping):
-    """逐层完整读取官方目录元数据并校验来源、父目录与重名。"""
-    relative = mapping.relative(path)
-    if len(relative) > 32:
-        raise UserValueError('errors.organizeClouddrive.cloudPathTooDeep')
-    previous = None
-    for depth in range(len(relative) + 1):
-        parent = PureWindowsPath(mapping.root, *relative[:depth])
-        if previous is not None and not any(PureWindowsPath(row['path']) == parent and row['directory'] for row in previous):
-            raise UserFileNotFoundError('errors.organizeClouddrive.cloudParentMissing')
-        request = ListRequest(path=mapping.cloud_path(str(parent)), forceRefresh=True)
-        call = cloud.channel.unary_stream(SERVICE + 'GetSubFiles',
-            request_serializer=ListRequest.SerializeToString, response_deserializer=ListReply.FromString)
-        stream = call(request, timeout=15, metadata=(('authorization', 'Bearer ' + cloud.token),))
-        rows, seen = [], set()
-        try:
-            for response in stream:
-                for member in response.subFiles:
-                    name = PureWindowsPath(map_cloud_path(member.fullPathName,
-                        (CloudPrefix(mapping.remote, mapping.root),)))
-                    if name.parent != parent or str(name).casefold() in seen or member.size < 0:
-                        raise UserValueError('errors.organizeClouddrive.cloudListingInvalid')
-                    _confirm_member_account(member, mapping.account)
-                    seen.add(str(name).casefold())
-                    rows.append(dict(path=str(name),size=member.size,directory=member.isDirectory))
-                if len(rows) > MAX_FILES:
-                    raise UserValueError('errors.organizeClouddrive.cloudListingTooLarge')
-        except grpc.RpcError as error:
-            params = {'status': error.code().name}
-            if error.code() in {grpc.StatusCode.UNAVAILABLE, grpc.StatusCode.DEADLINE_EXCEEDED, grpc.StatusCode.ABORTED}:
-                raise RetryableIOError('errors.organizeClouddrive.cloudListingUnavailable', params) from None
-            raise UserOSError('errors.organizeClouddrive.cloudListingUnavailable', params) from None
-        finally:
-            stream.cancel()
-        previous = rows
-    return previous
+    return _listed_directory(mapping, path, lambda parent: _read_cloud_directory(cloud, parent, mapping))
 
 
 def _fallback_samples(mapping):
@@ -582,8 +626,8 @@ def _rename_remote(cloud, source, target, mapping):
         return _submission_status(error)
 
 
-def _refresh_listing(cloud, path, mapping):
-    """使已声明目录的缓存过期，再按完整祖先链读取实际成员。"""
+def _expire_directory(cloud, path, mapping):
+    """使已声明目录的缓存过期，以便下一轮从云端重新取证。"""
     from . import downloads_clouddrive_pb2 as pb
     remote = mapping.cloud_path(path)
     stub = cloud.channel.unary_unary(SERVICE + 'ForceExpireDirCache',
@@ -594,6 +638,10 @@ def _refresh_listing(cloud, path, mapping):
     except grpc.RpcError as error:
         if error.code() != grpc.StatusCode.NOT_FOUND:
             raise UserOSError('errors.organizeClouddrive.refreshFailed', {'status': error.code().name}) from None
+
+
+def _refresh_listing(cloud, path, mapping):
+    _expire_directory(cloud, path, mapping)
     return _cloud_listing(cloud, path, mapping)
 
 
@@ -729,8 +777,8 @@ def pikpak_drive(sample_path: str, roots, *, alternate_samples=(), verify_mount=
         else:
             client = nullcontext(None)
         with client as http:
-            yield PikPakDav(http, mapping, lambda path: _refresh_listing(cloud, path, mapping),
-                            listing=lambda path: _cloud_listing(cloud, path, mapping),
+            yield PikPakDav(http, mapping, lambda path: _expire_directory(cloud, path, mapping),
+                            listing=lambda path: _read_cloud_directory(cloud, path, mapping),
                             rename=lambda source, target: _rename_remote(cloud, source, target, mapping),
                             move_remote=lambda source, target: _move_remote(cloud, source, target, mapping),
                             confirm_attempts=4, account_id=account_id,
