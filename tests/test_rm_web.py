@@ -1994,7 +1994,7 @@ class WebDataTests(unittest.TestCase):
             "/api/follow/schedule/run", "/api/feeds/schedule", "/api/feeds/schedule/run",
             "/api/taste/refresh", "/api/taste/source", "/api/settings",
             "/api/entity-name", "/api/entity-alias", "/api/entity-merge",
-            "/api/organize/preview", "/api/organize/apply", "/api/organize/rollback",
+            "/api/organize/preview", "/api/organize/apply", "/api/organize/resume", "/api/organize/rollback",
             "/api/feeds/check", "/api/feeds/source", "/api/feeds/discovery",
             "/api/wants", "/api/face-models",
         })

@@ -1220,7 +1220,8 @@
       "sourceMissing": "Unknown source: (empty)",
       "unknownSource": "Unknown source: {{location}}",
       "confirmRequired": "Organizing needs confirmation",
-      "cloudRollbackRequired": "Some file locations from a previous PikPak batch still need confirmation. Roll back the last batch, then preview again.",
+      "cloudRollbackRequired": "The previous PikPak batch has an unconfirmed file. Continue or roll back that batch first.",
+      "resumeUnavailable": "The batch receipt or job status has changed. Refresh and try again.",
       "rollbackConfirmRequired": "Rolling back needs confirmation",
       "noBatchToRollBack": "No batch to roll back"
     },

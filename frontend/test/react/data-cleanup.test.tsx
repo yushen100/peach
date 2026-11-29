@@ -821,6 +821,45 @@ describe('整理', () => {
     expect(buttonNamed('执行整理', host)!.className).toContain('bg-button-primary');
   });
 
+  it('有可续跑批次时在状态区显示继续入口，取消确认保留批次', async () => {
+    const data = { ...organizeIdle, status: 'failed', resume_batch: 'saved-batch-01' };
+    const server = serve({ '/api/organize': data });
+    const seen = confirmWith(false);
+    const host = await wrap(<OrganizeCard toast={vi.fn()} failure={vi.fn()} />);
+    await settle();
+    const button = buttonNamed('继续上一批', host);
+    expect(button?.closest('[aria-live="polite"]')).not.toBeNull();
+    await click(button);
+    await settle();
+    expect(seen[0]?.confirmLabel).toBe('继续上一批');
+    expect(server.posts('/api/organize/resume')).toEqual([]);
+    expect(buttonNamed('继续上一批', host)).not.toBeNull();
+
+    await act(async () => { queryClient.setQueryData(['organize'], { ...data, resume_batch: '' }) });
+    expect(buttonNamed('继续上一批', host)).toBeNull();
+    expect(buttonNamed('预览', host)).not.toBeNull();
+  });
+
+  it('确认续跑只提交当前批次标识，并接上后台整理进度', async () => {
+    const data = { ...organizeIdle, status: 'failed', resume_batch: 'batch/02:a' };
+    const running = { ...data, status: 'running', message: '正在核对断点' };
+    let started = false;
+    const server = serve({
+      '/api/organize': () => started ? running : data,
+      '/api/organize/resume': () => { started = true; return running },
+    });
+    confirmWith(true);
+    const host = await wrap(<OrganizeCard toast={vi.fn()} failure={vi.fn()} />);
+    await settle();
+    await click(buttonNamed('继续上一批', host));
+    await settle();
+    expect(server.posts('/api/organize/resume')).toEqual([{ confirm: true, batch_stamp: data.resume_batch }]);
+    expect(server.posts('/api/organize/preview')).toEqual([]);
+    expect(server.posts('/api/organize/apply')).toEqual([]);
+    expect(buttonNamed('继续上一批', host)).toBeNull();
+    expect(host.textContent).toContain('正在核对断点');
+  });
+
   it('有上一批才给回滚；回滚也先确认，取消就不发', async () => {
     const seen = confirmWith(false);
     const server = organizeServer({ ...organizeIdle, last_batch: 'batch-9' });

@@ -299,6 +299,69 @@ class OfficialMoves(unittest.TestCase):
                 self.entries[target + name[len(source):]] = self.entries.pop(name)
         return ACCEPTED
 
+    def test_failed_step_continues_only_after_its_destination_is_visible(self):
+        source, middle, target = r'A:\old\film.mp4', r'A:\old\title.mp4', r'A:\new\title.mp4'
+        self.dav.account_id = 'verified'
+        intent = dict(source=source, target=target, root=MAPPING.root, remote=MAPPING.remote,
+                      dav_root=MAPPING.dav_root, size=20, step=0, account_id='verified')
+        for evidence in ('source', 'wrong-account', 'both', 'wrong-size'):
+            with self.subTest(evidence=evidence):
+                self.entries = {source: 20, r'A:\old': True, r'A:\new': True}
+                if evidence != 'source':
+                    self.entries[middle] = 19 if evidence == 'wrong-size' else 20
+                if evidence in ('wrong-account', 'wrong-size'):
+                    self.entries.pop(source)
+                self.dav.account_id = 'changed' if evidence == 'wrong-account' else 'verified'
+                with self.assertRaises(UnconfirmedMove):
+                    self.dav.settle_file(source, target, intent, Mock(), confirm_step=True)
+                self.dav.rename.assert_not_called()
+                self.dav.move_remote.assert_not_called()
+        self.entries[middle] = 20
+        self.dav.settle_file(source, target, intent, Mock(), confirm_step=True)
+        self.dav.rename.assert_not_called()
+        self.dav.move_remote.assert_called_once_with(middle, target)
+        self.assertEqual(self.entries[target], 20)
+        self.dav.settle_file(source, target, intent, Mock(), confirm_step=True)
+        self.dav.move_remote.assert_called_once()
+        self.assertIn(unittest.mock.call(r'A:\new'), self.refresh.call_args_list)
+
+    def test_confirmed_first_step_requires_complete_evidence_from_every_route_parent(self):
+        source, middle, target = r'A:\old\film.mp4', r'A:\old\title.mp4', r'A:\new\title.mp4'
+        self.dav.account_id = 'verified'
+        intent = dict(source=source, target=target, root=MAPPING.root, remote=MAPPING.remote,
+                      dav_root=MAPPING.dav_root, size=20, step=0, account_id='verified')
+        self.relocate(source, middle)
+        self.entries.pop(r'A:\new')
+        with self.assertRaises(UnconfirmedMove):
+            self.dav.settle_file(source, target, intent, Mock(), confirm_step=True)
+        self.assertFalse(self.requests)
+        self.dav.move_remote.assert_not_called()
+
+    def test_late_cloud_visibility_extends_only_readback_and_finishes_same_submission(self):
+        source, target = r'A:\old\film.mp4', r'A:\new\film.mp4'
+        self.dav.confirm_attempts = 4
+        self.dav.move_remote = Mock(return_value=ACCEPTED)
+        def delay(seconds):
+            if seconds == 10:
+                self.relocate(source, target)
+        with patch.object(organize_clouddrive.time, 'sleep', side_effect=delay) as wait:
+            self.dav.settle_file(source, target, {}, Mock())
+        self.assertEqual([call.args[0] for call in wait.call_args_list], [2, 2, 2, 5, 10])
+        self.dav.move_remote.assert_called_once_with(source, target)
+
+    def test_unknown_submission_at_source_survives_worker_restart_without_resubmission(self):
+        source, target = r'A:\old\film.mp4', r'A:\old\title.mp4'
+        self.dav.rename = Mock(return_value=ACCEPTED)
+        intent = {}
+        with self.assertRaises(UnconfirmedMove):
+            self.dav.settle_file(source, target, intent, Mock())
+        with self.assertRaises(UnconfirmedMove):
+            self.dav.settle_file(source, target, dict(intent), Mock())
+        self.dav.rename.assert_called_once_with(source, target)
+        self.relocate(source, target)
+        self.dav.settle_file(source, target, dict(intent), Mock())
+        self.dav.rename.assert_called_once()
+
     def test_settle_resumes_either_leg_without_repeating_a_completed_submission(self):
         source, middle, target = r'A:\old\film.mp4', r'A:\old\title.mp4', r'A:\new\title.mp4'
         for stopped_after in (middle, target):

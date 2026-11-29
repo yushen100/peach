@@ -1220,7 +1220,8 @@
       "sourceMissing": "不认识的来源：(空)",
       "unknownSource": "不认识的来源：{{location}}",
       "confirmRequired": "整理需要确认",
-      "cloudRollbackRequired": "上次 PikPak 整理还有文件位置待确认，请先回滚上一批，再重新预览",
+      "cloudRollbackRequired": "上次 PikPak 整理还有待确认的文件，请先继续或回滚上一批。",
+      "resumeUnavailable": "这批整理的回执或任务状态已变，请刷新后再试。",
       "rollbackConfirmRequired": "回滚需要确认",
       "noBatchToRollBack": "没有可以回滚的批次"
     },

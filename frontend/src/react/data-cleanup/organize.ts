@@ -16,6 +16,7 @@ import { SETTINGS_URL } from '../settings-panel/settings-data';
 export const ORGANIZE_URL = '/api/organize';
 export const ORGANIZE_PREVIEW_URL = '/api/organize/preview';
 export const ORGANIZE_APPLY_URL = '/api/organize/apply';
+export const ORGANIZE_RESUME_URL = '/api/organize/resume';
 export const ORGANIZE_ROLLBACK_URL = '/api/organize/rollback';
 
 export const ORGANIZE_KEY = ['organize'] as const;
@@ -50,6 +51,7 @@ export interface OrganizeData extends OrganizeJob {
   presets: ({ id?: string; label: string; label_code?: string; example?: string } & OrganizeTemplate)[];
   placeholders: { key: string; label: string }[];
   last_batch: string;
+  resume_batch?: string;
 }
 
 export interface OrganizePlanRow { current_path: string; target_path: string; action: string }
@@ -68,8 +70,9 @@ export interface OrganizePlan {
 /** 这一次要整理什么：来源与两份模板。 */
 export interface OrganizeRequest { location: string; file_template: string; dir_template: string; path: string }
 
-/** 执行还是回滚。两条都起同一个后台任务，结果落在同一格里。 */
-export type OrganizeCommand = { kind: 'apply'; request: OrganizeRequest } | { kind: 'rollback' };
+/** 新建、继续和回滚都由同一后台任务跟踪。 */
+export type OrganizeCommand = { kind: 'apply'; request: OrganizeRequest } | { kind: 'resume'; batch_stamp: string }
+  | { kind: 'rollback' };
 
 export const fetchOrganize = (signal?: AbortSignal) =>
   apiGet<OrganizeData>(`${ORGANIZE_URL}?${new URLSearchParams({ language: interfaceLanguage })}`, signal);
@@ -84,9 +87,13 @@ export const previewOrganize = (request: OrganizeRequest) =>
 export const pickOrganizeFolder = async (initial: string) => ({ path: await pickServerFolder(initial,
   body => apiSend<FolderReply>(PICK_FOLDER_URL, body)) });
 
-export const startOrganize = (command: OrganizeCommand) => command.kind === 'apply'
-  ? apiSend<OrganizeJob>(ORGANIZE_APPLY_URL, { ...command.request, confirm: true })
-  : apiSend<OrganizeJob>(ORGANIZE_ROLLBACK_URL, { confirm: true });
+export function startOrganize(command: OrganizeCommand) {
+  switch (command.kind) {
+    case 'apply': return apiSend<OrganizeJob>(ORGANIZE_APPLY_URL, { ...command.request, confirm: true });
+    case 'resume': return apiSend<OrganizeJob>(ORGANIZE_RESUME_URL, { confirm: true, batch_stamp: command.batch_stamp });
+    case 'rollback': return apiSend<OrganizeJob>(ORGANIZE_ROLLBACK_URL, { confirm: true });
+  }
+}
 
 /** 确认执行的那一刻存下模板：下次进这一页看到的是自己上次执行用的那两行，而不是又一次
  *  空框。预览不存，试过又放弃的模板不会顶掉上一次的。存不进去不该挡住已经起跑的整理，所以失败不报。 */

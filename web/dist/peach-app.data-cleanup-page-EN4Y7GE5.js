@@ -1,16 +1,16 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "e3e948b9-4158-414f-ab3b-08da3b5252dc", e._sentryDebugIdIdentifier = "sentry-dbid-e3e948b9-4158-414f-ab3b-08da3b5252dc");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "bf42ca5c-33e5-4cdc-856b-14d17d04fd42", e._sentryDebugIdIdentifier = "sentry-dbid-bf42ca5c-33e5-4cdc-856b-14d17d04fd42");
 	} catch {}
 })();
-import { AnimatedNumber as e, BATCH_DELETE_TEXT as t, BC as n, Button as r, ButtonLink as i, CLEANUP_ENTRY as a, CLEANUP_ENTRY_GRID as o, CLEANUP_HASH_REDIRECTS as s, CLEANUP_TOOLS as c, Chip as l, ColumnFilterAvatar as u, DIRECTORY_TEMPLATE_ERROR as d, DUPLICATES_KEY as f, DataTable as p, Fieldset as m, FieldsetTitle as h, IDLE_REPAIR as g, IconButton as _, ImageWithFallback as v, IndexSearch as y, Input as b, JUNK_KEY as x, LEGACY_AVATAR_IMG as S, LINKS_KEY as C, LINK_CHECK_KEY as ee, LINK_KINDS as w, LINK_PRUNE_KEY as te, LOC as T, LibraryLabel as E, LibraryProcessingCard as D, M6 as ne, MEDIA_REPAIR_KEY as O, MEDIA_REPAIR_URL as k, MEDIA_SOURCES_KEY as re, MEDIA_SOURCE_ICONS as ie, Note as A, ORGANIZE_KEY as j, ORGANIZE_PARAMETER_HINT as ae, ORGANIZE_SCOPE_HINT as oe, ORGANIZE_TEXT as M, ORPHAN_RECORDS_KEY as N, ORPHAN_RECORDS_TEXT as P, PERFORMER_DELETE_KEY as F, PLAIN_STAT_STRIP as se, PlainStat as I, Progress as ce, QUALITY_GOALS_KEY as L, QueryErrorNote as R, RECORD_LABELS as le, REPAIR_CARD_TEXT as ue, REPAIR_LIBRARIES_KEY as de, RESOURCE_APPLY_KEY as fe, RESOURCE_SCAN_KEY as pe, RESOURCE_SYNC_TEXT as me, RESULT_PANEL as z, RESULT_SECTION as he, REVIEW_COUNTS_KEY as B, SOURCE_LABELS as ge, SectionHeading as _e, Select as ve, SelectItem as ye, SiteMark as be, SourceLabel as xe, SourceMark as Se, StatusLabel as Ce, TRASH_KEY as we, TaskProgress as V, Wt as Te, __toESM as Ee, activityKind as H, apiSend as De, applyConfirmText as Oe, applyLeftovers as ke, applyPlanText as Ae, applyText as je, attachOrphan as Me, baseName as Ne, busyProps as U, candidateText as Pe, checkLine as Fe, cleanupToolSkeletonHtml as Ie, codedText as Le, confirmModal as Re, cx as ze, dZ as Be, deletePerformerVideos as Ve, entityDisplayName as He, entityFaceImg as Ue, entityPath as We, errorMessage as W, esc as Ge, fetchDeletePerformers as Ke, fetchDeletePlan as qe, fetchDuplicates as Je, fetchJunkSummary as Ye, fetchLinkCheck as Xe, fetchLinkPrune as Ze, fetchLinkStats as Qe, fetchMediaRepair as $e, fetchMediaSources as et, fetchOrganize as tt, fetchOrganizeExample as nt, fetchOrphanRecords as rt, fetchQualityGoals as it, fetchRepairLibraries as at, fetchResourceApply as ot, fetchResourceScan as st, fetchReviewCounts as ct, fetchTrashSummary as lt, firstGrapheme as ut, fmtSize as G, hasChanges as dt, hasResourceRoots as ft, jobText as K, junkBreakdown as pt, ks as mt, linkLabel as ht, missingToolText as gt, organizeOutcome as _t, peachHistory$1 as vt, pickOrganizeFolder as yt, plainStatClass as bt, planSummary as xt, previewOrganize as St, pruneText as Ct, purgeCount as wt, purgeOrphan as Tt, queryClient as q, recordsText as Et, rememberTemplates as Dt, require_jsx_runtime as Ot, require_react as kt, reviewSummary as At, runBulkAction as jt, scanLine as Mt, serverLabel as Nt, sourceMeta as Pt, spriteGlyph as J, stageText as Ft, startLinkCheck as It, startLinkPrune as Lt, startOrganize as Rt, startResourceApply as zt, startResourceScan as Bt, statusLine as Vt, t as Y, useAction as Ht, useBackgroundJob as X, useEntityNames as Ut, useMutation as Wt, useOrderedLibraries as Gt, useQuery as Z, withOrganizeJob as Kt } from "./peach-app.js";
+import { AnimatedNumber as e, BATCH_DELETE_TEXT as t, BC as n, Button as r, ButtonLink as i, CLEANUP_ENTRY as a, CLEANUP_ENTRY_GRID as o, CLEANUP_HASH_REDIRECTS as s, CLEANUP_TOOLS as c, Chip as l, ColumnFilterAvatar as u, DIRECTORY_TEMPLATE_ERROR as d, DUPLICATES_KEY as f, DataTable as p, Fieldset as m, FieldsetTitle as h, IDLE_REPAIR as g, IconButton as _, ImageWithFallback as v, IndexSearch as y, Input as b, JUNK_KEY as x, LEGACY_AVATAR_IMG as S, LINKS_KEY as C, LINK_CHECK_KEY as ee, LINK_KINDS as w, LINK_PRUNE_KEY as te, LOC as T, LibraryLabel as E, LibraryProcessingCard as D, M6 as ne, MEDIA_REPAIR_KEY as O, MEDIA_REPAIR_URL as k, MEDIA_SOURCES_KEY as re, MEDIA_SOURCE_ICONS as ie, Note as A, ORGANIZE_KEY as j, ORGANIZE_PARAMETER_HINT as ae, ORGANIZE_SCOPE_HINT as oe, ORGANIZE_TEXT as M, ORPHAN_RECORDS_KEY as N, ORPHAN_RECORDS_TEXT as P, PERFORMER_DELETE_KEY as F, PLAIN_STAT_STRIP as se, PlainStat as I, Progress as ce, QUALITY_GOALS_KEY as L, QueryErrorNote as R, RECORD_LABELS as le, REPAIR_CARD_TEXT as ue, REPAIR_LIBRARIES_KEY as de, RESOURCE_APPLY_KEY as fe, RESOURCE_SCAN_KEY as pe, RESOURCE_SYNC_TEXT as me, RESULT_PANEL as he, RESULT_SECTION as ge, REVIEW_COUNTS_KEY as z, SOURCE_LABELS as _e, SectionHeading as B, Select as ve, SelectItem as ye, SiteMark as V, SourceLabel as be, SourceMark as xe, StatusLabel as Se, TRASH_KEY as Ce, TaskProgress as H, Wt as we, __toESM as Te, activityKind as U, apiSend as Ee, applyConfirmText as De, applyLeftovers as Oe, applyPlanText as ke, applyText as Ae, attachOrphan as je, baseName as Me, busyProps as W, candidateText as Ne, checkLine as Pe, cleanupToolSkeletonHtml as Fe, codedText as Ie, confirmModal as Le, cx as Re, dZ as ze, deletePerformerVideos as Be, entityDisplayName as Ve, entityFaceImg as He, entityPath as Ue, errorMessage as G, esc as We, fetchDeletePerformers as Ge, fetchDeletePlan as Ke, fetchDuplicates as qe, fetchJunkSummary as Je, fetchLinkCheck as Ye, fetchLinkPrune as Xe, fetchLinkStats as Ze, fetchMediaRepair as Qe, fetchMediaSources as $e, fetchOrganize as et, fetchOrganizeExample as tt, fetchOrphanRecords as nt, fetchQualityGoals as rt, fetchRepairLibraries as it, fetchResourceApply as at, fetchResourceScan as ot, fetchReviewCounts as st, fetchTrashSummary as ct, firstGrapheme as lt, fmtSize as ut, hasChanges as dt, hasResourceRoots as ft, jobText as K, junkBreakdown as pt, ks as mt, linkLabel as ht, missingToolText as gt, organizeOutcome as _t, peachHistory$1 as vt, pickOrganizeFolder as yt, plainStatClass as bt, planSummary as xt, previewOrganize as St, pruneText as Ct, purgeCount as wt, purgeOrphan as Tt, queryClient as q, recordsText as Et, rememberTemplates as Dt, require_jsx_runtime as Ot, require_react as kt, reviewSummary as At, runBulkAction as jt, scanLine as Mt, serverLabel as Nt, sourceMeta as Pt, spriteGlyph as J, stageText as Ft, startLinkCheck as It, startLinkPrune as Lt, startOrganize as Rt, startResourceApply as zt, startResourceScan as Bt, statusLine as Vt, t as Y, useAction as Ht, useBackgroundJob as X, useEntityNames as Ut, useMutation as Wt, useOrderedLibraries as Gt, useQuery as Z, withOrganizeJob as Kt } from "./peach-app.js";
 import { Page as qt } from "./peach-app.page-QAncjzM1.js";
 import { ErrorExcerpt as Jt } from "./peach-app.error-excerpt-Ugft6I5o.js";
 import { FolderSearchIcon as Yt } from "./peach-app.folder-rows-CDuIppaT.js";
 import { ConnectionStatus as Xt } from "./peach-app.connection-status-BrXhLGSm.js";
 // src/react/data-cleanup/cleanup-entry-card.tsx
-var Q = /* @__PURE__ */ Ee(kt(), 1), $ = Ot(), Zt = J("chevron-right");
+var Q = /* @__PURE__ */ Te(kt(), 1), $ = Ot(), Zt = J("chevron-right");
 function Qt({ label: e, icon: t, summary: n, detail: r, state: i, attributes: o, onOpen: s }) {
 	return /* @__PURE__ */ (0, $.jsxs)("button", {
 		type: "button",
@@ -36,7 +36,7 @@ function Qt({ label: e, icon: t, summary: n, detail: r, state: i, attributes: o,
 						children: e
 					}),
 					/* @__PURE__ */ (0, $.jsx)("span", {
-						className: ze(a.summary, i === "error" && "text-text-error-primary"),
+						className: Re(a.summary, i === "error" && "text-text-error-primary"),
 						children: n
 					}),
 					r ? /* @__PURE__ */ (0, $.jsx)("span", {
@@ -57,8 +57,8 @@ var $t = (e) => ie[e] || e, en = (e) => q.setQueryData(O, e);
 function tn({ toast: e = () => {} }) {
 	let t = X({
 		queryKey: O,
-		queryFn: ({ signal: e }) => $e(e),
-		start: (e) => De(k, {
+		queryFn: ({ signal: e }) => Qe(e),
+		start: (e) => Ee(k, {
 			library: e,
 			restart: !0
 		}),
@@ -67,9 +67,9 @@ function tn({ toast: e = () => {} }) {
 		}
 	}), n = Z({
 		queryKey: de,
-		queryFn: ({ signal: e }) => at(e)
+		queryFn: ({ signal: e }) => it(e)
 	}), [i, a] = (0, Q.useState)(""), o = Ht(), s = t.job ?? g, c = Gt(n.data ?? [], (e) => e.id), l = s.status === "running", u = c.find((e) => e.id === (l ? s.library : i)) ?? c.find((e) => e.id === s.library) ?? c[0], d = () => {
-		u && Re({
+		u && Le({
 			title: Y("cleanup:mediaRepair.confirmTitle", { name: u.name }),
 			body: [Y("cleanup:mediaRepair.body"), ...u.metered ? [Y("cleanup:mediaRepair.meteredWarning")] : []].join(Y("cleanup:shared.sentenceGap")),
 			confirmLabel: Y("cleanup:mediaRepair.confirm"),
@@ -77,7 +77,7 @@ function tn({ toast: e = () => {} }) {
 				await t.start.mutateAsync(u.id);
 			}
 		});
-	}, f = () => void o.run("stop", (e) => De(k, { stop: !0 }, "POST", e), en), p = t.outcome, _ = Vt(l ? s : p ?? g), v = o.error || K(p, "error") || (t.query.error ? Y("cleanup:mediaRepair.statusUnavailable") : "");
+	}, f = () => void o.run("stop", (e) => Ee(k, { stop: !0 }, "POST", e), en), p = t.outcome, _ = Vt(l ? s : p ?? g), v = o.error || K(p, "error") || (t.query.error ? Y("cleanup:mediaRepair.statusUnavailable") : "");
 	return /* @__PURE__ */ (0, $.jsxs)("div", {
 		className: "flex flex-col gap-4",
 		children: [/* @__PURE__ */ (0, $.jsx)(m, {
@@ -104,7 +104,7 @@ function tn({ toast: e = () => {} }) {
 				}, e.id))
 			}), l ? /* @__PURE__ */ (0, $.jsx)(r, {
 				onClick: f,
-				...U(o.busy === "stop"),
+				...W(o.busy === "stop"),
 				children: Y("cleanup:shared.stop")
 			}) : /* @__PURE__ */ (0, $.jsx)(r, {
 				onClick: d,
@@ -230,13 +230,13 @@ function un({ title: e, items: t, hint: r, picked: i, onPick: a, actions: o, con
 			render: (e) => /* @__PURE__ */ (0, $.jsxs)("a", {
 				className: "flex min-w-24 items-center gap-2 text-text-secondary hover:text-text-primary",
 				"data-inline-action": e.entity_id && e.entity_kind ? "" : void 0,
-				href: e.entity_id && e.entity_kind ? We(e.entity_kind, e.entity, e.entity_id) : void 0,
+				href: e.entity_id && e.entity_kind ? Ue(e.entity_kind, e.entity, e.entity_id) : void 0,
 				"data-link-identity": "",
 				children: [/* @__PURE__ */ (0, $.jsx)("span", {
 					"data-link-avatar": "",
 					className: `relative flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-media-placeholder text-caption-1-medium text-text-primary ${S}`,
 					"aria-hidden": !0,
-					dangerouslySetInnerHTML: { __html: `<span>${Ge(ut(e.entity))}</span>` + Ue({
+					dangerouslySetInnerHTML: { __html: `<span>${We(lt(e.entity))}</span>` + He({
 						kind: e.entity_kind,
 						id: e.entity_id,
 						hasImage: e.face?.has_image,
@@ -269,7 +269,7 @@ function un({ title: e, items: t, hint: r, picked: i, onPick: a, actions: o, con
 			value: (e) => ht(e.label),
 			filter: {
 				values: (e) => ht(e.label) || new URL(e.url).hostname,
-				option: (e, t) => ({ leading: t && /* @__PURE__ */ (0, $.jsx)(be, { linkId: t.id }) })
+				option: (e, t) => ({ leading: t && /* @__PURE__ */ (0, $.jsx)(V, { linkId: t.id }) })
 			},
 			render: (e) => /* @__PURE__ */ (0, $.jsx)("span", {
 				className: "flex min-w-24 items-center gap-2",
@@ -290,13 +290,13 @@ function un({ title: e, items: t, hint: r, picked: i, onPick: a, actions: o, con
 			render: (e) => /* @__PURE__ */ (0, $.jsxs)("div", {
 				className: "min-w-0 w-full",
 				"data-link-result": f ? "gone" : "unclear",
-				children: [/^(?:HTTP\s+)?[1-5]\d{2}$/.test(e.note.trim()) ? /* @__PURE__ */ (0, $.jsx)(Ce, {
+				children: [/^(?:HTTP\s+)?[1-5]\d{2}$/.test(e.note.trim()) ? /* @__PURE__ */ (0, $.jsx)(Se, {
 					tone: f || /^(?:HTTP\s+)?5\d{2}$/.test(e.note.trim()) ? "error" : "warning",
 					"data-link-code": "",
 					children: e.note.trim()
 				}) : /* @__PURE__ */ (0, $.jsxs)("div", {
 					className: "flex flex-col items-start gap-1",
-					children: [/* @__PURE__ */ (0, $.jsx)(Ce, {
+					children: [/* @__PURE__ */ (0, $.jsx)(Se, {
 						tone: f ? "error" : "warning",
 						children: Y(f ? "cleanup:links.dead" : "cleanup:links.inconclusive")
 					}), /* @__PURE__ */ (0, $.jsx)(Jt, {
@@ -318,7 +318,7 @@ function un({ title: e, items: t, hint: r, picked: i, onPick: a, actions: o, con
 			value: (e) => e.url,
 			filter: {
 				values: (e) => new URL(e.url).hostname,
-				option: (e, t) => ({ leading: t && /* @__PURE__ */ (0, $.jsx)(be, { linkId: t.id }) })
+				option: (e, t) => ({ leading: t && /* @__PURE__ */ (0, $.jsx)(V, { linkId: t.id }) })
 			},
 			render: (e) => /* @__PURE__ */ (0, $.jsxs)("a", {
 				href: e.url,
@@ -328,14 +328,14 @@ function un({ title: e, items: t, hint: r, picked: i, onPick: a, actions: o, con
 				"data-link-address": "",
 				className: "flex min-w-0 items-center gap-1 text-text-secondary hover:text-text-primary",
 				children: [
-					/* @__PURE__ */ (0, $.jsx)(be, { linkId: e.id }),
+					/* @__PURE__ */ (0, $.jsx)(V, { linkId: e.id }),
 					/* @__PURE__ */ (0, $.jsx)("span", {
 						"data-middle-truncate": !0,
 						"data-external-link-label": "",
 						className: "min-w-0 truncate",
 						children: e.url
 					}),
-					/* @__PURE__ */ (0, $.jsx)(Te, {
+					/* @__PURE__ */ (0, $.jsx)(we, {
 						"aria-hidden": !0,
 						className: "size-(--icon-inline) shrink-0"
 					})
@@ -344,7 +344,7 @@ function un({ title: e, items: t, hint: r, picked: i, onPick: a, actions: o, con
 		}
 	];
 	return /* @__PURE__ */ (0, $.jsx)("div", {
-		className: he,
+		className: ge,
 		"data-link-results": f ? "gone" : "unclear",
 		children: /* @__PURE__ */ (0, $.jsx)(p, {
 			preferenceId: f ? "links-dead" : "links-unreached",
@@ -370,7 +370,7 @@ function un({ title: e, items: t, hint: r, picked: i, onPick: a, actions: o, con
 			}, ...c ? [{
 				id: "retry",
 				label: Y("manage:shared.retryNow"),
-				icon: Be,
+				icon: ze,
 				disabled: l,
 				run: () => c(e.id)
 			}] : []],
@@ -382,10 +382,10 @@ function un({ title: e, items: t, hint: r, picked: i, onPick: a, actions: o, con
 function dn() {
 	let t = Z({
 		queryKey: C,
-		queryFn: ({ signal: e }) => Qe(e)
+		queryFn: ({ signal: e }) => Ze(e)
 	}), [n, a] = (0, Q.useState)([]), [o, s] = (0, Q.useState)([]), c = X({
 		queryKey: te,
-		queryFn: ({ signal: e }) => Ze(e),
+		queryFn: ({ signal: e }) => Xe(e),
 		start: Lt,
 		onFinish: () => {
 			q.invalidateQueries({
@@ -398,7 +398,7 @@ function dn() {
 		}
 	}), u = X({
 		queryKey: ee,
-		queryFn: ({ signal: e }) => Xe(e),
+		queryFn: ({ signal: e }) => Ye(e),
 		start: It,
 		onStarted: () => {
 			c.dismiss(), a([]), s([]);
@@ -455,7 +455,7 @@ function dn() {
 	else if (ae) M = /* @__PURE__ */ (0, $.jsx)(A, {
 		tone: "error",
 		title: Y("cleanup:links.checkFailed"),
-		children: W(ae)
+		children: G(ae)
 	});
 	else if (u.query.isError) M = /* @__PURE__ */ (0, $.jsx)(R, {
 		titleKey: "cleanup:links.checkStatusFailed",
@@ -476,24 +476,24 @@ function dn() {
 		children: K(d, "error") || Y("cleanup:links.checkTaskLog")
 	});
 	else if (d && d.status !== "idle") {
-		let t = Fe(d);
-		oe = /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [d.status === "running" ? /* @__PURE__ */ (0, $.jsx)(V, {
+		let t = Pe(d);
+		oe = /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [d.status === "running" ? /* @__PURE__ */ (0, $.jsx)(H, {
 			embedded: !0,
-			kind: H("link-check"),
+			kind: U("link-check"),
 			label: t,
 			labelContent: d.total ? /* @__PURE__ */ (0, $.jsx)(e, { value: t }) : t,
 			value: Math.min(d.checked || 0, d.total || 0),
 			total: d.total
-		}) : null, g ? /* @__PURE__ */ (0, $.jsx)(V, {
+		}) : null, g ? /* @__PURE__ */ (0, $.jsx)(H, {
 			embedded: !0,
-			kind: H("link-prune"),
+			kind: U("link-prune"),
 			label: K(_) || Y("cleanup:links.pruning"),
 			value: _?.checked,
 			total: _?.total
 		}) : null] });
 		let i = Y("cleanup:links.retrySelected", { count: T.length });
 		M = y || b.length || x.length ? /* @__PURE__ */ (0, $.jsxs)("div", {
-			className: z,
+			className: he,
 			children: [
 				j?.status === "complete" ? /* @__PURE__ */ (0, $.jsx)(A, {
 					tone: "success",
@@ -512,7 +512,7 @@ function dn() {
 						children: sn
 					}), /* @__PURE__ */ (0, $.jsx)(r, {
 						variant: "secondary",
-						...U(g),
+						...W(g),
 						onClick: ie,
 						children: Y("cleanup:links.deleteDeadCount", { count: b.length })
 					})] }) : null,
@@ -538,7 +538,7 @@ function dn() {
 					footer: S.length ? /* @__PURE__ */ (0, $.jsx)(r, {
 						variant: "primary",
 						leadingIcon: rn,
-						...U(p),
+						...W(p),
 						onClick: () => O(S.map((e) => e.id)),
 						children: Y("cleanup:links.retryAll", { count: S.length })
 					}) : null,
@@ -546,13 +546,13 @@ function dn() {
 						variant: "secondary",
 						leadingIcon: rn,
 						disabled: !T.length,
-						...U(p),
+						...W(p),
 						onClick: () => O(T),
 						children: i
 					}) : null
 				}),
 				y && !b.length && !x.length ? /* @__PURE__ */ (0, $.jsx)("p", {
-					className: `${he} text-body-regular text-notification-success-foreground`,
+					className: `${ge} text-body-regular text-notification-success-foreground`,
 					children: Y("cleanup:links.allReachable")
 				}) : null
 			]
@@ -569,7 +569,7 @@ function dn() {
 				"data-link-check": "",
 				leadingIcon: nn,
 				disabled: !v,
-				...U(p),
+				...W(p),
 				onClick: () => O(),
 				children: Y(p ? "cleanup:links.checking" : y ? "cleanup:links.checkAgain" : "cleanup:links.checkLinks")
 			}),
@@ -612,12 +612,12 @@ function dn() {
 								rel: "noopener noreferrer",
 								className: "inline-flex min-w-0 items-center gap-1.5 text-body-2-medium text-text-primary",
 								children: [
-									/* @__PURE__ */ (0, $.jsx)(be, { linkId: E.top_host_link_ids?.[e] }),
+									/* @__PURE__ */ (0, $.jsx)(V, { linkId: E.top_host_link_ids?.[e] }),
 									/* @__PURE__ */ (0, $.jsx)("span", {
 										className: "min-w-0 wrap-anywhere",
 										children: e
 									}),
-									/* @__PURE__ */ (0, $.jsx)(Te, {
+									/* @__PURE__ */ (0, $.jsx)(we, {
 										"aria-hidden": !0,
 										className: "size-(--icon-inline) shrink-0"
 									})
@@ -661,7 +661,7 @@ function hn({ plan: e }) {
 					"data-middle-truncate": !0,
 					title: e.current_path,
 					className: "min-w-0 truncate",
-					children: Ne(e.current_path)
+					children: Me(e.current_path)
 				}),
 				/* @__PURE__ */ (0, $.jsx)("span", {
 					"aria-hidden": !0,
@@ -671,7 +671,7 @@ function hn({ plan: e }) {
 					"data-middle-truncate": !0,
 					title: e.target_path,
 					className: "min-w-0 truncate text-text-primary",
-					children: Ne(e.target_path)
+					children: Me(e.target_path)
 				})
 			]
 		}, e.current_path))
@@ -683,7 +683,7 @@ function hn({ plan: e }) {
 function gn({ toast: e, failure: t }) {
 	let n = Z({
 		queryKey: j,
-		queryFn: ({ signal: e }) => tt(e)
+		queryFn: ({ signal: e }) => et(e)
 	}).data, i = n?.locations ?? [], [a, o] = (0, Q.useState)(""), s = i.some((e) => e.location === a) ? a : i[0]?.location ?? "", c = n?.templates?.[s], [l, u] = (0, Q.useState)(null), f = l?.location === s ? l : {
 		location: s,
 		file: c?.file ?? "",
@@ -710,7 +710,7 @@ function gn({ toast: e, failure: t }) {
 			f.file,
 			f.dir
 		],
-		queryFn: ({ signal: e }) => nt(f.file, f.dir, e),
+		queryFn: ({ signal: e }) => tt(f.file, f.dir, e),
 		enabled: !!n
 	}), [D, ne] = (0, Q.useState)("file"), O = (0, Q.useRef)(!1), k = (0, Q.useRef)(null);
 	(0, Q.useLayoutEffect)(() => {
@@ -728,7 +728,7 @@ function gn({ toast: e, failure: t }) {
 	}), N = Wt({
 		mutationFn: St,
 		onError: (e) => {
-			let t = /整理路径/.test(W(e)) ? "path" : d.test(W(e)) ? "dir" : "file";
+			let t = /整理路径/.test(G(e)) ? "path" : d.test(G(e)) ? "dir" : "file";
 			C(t), (t === "path" ? te : t === "dir" ? w : ee).current?.focus();
 		}
 	}), P = Wt({
@@ -741,7 +741,7 @@ function gn({ toast: e, failure: t }) {
 		}
 	}), F = X({
 		queryKey: j,
-		queryFn: ({ signal: e }) => tt(e),
+		queryFn: ({ signal: e }) => et(e),
 		start: Rt,
 		jobOf: (e) => e,
 		withJob: Kt,
@@ -766,7 +766,7 @@ function gn({ toast: e, failure: t }) {
 		N.isPending || se || !s || (F.dismiss(), F.start.reset(), C(null), N.mutate(re()));
 	}, pe = () => {
 		let e = N.variables;
-		e && L && R && Re({
+		e && L && R && Le({
 			title: Y("cleanup:tools.organize"),
 			body: fn(le, e.path),
 			confirmLabel: Y("cleanup:tools.organize"),
@@ -783,12 +783,20 @@ function gn({ toast: e, failure: t }) {
 				});
 			}
 		});
-	}, me = () => void Re({
+	}, me = n?.resume_batch, he = (e) => void Le({
+		title: Y("cleanup:organize.resumeLastBatch"),
+		body: Y("cleanup:organize.resumeBody"),
+		confirmLabel: Y("cleanup:organize.resumeLastBatch"),
+		onConfirm: () => F.start.mutateAsync({
+			kind: "resume",
+			batch_stamp: e
+		})
+	}), ge = () => void Le({
 		title: Y("cleanup:organize.rollbackTitle"),
 		body: pn,
 		confirmLabel: Y("cleanup:organize.rollbackConfirm"),
 		onConfirm: () => F.start.mutateAsync({ kind: "rollback" })
-	}), z = null, he = !!R && !se && !F.outcome && !I, B = F.job, ge = F.outcome;
+	}), z = null, _e = !!R && !se && !F.outcome && !I, B = F.job, V = F.outcome;
 	if (I) z = /* @__PURE__ */ (0, $.jsx)(A, {
 		tone: "error",
 		title: /* @__PURE__ */ (0, $.jsx)("span", {
@@ -802,24 +810,24 @@ function gn({ toast: e, failure: t }) {
 			onClick: () => void F.query.refetch(),
 			children: Y("cleanup:shared.retry")
 		}),
-		children: W(I)
+		children: G(I)
 	});
 	else if (B?.status === "running") {
 		let e = K(B) || Ft(B) || Y("cleanup:organize.running");
-		z = /* @__PURE__ */ (0, $.jsx)(V, {
+		z = /* @__PURE__ */ (0, $.jsx)(H, {
 			embedded: !0,
-			kind: H("organize", B.stage_code),
+			kind: U("organize", B.stage_code),
 			label: e,
 			value: Math.min(B.checked || 0, B.total || 0),
 			total: B.total
 		});
-	} else if (ge?.status === "failed") z = /* @__PURE__ */ (0, $.jsx)(A, {
+	} else if (V?.status === "failed") z = /* @__PURE__ */ (0, $.jsx)(A, {
 		tone: "error",
 		title: Y("cleanup:organize.incomplete"),
-		children: K(ge, "error") || Y("cleanup:shared.checkTaskLogFiles")
+		children: K(V, "error") || Y("cleanup:shared.checkTaskLogFiles")
 	});
-	else if (ge) {
-		let { text: e, failed: t } = _t(ge);
+	else if (V) {
+		let { text: e, failed: t } = _t(V);
 		z = /* @__PURE__ */ (0, $.jsx)(A, {
 			tone: t ? "warning" : "success",
 			title: Y(t ? "cleanup:shared.partiallyCompleted" : "cleanup:organize.result"),
@@ -828,15 +836,15 @@ function gn({ toast: e, failure: t }) {
 	} else F.start.isError ? z = /* @__PURE__ */ (0, $.jsx)(A, {
 		tone: "error",
 		title: Y("cleanup:organize.failed"),
-		children: W(F.start.error)
-	}) : N.isPending ? z = /* @__PURE__ */ (0, $.jsx)(V, {
+		children: G(F.start.error)
+	}) : N.isPending ? z = /* @__PURE__ */ (0, $.jsx)(H, {
 		embedded: !0,
-		kind: H("organize", "organize.checkingPlan"),
+		kind: U("organize", "organize.checkingPlan"),
 		label: Y("cleanup:organize.checkingPlan")
 	}) : N.isError && ce ? z = /* @__PURE__ */ (0, $.jsx)(A, {
 		tone: "error",
 		title: Y("cleanup:organize.previewFailed"),
-		children: W(N.error)
+		children: G(N.error)
 	}) : L && (z = /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)(A, {
 		tone: "neutral",
 		title: Y("cleanup:organize.previewResult"),
@@ -851,18 +859,18 @@ function gn({ toast: e, failure: t }) {
 			n?.last_batch ? /* @__PURE__ */ (0, $.jsx)(r, {
 				variant: "secondary",
 				disabled: !!I,
-				...U(se),
-				onClick: me,
+				...W(se),
+				onClick: ge,
 				children: Y("cleanup:organize.rollbackLastBatch")
 			}) : null,
 			/* @__PURE__ */ (0, $.jsx)(r, {
-				variant: he ? "secondary" : "primary",
+				variant: _e ? "secondary" : "primary",
 				disabled: !i.length || se || !!I,
-				...U(N.isPending),
+				...W(N.isPending),
 				onClick: fe,
 				children: Y("cleanup:organize.preview")
 			}),
-			he ? /* @__PURE__ */ (0, $.jsx)(r, {
+			_e ? /* @__PURE__ */ (0, $.jsx)(r, {
 				variant: "primary",
 				onClick: pe,
 				children: Y("cleanup:organize.apply")
@@ -898,7 +906,7 @@ function gn({ toast: e, failure: t }) {
 							children: i.map((e) => /* @__PURE__ */ (0, $.jsxs)(ye, {
 								id: e.location,
 								textValue: T[e.location] || e.location,
-								children: [/* @__PURE__ */ (0, $.jsx)(Se, { mark: ie[e.location] || "database" }), T[e.location] || e.location]
+								children: [/* @__PURE__ */ (0, $.jsx)(xe, { mark: ie[e.location] || "database" }), T[e.location] || e.location]
 							}, e.location))
 						}) : null, /* @__PURE__ */ (0, $.jsxs)("div", {
 							className: "flex min-w-0 basis-64 flex-1 items-start gap-2",
@@ -921,7 +929,7 @@ function gn({ toast: e, failure: t }) {
 							}), /* @__PURE__ */ (0, $.jsx)(_, {
 								icon: Yt,
 								"aria-label": Y("cleanup:organize.choosePath"),
-								...U(P.isPending),
+								...W(P.isPending),
 								onClick: () => P.mutate({
 									initial: y || i.find((e) => e.location === s)?.roots[0] || "",
 									location: s,
@@ -937,7 +945,7 @@ function gn({ toast: e, failure: t }) {
 					P.isError ? /* @__PURE__ */ (0, $.jsxs)(A, {
 						tone: "error",
 						title: Y("cleanup:organize.pickerFailed"),
-						children: [W(P.error), Y("cleanup:organize.pickerFallback")]
+						children: [G(P.error), Y("cleanup:organize.pickerFallback")]
 					}) : null,
 					/* @__PURE__ */ (0, $.jsx)(b, {
 						label: Y("cleanup:organize.fileTemplate"),
@@ -973,7 +981,7 @@ function gn({ toast: e, failure: t }) {
 						}), /* @__PURE__ */ (0, $.jsx)("div", {
 							className: "flex flex-wrap gap-2",
 							children: n.presets.map((e) => {
-								let t = Le(e, "label");
+								let t = Ie(e, "label");
 								return /* @__PURE__ */ (0, $.jsx)(r, {
 									variant: "secondary",
 									size: "small",
@@ -1000,7 +1008,7 @@ function gn({ toast: e, failure: t }) {
 						className: "text-caption-1-regular text-text-secondary",
 						children: [Y("cleanup:organize.examplePath"), /* @__PURE__ */ (0, $.jsx)("code", {
 							className: "wrap-anywhere",
-							children: E.data?.example || E.data?.error || (E.isError ? W(E.error) : Y("cleanup:organize.previewLoading"))
+							children: E.data?.example || E.data?.error || (E.isError ? G(E.error) : Y("cleanup:organize.previewLoading"))
 						})]
 					}),
 					n?.placeholders?.length ? /* @__PURE__ */ (0, $.jsxs)("div", {
@@ -1040,10 +1048,16 @@ function gn({ toast: e, failure: t }) {
 					})
 				]
 			}),
-			/* @__PURE__ */ (0, $.jsx)("div", {
+			/* @__PURE__ */ (0, $.jsxs)("div", {
 				"aria-live": "polite",
 				className: "mt-3 flex flex-col gap-2 empty:hidden",
-				children: z
+				children: [z, me && !se ? /* @__PURE__ */ (0, $.jsx)(r, {
+					variant: "secondary",
+					className: "self-start",
+					disabled: N.isPending,
+					onClick: () => he(me),
+					children: Y("cleanup:organize.resumeLastBatch")
+				}) : null]
 			})
 		]
 	});
@@ -1060,7 +1074,7 @@ var _n = J("play"), vn = Object.fromEntries([
 	exact: !0
 });
 function bn(e, t) {
-	return Re({
+	return Le({
 		title: Y("cleanup:orphans.deleteRecord"),
 		holdToConfirm: !0,
 		body: Et(e.records) ? Y("cleanup:orphans.deleteBodyWithActivity", {
@@ -1077,7 +1091,7 @@ async function xn(e, t) {
 }
 function Sn({ item: e, toast: t }) {
 	let [n, i] = (0, Q.useState)(e.candidates[0]?.id ?? null), a = Wt({
-		mutationFn: () => Me(e.id, Number(n)),
+		mutationFn: () => je(e.id, Number(n)),
 		onSuccess: () => {
 			let r = e.candidates.find((e) => e.id === n);
 			t(Y("cleanup:orphans.attached", {
@@ -1085,7 +1099,7 @@ function Sn({ item: e, toast: t }) {
 				target: r?.name ?? Y("cleanup:orphans.selectedFile")
 			})), yn();
 		},
-		onError: (e) => t(W(e))
+		onError: (e) => t(G(e))
 	}), o = Wt({ mutationFn: () => xn(e, t) }), s = () => {
 		bn(e, () => o.mutateAsync());
 	}, c = a.isPending || o.isPending;
@@ -1095,7 +1109,7 @@ function Sn({ item: e, toast: t }) {
 			/* @__PURE__ */ (0, $.jsx)(r, {
 				variant: "secondary",
 				size: "small",
-				...U(c),
+				...W(c),
 				onClick: s,
 				children: Y("cleanup:orphans.deleteRecord")
 			}),
@@ -1110,15 +1124,15 @@ function Sn({ item: e, toast: t }) {
 				},
 				children: e.candidates.map((e) => /* @__PURE__ */ (0, $.jsx)(ye, {
 					id: e.id,
-					textValue: Pe(e),
-					children: Pe(e)
+					textValue: Ne(e),
+					children: Ne(e)
 				}, e.id))
 			}) : null,
 			e.candidates.length ? /* @__PURE__ */ (0, $.jsx)(r, {
 				variant: "primary",
 				size: "small",
 				disabled: n === null,
-				...U(c),
+				...W(c),
 				onClick: () => a.mutate(),
 				children: Y("cleanup:orphans.moveActivity")
 			}) : null
@@ -1156,7 +1170,7 @@ function Cn({ item: e }) {
 						"aria-hidden": "true",
 						children: "·"
 					}) : null,
-					e.location ? /* @__PURE__ */ (0, $.jsx)(xe, {
+					e.location ? /* @__PURE__ */ (0, $.jsx)(be, {
 						source: e.location,
 						label: T[e.location] || e.location
 					}) : null
@@ -1168,7 +1182,7 @@ function Cn({ item: e }) {
 function wn({ toast: e }) {
 	let [t, n] = (0, Q.useState)([]), r = Z({
 		queryKey: N,
-		queryFn: ({ signal: e }) => rt(e)
+		queryFn: ({ signal: e }) => nt(e)
 	}), i = r.data?.items ?? [], a = { receipt: e }, o = (t) => {
 		let n = [{
 			id: "delete",
@@ -1283,15 +1297,15 @@ function wn({ toast: e }) {
 }
 // src/react/data-cleanup/performer-delete-card.tsx
 function Tn({ person: e }) {
-	let t = He("performer", e.k, e.entity_id);
+	let t = Ve("performer", e.k, e.entity_id);
 	return /* @__PURE__ */ (0, $.jsxs)("a", {
-		href: We("performer", e.k, e.entity_id),
+		href: Ue("performer", e.k, e.entity_id),
 		title: t,
 		className: "flex min-w-0 items-center gap-3 text-text-primary",
 		children: [/* @__PURE__ */ (0, $.jsx)("span", {
 			"aria-hidden": !0,
-			className: ze("relative flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-media-placeholder text-caption-1-medium", S),
-			dangerouslySetInnerHTML: { __html: `<span>${Ge(ut(t))}</span>` + Ue({
+			className: Re("relative flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-media-placeholder text-caption-1-medium", S),
+			dangerouslySetInnerHTML: { __html: `<span>${We(lt(t))}</span>` + He({
 				kind: "performer",
 				id: e.entity_id,
 				hasImage: e.has_image,
@@ -1317,7 +1331,7 @@ function En(e, t, n) {
 		Y("cleanup:performerDelete.bodyScope", {
 			names: i,
 			count: n.total,
-			size: G(n.bytes)
+			size: ut(n.bytes)
 		}),
 		Y("cleanup:performerDelete.bodyWarning"),
 		...n.shared ? [Y("cleanup:performerDelete.sharedFiles", { count: n.shared })] : [],
@@ -1328,10 +1342,10 @@ function Dn({ toast: e }) {
 	Ut();
 	let n = Z({
 		queryKey: F,
-		queryFn: ({ signal: e }) => Ke(e)
+		queryFn: ({ signal: e }) => Ge(e)
 	}), [i, a] = (0, Q.useState)([]), [o, s] = (0, Q.useState)(""), [c, l] = (0, Q.useState)(null), [d, f] = (0, Q.useState)(""), g = {
 		receipt: e,
-		failure: (e) => f(W(e))
+		failure: (e) => f(G(e))
 	}, _ = (0, Q.useMemo)(() => [
 		{
 			id: "name",
@@ -1342,7 +1356,7 @@ function Dn({ toast: e }) {
 			filter: {
 				values: (e) => e.k,
 				option: (e, t) => ({
-					label: He("performer", e, t?.entity_id),
+					label: Ve("performer", e, t?.entity_id),
 					searchTerms: t?.aliases,
 					leading: t && /* @__PURE__ */ (0, $.jsx)(u, { person: {
 						...t,
@@ -1387,11 +1401,11 @@ function Dn({ toast: e }) {
 				range: "size",
 				value: (e) => e.bytes
 			},
-			render: (e) => G(e.bytes)
+			render: (e) => ut(e.bytes)
 		}
 	], []), v = o.toLocaleLowerCase(), b = (n.data?.items || []).filter((e) => !v || [
 		e.k,
-		He("performer", e.k, e.entity_id),
+		Ve("performer", e.k, e.entity_id),
 		...e.aliases
 	].some((e) => e.toLocaleLowerCase().includes(v))), x = () => {
 		let e = null, t = null;
@@ -1403,10 +1417,10 @@ function Dn({ toast: e }) {
 			holdToConfirm: !0,
 			confirm: async (t) => {
 				f("");
-				let n = await qe(t.map((e) => e.entity_id));
+				let n = await Ke(t.map((e) => e.entity_id));
 				if (!n.total) throw Error(Y("cleanup:performerDelete.nothingToDelete"));
 				e = n;
-				let r = n.performers.map((e) => He("performer", e.name, e.id)), i = [...new Set(n.items.map((e) => e.code || e.name || `#${e.id}`))];
+				let r = n.performers.map((e) => Ve("performer", e.name, e.id)), i = [...new Set(n.items.map((e) => e.code || e.name || `#${e.id}`))];
 				return {
 					title: Y("cleanup:performerDelete.confirmTitle"),
 					confirmLabel: Y("cleanup:performerDelete.confirm"),
@@ -1415,11 +1429,11 @@ function Dn({ toast: e }) {
 				};
 			},
 			run: async () => {
-				t = await Ve(e), l(t), await Promise.all([q.invalidateQueries({
+				t = await Be(e), l(t), await Promise.all([q.invalidateQueries({
 					queryKey: F,
 					exact: !0
 				}), q.invalidateQueries({
-					queryKey: we,
+					queryKey: Ce,
 					exact: !0
 				})]);
 			},
@@ -1441,7 +1455,7 @@ function Dn({ toast: e }) {
 		className: "flex min-w-0 scroll-mt-20 flex-col gap-3",
 		"aria-label": Y("cleanup:tools.bulkDelete"),
 		children: [
-			n.isPending ? /* @__PURE__ */ (0, $.jsx)("div", { dangerouslySetInnerHTML: { __html: Ie("batch-delete") } }) : n.isError ? /* @__PURE__ */ (0, $.jsxs)(m, {
+			n.isPending ? /* @__PURE__ */ (0, $.jsx)("div", { dangerouslySetInnerHTML: { __html: Fe("batch-delete") } }) : n.isError ? /* @__PURE__ */ (0, $.jsxs)(m, {
 				layout: "stack",
 				labelledBy: "batch-delete-title",
 				children: [/* @__PURE__ */ (0, $.jsx)(h, {
@@ -1456,7 +1470,7 @@ function Dn({ toast: e }) {
 						onClick: () => void n.refetch(),
 						children: Y("cleanup:shared.retry")
 					}),
-					children: W(n.error)
+					children: G(n.error)
 				})]
 			}) : /* @__PURE__ */ (0, $.jsx)(p, {
 				preferenceId: "performer-delete",
@@ -1468,7 +1482,7 @@ function Dn({ toast: e }) {
 				items: b,
 				columns: _,
 				rowId: (e) => String(e.entity_id),
-				rowLabel: (e) => He("performer", e.k, e.entity_id),
+				rowLabel: (e) => Ve("performer", e.k, e.entity_id),
 				selected: i,
 				onSelected: a,
 				toolbarActions: /* @__PURE__ */ (0, $.jsx)(y, {
@@ -1525,8 +1539,8 @@ function Pn({ scan: e, partial: t = !1 }) {
 		children: (e.sources ?? []).map((e) => /* @__PURE__ */ (0, $.jsxs)("article", {
 			className: bt(),
 			children: [/* @__PURE__ */ (0, $.jsx)(I, {
-				label: ge[e.location] || Y("cleanup:resourceSync.storageFallback"),
-				mark: /* @__PURE__ */ (0, $.jsx)(Se, { mark: ie[e.location] ?? "database" }),
+				label: _e[e.location] || Y("cleanup:resourceSync.storageFallback"),
+				mark: /* @__PURE__ */ (0, $.jsx)(xe, { mark: ie[e.location] ?? "database" }),
 				aside: /* @__PURE__ */ (0, $.jsx)(Xt, {
 					online: e.online,
 					children: e.online ? Y("cleanup:resourceSync.online") : Y("cleanup:resourceSync.offline")
@@ -1536,7 +1550,7 @@ function Pn({ scan: e, partial: t = !1 }) {
 				wrapMeta: !0
 			}), e.online && e.unreadable > 0 ? /* @__PURE__ */ (0, $.jsx)("span", {
 				className: "self-start",
-				children: /* @__PURE__ */ (0, $.jsxs)(Ce, {
+				children: /* @__PURE__ */ (0, $.jsxs)(Se, {
 					tone: "warning",
 					children: [
 						Nn(e.unreadable),
@@ -1578,7 +1592,7 @@ function Pn({ scan: e, partial: t = !1 }) {
 				children: /* @__PURE__ */ (0, $.jsx)(I, {
 					label: Y("cleanup:resourceSync.cache"),
 					figure: Y("cleanup:resourceSync.cacheCount", { count: Number(n.files || 0) }),
-					meta: n.files ? G(n.bytes) : ""
+					meta: n.files ? ut(n.bytes) : ""
 				})
 			})
 		]
@@ -1587,17 +1601,17 @@ function Pn({ scan: e, partial: t = !1 }) {
 function Fn({ toast: t, writeAccess: n }) {
 	let a = X({
 		queryKey: fe,
-		queryFn: ({ signal: e }) => ot(e),
+		queryFn: ({ signal: e }) => at(e),
 		start: zt,
 		onFinish: (e) => {
 			if (q.invalidateQueries({
-				queryKey: we,
+				queryKey: Ce,
 				exact: !0
 			}), q.invalidateQueries({
 				queryKey: pe,
 				exact: !0
 			}), e.status !== "complete") return;
-			let { done: n, left: r } = ke(e);
+			let { done: n, left: r } = Oe(e);
 			r ? t(Y("cleanup:resourceSync.applyLeftovers", {
 				done: Nn(n),
 				count: Number(r || 0)
@@ -1605,22 +1619,22 @@ function Fn({ toast: t, writeAccess: n }) {
 		}
 	}), o = X({
 		queryKey: pe,
-		queryFn: ({ signal: e }) => st(e),
+		queryFn: ({ signal: e }) => ot(e),
 		start: Bt,
 		onStarted: () => a.dismiss()
-	}), s = o.start.isPending ? void 0 : o.job, c = o.running || o.start.isPending, l = a.running || a.start.isPending, u = !!o.job && !!a.job, d = u && n?.readOnly === !1, f = s?.status === "complete" || s?.status === "failed", p = Y(c ? "cleanup:resourceSync.scanning" : f ? "cleanup:resourceSync.scanAgain" : "cleanup:resourceSync.checkFiles"), g = (e) => void Re({
+	}), s = o.start.isPending ? void 0 : o.job, c = o.running || o.start.isPending, l = a.running || a.start.isPending, u = !!o.job && !!a.job, d = u && n?.readOnly === !1, f = s?.status === "complete" || s?.status === "failed", p = Y(c ? "cleanup:resourceSync.scanning" : f ? "cleanup:resourceSync.scanAgain" : "cleanup:resourceSync.checkFiles"), g = (e) => void Le({
 		holdToConfirm: !0,
 		title: An,
-		body: Oe(e),
+		body: De(e),
 		confirmLabel: An,
 		danger: !0,
 		onConfirm: () => a.start.mutateAsync(e.scan_id || "")
 	}), _ = o.start.isPending || o.start.isError ? null : a.outcome, v = (e) => {
-		let t = ke(e).left > 0;
+		let t = Oe(e).left > 0;
 		return /* @__PURE__ */ (0, $.jsx)(A, {
 			tone: t ? "warning" : "success",
 			title: Y(t ? "cleanup:shared.partiallyCompleted" : "cleanup:resourceSync.cleanupResult"),
-			children: je(e, G)
+			children: Ae(e, ut)
 		});
 	}, y = null, b = null;
 	if (_?.status === "failed") b = /* @__PURE__ */ (0, $.jsx)(A, {
@@ -1638,15 +1652,15 @@ function Fn({ toast: t, writeAccess: n }) {
 		children: K(_, "error") || Y("cleanup:shared.checkTaskLogFiles")
 	});
 	else if (_) b = v(_);
-	else if (a.running) y = /* @__PURE__ */ (0, $.jsx)(V, {
+	else if (a.running) y = /* @__PURE__ */ (0, $.jsx)(H, {
 		embedded: !0,
-		kind: H("resource-apply"),
+		kind: U("resource-apply"),
 		label: K(a.job) || Y("cleanup:resourceSync.applying")
 	});
 	else if (o.start.isError) b = /* @__PURE__ */ (0, $.jsx)(A, {
 		tone: "error",
 		title: Y("cleanup:resourceSync.scanFailed"),
-		children: W(o.start.error)
+		children: G(o.start.error)
 	});
 	else if (o.query.isError && s) b = /* @__PURE__ */ (0, $.jsx)(R, {
 		titleKey: "cleanup:resourceSync.scanStatusUnavailable",
@@ -1655,9 +1669,9 @@ function Fn({ toast: t, writeAccess: n }) {
 	});
 	else if (s?.status === "running") {
 		let t = Mt(s);
-		y = /* @__PURE__ */ (0, $.jsx)(V, {
+		y = /* @__PURE__ */ (0, $.jsx)(H, {
 			embedded: !0,
-			kind: H("resource-scan"),
+			kind: U("resource-scan"),
 			label: t,
 			labelContent: s.total_sources ? /* @__PURE__ */ (0, $.jsx)(e, { value: t }) : t,
 			value: s.completed_sources,
@@ -1687,13 +1701,13 @@ function Fn({ toast: t, writeAccess: n }) {
 			action: /* @__PURE__ */ (0, $.jsx)(r, {
 				variant: "secondary",
 				disabled: !d,
-				...U(l),
+				...W(l),
 				onClick: () => {
 					d && g(s);
 				},
 				children: l ? Y("cleanup:resourceSync.applyingButton") : An
 			}),
-			children: Ae(s)
+			children: ke(s)
 		}) : /* @__PURE__ */ (0, $.jsx)("p", {
 			className: "mr-auto text-body-regular text-notification-success-foreground",
 			children: Y("cleanup:resourceSync.nothingToClean")
@@ -1702,7 +1716,7 @@ function Fn({ toast: t, writeAccess: n }) {
 	return a.start.isError && !_ && (b = /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [b, /* @__PURE__ */ (0, $.jsx)(A, {
 		tone: "error",
 		title: Y("cleanup:resourceSync.cleanupFailed"),
-		children: W(a.start.error)
+		children: G(a.start.error)
 	})] })), /* @__PURE__ */ (0, $.jsxs)("section", {
 		id: "resource-sync",
 		"aria-labelledby": "resource-sync-title",
@@ -1728,7 +1742,7 @@ function Fn({ toast: t, writeAccess: n }) {
 					"data-resource-scan": !0,
 					leadingIcon: f && !c ? kn : On,
 					disabled: !u,
-					...U(c),
+					...W(c),
 					onClick: () => {
 						u && !c && o.start.mutate();
 					},
@@ -1780,7 +1794,7 @@ function Fn({ toast: t, writeAccess: n }) {
 function In({ toast: e, writeAccess: t }) {
 	let n = Z({
 		queryKey: re,
-		queryFn: ({ signal: e }) => et(e)
+		queryFn: ({ signal: e }) => $e(e)
 	});
 	return n.isError ? /* @__PURE__ */ (0, $.jsx)(R, {
 		titleKey: "cleanup:resourceSync.storageLoadFailed",
@@ -1874,7 +1888,7 @@ function Bn({ tool: e, navigate: t }) {
 }
 var Vn = J("square-check-big"), Hn = J("sparkles"), Un = J("file-stack"), Wn = J("file-archive"), Gn = J("trash"), Kn = () => {
 	for (let e of [
-		B,
+		z,
 		L,
 		f,
 		x
@@ -1885,20 +1899,20 @@ var Vn = J("square-check-big"), Hn = J("sparkles"), Un = J("file-stack"), Wn = J
 };
 function qn({ toast: e, open: t, navigate: n }) {
 	let r = Z({
-		queryKey: B,
-		queryFn: ({ signal: e }) => ct(e)
+		queryKey: z,
+		queryFn: ({ signal: e }) => st(e)
 	}), i = Z({
 		queryKey: L,
-		queryFn: ({ signal: e }) => it(e)
+		queryFn: ({ signal: e }) => rt(e)
 	}), a = Z({
 		queryKey: f,
-		queryFn: ({ signal: e }) => Je(e)
+		queryFn: ({ signal: e }) => qe(e)
 	}), l = Z({
 		queryKey: x,
-		queryFn: ({ signal: e }) => Ye(e)
+		queryFn: ({ signal: e }) => Je(e)
 	}), u = Z({
-		queryKey: we,
-		queryFn: ({ signal: e }) => lt(e)
+		queryKey: Ce,
+		queryFn: ({ signal: e }) => ct(e)
 	});
 	return (0, Q.useEffect)(() => {
 		let e = s[location.hash];
@@ -1907,7 +1921,7 @@ function qn({ toast: e, open: t, navigate: n }) {
 		/* @__PURE__ */ (0, $.jsxs)("section", {
 			"aria-labelledby": "cleanup-pending",
 			className: "flex flex-col gap-4",
-			children: [/* @__PURE__ */ (0, $.jsx)(_e, {
+			children: [/* @__PURE__ */ (0, $.jsx)(B, {
 				id: "cleanup-pending",
 				children: Y("cleanup:overview.needsAttention")
 			}), /* @__PURE__ */ (0, $.jsxs)("div", {
@@ -1930,7 +1944,7 @@ function qn({ toast: e, open: t, navigate: n }) {
 								count: Number(e.total),
 								files: Number(e.files || 0).toLocaleString()
 							}),
-							meta: Y("cleanup:overview.reclaimable", { size: G(e.reclaimable || 0) })
+							meta: Y("cleanup:overview.reclaimable", { size: ut(e.reclaimable || 0) })
 						} : { figure: Y("cleanup:overview.noDuplicates") })
 					}),
 					/* @__PURE__ */ (0, $.jsx)(zn, {
@@ -1957,7 +1971,7 @@ function qn({ toast: e, open: t, navigate: n }) {
 						open: t,
 						value: Rn(u, (e) => ({
 							figure: Y("cleanup:overview.trashCount", { count: Number(e.total || 0) }),
-							meta: e.total ? Y("cleanup:overview.trashSize", { size: G(e.bytes || 0) }) : Y("cleanup:overview.trashEmptyHint")
+							meta: e.total ? Y("cleanup:overview.trashSize", { size: ut(e.bytes || 0) }) : Y("cleanup:overview.trashEmptyHint")
 						}))
 					})
 				]
@@ -1974,7 +1988,7 @@ function qn({ toast: e, open: t, navigate: n }) {
 		/* @__PURE__ */ (0, $.jsxs)("section", {
 			"aria-labelledby": "cleanup-maintenance",
 			className: "flex flex-col gap-4",
-			children: [/* @__PURE__ */ (0, $.jsx)(_e, {
+			children: [/* @__PURE__ */ (0, $.jsx)(B, {
 				id: "cleanup-maintenance",
 				children: Y("cleanup:overview.maintenanceSection")
 			}), /* @__PURE__ */ (0, $.jsx)("div", {
@@ -1988,7 +2002,7 @@ function qn({ toast: e, open: t, navigate: n }) {
 		/* @__PURE__ */ (0, $.jsxs)("section", {
 			"aria-labelledby": "cleanup-deletion",
 			className: "flex flex-col gap-4",
-			children: [/* @__PURE__ */ (0, $.jsx)(_e, {
+			children: [/* @__PURE__ */ (0, $.jsx)(B, {
 				id: "cleanup-deletion",
 				children: Y("cleanup:overview.deletionSection")
 			}), /* @__PURE__ */ (0, $.jsx)("div", {
@@ -2003,4 +2017,4 @@ function qn({ toast: e, open: t, navigate: n }) {
 }
 export { qn as DataCleanupPage, Ln as DataCleanupToolPage };
 
-//# debugId=e3e948b9-4158-414f-ab3b-08da3b5252dc
+//# debugId=bf42ca5c-33e5-4cdc-856b-14d17d04fd42

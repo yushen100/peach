@@ -625,9 +625,51 @@ def _settle_moved(connection, asset_id, old_path, new_path):
     return "ok"
 
 
+def _verify_pending_batch(previous, stamp, pending, expected, remaining, writers):
+    """确认请求绑定的云端回执就是原计划中下一项，任何后续文件都须等它结算。"""
+    from .organize_clouddrive import UnconfirmedMove
+    if (not stamp or previous.get('stamp') != stamp or previous.get('restored_count')
+            or len(pending) != 1 or pending != expected or not remaining):
+        raise OrganizeError(UnconfirmedMove.CODE)
+    row = remaining[0]
+    source, target = row['current_path'], row['target_path']
+    intent = pending.get(str(row['asset_id']))
+    if (not isinstance(intent, dict) or intent.get('from') != source or intent.get('to') != target
+            or not isinstance(intent.get('cloud'), dict) or (source, target) not in writers):
+        raise OrganizeError(UnconfirmedMove.CODE)
+
+
+def _read_apply_receipt(log_path, stamp, movable, writers, resume_pending):
+    """装载已结算清单，核对失败批次请求与执行顺序，再允许写回原日志。"""
+    previous = json.loads(log_path.read_text(encoding='utf-8')) if stamp and log_path.exists() else {}
+    entries = list(previous.get('entries') or [])
+    pending = dict(previous.get('pending') or {})
+    resuming = resume_pending is not None or previous.get('resuming_failed_cloud') is True
+    failures = list(previous.get('failures') or []) if resuming else []
+    completed = {entry['asset_id'] for entry in (*entries, *failures)}
+    if resuming and (pending or resume_pending is not None):
+        remaining = [row for row in movable if int(row['asset_id']) not in completed]
+        _verify_pending_batch(previous, stamp, pending, pending if resume_pending is None else resume_pending, remaining, writers)
+    return entries, pending, failures, completed, resuming
+
+
+def _apply_planned_row(connection, row, worker, pending, save, cloud, confirming):
+    asset_id = int(row['asset_id'])
+    old_path, new_path = str(row['current_path']), str(row['target_path'])
+    current = connection.execute('SELECT path,disposal FROM asset WHERE id=?', (asset_id,)).fetchone()
+    if confirming:
+        from .organize_cloud_batch import confirm_pending
+        ledger_path = current[0] if current and current[1] is None else None
+        return confirm_pending(cloud, connection, asset_id, ledger_path, old_path, new_path, pending[str(asset_id)], save)
+    if current is None or current[1] is not None:
+        return _failure('labels.organize.failure.assetGone')
+    return _settle(connection, asset_id, current[0], old_path, new_path, worker,
+                   pending=pending, save=save, cloud=cloud)
+
+
 def apply_plan(connection: sqlite3.Connection, rows: Sequence[dict], *,
                generated_root: Path | str, progress: Callable[..., None] | None = None,
-               stamp: str | None = None, cloud_writers=None) -> dict:
+               stamp: str | None = None, cloud_writers=None, resume_pending: dict | None = None) -> dict:
     """执行计划，逐条动文件并同步账本；失败的行单独报，不影响其余行。
 
     调用方必须在拿到可写连接之前完成 SQLite 备份（`scripting.open_for_write` 与
@@ -645,29 +687,22 @@ def apply_plan(connection: sqlite3.Connection, rows: Sequence[dict], *,
     log_path = batch_log_dir(generated_root) / (
         f"organize-{stamp or time.strftime('%Y%m%d-%H%M%S')}.json")
     log_path.parent.mkdir(parents=True, exist_ok=True)
-    previous = json.loads(log_path.read_text(encoding='utf-8')) if stamp and log_path.exists() else {}
-    entries = list(previous.get('entries') or [])
-    pending = dict(previous.get('pending') or {})
-    failures: list[dict] = []
-    completed = {entry['asset_id'] for entry in entries}
+    entries, pending, failures, completed, resuming = _read_apply_receipt(log_path, stamp, movable, writers, resume_pending)
     def save():
         atomic_write_text(log_path, json.dumps(
             {'stamp': stamp or time.strftime('%Y%m%d-%H%M%S'), 'entries': entries, 'failures': failures,
-             'pending': pending},
+             'pending': pending, **({'resuming_failed_cloud': True} if resuming else {})},
             ensure_ascii=False, indent=1))
+    if resume_pending is not None:
+        save()
     try:
         with media_io.MountWorker() as worker:
             for index, row in enumerate(movable, 1):
                 if int(row['asset_id']) in completed:
                     continue
                 old_path, new_path = str(row["current_path"]), str(row["target_path"])
-                current = connection.execute('SELECT path,disposal FROM asset WHERE id=?',
-                                             (int(row['asset_id']),)).fetchone()
-                if current is None or current[1] is not None:
-                    outcome = _failure('labels.organize.failure.assetGone')
-                else:
-                    outcome = _settle(connection, int(row["asset_id"]), current[0], old_path, new_path, worker,
-                                      pending=pending, save=save, cloud=writers.get((old_path, new_path)))
+                outcome = _apply_planned_row(connection, row, worker, pending, save, writers.get((old_path, new_path)),
+                                             confirming=resuming and str(row['asset_id']) in pending)
                 if outcome == "ok":
                     intent = pending.pop(str(row["asset_id"]), {})
                     entry = {"asset_id": int(row["asset_id"]), "old_path": old_path, "new_path": new_path}

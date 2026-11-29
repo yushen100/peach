@@ -35,6 +35,20 @@ def file_writers(moves, roots, *, rollback=False):
         yield writers
 
 
+def confirm_pending(drive, connection, asset_id, ledger_path, source, target, intent, save):
+    """失败回执必须先证实该步骤已到位；补记账本失败时保留云端文件及回执。"""
+    if (ledger_path not in (source, target) or intent.get('from') != source or intent.get('to') != target
+            or not isinstance(intent.get('cloud'), dict) or intent.get('compensating')):
+        raise organize.OrganizeError(UnconfirmedMove.CODE)
+    try:
+        drive.settle_file(source, target, intent['cloud'], save, verify_only=ledger_path == target, confirm_step=True)
+    except (UnconfirmedMove, OSError, UserFacingError) as error:
+        raise organize.OrganizeError(UnconfirmedMove.CODE) from error
+    if ledger_path == source and organize._settle_moved(connection, asset_id, source, target) != 'ok':
+        raise organize.OrganizeError(UnconfirmedMove.CODE)
+    return 'ok'
+
+
 def settle(drive, connection, asset_id, ledger_path, source, target, pending, save, *, restoring=False):
     """云端回执先持久化，确认落点后才改账本；事务失败时按同一份回执退回。"""
     key = str(asset_id)

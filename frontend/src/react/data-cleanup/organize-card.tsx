@@ -173,6 +173,12 @@ export function OrganizeCard(
       },
     });
   };
+  const resumeBatch = data?.resume_batch;
+  const runResume = (stamp: string) => void confirmModal({
+    title: t('cleanup:organize.resumeLastBatch'), body: t('cleanup:organize.resumeBody'),
+    confirmLabel: t('cleanup:organize.resumeLastBatch'),
+    onConfirm: () => job.start.mutateAsync({ kind: 'resume', batch_stamp: stamp }),
+  });
   const runRollback = () => void confirmModal({
     title: t('cleanup:organize.rollbackTitle'), body: ROLLBACK_BODY, confirmLabel: t('cleanup:organize.rollbackConfirm'),
     onConfirm: () => job.start.mutateAsync({ kind: 'rollback' }),
@@ -303,7 +309,11 @@ export function OrganizeCard(
           {ORGANIZE_PARAMETER_HINT}
         </p>
       </div>
-      <div aria-live="polite" className="mt-3 flex flex-col gap-2 empty:hidden">{state}</div>
+      <div aria-live="polite" className="mt-3 flex flex-col gap-2 empty:hidden">
+        {state}
+        {resumeBatch && !running ? <Button variant="secondary" className="self-start" disabled={preview.isPending}
+          onClick={() => runResume(resumeBatch)}>{t('cleanup:organize.resumeLastBatch')}</Button> : null}
+      </div>
     </Fieldset>
   );
 }

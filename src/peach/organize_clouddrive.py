@@ -365,9 +365,27 @@ class PikPakDav:
         listings = self._file_listings(route)
         return self._file_position(route, intent, listings)
 
-    def _submit_file_step(self, route, intent, position, destination):
+    def _confirmed_file_step(self, route, intent, *, whole_route):
+        """只读取证上次可能提交的步骤；需看见实际拼写的唯一终点及空出的起点。"""
+        step = intent['step']
+        target = route[step + 1]
+        paths = route if whole_route else route[step:step + 2]
+        for parent in {path.parent for path in paths}:
+            self.expire(str(parent))
+        listings = self._file_listings(route)
+        if whole_route and any(rows is None for rows in listings.values()):
+            raise UnconfirmedMove()
+        position = self._file_position(route, intent, listings)
+        if position != step + 1 or not any(row['path'] == str(target) for row in listings[target.parent]):
+            raise UnconfirmedMove()
+        return position
+
+    def _submit_file_step(self, route, intent, position, destination, save):
         """提交一次，按有界的只读核验确认结果；部分移动的失败仍保留意图。"""
         source, target = route[position], route[destination]
+        if destination > position:
+            intent['submitted_step'] = position
+            save()
         listings = self._file_listings(route)
         if listings[target.parent] is None:
             self.ensure_parent(str(target))
@@ -378,24 +396,39 @@ class PikPakDav:
             status = self.submit_move(str(source), str(target))
         except OSError:
             status = None
+        self._confirm_file_submission(route, intent, position, destination, status)
+
+    def _confirm_file_submission(self, route, intent, position, destination, status):
+        parents = {route[position].parent, route[destination].parent}
         for attempt in range(self.confirm_attempts):
             final = attempt + 1 == self.confirm_attempts
             try:
-                if self._position_after_submission(route, intent, {source.parent, target.parent}) == destination:
+                if self._position_after_submission(route, intent, parents) == destination:
                     return
             except (UnconfirmedMove, OSError, ValueError):
                 if final or status == REJECTED:
                     raise UnconfirmedMove() from None
             else:
-                if status == REJECTED or final:
+                if status == REJECTED:
                     if position == 0:
                         raise MoveNotExecuted('errors.organizeClouddrive.moveNotExecuted')
                     raise UnconfirmedMove()
+                if final:
+                    break
             time.sleep(2)
+        # 完整目录仍只见起点时，给已接受或响应丢失的操作留出两次传播时间。
+        if self.confirm_attempts > 1:
+            for delay in (5, 10):
+                time.sleep(delay)
+                if self._position_after_submission(route, intent, parents) == destination:
+                    return
+        raise UnconfirmedMove()
 
-    def settle_file(self, source: str, target: str, intent: dict, save, *, verify_only=False) -> None:
-        """按官方目录续做单个文件的改名与移动。只读核验要求目标已经到位。"""
-        self._settle_file(source, target, intent, save, 'verify' if verify_only else 'apply')
+    def settle_file(self, source: str, target: str, intent: dict, save, *, verify_only=False, confirm_step=False) -> None:
+        """核验可能已提交的步骤后继续；账本已在目标时只读确认整个操作。"""
+        if confirm_step and (not self.account_id or intent.get('account_id') != self.account_id or intent.get('restoring')):
+            raise UnconfirmedMove()
+        self._settle_file(source, target, intent, save, 'verify' if verify_only else 'apply', confirm_step)
 
     def restore_file(self, source: str, target: str, intent: dict, save) -> None:
         """根据同一份意图退回实际走过的步骤，原件到位才结束。"""
@@ -427,7 +460,14 @@ class PikPakDav:
         route.append(new)
         return route
 
-    def _settle_file(self, source, target, intent, save, mode):
+    def _starting_file_position(self, route, intent, mode, preparing, confirm_step):
+        if preparing:
+            return 0
+        if mode != 'restore' and (confirm_step or intent.get('submitted_step') == intent['step']):
+            return self._confirmed_file_step(route, intent, whole_route=confirm_step)
+        return self._file_position(route, intent, self._file_listings(route), resuming=mode != 'verify')
+
+    def _settle_file(self, source, target, intent, save, mode, confirm_step=False):
         route = self._file_route(source, target, intent)
         identity = {'source': str(route[0]), 'target': str(route[-1]), 'root': self.mapping.root, 'remote': self.mapping.remote,
                     'dav_root': self.mapping.dav_root}
@@ -440,18 +480,13 @@ class PikPakDav:
             if listings[route[-1].parent] is None:
                 self.ensure_parent(target)
             intent.update(identity, size=size, step=0, account_id=self.account_id)
-            try:
-                save()
-            except OSError:
-                raise UnconfirmedMove() from None
         if (any(intent.get(key) != value for key, value in identity.items())
                 or type(intent.get('step')) is not int or not 0 <= intent['step'] < len(route) - 1
                 or type(intent.get('size')) is not int or intent['size'] < 0
                 or (mode == 'apply' and intent.get('restoring'))):
             raise UnconfirmedMove()
         try:
-            position = 0 if preparing else self._file_position(
-                route, intent, self._file_listings(route), resuming=mode != 'verify')
+            position = self._starting_file_position(route, intent, mode, preparing, confirm_step)
             self._check_file_account(intent, save, mode)
             goal = 0 if mode == 'restore' else len(route) - 1
             if mode == 'verify' and position != goal:
@@ -459,12 +494,11 @@ class PikPakDav:
             while position != goal:
                 destination = position - 1 if mode == 'restore' else position + 1
                 step = min(position, destination)
-                if intent['step'] != step or (mode == 'restore' and not intent.get('restoring')):
-                    intent['step'] = step
-                    if mode == 'restore':
-                        intent['restoring'] = True
+                intent['step'] = step
+                if mode == 'restore':
+                    intent['restoring'] = True
                     save()
-                self._submit_file_step(route, intent, position, destination)
+                self._submit_file_step(route, intent, position, destination, save)
                 position = destination
         except MoveNotExecuted:
             raise

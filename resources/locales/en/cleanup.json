@@ -246,6 +246,8 @@
     "previewLoading": "Loading preview…",
     "previewResult": "Preview results",
     "result": "Organize results",
+    "resumeBody": "Peach will check the saved batch and continue renaming or moving its remaining files.",
+    "resumeLastBatch": "Resume last batch",
     "rollbackBody": "Moves the files from the last batch back to their original names and locations.",
     "rollbackConfirm": "Roll back",
     "rollbackFailedRows_one": ", {{count, number}} row couldn't be rolled back",

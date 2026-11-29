@@ -8,6 +8,7 @@
 """
 from __future__ import annotations
 
+import json
 import sqlite3
 import time
 from contextlib import nullcontext
@@ -48,6 +49,56 @@ def _language(args) -> str:
     return interface_language((args or {}).get("language")) or interface_text.SOURCE_LANGUAGE
 
 
+def _failed_cloud_batch(contract, latest):
+    """匹配失败任务的原计划、批次和唯一一项待核对的正向移动。"""
+    from .job_recovery import read
+    from .organize_clouddrive import UnconfirmedMove
+
+    saved = read(contract.db_path, 'organize')
+    checkpoint = saved.get('checkpoint') or {}
+    request = saved.get('request') or {}
+    stamp = checkpoint.get('batch_stamp')
+    plan = checkpoint.get('plan') or {}
+    continuation = request.get('continuation') or {}
+    if (saved.get('status') != 'failed' or request.get('action') != 'apply' or request.get('location') != 'pikpak'
+            or not stamp or latest is None or latest.name != f'organize-{stamp}.json'):
+        return None
+    if checkpoint.get('error_code') != UnconfirmedMove.CODE and continuation.get('batch_stamp') != stamp:
+        return None
+    evidence = _pending_planned_move(latest, stamp, plan)
+    if evidence is None:
+        return None
+    pending, checked = evidence
+    return request, {'batch_stamp': stamp, 'plan': plan, 'pending': pending, 'checked': checked}
+
+
+def _pending_planned_move(latest, stamp, plan):
+    try:
+        receipt = json.loads(latest.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(receipt, dict):
+        return None
+    pending = receipt.get('pending') or {}
+    if (receipt.get('stamp') != stamp or not isinstance(pending, dict) or len(pending) != 1
+            or receipt.get('restored_count')):
+        return None
+    asset_id, intent = next(iter(pending.items()))
+    if not isinstance(intent, dict) or not isinstance(intent.get('cloud'), dict):
+        return None
+    cloud = intent['cloud']
+    if (type(cloud.get('step')) is not int or type(cloud.get('size')) is not int
+            or cloud.get('restoring') or intent.get('compensating')):
+        return None
+    matches = [row for row in plan.get('rows', ()) if str(row.get('asset_id')) == asset_id]
+    if (len(matches) != 1 or matches[0].get('location') != 'pikpak'
+            or matches[0].get('action') not in ('move', 'rename')
+            or (matches[0].get('current_path'), matches[0].get('target_path'))
+            != (intent.get('from'), intent.get('to'))):
+        return None
+    return pending, len(receipt.get('entries', ())) + len(receipt.get('failures', ()))
+
+
 def q_organize(contract, args=None) -> dict:
     """整理这一块的当前状态：任务快照、可选来源、占位符说明与上一批。预设的示例路径按 `language` 取示例字段。"""
     language = _language(args)
@@ -55,6 +106,7 @@ def q_organize(contract, args=None) -> dict:
     # 多包一层 `job` 就要在前端再写一遍拆包。
     state = contract.organize_job.snapshot() or {"status": "idle"}
     latest = organize.latest_batch(contract.candidate_root)
+    failed = _failed_cloud_batch(contract, latest) if state.get("status") == "failed" else None
     declared = location_roots()
     return {
         **{key: value for key, value in state.items() if key not in ('plan', 'batch_stamp')},
@@ -66,6 +118,7 @@ def q_organize(contract, args=None) -> dict:
                     for preset in organize.PRESETS],
         "placeholders": [{"key": key, "label": label} for key, label in PLACEHOLDERS.items()],
         "last_batch": latest.name if latest else "",
+        "resume_batch": failed[1]["batch_stamp"] if failed else "",
     }
 
 
@@ -125,14 +178,47 @@ def w_organize_apply(contract, body) -> dict:
     """按确认过的范围与可选模板执行整理，计划由服务端核对。"""
     if body.get("confirm") is not True:
         raise UserValueError("api.organize.confirmRequired")
+    from .job_recovery import current_job_id
+    continuation = body.get('continuation') if current_job_id.get() else None
+    if not current_job_id.get() and (contract.organize_job.snapshot() or {}).get('status') != 'running':
+        organize.check_pending_cloud_batch(contract.candidate_root, '')
     location, file_template, dir_template = _templates(contract, body)
     path_scope = organize.scope_path(location, body.get('path', ''))
+    return _start_apply(contract, location, file_template, dir_template, path_scope,
+                        continuation=continuation, recovering=bool(current_job_id.get()))
+
+
+def w_organize_resume(contract, body) -> dict:
+    """用失败批次自己的请求和回执接续同一份计划。"""
+    if body.get('confirm') is not True:
+        raise UserValueError('api.organize.confirmRequired')
+    failed = _failed_cloud_batch(contract, organize.latest_batch(contract.candidate_root))
+    if failed is None or failed[1]['batch_stamp'] != body.get('batch_stamp'):
+        raise UserValueError('api.organize.resumeUnavailable')
+    request, continuation = failed
+    location, file_template, dir_template = _templates(contract, request)
+    path_scope = organize.scope_path(location, request.get('path', ''))
+    return _start_apply(contract, location, file_template, dir_template, path_scope,
+                        continuation=continuation)
+
+
+def _start_apply(contract, location, file_template, dir_template, path_scope, *,
+                 continuation=None, recovering=False):
     job = contract.organize_job
+    initial = {**stage_fields('organize.checkingPlan'), 'location': location, 'path': path_scope}
+    request = {'confirm': True, 'location': location, 'file_template': file_template,
+               'dir_template': dir_template, 'path': path_scope, 'action': 'apply'}
+    if continuation:
+        initial.update(plan=continuation['plan'], batch_stamp=continuation['batch_stamp'],
+                       checked=continuation['checked'], total=continuation['plan']['counts']['change'])
+        # 安装预约期间可能先排队，恢复请求本身也要保有原计划和提交回执。
+        request['continuation'] = continuation
 
     def work(job_id: str) -> None:
-        batch_stamp = (job.snapshot() or {}).get('batch_stamp') or f"{time.strftime('%Y%m%d-%H%M%S')}-{job_id}"
+        snapshot = job.snapshot() or {}
+        batch_stamp = snapshot.get('batch_stamp') or f"{time.strftime('%Y%m%d-%H%M%S')}-{job_id}"
         roots = [(location, path_scope)] if path_scope else [(location, root) for root in location_roots()[location]]
-        saved_plan = (job.snapshot() or {}).get('plan')
+        saved_plan = snapshot.get('plan')
 
         def run(connection):
             def build():
@@ -148,16 +234,24 @@ def w_organize_apply(contract, body) -> dict:
                          if row['action'] in ('move', 'rename'))
                 sessions = file_writers(moves, location_roots())
             with sessions as writers:
-                checked = junk.isolate(contract.database, roots=roots)
-                job.update(job_id, junk_isolated=checked['isolated'], junk_review=checked['review'])
                 if saved_plan is None:
+                    checked = junk.isolate(contract.database, roots=roots)
+                    job.update(job_id, junk_isolated=checked['isolated'], junk_review=checked['review'])
                     if plan is None or checked['isolated']:
                         plan = build()
                     if not job.checkpoint(job_id, plan=plan, batch_stamp=batch_stamp):
                         raise UserInterruptedError("errors.webOrganize.stopped")
                 job.update(job_id, total=plan['counts']['change'], **stage_fields('organize.running'))
+                resume_pending = None
+                if continuation:
+                    receipt_path = organize.batch_log_dir(contract.candidate_root) / f'organize-{batch_stamp}.json'
+                    receipt = json.loads(receipt_path.read_text(encoding='utf-8'))
+                    if receipt.get('stamp') != batch_stamp:
+                        raise UserValueError('api.organize.resumeUnavailable')
+                    if not recovering or receipt.get('resuming_failed_cloud') is not True:
+                        resume_pending = continuation['pending']
                 result = organize.apply_plan(connection, plan['rows'], generated_root=contract.candidate_root,
-                                             stamp=batch_stamp, cloud_writers=writers,
+                                             stamp=batch_stamp, cloud_writers=writers, resume_pending=resume_pending,
                                              progress=lambda **fields: job.checkpoint(job_id, **fields))
                 return {**result, 'counts': plan['counts']}
 
@@ -165,10 +259,7 @@ def w_organize_apply(contract, body) -> dict:
         job.update(job_id, **result, status="complete",
                    completed_at=time.time())
 
-    started = job.start(work, restart=True,
-                     initial={**stage_fields('organize.checkingPlan'), "location": location, 'path': path_scope},
-                     recovery={'confirm': True, 'location': location, 'file_template': file_template,
-                               'dir_template': dir_template, 'path': path_scope, 'action': 'apply'})
+    started = job.start(work, restart=True, initial=initial, recovery=request)
     return {key: value for key, value in started.items() if key not in ('plan', 'batch_stamp')}
 
 
@@ -201,4 +292,4 @@ def w_organize_rollback(contract, body) -> dict:
 
 
 __all__ = ["ORGANIZE_LOCATIONS", "TemplateError", "q_organize", "w_organize_apply",
-           "w_organize_preview", "w_organize_rollback"]
+           "w_organize_preview", "w_organize_resume", "w_organize_rollback"]

@@ -391,6 +391,52 @@ class PlanTests(unittest.TestCase):
 class ApplyTests(unittest.TestCase):
     """执行与回滚都真的动文件：`translate_ledger_path` 指到临时目录，两个平台一致。"""
 
+    def test_failed_cloud_batch_checks_original_pending_before_other_rows(self):
+        import copy
+        plan = self._three_rows()
+        rows = plan['rows']
+        old, target = rows[1]['current_path'], rows[1]['target_path']
+        drive = mock.Mock()
+        writers = {(r['current_path'], r['target_path']): drive for r in rows}
+        pending = {'2': {'from': old, 'to': target, 'cloud': {'step': 1}}}
+        failure = {'asset_id': 1, 'path': rows[0]['current_path'], 'reason': 'previous error'}
+        path = organize.batch_log_dir(self.holder) / 'organize-same.json'
+        path.parent.mkdir(parents=True, exist_ok=True)
+        receipt = dict(stamp='same', entries=[], failures=[failure], pending=pending)
+        path.write_text(json.dumps(receipt), encoding='utf-8')
+        with closing(sqlite3.connect(self.db_path)) as db:
+            def apply(expected=None):
+                return organize.apply_plan(db, rows, generated_root=self.holder, stamp='same',
+                                           cloud_writers=writers, resume_pending=expected)
+            stale = copy.deepcopy(pending)
+            stale['2']['cloud']['step'] = 0
+            with self.assertRaises(organize.OrganizeError):
+                apply(stale)
+            self.assertEqual(json.loads(path.read_text(encoding='utf-8')), receipt)
+            drive.settle_file.assert_not_called()
+            from peach.organize_clouddrive import UnconfirmedMove
+            drive.settle_file.side_effect = UnconfirmedMove()
+            with self.assertRaises(organize.OrganizeError):
+                apply(pending)
+            drive.settle_file.assert_called_once_with(old, target, pending['2']['cloud'], mock.ANY,
+                                                      verify_only=False, confirm_step=True)
+            saved = json.loads(path.read_text(encoding='utf-8'))
+            self.assertEqual((saved['failures'], saved['pending']), ([failure], pending))
+            self.assertEqual(db.execute('SELECT path FROM asset WHERE id=2').fetchone()[0], old)
+            drive.settle_file.reset_mock(side_effect=True)
+            self.assertIs(saved['resuming_failed_cloud'], True)
+            with mock.patch.object(organize, '_update_row', side_effect=sqlite3.OperationalError('locked')), \
+                    self.assertRaises(organize.OrganizeError):
+                apply()
+            drive.restore_file.assert_not_called()
+            self.assertEqual(json.loads(path.read_text(encoding='utf-8'))['pending'], pending)
+            drive.settle_file.reset_mock()
+            result = apply()
+            self.assertEqual((result['moved'], result['failures']), (2, [failure]))
+            self.assertEqual(db.execute('SELECT path FROM asset WHERE id=2').fetchone()[0], target)
+            self.assertEqual([call.args[:2] for call in drive.settle_file.call_args_list],
+                             [(r['current_path'], r['target_path']) for r in rows[1:]])
+
     def test_resume_settles_a_rename_that_preceded_ledger_commit(self):
         self._file('old/1.mp4')
         old = r'R:\media\old\1.mp4'
@@ -852,15 +898,111 @@ class EndpointTests(unittest.TestCase):
             self.assertEqual(receipt['pending']['1']['cloud'], {'size': 12})
             with self.contract.read_connection() as connection:
                 self.assertEqual(connection.execute('SELECT path FROM asset WHERE id=1').fetchone()[0], old)
-            web_organize.w_organize_apply(self.contract, body)
-            self.contract.organize_job.thread.join(15)
-            self.assertEqual(self.contract.organize_job.snapshot()['status'], 'failed')
+            with self.assertRaises(organize.OrganizeError):
+                web_organize.w_organize_apply(self.contract, body)
             drive.settle_file.assert_called_once()
             web_organize.w_organize_rollback(self.contract, {'confirm': True})
             self.contract.organize_job.thread.join(15)
             self.assertEqual(self.contract.organize_job.snapshot()['restored'], 1)
             drive.restore_file.assert_called_once_with(old, new, {'size': 12}, mock.ANY)
             self.assertFalse(batch.exists())
+
+    def test_resume_reuses_failed_server_plan_and_rejects_stale_confirmation(self):
+        from peach import job_recovery, organize_clouddrive, web_organize
+        from peach.web_router import POST_HANDLERS
+
+        roots = {'pikpak': (ROOT_DECLARATION,)}
+        with self.contract.write_transaction() as connection:
+            connection.execute("UPDATE asset SET location='pikpak' WHERE id=1")
+        def interrupt(source, target, intent, save, *, verify_only):
+            intent.update(source=source, target=target, size=12, step=1, account_id='test')
+            save()
+            raise organize_clouddrive.UnconfirmedMove()
+
+        job = self.contract.organize_job
+        body = {'location': 'pikpak', 'file_template': '{code}', 'dir_template': '{code}', 'confirm': True}
+        with mock.patch.object(organize, 'location_roots', return_value=roots), \
+                mock.patch.object(web_organize, 'location_roots', return_value=roots), \
+                mock.patch.object(organize_clouddrive, 'pikpak_drive') as connect:
+            connect.return_value.__enter__.return_value.settle_file.side_effect = interrupt
+            web_organize.w_organize_apply(self.contract, body)
+            job.thread.join(15)
+            saved = job_recovery.read(self.db_path, 'organize')
+            checkpoint = saved['checkpoint']
+            stamp = checkpoint['batch_stamp']
+            self.assertEqual(web_organize.q_organize(self.contract)['resume_batch'], stamp)
+            resume = POST_HANDLERS['/api/organize/resume']
+            for request in ({'batch_stamp': stamp}, {'confirm': True, 'batch_stamp': 'stale'}):
+                with self.assertRaises(ValueError):
+                    resume(self.contract, request)
+            with self.assertRaises(organize.OrganizeError):
+                web_organize.w_organize_apply(self.contract, body)
+            self.assertEqual(job_recovery.read(self.db_path, 'organize'), saved)
+            batch = organize.latest_batch(self.holder)
+            receipt = json.loads(batch.read_text(encoding='utf-8'))
+            def assert_unavailable(changed):
+                batch.write_text(json.dumps(changed), encoding='utf-8')
+                self.assertFalse(web_organize.q_organize(self.contract)['resume_batch'])
+                with self.assertRaises(ValueError):
+                    resume(self.contract, {'confirm': True, 'batch_stamp': stamp})
+            assert_unavailable({**receipt, 'stamp': 'other'})
+            wrong = {**receipt['pending']['1'], 'to': 'other'}
+            assert_unavailable({**receipt, 'pending': {'1': wrong}})
+            assert_unavailable({**receipt, 'pending': {}})
+            batch.write_text(json.dumps(receipt), encoding='utf-8')
+            with mock.patch.object(organize, 'build_plan') as build, \
+                    mock.patch.object(web_organize.junk, 'isolate') as isolate, \
+                    mock.patch.object(organize, 'apply_plan', return_value={'moved': 1}) as apply:
+                response = resume(self.contract, {'confirm': True, 'batch_stamp': stamp, 'plan': {},
+                                                  'location': 'local', 'file_template': 'ignored'})
+                job.thread.join(15)
+            self.assertNotIn('plan', response)
+            self.assertNotIn('resume_pending', response)
+            self.assertEqual(job.snapshot()['status'], 'complete', job.snapshot())
+            build.assert_not_called()
+            isolate.assert_not_called()
+            self.assertEqual(apply.call_args.args[1], checkpoint['plan']['rows'])
+            self.assertEqual(apply.call_args.kwargs['stamp'], stamp)
+            self.assertEqual(apply.call_args.kwargs['resume_pending'], receipt['pending'])
+            self.assertNotEqual(job.snapshot()['run_id'], saved['run_id'])
+            self.assertFalse(web_organize.q_organize(self.contract)['resume_batch'])
+
+    def test_queued_resume_reopens_the_same_plan_after_service_update(self):
+        from peach import job_recovery, organize_clouddrive, update_tasks, web_organize
+
+        roots = {'pikpak': (ROOT_DECLARATION,)}
+        body = {'location': 'pikpak', 'file_template': '{code}', 'dir_template': '{code}', 'confirm': True}
+        with self.contract.write_transaction() as connection:
+            connection.execute("UPDATE asset SET location='pikpak' WHERE id=1")
+        with mock.patch.object(organize, 'location_roots', return_value=roots), \
+                mock.patch.object(web_organize, 'location_roots', return_value=roots), \
+                mock.patch.object(organize_clouddrive, 'pikpak_drive') as connect:
+            def interrupt(source, target, intent, save, *, verify_only):
+                intent.update(source=source, target=target, size=12, step=1, account_id='test')
+                save()
+                raise organize_clouddrive.UnconfirmedMove()
+            connect.return_value.__enter__.return_value.settle_file.side_effect = interrupt
+            web_organize.w_organize_apply(self.contract, body)
+            self.contract.organize_job.thread.join(15)
+            state = self.contract.organize_job.snapshot()
+            stamp = state['batch_stamp']
+            token = update_tasks.reserve(self.db_path)
+            try:
+                queued = web_organize.w_organize_resume(self.contract, {'confirm': True, 'batch_stamp': stamp})
+                self.assertTrue(queued['waiting_for_update'])
+            finally:
+                update_tasks.release(self.db_path, token)
+            with mock.patch.object(organize, 'build_plan') as build, \
+                    mock.patch.object(organize, 'apply_plan', return_value={'moved': 1}) as apply:
+                claimed = job_recovery.resume(self.db_path, {'organize': lambda request:
+                                             web_organize.w_organize_apply(self.contract, request)})
+                self.assertEqual(claimed, ['organize'])
+                self.contract.organize_job.thread.join(15)
+            self.assertEqual(self.contract.organize_job.snapshot()['status'], 'complete')
+            self.assertEqual(apply.call_args.kwargs['stamp'], stamp)
+            self.assertEqual(apply.call_args.kwargs['resume_pending']['1']['cloud']['step'], 1)
+            self.assertEqual(apply.call_args.args[1], state['plan']['rows'])
+            build.assert_not_called()
 
     def test_cloud_configuration_error_precedes_catalog_and_file_changes(self):
         from peach import organize_clouddrive, web_organize
