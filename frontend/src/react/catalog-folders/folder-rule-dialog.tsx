@@ -1,6 +1,5 @@
 import { useContext, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Heading } from 'react-aria-components';
 import { Button } from '@/components/base/buttons/button';
 import { Checkbox } from '@/components/base/checkbox/checkbox';
 import { Input } from '@/components/base/input/input';
@@ -9,9 +8,8 @@ import { Select, SelectItem } from '../components/select';
 import { confirmModal, spinnerHtml } from '@peach/legacy/ui';
 import { pageOpens, writeShell } from '@peach/shell';
 import { apiSend } from '../../api';
-import { ModalFrame } from '../components/modal-frame';
+import { ModalFrame, ModalHeader } from '../components/modal-frame';
 import { Note } from '../components/note';
-import { SettingsDialogClose } from '../components/settings-dialog-close';
 import { queryClient } from '../query';
 import { busyProps, useAction } from '../settings/use-action';
 import { Disclosure } from '../settings/section';
@@ -71,13 +69,11 @@ export function FolderRuleDialog({ folder, rule, revision, close }: {
     ? <><span dangerouslySetInnerHTML={{ __html: spinnerHtml(label) }} />{label}</> : null;
   if (confirming) return null;
   return <ModalFrame isOpen onOpenChange={open => { if (!open && !busy) close() }} width="form" label={t('catalog:catalogFolders.setPurpose')}>
-    <div className="peach-react">
-      <div className="flex items-start justify-between gap-4 border-b border-separator-border p-5">
-        <div className="min-w-0"><Heading slot="title" className="text-title-2-medium">{t('catalog:catalogFolders.setPurpose')}</Heading>
-          <p className="mt-1 text-body-2-regular text-text-secondary wrap-anywhere">{folder.path}</p></div>
-        <SettingsDialogClose label={t('catalog:folderRule.close')} onPress={() => { if (!busy) close() }} />
-      </div>
-      <div className="flex flex-col gap-5 p-5">
+    <div className="peach-react flex min-h-0 flex-col">
+      <ModalHeader title={t('catalog:catalogFolders.setPurpose')}
+        description={<span className="wrap-anywhere">{folder.path}</span>}
+        closeLabel={t('catalog:folderRule.close')} onClose={close} closeDisabled={busy} />
+      <div data-modal-body="footer" data-modal-content="" className="flex flex-col gap-4 overflow-y-auto">
         <div className="flex flex-col gap-1"><Label>{t('catalog:folderRule.usedFor')}</Label>
           <Select aria-label={t('catalog:folderRule.usedFor')} selectedKey={purpose} isDisabled={busy}
             onSelectionChange={key => { setPurpose(key as FolderPurpose); dirty() }}>
@@ -101,13 +97,13 @@ export function FolderRuleDialog({ folder, rule, revision, close }: {
         </section> : null}
         {action.error ? <Note tone="error">{action.error}</Note> : null}
       </div>
-      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-separator-border p-4">
+      <footer data-modal-footer="actions">
         {rule ? <Button variant="ghost" className="mr-auto" onClick={() => { if (!busy) void remove() }} {...busyProps(action.busy === 'remove')}>{t('catalog:folderRule.remove')}</Button> : null}
         <Button variant="secondary" onClick={() => { if (!busy) close() }}>{t('catalog:shared.cancel')}</Button>
         {preview ? <Button variant="primary" {...busyProps(action.busy === 'save')} onClick={save}>{waiting('save', t('catalog:folderRule.saving')) || t('catalog:folderRule.save')}</Button>
           : <Button variant="primary" disabled={purpose !== 'category' && !name.trim()} {...busyProps(action.busy === 'preview')}
             onClick={() => { void showPreview() }}>{waiting('preview', t('catalog:folderRule.previewing')) || t('catalog:folderRule.preview')}</Button>}
-      </div>
+      </footer>
     </div>
   </ModalFrame>;
 }

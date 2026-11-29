@@ -34,6 +34,7 @@ import {
 } from '../follow-feed/follow-marks';
 import { FOLLOW_STATUS_URL } from '../follow-manage/follow-manage';
 import { openPhotoLightbox } from '../photo-lightbox/photo-lightbox-dialog';
+import { ModalClose } from '../components/modal-frame';
 import { queryClient } from '../query';
 import { addWant, fetchFollowWant, invalidateWants, removeWants, wantFollowKey, type Want } from '../wants/wants';
 import {
@@ -105,8 +106,7 @@ function GoneNote({ onBack }: { onBack(): void }) {
 
 /** 关闭键。`id` 留着：Escape、点浮窗外面与壳的兜底都按 `#closeStage` 找它再点一下。 */
 const CloseStage = ({ onClose }: { onClose(): void }) => (
-  <button type="button" data-stage-close="" id="closeStage" title={t('follow:shared.close')} aria-label={t('follow:shared.close')} onClick={onClose}
-    dangerouslySetInnerHTML={{ __html: icon('x') }} />
+  <ModalClose data-stage-close="" id="closeStage" title={t('follow:shared.close')} label={t('follow:shared.close')} onClick={onClose} />
 );
 
 function Detail({ data, context, mediaIndex, onMedia, mediaView, relatedLimit, helpers, actions }: FollowDetailProps & {

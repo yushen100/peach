@@ -43,6 +43,7 @@ import { IdentityCell, IdentitySeries } from '../components/identity-cell';
 import { MediaCarousel } from '../components/media-carousel';
 import { CatalogPicture } from './catalog-picture';
 import { LibraryAIPanel } from './library-ai-panel';
+import { ModalClose } from '../components/modal-frame';
 import { fetchJavDetail, javDetailKey } from '../jav-detail/jav-detail';
 import { busyProps } from '../settings/use-action';
 import { LIBRARY_PROCESSING_URL } from '../library-processing/library-processing';
@@ -114,8 +115,7 @@ export function ItemDetailPage(props: ItemDetailProps) {
 
 /** 关闭键。`id` 留着：Escape、点浮窗外面与壳的兜底都按 `#closeStage` 找它再点一下。 */
 const CloseStage = ({ onClose }: { onClose(): void }) => (
-  <button type="button" data-stage-close="" id="closeStage" title={t('catalog:shared.close')} aria-label={t('catalog:shared.close')} onClick={onClose}
-    dangerouslySetInnerHTML={{ __html: icon('x') }} />
+  <ModalClose data-stage-close="" id="closeStage" title={t('catalog:shared.close')} onClick={onClose} />
 );
 
 function Detail(props: ItemDetailProps & { item: DetailItem; queue: DetailQueue | null }) {

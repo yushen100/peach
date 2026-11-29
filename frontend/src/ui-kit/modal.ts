@@ -8,6 +8,16 @@ import { attachOverlayScrollbar } from './overlay-scrollbar';
 import { t } from '../i18n';
 import { attachHoldToConfirm } from './hold-to-confirm';
 
+const nativeModalClose = '<button type="button" data-modal-close data-native-modal-close><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-x"></use></svg></button>';
+
+function wireNativeModalClose(dialog: HTMLDialogElement, dismiss: () => void): void {
+  const close = dialog.querySelector<HTMLButtonElement>('[data-native-modal-close]');
+  if (close) {
+    close.setAttribute('aria-label', t('shell:shared.close'));
+    close.onclick = dismiss;
+  }
+}
+
 /* Geist Modal 的另一种正文：要填的一份表单，而不是一句待确认的话。
 
    壳、遮罩、焦点陷阱、Escape 和关掉后把焦点还给触发钮全部来自 confirmModal 用的那身
@@ -33,12 +43,12 @@ export function formModal({title,description='',body='',confirmLabel,cancelLabel
   const titleId=`geist-form-title-${++formModalSeq}`;
   dialog.setAttribute('aria-labelledby',titleId);
   dialog.innerHTML=`<form class="ui-geist-modal-form" novalidate>
-      <header class="ui-geist-modal-header"><h3 id="${titleId}"></h3></header>
-      <div class="ui-geist-modal-scroll"><div class="ui-geist-modal-body">${description?'<p></p>':''}
+      <header data-modal-header><h3 data-modal-title id="${titleId}"></h3>${nativeModalClose}</header>
+      <div class="ui-geist-modal-scroll"><div class="ui-geist-modal-body" data-modal-body="footer" data-modal-content>${description?'<p></p>':''}
         <div class="ui-geist-modal-fields">${body}</div><div data-modal-error></div></div></div>
-      <footer class="geist-modal-footer">
-        <div><button type="button" class="geist-button" data-modal-cancel></button></div>
-        <div><button type="submit" class="geist-button primary" data-modal-confirm></button></div>
+      <footer data-modal-footer="actions">
+        <button type="button" class="geist-button" data-modal-cancel></button>
+        <button type="submit" class="geist-button primary" data-modal-confirm></button>
       </footer></form>`;
   dialog.querySelector('h3')!.textContent=title as string;
   if(description)dialog.querySelector('.ui-geist-modal-body p')!.textContent=description;
@@ -56,6 +66,7 @@ export function formModal({title,description='',body='',confirmLabel,cancelLabel
     resolve(settled||{confirmed:false});
   },{once:true}));
   cancel.onclick=()=>{if(!busy)dialog.close()};
+  wireNativeModalClose(dialog,cancel.onclick);
   dialog.addEventListener('cancel',event=>{if(busy)event.preventDefault()});
   // 遮罩上的点击落在 <dialog> 自己身上；这里没有不可逆的动作，允许点外面关掉。
   dialog.addEventListener('click',event=>{
@@ -129,12 +140,12 @@ export function confirmModal({title,body,items=[],confirmLabel,cancelLabel=t('sh
   dialog.setAttribute('aria-describedby',`${titleId}-body`);
   // 不可撤销的确认读作 alertdialog：读屏进来先念标题和那句后果，而不是当成普通对话框（同 BoardUI Modal）。
   if(danger)dialog.setAttribute('role','alertdialog');
-  dialog.innerHTML=`<header class="ui-geist-modal-header"><h3 id="${titleId}"></h3></header>
-    <div class="ui-geist-modal-scroll"><div class="ui-geist-modal-body">
+  dialog.innerHTML=`<header data-modal-header><h3 data-modal-title id="${titleId}"></h3>${danger || holdToConfirm || choices.length ? '' : nativeModalClose}</header>
+    <div class="ui-geist-modal-scroll"><div class="ui-geist-modal-body" data-modal-body="footer" data-modal-content>
       <p id="${titleId}-body"></p><div data-modal-error></div></div></div>
-    <footer class="geist-modal-footer">
-      <div><button type="button" class="geist-button" data-modal-cancel></button></div>
-      <div><button type="button" class="geist-button primary" data-modal-confirm></button></div>
+    <footer data-modal-footer="${choices.length ? 'choices' : 'actions'}">
+      <button type="button" class="geist-button" data-modal-cancel></button>
+      <button type="button" class="geist-button primary" data-modal-confirm></button>
     </footer>`;
   dialog.querySelector('h3')!.textContent=title as string;
   dialog.querySelector('.ui-geist-modal-body p')!.textContent=body as string;
@@ -162,7 +173,7 @@ export function confirmModal({title,body,items=[],confirmLabel,cancelLabel=t('sh
   const buttons: { button: HTMLButtonElement; key?: string; run: (()=>unknown)|null; hold: boolean }[] = [];
   if(choices.length){
     dialog.dataset.modalChoices='';
-    accept.parentElement.remove();
+    accept.remove();
     const options=document.createElement('div');options.className='ui-geist-modal-choices';
     for(const choice of choices){
       const row=document.createElement('div');row.className='ui-geist-modal-choice';
@@ -188,6 +199,7 @@ export function confirmModal({title,body,items=[],confirmLabel,cancelLabel=t('sh
       resolve(settled||{confirmed:false});
     },{once:true});
     cancel.onclick=()=>{if(!busy)dialog.close()};
+    wireNativeModalClose(dialog,cancel.onclick);
     dialog.addEventListener('cancel',event=>{if(busy)event.preventDefault()});
     // 遮罩点击落在 dialog 自己身上，关闭时同时解绑未完成的长按。
     dialog.addEventListener('click',event=>{if(event.target===dialog&&!busy)dialog.close()});

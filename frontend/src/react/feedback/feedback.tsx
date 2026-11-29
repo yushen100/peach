@@ -4,7 +4,6 @@ import { createPortal, flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { DropZone } from 'react-aria-components';
 import { Button, ButtonLink } from '@/components/base/buttons/button';
-import { IconButton } from '@/components/base/buttons/icon-button';
 import { Checkbox } from '@/components/base/checkbox/checkbox';
 import { Input } from '@/components/base/input/input';
 import { Radio, RadioGroup } from '@/components/base/radio/radio';
@@ -15,7 +14,8 @@ import { t } from '../../i18n';
 import { pageRuntime } from '../client-updates';
 import { ActionSpinner } from '../components/action-spinner';
 import { CollapseRegion } from '../components/collapse-region';
-import { ModalFrame } from '../components/modal-frame';
+import { cardClass } from '../components/card';
+import { ModalFrame, ModalHeader } from '../components/modal-frame';
 import { Note } from '../components/note';
 import { overlayHost } from '../components/overlay-host';
 import { InterfaceLocale } from '../interface-locale';
@@ -428,12 +428,9 @@ function FeedbackDialog({ session, open, close, exited, startTab }: {
           event.preventDefault();
           void add(files);
         }}>
-      <header data-feedback-head="" className="relative z-10 flex shrink-0 items-center justify-between gap-3 px-5 pt-5 pb-4 sm:px-6 sm:pt-6">
-        <h2 className="text-title-2-medium text-text-primary">{copy('title')}</h2>
-        <IconButton size="small" icon={RiCloseLine} aria-label={message('close')} disabled={sending} onClick={closeForm} />
-      </header>
-      <div data-feedback-body="" className="flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain px-5 pb-5 sm:px-6 sm:pb-6"
-        onScroll={event => event.currentTarget.toggleAttribute('data-scrolled', event.currentTarget.scrollTop > 0)}>
+      <ModalHeader data-feedback-head="" title={copy('title')} onClose={closeForm} closeLabel={message('close')} closeDisabled={sending} />
+      <div data-feedback-body="" data-modal-body={sent ? '' : 'footer'} data-modal-content=""
+        className="flex flex-col gap-5 overflow-y-auto">
         {accessBlocked && !sent ? <Note tone="warning">
           <span data-copy-key="server.api.feedback.accessRequired">{t('server:api.feedback.accessRequired')}</span>
         </Note> : null}
@@ -459,19 +456,21 @@ function FeedbackDialog({ session, open, close, exited, startTab }: {
             </div>
           </div>}
         </div> : <>
-          <RadioGroup aria-label={message('category')} value={category} onChange={value => setCategory(value === 'feature' ? 'feature' : 'bug')}
-            isDisabled={sending} orientation="horizontal">
-            <div className="flex flex-wrap gap-x-4 gap-y-2">
-              {CATEGORIES.map(value => <Radio key={value} value={value} size="sm">{copy(value)}</Radio>)}
-            </div>
-          </RadioGroup>
-          <Input label={copy('issueTitle')} placeholder={message('issueTitlePlaceholder')} maxLength={TITLE_LIMIT}
-            value={title} onChange={setTitle} isDisabled={sending} isRequired />
-          {ISSUE_FIELDS[category].map(([field, limit, required], index) => <Textarea key={field} label={copy(field)}
-            placeholder={message(`${field}Placeholder`)} rows={index === 0 ? 3 : 2}
-            resize="none" maxLength={limit} value={fieldValue(field)}
-            isDisabled={sending} isRequired={required} onChange={value => updateField(field, value)} />)}
-          {category === 'bug' && <>
+          <div className="flex flex-col gap-3">
+            <RadioGroup aria-label={message('category')} value={category} onChange={value => setCategory(value === 'feature' ? 'feature' : 'bug')}
+              isDisabled={sending} orientation="horizontal">
+              <div className="flex flex-wrap gap-x-4 gap-y-2">
+                {CATEGORIES.map(value => <Radio key={value} value={value} size="sm">{copy(value)}</Radio>)}
+              </div>
+            </RadioGroup>
+            <Input label={copy('issueTitle')} placeholder={message('issueTitlePlaceholder')} maxLength={TITLE_LIMIT}
+              value={title} onChange={setTitle} isDisabled={sending} isRequired />
+            {ISSUE_FIELDS[category].map(([field, limit, required], index) => <Textarea key={field} label={copy(field)}
+              placeholder={message(`${field}Placeholder`)} rows={index === 0 ? 3 : 2}
+              resize="none" maxLength={limit} value={fieldValue(field)}
+              isDisabled={sending} isRequired={required} onChange={value => updateField(field, value)} />)}
+          </div>
+          {category === 'bug' && <div className={cardClass({ radius: 'plain', padding: 'none', className: 'flex flex-col gap-4 p-4' })}>
             <fieldset className="flex min-w-0 flex-col gap-2">
               <legend className="mb-2 text-body-medium text-text-primary">{copy('environment')}</legend>
               <div data-feedback-environment="" className="min-w-0 gap-2">
@@ -498,15 +497,15 @@ function FeedbackDialog({ session, open, close, exited, startTab }: {
                   ? 'diagnosticsLogsUnavailable' : 'diagnosticsNoErrors')}</span> : undefined}
                 isDisabled={sending} value={fieldValue('logs')} onChange={value => updateField('logs', value)} />
             </fieldset>
-          </>}
-          <div>
+          </div>}
+          <div className={cardClass({ radius: 'plain', padding: 'none', className: 'p-4' })}>
             <div className="flex flex-col gap-1">
               <Checkbox isSelected={publishGithub} onChange={setPublishGithub} isDisabled={sending}
                 aria-describedby="feedback-github-public">{copy('githubPublish')}</Checkbox>
               <p id="feedback-github-public" className="text-caption-1-regular text-text-secondary">{copy('githubPublic')}</p>
             </div>
             <CollapseRegion open={publishGithub && category === 'bug' && includeDiagnostics}>
-              <div className="pt-1">
+              <div className="pt-2">
                 <Checkbox isSelected={publishDiagnostics} onChange={setPublishDiagnostics} isDisabled={sending}>
                   {copy('diagnosticsPublic')}
                 </Checkbox>
@@ -515,7 +514,7 @@ function FeedbackDialog({ session, open, close, exited, startTab }: {
           </div>
           <div className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-body-medium text-text-primary">{copy('images')}</span>
+              <h3 className="text-body-medium text-text-primary">{copy('images')}</h3>
               <div className="ms-auto flex flex-wrap justify-end gap-2">
                 {offerTabCapture && <Button type="button" variant="secondary" data-feedback-action="" size="small"
                   leadingIcon={capturingTab ? ActionSpinner : RiScreenshot2Line}
@@ -573,15 +572,15 @@ function FeedbackDialog({ session, open, close, exited, startTab }: {
             </div>}
           </div>
           {submitError && !accessBlocked ? <Note tone="error">{submitError}</Note> : null}
-          <footer className="flex flex-wrap justify-end gap-2">
-            <Button type="button" variant="secondary" data-feedback-action="" disabled={sending} onClick={closeForm}>{copy('cancel')}</Button>
-            <Button type="submit" leadingIcon={sending ? ActionSpinner : undefined}
-              disabled={!formReady || adding || !!capturingTab || capture === 'pending'} aria-disabled={sending} aria-busy={sending}>
-              {copy(sending ? 'sending' : 'send')}
-            </Button>
-          </footer>
         </>}
       </div>
+      {!sent && <footer data-modal-footer="actions">
+        <Button type="button" variant="secondary" data-feedback-action="" disabled={sending} onClick={closeForm}>{copy('cancel')}</Button>
+        <Button type="submit" leadingIcon={sending ? ActionSpinner : undefined}
+          disabled={!formReady || adding || !!capturingTab || capture === 'pending'} aria-disabled={sending} aria-busy={sending}>
+          {copy(sending ? 'sending' : 'send')}
+        </Button>
+      </footer>}
     </form>
     {preview && <PhotoLightbox slides={preview.slides} index={preview.index} Swiper={preview.Swiper}
       onClose={restoreFocus => {

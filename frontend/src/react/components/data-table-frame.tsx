@@ -16,6 +16,8 @@ export interface DataTableFrameProps extends PropsWithChildren {
   preferences?: TablePreferences;
   resizable?: boolean;
   reorderable?: boolean;
+  /** 在文件浏览弹窗中，表格是主要的纵向滚动区。 */
+  modalScroll?: boolean;
   /** 给了就是整行可选：点在某一行的空白处时以那一行的 `data-key`（React Aria 写在 `tr` 上的
    *  行 id）回调；点在行里的勾、键、链接上不算。 */
   onRowClick?(key: string, event: MouseEvent<HTMLDivElement>): void;
@@ -33,7 +35,7 @@ const noop = () => {};
 
 /** BoardUI Table 的 Data Table 外框：主表面、完整边线、圆角与选中行反馈。 */
 export function DataTableFrame({ children, follow = false, onRowClick, onRectangle, rectangleSelecting = false, onRectangleEnter,
-  preferences, resizable = Boolean(preferences), reorderable = true, ref }: DataTableFrameProps) {
+  preferences, resizable = Boolean(preferences), reorderable = true, modalScroll = false, ref }: DataTableFrameProps) {
   const localHost = useRef<HTMLDivElement>(null);
   const host = ref ?? localHost;
   const header = useRef<HTMLElement>(null);
@@ -76,6 +78,9 @@ export function DataTableFrame({ children, follow = false, onRowClick, onRectang
   const rectangle = useRectangleSelection(onRectangle, {
     selecting: rectangleSelecting, items: 'tbody [role="row"][data-key]:not([data-list-skeleton-row], [data-rectangle-disabled])', start: 'tbody', table: true,
     onEnter: onRectangleEnter,
+  });
+  useLayoutEffect(() => {
+    if (modalScroll) host.current?.querySelector('.overflow-x-auto')?.setAttribute('data-modal-body', '');
   });
   useEffect(() => {
     const viewport = host.current?.querySelector<HTMLElement>('.overflow-x-auto') ?? null;

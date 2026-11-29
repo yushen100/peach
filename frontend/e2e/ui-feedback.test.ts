@@ -71,7 +71,7 @@ describe('等待反馈与文件夹模式', () => {
     } finally { await opened.close(); }
   });
   for (const viewport of VIEWPORTS) {
-    it(`${viewport.name} 反馈表单滚动时标题和关闭按钮保持在顶部`, async () => {
+    it(`${viewport.name} 反馈正文滚动时标题、关闭和发送操作保持可见`, async () => {
       const opened = await visit(browser, '/settings/library', viewport, page => page.addInitScript(() => {
         navigator.mediaDevices.getDisplayMedia = () => Promise.reject(new DOMException('Cancelled', 'NotAllowedError'));
       }));
@@ -90,6 +90,8 @@ describe('等待反馈与文件夹模式', () => {
         });
         const titleTop = (await title.boundingBox())!.y;
         const closeTop = (await close.boundingBox())!.y;
+        const footer = dialog.locator('[data-modal-footer]');
+        const footerBox = await footer.boundingBox();
         const track = dialog.locator('form[data-peach-feedback] > [data-overlay-track="y"]:not([hidden])');
         await track.waitFor();
         const trackBox = (await track.boundingBox())!;
@@ -110,6 +112,9 @@ describe('等待反馈与文件夹模式', () => {
         assert.ok((await field.boundingBox())!.y < fieldTop);
         assert.equal((await title.boundingBox())!.y, titleTop);
         assert.equal((await close.boundingBox())!.y, closeTop);
+        assert.deepEqual(await footer.boundingBox(), footerBox);
+        await dialog.locator('form[data-peach-feedback] > [data-modal-edges] .ui-ov-edge-top').waitFor({ state: 'visible' });
+        assert.equal(await dialog.locator('form[data-peach-feedback] > [data-modal-edges] .ui-ov-edge-bottom').isVisible(), false);
         await close.click();
         await dialog.waitFor({ state: 'hidden' });
       } finally { await opened.close(); }

@@ -9,9 +9,8 @@
  * 弹层外壳是 `../components/modal-frame.tsx`。 */
 import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, CSSProperties } from 'react';
-import { RiAddLine, RiCloseLine, RiUserLine } from '@remixicon/react';
+import { RiAddLine, RiArrowLeftLine } from '@remixicon/react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Heading } from 'react-aria-components';
 
 import { Chip } from '@/components/base/badges/chip';
 import { Button } from '@/components/base/buttons/button';
@@ -23,7 +22,7 @@ import {
   centeredBox, isUsableSize, previewStyle, windowStyle, type CropBox, type CropSize,
 } from '../../crop-geometry';
 import type { AvatarPickerProps } from '../bundle';
-import { ModalFrame, ModalGlyph } from '../components/modal-frame';
+import { ModalFrame, ModalHeader } from '../components/modal-frame';
 import { Note } from '../components/note';
 import { useOverlayScrollbar } from '../components/overlay-scrollbar';
 import { CropFrame } from '../crop/crop-frame';
@@ -162,44 +161,36 @@ function PickerBody({ kind, entityId, name, onPicked, close }: AvatarPickerProps
   const index = cropping ? '' : indexNote(data);
   // 只有候选那一份没取到时提示旁边给「重试」：提交和取封面失败，重来的是那颗键自己。
   const listingFailed = !!problem && !!listing.error && problem === errorMessage(listing.error);
-  // 候选取完是空的（或没取到）时不留网格那一带：两条分隔线之间空着一块，读起来像还在等。
   const showGrid = listing.isPending || choices.length > 0;
+  const back = () => {
+    submit.reset();
+    opening.reset();
+    setCropping(null);
+  };
   return (
     <>
-      {/* 头部：左边一个方图标槽，右边标题加一句说明，右上角是关闭键。 */}
-      <div className="flex shrink-0 items-start gap-4 p-5">
-        <ModalGlyph><RiUserLine className="size-6" /></ModalGlyph>
-        <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <Heading slot="title" className="text-title-3-semibold text-text-primary">
-              {cropping ? t('catalog:avatarPicker.cropTitle') : t('catalog:avatarPicker.change')}
-            </Heading>
-            {!cropping && choices.length ? <Chip color="soft">{t('catalog:avatarPicker.choicesCount', { count: choices.length })}</Chip> : null}
-          </div>
-          <p className="text-body-2-regular text-text-secondary">
-            {cropping ? cropNote(cropping.choice) : pickerNote(name, data)}
-          </p>
-          {index ? <Note tone="neutral">{index}</Note> : null}
-          {problem ? (
-            <Note tone="error" action={listingFailed ? (
-              <Button variant="secondary" size="small" {...busyProps(listing.isFetching)}
-                onClick={() => { if (!listing.isFetching) void listing.refetch() }}>{t('catalog:shared.retryNow')}</Button>
-            ) : undefined}>{problem}</Note>
-          ) : null}
-        </div>
-        <IconButton icon={RiCloseLine} size="small" aria-label={t('catalog:shared.close')} onClick={close} />
-      </div>
+      <ModalHeader title={cropping ? t('catalog:avatarPicker.cropTitle') : t('catalog:avatarPicker.change')}
+        meta={!cropping && choices.length
+          ? <span className="text-caption-1-regular text-text-secondary">{t('catalog:avatarPicker.choicesCount', { count: choices.length })}</span> : null}
+        leading={cropping ? <IconButton icon={RiArrowLeftLine} size="small" aria-label={t('catalog:avatarPicker.backToChoices')}
+          disabled={busy} onClick={back} /> : null}
+        description={cropping ? cropNote(cropping.choice) : pickerNote(name, data)} onClose={close} />
+      {index || problem ? <div className="flex shrink-0 flex-col gap-2" data-modal-content="">
+        {index ? <Note tone="neutral">{index}</Note> : null}
+        {problem ? <Note tone="error" action={listingFailed ? (
+          <Button variant="secondary" size="small" {...busyProps(listing.isFetching)}
+            onClick={() => { if (!listing.isFetching) void listing.refetch() }}>{t('catalog:shared.retryNow')}</Button>
+        ) : undefined}>{problem}</Note> : null}
+      </div> : null}
       {cropping ? (
         <CropStep kind={kind} entityId={entityId} choice={cropping.choice}
-          busy={submit.isPending} back={() => { submit.reset(); opening.reset(); setCropping(null) }} confirm={pickCrop} />
+          busy={submit.isPending} confirm={pickCrop} />
       ) : (
       <>
-      {/* 候选网格是这一屏唯一会滚的层：头部和底下那排操作再长也不动。上下各留 16px：
-          只留上边的话，最后一排图贴着底下那条线。外面这一层只为放那条覆盖式滚动条的
-          轨道，它按 `absolute` 铺，得有一个只裹着滚动块本身的定位祖先。 */}
+      {/* 正文和覆盖式滚动条共用定位宿主，头部与选图操作保持可见。 */}
       {showGrid ? (
       <div className="relative flex min-h-0 flex-1 flex-col">
-        <div ref={grid} className="flex min-h-0 flex-1 flex-col overflow-y-auto border-t border-separator-border px-5 py-4">
+        <div ref={grid} data-modal-body="footer" data-modal-content="" className="flex flex-1 flex-col overflow-y-auto">
           {/* 候选回来之前摆同一种格子的占位，格子外框、比例与标签那一行都和真格子一样，
               换上真格子时网格不跳。 */}
           <div role="listbox" aria-label={t('catalog:avatarPicker.choicesLabel')} aria-busy={listing.isPending || undefined}
@@ -226,7 +217,7 @@ function PickerBody({ kind, entityId, name, onPicked, close }: AvatarPickerProps
                   if (choice.crop) { submit.reset(); opening.reset(); setCropping({ choice }) }
                   else opening.mutate({ via: 'choice', choice });
                 }}
-                className="relative flex cursor-pointer flex-col gap-1 overflow-hidden rounded-2lg border border-separator-border bg-background-secondary-default pb-1 text-center text-caption-1-regular text-text-secondary outline-none hover:border-border-button-hover hover:text-text-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring aria-selected:border-border-focus-ring aria-selected:bg-background-tertiary-default aria-selected:text-text-primary aria-disabled:cursor-progress aria-disabled:opacity-60">
+                className="relative flex cursor-pointer flex-col gap-1 overflow-hidden rounded-2lg border border-transparent bg-background-secondary-default pb-1 text-center text-caption-1-regular text-text-secondary outline-none hover:border-border-button-hover hover:text-text-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring aria-selected:border-border-focus-ring aria-selected:bg-background-tertiary-default aria-selected:text-text-primary aria-disabled:cursor-progress aria-disabled:opacity-60">
                 <ChoiceImage key={imageAttempts[choice.ref] || 0}
                   src={choiceImageUrl(kind, entityId, choice.ref, baseVersion(choice, choice.ref))}
                   choice={choice} onUnavailable={() => setLostChoices(previous => new Set(previous).add(choice.ref))} />
@@ -246,7 +237,7 @@ function PickerBody({ kind, entityId, name, onPicked, close }: AvatarPickerProps
       ) : null}
       {/* 番号、手填地址和本机文件跟候选是并列的几条路，不是候选看完之后的补充，所以摆在
           固定的那一块里：网格再长也不会把它们推到看不见的地方。 */}
-      <div className="flex shrink-0 flex-col gap-3 border-t border-separator-border p-5">
+      <footer data-modal-footer="tools" className="flex-col">
         {/* 番号那一条会出网，是有副作用的提交，所以配按钮；回车照样能交。 */}
         <form className="flex min-w-0 items-center gap-2"
           onSubmit={(event) => {
@@ -275,7 +266,7 @@ function PickerBody({ kind, entityId, name, onPicked, close }: AvatarPickerProps
               onClick={() => { if (!busy) opening.mutate({ via: 'url', url: url.trim() }) }}>{t('catalog:avatarPicker.useUrl')}</Button>
           </div>
         </div>
-      </div>
+      </footer>
       </>
       )}
     </>
@@ -326,9 +317,9 @@ function ChoiceImage({ src, choice, onUnavailable }: {
  *  裁在哪由 CSS 说了算，人在这里框的那一块就不作数了。
  *
  *  不是非框不可的图（人像那几路）多一个「整张使用」：有的图本来就是一张合用的大头照。 */
-function CropStep({ kind, entityId, choice, busy, back, confirm }: {
+function CropStep({ kind, entityId, choice, busy, confirm }: {
   kind: string; entityId: number; choice: AvatarChoice; busy: boolean;
-  back(): void; confirm(picked: CropPick): void;
+  confirm(picked: CropPick): void;
 }) {
   const bases = choice.bases.length ? choice.bases : [choice.ref];
   const [base, setBase] = useState(bases[0]);
@@ -347,7 +338,7 @@ function CropStep({ kind, entityId, choice, busy, back, confirm }: {
   const preview = box && size ? previewStyle(box, size) : null;
   return (
     <>
-      <div ref={frame} className="flex min-h-0 flex-1 flex-col items-center gap-4 overflow-y-auto border-t border-separator-border px-5 py-4">
+      <div ref={frame} data-modal-body="footer" data-modal-content="" className="flex flex-1 flex-col items-center gap-4 overflow-y-auto">
         {src ? (
           <CropFrame src={src} aspect={1} box={box} size={size}
             label={t('catalog:avatarPicker.cropFrame', { label: choiceLabel(choice) })}
@@ -374,7 +365,7 @@ function CropStep({ kind, entityId, choice, busy, back, confirm }: {
           </div>
         ) : null}
       </div>
-      <div className="flex shrink-0 flex-wrap items-center gap-3 border-t border-separator-border p-5">
+      <footer data-modal-footer="spread">
         {/* 圆预览就是它上线之后的样子。背景图和上面那张是同一个地址，不多取一次。 */}
         <span aria-hidden data-crop-preview
           className="size-crop-preview shrink-0 rounded-full border border-separator-border bg-background-secondary-default bg-(image:--crop-preview) bg-(position:--crop-preview-at) bg-(length:--crop-preview-size) bg-no-repeat"
@@ -384,7 +375,6 @@ function CropStep({ kind, entityId, choice, busy, back, confirm }: {
             '--crop-preview-at': preview.position,
           } as CSSProperties : undefined} />
         <div className="flex flex-1 flex-wrap items-center justify-end gap-3">
-          <Button variant="secondary" onClick={back} {...busyProps(busy)}>{t('catalog:avatarPicker.backToChoices')}</Button>
           {choice.crop ? null : (
             <Button variant="secondary" {...busyProps(busy)}
               onClick={() => { if (!busy) confirm(null) }}>{t('catalog:avatarPicker.useWhole')}</Button>
@@ -392,7 +382,7 @@ function CropStep({ kind, entityId, choice, busy, back, confirm }: {
           <Button disabled={!box || !size} {...busyProps(busy)}
             onClick={() => { if (box && !busy) confirm({ ref: base, crop: box, version }) }}>{t('catalog:avatarPicker.useArea')}</Button>
         </div>
-      </div>
+      </footer>
     </>
   );
 }

@@ -5,3 +5,27 @@
 .ui-ov-edge-top{top:0;mask-image:linear-gradient(#000,transparent)}
 .ui-ov-edge-bottom{bottom:0;mask-image:linear-gradient(transparent,#000)}
 .ui-ov-edges.ui-can-scroll-top>.ui-ov-edge-top,.ui-ov-edges.ui-can-scroll-bottom>.ui-ov-edge-bottom{visibility:visible}
+
+/* 弹窗只在固定栏与滚动正文交接处投影。输入控件和内层列表自己的滚动条仍可用。 */
+:where([data-modal-surface],[role="dialog"][aria-modal="true"],dialog:modal) {
+  --scroll-edges-mask: none;
+}
+:where([data-modal-surface],[role="dialog"][aria-modal="true"],dialog:modal) .ui-ov-edges:not([data-modal-edges])>span,
+[data-modal-edges]:not([data-modal-edges="footer"])>.ui-ov-edge-bottom {
+  display: none;
+}
+[data-modal-edges]>span {
+  height: min(96px, 40%);
+  backdrop-filter: none;
+  mask-image: linear-gradient(#000 50%, transparent);
+}
+[data-modal-edges]>span::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 100%;
+  height: 48px;
+  box-shadow: var(--glass-shadow, var(--shadow-dropdown));
+}
+[data-modal-edges]>.ui-ov-edge-bottom {
+  transform: scaleY(-1);
+}

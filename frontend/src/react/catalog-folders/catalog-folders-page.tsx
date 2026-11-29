@@ -12,8 +12,7 @@ import { Input } from '@/components/base/input/input';
 import { Checkbox } from '@/components/base/checkbox/checkbox';
 import { isCatalogPath } from '@peach/legacy/core';
 import { errorMessage } from '../../api';
-import { ModalFrame } from '../components/modal-frame';
-import { SettingsDialogClose } from '../components/settings-dialog-close';
+import { ModalFrame, ModalHeader } from '../components/modal-frame';
 import { Note } from '../components/note';
 import { QueryErrorNote } from '../components/query-error-note';
 import { EmptyState } from '../components/empty-state';
@@ -115,10 +114,8 @@ export function CatalogFolders({ treeTarget, headerTarget, enabled = true }: {
       {data?.children.length ? <FolderChildren key={key} nodes={data.children} go={go} /> : null}
     </div>, headerHost)}
     <ModalFrame isOpen={drawer} onOpenChange={setDrawer} width="form" label={t('catalog:catalogFolders.tree')} fitVisualViewport>
-      <div className="flex shrink-0 items-center justify-between border-b border-separator-border p-4">
-        <h2 className="text-title-2-medium">{t('catalog:catalogFolders.treeTitle')}</h2><SettingsDialogClose label={t('catalog:catalogFolders.closeTree')} onPress={() => setDrawer(false)} />
-      </div>
-      <div className="peach-react relative flex min-h-0 flex-col p-4">{drawer ? navigation : null}</div>
+      <ModalHeader title={t('catalog:catalogFolders.treeTitle')} closeLabel={t('catalog:catalogFolders.closeTree')} onClose={() => setDrawer(false)} />
+      <div className="peach-react relative flex flex-col overflow-y-auto" data-folder-modal-tree="" data-modal-body="" data-modal-content="">{drawer ? navigation : null}</div>
     </ModalFrame>
     {editing && data?.selected ? <FolderRuleDialog key={data.selected.id} folder={data.selected} rule={data.rule}
       revision={data.rules_revision} close={() => setEditing(false)} /> : null}

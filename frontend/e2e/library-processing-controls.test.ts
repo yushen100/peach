@@ -274,7 +274,7 @@ describe('扫描与采集控制', () => {
         await dialog.getByText('已发现视频 10 个', { exact: true }).waitFor();
         const libraryLink = dialog.getByRole('link', { name: '管理媒体库', exact: true });
         assert.equal(await libraryLink.getAttribute('href'), '/settings/library');
-        const footerOrder = await dialog.locator('.geist-modal-footer').evaluate(el => {
+        const footerOrder = await dialog.locator('[data-modal-footer]').evaluate(el => {
           const link = el.querySelector('a')!.getBoundingClientRect();
           const confirm = el.querySelector('[data-modal-confirm]')!.getBoundingClientRect();
           return link.left < confirm.left && Math.abs((link.top + link.bottom) / 2 - (confirm.top + confirm.bottom) / 2) < 1;
@@ -300,7 +300,7 @@ describe('扫描与采集控制', () => {
           return Math.abs((panel.left + panel.right) / 2 - (modal.left + modal.right) / 2);
         });
         assert.ok(centering < 1, `处理强度面板居中偏差 ${centering}px`);
-        const footer = await dialog.locator('.geist-modal-footer').evaluate(el => ({ display: getComputedStyle(el).display, padding: getComputedStyle(el).padding }));
+        const footer = await dialog.locator('[data-modal-footer]').evaluate(el => ({ display: getComputedStyle(el).display, padding: getComputedStyle(el).padding }));
         assert.equal(footer.display, 'flex');
         assert.notEqual(footer.padding, '0px');
         const disclosure = dialog.getByRole('button', { name: /^(查看|收起)明细$/ });
@@ -319,7 +319,7 @@ describe('扫描与采集控制', () => {
         assert.ok(!['auto', 'scroll'].includes(await dialog.evaluate(el => getComputedStyle(el).overflowY)), '弹窗外框自己不该滚');
         assert.equal(await sources.first().evaluate(el => getComputedStyle(el.parentElement!).overflowY), 'visible',
           '确认弹窗明细不应嵌套纵向滚动');
-        const frame = () => dialog.locator('.ui-geist-modal-header,.geist-modal-footer').evaluateAll(parts =>
+        const frame = () => dialog.locator('[data-modal-header],[data-modal-footer]').evaluateAll(parts =>
           parts.map(part => { const box = part.getBoundingClientRect(); return [box.top, box.bottom] }));
         const stationary = await frame();
         await modalBody.evaluate(el => { el.scrollTop = el.scrollHeight });

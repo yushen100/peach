@@ -4,8 +4,7 @@ import { flushSync } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { SortingState } from '@tanstack/react-table';
 import { useLocation } from 'react-router';
-import { Heading } from 'react-aria-components';
-import { RiArrowUpLine, RiCloseLine, RiDeleteBin6Line, RiFileLine, RiFolder3Line, RiFolderAddLine,
+import { RiArrowUpLine, RiDeleteBin6Line, RiFileLine, RiFolder3Line, RiFolderAddLine,
   RiFullscreenExitLine, RiFullscreenLine, RiRefreshLine, RiSearchLine } from '@remixicon/react';
 import { Button } from '@/components/base/buttons/button';
 import { IconButton } from '@/components/base/buttons/icon-button';
@@ -30,7 +29,7 @@ import { SelectionDock } from '../components/selection-dock';
 import { ColumnFilterPopover } from '../components/table-column-filter';
 import { MenuDialog } from '../components/menu-dialog';
 import { useTableFilters, type TableFacets, type TableFilter, type TableFilters } from '../components/use-table-filters';
-import { ModalFrame } from '../components/modal-frame';
+import { ModalFrame, ModalHeader } from '../components/modal-frame';
 import { overlayHost } from '../components/overlay-host';
 import { EmptyState } from '../components/empty-state';
 import { Note } from '../components/note';
@@ -441,14 +440,10 @@ function DirectoryBrowser({ initial, revision }: { initial: string; revision: nu
         event.preventDefault();
         applySelection(pageEntries, true);
       }}>
-    <div data-media-directory-header="">
-      <Heading slot="title" className="text-title-2-medium">{t('shell:mediaDirectory.title')}</Heading>
-      <div className="flex items-center gap-2">
+    <ModalHeader title={t('shell:mediaDirectory.title')} closeLabel={t('shell:serverPath.close')} onClose={close} closeDisabled={busy}
+      actions={
         <IconButton size="small" icon={fullScreen ? RiFullscreenExitLine : RiFullscreenLine}
-          aria-label={modeLabel} aria-pressed={fullScreen} title={modeLabel} onClick={() => setFullScreen(value => !value)} />
-        <IconButton size="small" icon={RiCloseLine} aria-label={t('shell:serverPath.close')} disabled={busy} onClick={close} />
-      </div>
-    </div>
+          aria-label={modeLabel} aria-pressed={fullScreen} title={modeLabel} onClick={() => setFullScreen(value => !value)} />} />
     <div data-media-directory-toolbar="">
       <div className="flex min-w-0 flex-1 items-center gap-3">
       <IconButton size="small" icon={RiArrowUpLine} disabled={(!root && !trashView) || (Boolean(moveFrom) && !parts.length) || busy} title={t('shell:mediaDirectory.up')}
@@ -504,7 +499,7 @@ function DirectoryBrowser({ initial, revision }: { initial: string; revision: nu
     <div data-media-directory-body="" aria-label={t('shell:mediaDirectory.entries')} aria-busy={trashView ? trash.isFetching : query.isFetching}>
       {(trashView ? trash.isPending : query.isPending) ? <div aria-label={t('shell:serverPath.reading')} data-skeleton="" className="flex flex-col gap-3 p-4">{Array.from({ length: 8 }, (_, i) => <div key={i} className="skeleton-sheen h-9 w-full rounded-lg" />)}</div> : null}
       {trashView && trash.error ? <Note tone="error" action={<Button variant="secondary" onClick={() => void trash.refetch()}>{t('shell:mediaDirectory.retry')}</Button>}>{errorMessage(trash.error)}</Note> : null}
-      {trashView && trashItems.length > 0 ? <DataTableFrame>
+      {trashView && trashItems.length > 0 ? <DataTableFrame modalScroll>
         <Table size="sm" aria-label={t('shell:mediaDirectory.trash')}>
           <TableHeader>
             <TableColumn className="w-11"><Checkbox data-table-selection="" slot={null} aria-label={t('shell:dataTable.selectAll', { label: t('shell:mediaDirectory.trash') })}
@@ -536,7 +531,7 @@ function DirectoryBrowser({ initial, revision }: { initial: string; revision: nu
       {query.error ? <div className="p-4"><Note tone="error" action={<Button variant="secondary" onClick={() => void query.refetch()}>{t('shell:mediaDirectory.retry')}</Button>}>{errorMessage(query.error)}</Note></div> : null}
       {data && !['roots', 'ready'].includes(data.state) ? <div className="p-4"><Note tone="warning" action={<Button variant="secondary" onClick={() => void query.refetch()}>{t('shell:mediaDirectory.retry')}</Button>}>{t(`shell:mediaDirectory.${data.state}`)}</Note></div> : null}
       {selectedMissing ? <div className="p-4"><Note tone="warning">{t('shell:mediaDirectory.fileMissing', { name: data.focus_name })}</Note></div> : null}
-      {hasRoots ? <DataTableFrame preferences={rootPreferences} resizable={false}>
+      {hasRoots ? <DataTableFrame modalScroll preferences={rootPreferences} resizable={false}>
         <Table size="sm" aria-label={t('shell:mediaDirectory.libraries')}>
           <TableHeader>
             {rootPreferences.columns.map(column => <TableColumn key={column.id} id={column.id} isRowHeader={column.id === 'library'}
@@ -552,7 +547,7 @@ function DirectoryBrowser({ initial, revision }: { initial: string; revision: nu
           </TableBody>
         </Table>
       </DataTableFrame> : null}
-      {readyFiles ? <DataTableFrame follow preferences={preferences} reorderable={!emptyDirectory} rectangleSelecting={selecting}
+      {readyFiles ? <DataTableFrame modalScroll follow preferences={preferences} reorderable={!emptyDirectory} rectangleSelecting={selecting}
         onRowClick={selecting && !moveFrom && !busy && !query.isPlaceholderData ? rowClick : undefined}
         onRectangleEnter={() => setSelecting(true)}
         onRectangle={!moveFrom && !busy && !query.isPlaceholderData ? (keys, add) => {

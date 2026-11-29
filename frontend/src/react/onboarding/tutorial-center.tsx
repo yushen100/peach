@@ -12,11 +12,10 @@ import { emptyProgress, guideChapterComplete, guideResumePosition, listenGuide, 
 import type { GuideSession } from '../../onboarding/guide-driver';
 import type { ShellActions } from '../router/shell-actions';
 import { Disclosure } from '../settings/section';
-import { ModalFrame } from '../components/modal-frame';
+import { ModalClose, ModalFrame } from '../components/modal-frame';
 import { GuideBanner, GuideDirectory } from './guide-directory';
 import { Note } from '../components/note';
 import { useOverlayScrollbar } from '../components/overlay-scrollbar';
-import { SettingsDialogClose } from '../components/settings-dialog-close';
 import { mountGuidePopover } from './guide-popover';
 import { stageApi } from '../application-residents';
 import { t } from '../../i18n';
@@ -311,7 +310,10 @@ export function TutorialCenter({ actions }: { actions: ShellActions }) {
   const context = contextualChapter(location.pathname + location.search);
   return createPortal(<>
     <ModalFrame isOpen={open} onOpenChange={value => { if (!value) close() }} width="tutorial" label={t('onboarding:tutorialCenter.title')} surfaceClassName="peach-react peach-guide-center">
-      <header ref={centerHeader} className="flex shrink-0 items-center justify-between gap-4 border-b border-separator-border px-6 py-4"><h2 id="guideTitle" className="text-title-2-medium text-text-primary">{t('onboarding:tutorialCenter.title')}</h2><SettingsDialogClose label={t('onboarding:tutorialCenter.close')} onPress={close} /></header>
+      <header ref={centerHeader} data-modal-header="">
+        <h2 id="guideTitle" data-modal-title="">{t('onboarding:tutorialCenter.title')}</h2>
+        <ModalClose label={t('onboarding:tutorialCenter.close')} onClick={close} />
+      </header>
       <div className="peach-guide-tools flex shrink-0 flex-col gap-4 px-6 pt-4 pb-3">
         <SegmentedRadioGroup aria-label={t('onboarding:tutorialCenter.pathLabel')} name="guide-path" orientation="horizontal" className={SEGMENTED_TRACK}
           value={tab} onChange={value => { setTab(value as typeof tab); setQuery(''); setNotice('') }}>
@@ -319,13 +321,13 @@ export function TutorialCenter({ actions }: { actions: ShellActions }) {
         </SegmentedRadioGroup>
       </div>
       <div className="peach-guide-scroll-frame">
-      <div ref={body} className="peach-guide-body">
+      <div ref={body} className="peach-guide-body" data-modal-body={progress.completed ? '' : 'footer'}>
         {syncError ? <Note tone="error" className="mb-4" action={<Button size="small" onClick={() => { void refresh() }}>{t('onboarding:tutorialCenter.reload')}</Button>}>{syncError}</Note> : null}
         {notice ? <Note tone="neutral" className="mb-4">{notice}</Note> : null}
         {tab === 'start' ? <GettingStarted go={go} /> : <GuideDirectory key={tab} kind={tab} query={query} setQuery={setQuery} context={context} progress={progress} loading={loading} start={(item, resume) => { void start(item, resume) }} />}
       </div>
       </div>
-      {progress.completed ? null : <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-separator-border px-4 py-3 sm:px-6">
+      {progress.completed ? null : <footer data-modal-footer="spread">
         <p className="text-body-2-regular text-text-secondary">{t('onboarding:tutorialCenter.reopenHint')}</p>
         <Button variant="secondary" size="small" className="ml-auto" disabled={!ready || Boolean(syncError)} onClick={finish}>{t('onboarding:tutorialCenter.finish')}</Button>
       </footer>}

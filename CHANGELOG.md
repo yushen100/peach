@@ -42,6 +42,8 @@ Entries are written for users to scan: one sentence each, saying where something
 
 ### Changed / 变更
 
+- **Interface**: Give dialogs consistent titles, close controls, and scroll boundaries. Group feedback details and keep send actions visible. / **界面**：统一弹窗标题、关闭按钮和滚动边缘。反馈表单按内容分组，发送操作固定在底部。
+
 - **Playback**: Use one picture-in-picture mode for the toolbar, context menu, and I key, with automatic fallback to the Peach window (#910). / **播放**：工具栏、右键和 I 键共用画中画模式，自动模式在浏览器画中画不可用时使用 Peach 站内小窗（#910）。
 - **Desktop**: Windows lightweight installs fetch optional recognition models when they are first needed. / **桌面**：Windows 轻量安装在首次使用识别功能时下载所需模型。
 
@@ -51,6 +53,8 @@ Entries are written for users to scan: one sentence each, saying where something
 - **Interface**: Switch JAV Discover between cards and list, use shared controls in Online Catalog, and open performer profiles directly from the new releases row (#891). / **界面**：JAV 发现支持卡片和列表，在线目录复用列表控件，新作横排的署名可直接打开艺人资料页（#891）。
 
 ### Fixed / 修复
+
+- **Interface**: Remove the extra lines along the outside of the settings sidebar. / **界面**：修复设置弹窗左栏外沿的重复描边。
 
 - **Interface**: Improve small control hit areas and restore the sidebar navigation's glass highlight. / **界面**：扩大部分小控件的点击范围，并恢复侧栏导航的玻璃高亮。
 

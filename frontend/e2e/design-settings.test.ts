@@ -403,7 +403,7 @@ describe('设计决定：设置、口味、统计与筛选玻璃', () => {
     }
   });
 
-  it('设置面板的标题栏占满右栏、压在滚动区上面，滚过那段留白才投下左栏玻璃那道影子', { timeout: 60_000 }, async () => {
+  it('设置标题对齐右栏，正文边缘按滚动方向显示阴影', { timeout: 60_000 }, async () => {
     const opened = await openHome(browser);
     const { page } = opened;
     try {
@@ -421,33 +421,37 @@ describe('设计决定：设置、口味、统计与筛选玻璃', () => {
         const top = head.getBoundingClientRect(), body = scroll.getBoundingClientRect(), style = getComputedStyle(scroll);
         return {
           head: [top.left, top.width, top.bottom], body: [body.left, body.width, body.top],
-          z: getComputedStyle(head).zIndex, shadow: getComputedStyle(head).boxShadow, clip: getComputedStyle(head).clipPath,
-          overflow: style.overflowY, overscroll: style.overscrollBehaviorY, gap: style.paddingTop,
+          overflow: style.overflowY, overscroll: style.overscrollBehaviorY, mask: style.maskImage,
           navigationClip: getComputedStyle(panel.querySelector('[data-settings-nav]')!).clipPath,
         };
       });
       const resting = await read();
       assert.deepEqual(resting.head.slice(0, 2), resting.body.slice(0, 2), '标题栏和滚动区不是同一列同一宽');
       assert.ok(resting.head[2]! <= resting.body[2]! + 0.5, '标题栏没有压在滚动区上面');
-      assert.equal(resting.z, '2');
       assert.equal(resting.overflow, 'auto');
       assert.equal(resting.overscroll, 'contain', '滚到底之后滚动会漏给背后的页面');
-      assert.equal(resting.shadow, 'none', '还没滚动标题栏就投了影');
+      assert.equal(resting.mask, 'none', '正文边缘保持清晰');
       assert.equal(resting.navigationClip, 'inset(0px)', '玻璃导航的外部投影越过列边界');
-      // 影子只要往下那一半：往上会糊在标题自己头上、往左会糊到左栏上。
-      assert.equal(resting.clip, 'inset(0px 0px -96px)');
-
-      await page.locator(`${PANEL} [data-settings-scroll]`).evaluate((scroll) => { scroll.scrollTop = 4 });
-      await page.waitForTimeout(100);
-      assert.equal((await read()).shadow, 'none', `滚动量还没过 ${resting.gap} 的留白标题栏就投了影`);
-      await page.locator(`${PANEL} [data-settings-scroll]`).evaluate((scroll) => { scroll.scrollTop = 80 });
-      await page.waitForFunction((want) => getComputedStyle(
-        document.querySelector('#settingsPanel [data-settings-head]')!).boxShadow === want, shadow);
-      await page.locator(`${PANEL} [data-settings-scroll]`).evaluate((scroll) => { scroll.scrollTop = 0 });
-      await page.waitForFunction(() => getComputedStyle(document.querySelector('#settingsPanel [data-settings-head]')!).boxShadow === 'none');
-      await page.locator(`${PANEL} [data-settings-scroll]`).evaluate((scroll) => { scroll.scrollTop = 80 });
+      const scroll = page.locator(`${PANEL} [data-settings-scroll]`);
+      const edges = page.locator(`${PANEL} [data-settings-scroll] ~ [data-modal-edges]`);
+      const topEdge = edges.locator('.ui-ov-edge-top');
+      const bottomEdge = edges.locator('.ui-ov-edge-bottom');
+      await edges.waitFor({ state: 'attached' });
+      assert.equal(await bottomEdge.isVisible(), false);
+      assert.equal(await topEdge.isVisible(), false);
+      await scroll.evaluate((body) => { body.scrollTop = 80 });
+      await topEdge.waitFor({ state: 'visible' });
+      assert.equal(await topEdge.evaluate((edge) => getComputedStyle(edge, '::before').boxShadow), shadow);
+      assert.equal(await topEdge.evaluate((edge) => getComputedStyle(edge).backdropFilter), 'none');
+      await scroll.evaluate((body) => { body.scrollTop = body.scrollHeight });
+      await bottomEdge.waitFor({ state: 'hidden' });
+      assert.equal(await topEdge.isVisible(), true);
+      await scroll.evaluate((body) => { body.scrollTop = 0 });
+      await topEdge.waitFor({ state: 'hidden' });
+      await scroll.evaluate((body) => { body.scrollTop = 80 });
+      await topEdge.waitFor({ state: 'visible' });
       await page.locator(PANEL).getByRole('tab', { name: '浏览与播放', exact: true }).click();
-      await page.waitForFunction(() => getComputedStyle(document.querySelector('#settingsPanel [data-settings-head]')!).boxShadow === 'none');
+      await topEdge.waitFor({ state: 'hidden' });
       assert.deepEqual(opened.problems, []);
     } finally {
       await opened.close();
@@ -509,22 +513,30 @@ describe('设计决定：设置、口味、统计与筛选玻璃', () => {
           const on = panel.querySelector('#uiSoundsSetting')!, row = on.closest('[data-setting-row]')!;
           const title = row.querySelector('b')!.getBoundingClientRect(), knob = on.getBoundingClientRect();
           const close = panel.querySelector('#settingsClose')!;
+          const closeStyle = getComputedStyle(close);
+          const closeRadius = closeStyle.borderTopLeftRadius;
+          const rounded = parseFloat(closeRadius) >= (closeRadius.endsWith('%') ? 50 : box(close)[1]! / 2);
+          const nav = getComputedStyle(panel.querySelector('[data-settings-nav]')!);
           return {
             group: [group.backgroundColor, group.borderTopLeftRadius],
             toggles: [...new Set(toggles.map((node) => box(node).join('×')))],
             toggleOnRow: knob.top < title.bottom && knob.left > title.right,
             theme: [...panel.querySelectorAll('#themeSetting label')].map((node) => box(node).join('×')),
             themeIcon: box(panel.querySelector('#themeSetting svg')!).join('×'),
-            close: [box(close).join('×'), getComputedStyle(close).borderTopLeftRadius, getComputedStyle(close).paddingLeft],
+            close: [box(close).join('×'), rounded, closeStyle.paddingLeft],
+            navDivider: nav.boxShadow.match(/-?\d+px/g),
           };
         });
+        assert.deepEqual(shown.navDivider, viewport.width > 760
+          ? ['-1px', '0px', '0px', '0px']
+          : ['0px', '-1px', '0px', '0px'], `${viewport.name}：设置导航的分隔线应只画在内容侧`);
         assert.deepEqual(shown.group, [ground, '16px'], `${viewport.name}：分组不是 --ground 的 16px 圆角面`);
         assert.deepEqual(shown.toggles, ['42×24'], `${viewport.name}：开关不是同一副 42×24`);
         // 开关只有 42px，跟标题同一行绰绰有余；跟着换行只是白占一行高度。
         assert.equal(shown.toggleOnRow, true, `${viewport.name}：开关没有留在标题那一行`);
         assert.deepEqual(shown.theme, ['32×32', '32×32', '32×32'], `${viewport.name}：主题三档不是 32px 的圆`);
         assert.equal(shown.themeIcon, '16×16');
-        assert.deepEqual(shown.close, ['24×24', '50%', '0px'], `${viewport.name}：关闭键不是 24px 的圆钮`);
+        assert.deepEqual(shown.close, ['24×24', true, '0px'], `${viewport.name}：设置关闭键采用 BoardUI 的 24px 圆钮`);
         assert.deepEqual(opened.problems, []);
       } finally {
         await opened.close();

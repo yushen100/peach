@@ -26,14 +26,10 @@
    vh 那一项留作不认 dvh 的浏览器的兜底，后一项覆盖前一项。 */
 [data-settings-panel] [data-settings-card]{display:flex;flex-direction:column;width:min(520px,100%);max-height:min(720px,90vh);max-height:min(720px,90dvh);overflow:clip;animation:settings-dialog-in .35s cubic-bezier(.4,0,.2,1) both;border:1px solid var(--field-ring);border-radius:var(--floating-radius);background:var(--page)}
 [data-settings-panel] [data-settings-scroll]{flex:1;min-height:0;overflow-y:auto;padding:0 20px 20px;overscroll-behavior:contain}
-[data-settings-panel] [data-settings-head]{z-index:2;display:flex;align-items:center;justify-content:space-between;flex:none;padding:20px 20px 16px;border-bottom:1px solid var(--field-ring);background:var(--ground)}
+[data-settings-panel] [data-settings-head]{z-index:2;align-items:center;background:var(--ground)}
 /* 卡片与分组走 --page、--ground 和 --field-ring，遮罩走 --scrim，两档主题由 token 自己换；
    按 `.dark` 分开写的只有落影浓淡那一对变量。 */
-[data-settings-panel] [data-settings-head] h2{margin:0;font-size:var(--fs-xl)}
 /* 标题行右端那颗关闭键。 */
-[data-settings-panel] [data-settings-head] button{border:0;background:transparent;color:var(--muted);width:34px;height:34px;border-radius:var(--control-radius);cursor:pointer;display:grid;place-items:center;transition:background-color .12s ease,color .12s ease}
-[data-settings-panel] [data-settings-head] button:hover{background:var(--hover);color:var(--ink)}
-[data-settings-panel] [data-settings-head] svg{width:20px;height:20px;stroke:currentColor;fill:none}
 [data-settings-panel] [data-setting-row]{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center;padding:14px 0 14px;border-top:1px solid var(--line-soft)}
 [data-settings-panel] [data-setting-group]>h3+[data-setting-row]{border-top:0}
 [data-settings-panel] [data-setting-row] b{display:block;font-size:var(--fs-md)}
@@ -177,8 +173,7 @@
 [data-settings-panel] [data-number-fields][hidden]{display:none}
 [data-settings-panel] [data-number-control] input::-webkit-inner-spin-button,[data-settings-panel] [data-number-control] input::-webkit-outer-spin-button{appearance:none;margin:0}
 [data-settings-panel] [data-number-control] input{appearance:textfield;-moz-appearance:textfield}
-/* `--settings-gap` 是标题和第一行之间那段留白，也是那道影子的门槛：它长在滚动区的上
-   内边距上，所以滚掉它就等于两块重合。CSS 和 `settings-panel.tsx` 的判据都读这一个值。 */
+/* `--settings-gap` 是标题和第一行之间的留白，随正文滚动。 */
 :is([data-settings-panel] [data-settings-card][data-settings-card],.peach-react [data-modal-width="collections"]){--settings-gap:16px;width:871px;max-width:calc(100vw - 32px);height:614px;max-height:calc(100dvh - 32px);border-radius:24px;grid-template-columns:274px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);overflow:clip;background:var(--page)}
 [data-settings-panel] [data-settings-card][data-settings-card]>[data-settings-nav]{position:relative;grid-column:1;grid-row:1/3;display:flex;flex-direction:column;align-items:stretch;padding:10px;gap:4px;background:var(--ground);border:0}
 /* 左栏分块：一个小标题带一组条目。第一块贴着栏顶，后面每块自己往上让 12px 断开。 */
@@ -199,17 +194,12 @@
 /* 这块玻璃扣在一条 10px 圆角的按钮上，跟着它走；下面那条通用形状里的 8px 是筛选条上那排
    药丸的圆角。 */
 :is([data-settings-panel] [data-settings-card][data-settings-card]>[data-settings-nav]>[data-settings-glide],.peach-react [data-shortcuts-categories]>[data-shortcuts-glide]){border-radius:10px}
-/* 顶边那道高光不要：它是给浮在页面上的玻璃打边用的，而这一栏嵌在卡片里、上边贴着卡片
-   自己的圆角，那道白线横在「设置」上面，读起来像卡片被切成了上下两截。其余三面的内描边
-   和落影照旧。 */
-[data-settings-panel] [data-settings-card][data-settings-card][data-settings-card]>[data-settings-nav]{clip-path:inset(0);box-shadow:inset 1px 0 0 var(--glass-low),inset -1px 0 0 var(--glass-low),inset 0 -1px 0 var(--glass-low),var(--glass-shadow)}
+/* 外沿由卡片的圆角边框统一绘制。玻璃导航只在与内容相邻的一边画分隔线。 */
+[data-settings-panel] [data-settings-card][data-settings-card][data-settings-card]>[data-settings-nav]{clip-path:inset(0);box-shadow:var(--settings-nav-divider,inset -1px 0 0 var(--glass-low))}
 /* 标题和下面那一组之间留 24px：这一栏没有分隔线也不吸顶，标题与内容之间只剩这一段
    留白在说「上面那行是这一页的名字」。12px 和组内两行之间的间距是同一个量级，读下来
    标题像是第一行设置。 */
-[data-settings-panel] [data-settings-card][data-settings-card] [data-settings-head]{grid-column:2;grid-row:1;padding:32px 32px 24px;background:transparent;border:0}
-[data-settings-panel] [data-settings-card] [data-settings-head] h2{font-size:20px;font-weight:500;line-height:28px}
-[data-settings-panel] [data-settings-card] [data-settings-head] button{width:24px;height:24px;border-radius:50%;background:var(--surface)}
-[data-settings-panel] [data-settings-card] [data-settings-head] button svg{width:16px;height:16px}
+[data-settings-panel] [data-settings-card][data-settings-card] [data-settings-head]{grid-column:2;grid-row:1;padding-inline:32px;background:transparent}
 [data-settings-panel] [data-settings-card][data-settings-card] [data-settings-scroll]{padding:var(--settings-gap) 32px 32px;min-height:0;overflow-y:auto}
 /* 右侧这一栏和配置页是同一套分区：标题与页底是 `--page`，每组开关行坐在一张 `--ground`
    灰卡上，16px 圆角、左内边距 12px，行的分隔线在卡片左沿内 12px 收住——即 BoardUI
@@ -275,7 +265,7 @@ html[data-theme-snapshot] [data-settings-panel] :is([data-settings-glide],[data-
 @media (max-width:760px){[data-settings-panel] [data-settings-head]{padding:16px 20px}}
 @media (max-width:760px){[data-settings-panel] [data-settings-card]>[data-settings-nav]{flex-direction:row;border-right:0;border-bottom:1px solid var(--line);padding:8px 12px;background:var(--ground);overflow-x:auto}}
 @media (max-width:760px){[data-settings-panel] [data-settings-scroll]{min-height:0;padding:20px;overflow:auto}}
-@media (max-width:760px){[data-settings-panel] [data-settings-nav]{gap:0}}
+@media (max-width:760px){[data-settings-panel] [data-settings-nav]{gap:0;--settings-nav-divider:inset 0 -1px 0 var(--glass-low)}}
 @media (max-width:760px){[data-settings-panel] [data-settings-nav] button{padding:10px 9px;font-size:13px}}
 /* 排序那一行和其余设置行同一条基线：标题在左、两枚下拉在右，只在窄屏换行。 */
 [data-settings-panel] [data-settings-card] [data-settings-scroll] [data-setting-row][data-setting-sort]{grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;padding-block:12px}
@@ -353,19 +343,10 @@ html[data-theme-snapshot] [data-settings-panel] :is([data-settings-glide],[data-
    抽屉是全站导航、这一栏是设置内部的导航，同一件事的两种形态不该有两种光学。 */
 html[class~=board-high-contrast] [data-settings-panel] [data-settings-card][data-settings-card]{background:var(--page)}
 html[class~=board-high-contrast] [data-settings-panel] [data-settings-card][data-settings-card]>[data-settings-nav]{background:var(--ground);animation:none}
-/* 标题下那道影子跟左栏那块玻璃是同一份 `--glass-shadow`。裁剪不能省：那三层各带十几到
-   几十像素的模糊，往上会糊在标题自己头上、往左会糊到左栏那一列上，要的只是往下那一半。
-   它也只在内容压上来时才点亮——这一栏滚到头时标题和第一行之间留着 `--settings-gap`，
-   影子出现在那时候就是凭空多了一条线。 */
-[data-settings-panel] [data-settings-card] [data-settings-head]{position:relative;z-index:2;box-shadow:none;clip-path:inset(0 0 -96px 0);transition:box-shadow .2s ease-out}
-[data-settings-panel] [data-settings-card][data-scrolled] [data-settings-head]{box-shadow:var(--glass-shadow)}
-[data-settings-panel] [data-settings-card] [data-settings-head] h2{line-height:26px}
 @media (max-width:760px){[data-settings-panel] [data-settings-card] [data-number-control] input{font-size:16px}}
 @media (max-width:760px){[data-settings-panel] [data-settings-card] [data-number-control]{height:40px}}
 @media (max-width:760px){[data-settings-panel] [data-settings-card] [data-number-control] input{height:38px}}
 @media (max-width:760px){[data-settings-panel] [data-settings-card] [data-settings-scroll] [data-number-control]>span{font-size:14px}}
-@media (prefers-reduced-motion:reduce){[data-settings-panel] [data-settings-card] [data-settings-head]{transition:none}}
-[data-settings-panel] [data-settings-card] [data-settings-head] h2{font:var(--board-heading);letter-spacing:0}
 [data-settings-panel] [data-settings-head]{gap:12px}
 [data-settings-panel] [data-settings-save-status]{display:inline-flex;align-items:center;gap:4px;margin-inline-start:auto;min-width:0;color:var(--color-text-secondary);font:var(--board-compact)}
 [data-settings-panel] [data-settings-save-status="saved"]{color:var(--color-notification-success-foreground)}

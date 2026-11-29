@@ -1,17 +1,13 @@
-/* Geist Modal（`modal.ts`）：确认一次写操作。实测 https://vercel.com/geist/modal（2026-09-04）：
-   540px 宽、12px 圆角、窄屏两侧各留 10px，正文 20px 内边距，操作条粘在底、12px 内边距、
-   两端对齐，遮罩纯黑不带模糊。淡入用它给出的 .3s cubic-bezier(.175,.885,.32,1.1)；
-   它同时过渡 transform，起始值未取得，所以这里只做透明度。
-   操作条 `.geist-modal-footer` 在 web/css/01-base.css。 */
-.ui-geist-modal{box-sizing:border-box;width:min(540px,calc(100vw - 20px));
+/* 原生对话框复用弹窗的标题、正文和操作栏样式，保留浏览器顶层、焦点与提交逻辑。 */
+.ui-geist-modal{box-sizing:border-box;width:min(540px,calc(100vw - 32px));
   /* max-width 要自己写死：<dialog> 的 UA 样式带一条 calc((100% - 6px) - 2em)，
      窄屏上它比 Geist 的 calc(100vw - 20px) 更小，卡片会莫名再窄十几像素。 */
-  max-width:min(540px,calc(100vw - 20px));max-height:min(800px,80vh);
-  padding:0;border:0;border-radius:var(--floating-radius);
+  max-width:min(540px,calc(100vw - 32px));max-height:min(800px,calc(100dvh - 32px));
+  padding:0;border:1px solid var(--line-soft);border-radius:var(--modal-panel-radius);
   /* 不裁边：框里的下拉、提示挂在 dialog 自己的弹层容器里（`overlay-host.ts`），裁了就只剩框内那一截，
      React Aria 却按视口算空间，以为放得下、不往上翻。正文自己滚，底栏自己带下方圆角。 */
-  background:var(--surface);color:var(--ink);overflow:visible;overscroll-behavior:contain;
-  box-shadow:0 0 0 1px var(--border-15),0 32px 72px -12px #0009,0 8px 32px -12px #0009;
+  background:var(--page);color:var(--ink);overflow:visible;overscroll-behavior:contain;
+  box-shadow:var(--shadow-dropdown);
   opacity:0;transition:opacity .3s cubic-bezier(.175,.885,.32,1.1),
     overlay .3s allow-discrete,display .3s allow-discrete}
 .ui-geist-modal::backdrop{background:#0009;opacity:0;
@@ -20,11 +16,18 @@
 .ui-geist-modal[open],.ui-geist-modal[open]::backdrop{opacity:1}
 .ui-geist-modal[open]{display:flex;flex-direction:column}
 @starting-style{.ui-geist-modal[open],.ui-geist-modal[open]::backdrop{opacity:0}}
-.ui-geist-modal-header{flex:none;padding:20px 20px 0}
-.ui-geist-modal-header h3{margin:0;font-size:var(--fs-xl);line-height:26px;font-weight:600;color:var(--ink)}
+.ui-geist-modal [data-native-modal-close] {
+  display:grid;place-items:center;flex:none;width:32px;height:32px;padding:0;
+  border:1px solid var(--color-border-button-default);border-radius:var(--radius-2lg);
+  background:var(--color-background-primary-default);color:var(--color-foreground-icon-primary);box-shadow:var(--shadow-xs);
+  cursor:pointer;
+}
+.ui-geist-modal [data-native-modal-close]:hover { background:var(--color-background-primary-hover);border-color:var(--color-border-button-hover); }
+.ui-geist-modal [data-native-modal-close]:active { background:var(--color-background-primary-active);border-color:var(--color-border-button-active); }
+.ui-geist-modal [data-native-modal-close]:focus-visible { outline:2px solid var(--tungsten);outline-offset:2px; }
+.ui-geist-modal [data-native-modal-close] svg { width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round; }
 .ui-geist-modal-scroll{position:relative;display:flex;flex:1;min-height:0;min-width:0}
-.ui-geist-modal-body{flex:1;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;padding:8px 20px 20px;font-size:var(--fs-md);line-height:20px;color:var(--ink-2)}
-.ui-geist-modal footer{flex:none;border-radius:0 0 var(--floating-radius) var(--floating-radius)}
+.ui-geist-modal-body{flex:1;min-height:0;min-width:0;overflow:auto;font-size:var(--fs-md);line-height:20px;color:var(--ink-2)}
 .ui-geist-modal-body p{margin:8px 0 0;line-height:20px;overflow-wrap:anywhere}
 .ui-geist-modal-body>p:first-child{margin-top:0}
 .ui-geist-modal-body [data-modal-error]:not(:empty){margin-top:12px}
@@ -41,7 +44,6 @@
 .ui-geist-modal-choice { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .ui-geist-modal .ui-geist-modal-choice p { flex: 1; margin: 0; color: var(--muted); }
 .ui-geist-modal-choice button { flex: none; }
-.ui-geist-modal[data-modal-choices] > footer { justify-content: flex-end; padding-inline: 20px; }
 @media (max-width: 600px) {
   .ui-geist-modal-choice { flex-direction: column; align-items: stretch; gap: 8px; }
 }
