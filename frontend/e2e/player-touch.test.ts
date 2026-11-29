@@ -46,13 +46,17 @@ it(`${viewport.width}×${viewport.height} 触摸：控制条、横滑预览、�
     assert.equal(await page.evaluate('fixture.pauses()'), 0);
     await Promise.all([touch('touchStart', viewport.width * .1), touch('touchMove', viewport.width * .6)]);
     assert.equal(await page.evaluate('fixture.video.currentTime'), 1200);
-    assert.match(await page.locator('.vjs-peach-gesture').innerText(), /30:00/);
-    await touch('touchEnd'); assert.ok(Math.abs(Number(await page.evaluate('fixture.video.currentTime')) - 1800) < .01);
-    await Promise.all([tap(right), tap(right)]); assert.ok(Math.abs(Number(await page.evaluate('fixture.video.currentTime')) - 1810) < .01);
+    assert.match(await page.locator('.vjs-peach-gesture').innerText(), /22:30/);
+    await touch('touchEnd'); assert.ok(Math.abs(Number(await page.evaluate('fixture.video.currentTime')) - 1350) < .01);
+    await Promise.all([tap(right), tap(right)]); assert.ok(Math.abs(Number(await page.evaluate('fixture.video.currentTime')) - 1360) < .01);
     // 长按 500ms 才起倍速；慢的 CI 机器上固定等 550ms 余量不够，等到倍速真的变了为止。
-    await touch('touchStart');
-    await page.waitForFunction('fixture.video.playbackRate === 2', null, { timeout: 2_000 });
-    await touch('touchEnd'); assert.equal(await page.evaluate('fixture.video.playbackRate'), 1);
+    for (const x of [viewport.width * .1, middle, right]) {
+      await touch('touchStart', x);
+      await page.waitForFunction('fixture.video.playbackRate === 2', null, { timeout: 2_000 });
+      await touch('touchEnd'); assert.equal(await page.evaluate('fixture.video.playbackRate'), 1);
+      assert.equal(await page.evaluate('fixture.pauses()'), 0);
+      assert.equal(await page.evaluate('fixture.video.currentTime'), 1360);
+    }
     await Promise.all([touch('touchStart', right), touch('touchMove', right, 300 - viewport.height * .2)]);
     assert.ok(Math.abs(Number(await page.evaluate('fixture.video.volume')) - .7) < .01);
     await touch('touchCancel'); assert.equal(await page.evaluate('fixture.video.volume'), .5);

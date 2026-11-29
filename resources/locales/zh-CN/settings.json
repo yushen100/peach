@@ -1144,7 +1144,8 @@
     "doubleTapPercentHelp": "左右两侧各占画面的比例。双击左侧后退，右侧前进。",
     "holdRate": "长按倍速",
     "holdRateHelp": "长按画面或右方向键时使用。",
-    "swipeMinutes": "横向拖过整个画面跳转",
+    "swipeSeconds": "横滑跳转步长",
+    "swipeSecondsHelp": "默认每档 15 秒；滑得越远，跳过的档数越多，视频时长决定最多能跳多远。",
     "touch": "画面手势（长按、拖动、双击）"
   },
   "playbackTranscode": {
