@@ -1220,7 +1220,7 @@
       "sourceMissing": "Unknown source: (empty)",
       "unknownSource": "Unknown source: {{location}}",
       "confirmRequired": "Organizing needs confirmation",
-      "unverifiedMount": "Renames on the {{location}} mount can't be verified in the cloud, so only a preview is shown and nothing runs",
+      "cloudRollbackRequired": "The previous PikPak batch has an unconfirmed file. Roll back that batch first.",
       "rollbackConfirmRequired": "Rolling back needs confirmation",
       "noBatchToRollBack": "No batch to roll back"
     },
@@ -1630,6 +1630,9 @@
     "organizeClouddrive": {
       "pikpakRootInvalid": "The PikPak root must be a declared absolute Windows path",
       "cloudDirectoryInvalid": "The PikPak cloud directory format is invalid",
+      "mountMismatch": "The active CloudDrive mount does not uniquely match the configured cloud path.",
+      "accountMismatch": "CloudDrive could not confirm that this directory belongs to the same WebDAV account.",
+      "folderNotConfirmed": "The new directory could not be confirmed in the CloudDrive parent listing.",
       "cloudPrefixIsRoot": "The PikPak cloud prefix cannot be the CloudDrive top-level root directory",
       "pathOutsideSource": "The path is outside the declared PikPak source",
       "sampleOutsideRoot": "The authentication sample is not under a declared PikPak root",
