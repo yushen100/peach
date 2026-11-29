@@ -56,6 +56,8 @@ Entries are written for users to scan: one sentence each, saying where something
 
 ### Fixed / 修复
 
+- **Desktop**: Prevent the Windows tray from crashing during exit if the service becomes ready at the same time. / **桌面**：修复 Windows 托盘退出时恰逢服务就绪而崩溃的问题。
+
 - **Library**: The Trash shows files from all storage sources by default, including other mounted drives (#933). / **馆藏**：回收站默认显示所有来源的条目，包括其他已挂载网盘（#933）。
 
 - **Interface**: Remove the extra lines along the outside of the settings sidebar. / **界面**：修复设置弹窗左栏外沿的重复描边。

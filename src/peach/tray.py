@@ -189,6 +189,28 @@ def enable_windows_menu_theme() -> None:
     set_preferred_app_mode(1)  # AllowDark
 
 
+WINDOWS_MENU_REFRESH = 0x8001  # WM_APP + 1
+
+
+def attach_windows_menu_updates(icon) -> None:
+    """后台把菜单重建交给窗口线程，和消息循环退出时释放菜单串行。"""
+    from pystray._util.win32 import PostMessage
+
+    refresh = icon.update_menu
+    window_thread = threading.get_ident()
+
+    def request_refresh() -> None:
+        if threading.get_ident() == window_thread:
+            refresh()
+            return
+        window = icon._hwnd
+        if window:
+            PostMessage(window, WINDOWS_MENU_REFRESH, 0, 0)
+
+    icon._message_handlers[WINDOWS_MENU_REFRESH] = lambda *_: refresh()
+    icon.update_menu = request_refresh
+
+
 @dataclass(frozen=True)
 class ServiceSpec:
     name: str
@@ -2217,6 +2239,8 @@ def _main(argv: list[str] | None = None) -> int:
             tray = PeachTray(manager, gate=gate, silent=args.silent, show_browser=args.show,
                              preparation=tray_preparation(config, manager))
             tray.lifecycle = lifecycle
+            if sys.platform == "win32":
+                attach_windows_menu_updates(tray.icon)
             if lifecycle is not None:
                 lifecycle.attach(tray.icon)
             tray.run()
