@@ -140,10 +140,13 @@ describe('我的收藏弹层', () => {
         await dialog.getByRole('button', { name: /^取消收藏/ }).click();
         await dialog.getByRole('heading', { name: '还没有收藏', exact: true }).waitFor();
         const close = dialog.getByRole('button', { name: '关闭我的收藏', exact: true });
-        assert.equal(await close.locator('use').getAttribute('href'), '#i-x');
-        assert.deepEqual(await close.evaluate(node => {
-          const box = node.getBoundingClientRect(); return [box.width, box.height];
-        }), [24, 24]);
+        const closeMetrics = await close.evaluate(button => {
+          const box = button.getBoundingClientRect();
+          const icon = button.querySelector('svg[aria-hidden="true"]')!.getBoundingClientRect();
+          return { button: [box.width, box.height], icon: [icon.width, icon.height],
+            round: parseFloat(getComputedStyle(button).borderRadius) >= box.width / 2 };
+        });
+        assert.deepEqual(closeMetrics, { button: [24, 24], icon: [16, 16], round: true });
         await close.click();
         await dialog.waitFor({ state: 'hidden' });
         for (const [label, path] of [['已标记', '/flagged'], ['稍后看', '/watch-later']]) {
