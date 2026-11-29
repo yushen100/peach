@@ -2,7 +2,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "9d436cb8-bcd4-4289-b3f2-8819bcc16f80", e._sentryDebugIdIdentifier = "sentry-dbid-9d436cb8-bcd4-4289-b3f2-8819bcc16f80");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "86a702d1-75b7-472c-b6b7-d43df636305f", e._sentryDebugIdIdentifier = "sentry-dbid-86a702d1-75b7-472c-b6b7-d43df636305f");
 	} catch {}
 })();
 var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescriptor, r = Object.getOwnPropertyNames, i = Object.getPrototypeOf, a = Object.prototype.hasOwnProperty, o = (e, t) => () => (t || (e((t = { exports: {} }).exports, t, t.exports), e = null), t.exports), s = (e, n) => {
@@ -7407,7 +7407,8 @@ var Ge = "peach.settings.v1", Ke = {
 		doubleTapPercentHelp: "Share of the screen on each side. Double-tap left to go back or right to skip ahead.",
 		holdRate: "Hold speed",
 		holdRateHelp: "Used when you hold the video or the right arrow key.",
-		swipeMinutes: "A full-width drag skips",
+		swipeSeconds: "Horizontal swipe step",
+		swipeSecondsHelp: "Defaults to 15 seconds per step. Longer swipes skip more steps; the video length limits the range.",
 		touch: "Picture gestures (hold, drag, double-tap)"
 	},
 	playbackTranscode: {
@@ -15865,7 +15866,8 @@ var Ge = "peach.settings.v1", Ke = {
 		doubleTapPercentHelp: "左右两侧各占画面的比例。双击左侧后退，右侧前进。",
 		holdRate: "长按倍速",
 		holdRateHelp: "长按画面或右方向键时使用。",
-		swipeMinutes: "横向拖过整个画面跳转",
+		swipeSeconds: "横滑跳转步长",
+		swipeSecondsHelp: "默认每档 15 秒；滑得越远，跳过的档数越多，视频时长决定最多能跳多远。",
 		touch: "画面手势（长按、拖动、双击）"
 	},
 	playbackTranscode: {
@@ -58436,7 +58438,7 @@ function $6e(e, t) {
 var _8 = {
 	touchGestures: !0,
 	holdRate: 2,
-	swipeMinutes: 20,
+	swipeSeconds: 15,
 	doubleTapPercent: 35,
 	seekSeconds: 10,
 	autoFullscreen: !1
@@ -58445,7 +58447,7 @@ function y8(e = {}) {
 	return {
 		touchGestures: e.touchGestures !== !1,
 		holdRate: v8(e.holdRate, 1.25, 4, _8.holdRate),
-		swipeMinutes: v8(e.swipeMinutes, 1, 120, _8.swipeMinutes),
+		swipeSeconds: v8(e.swipeSeconds, 1, 60, _8.swipeSeconds),
 		doubleTapPercent: v8(e.doubleTapPercent, 15, 45, _8.doubleTapPercent),
 		seekSeconds: v8(e.seekSeconds, 1, 300, _8.seekSeconds),
 		autoFullscreen: e.autoFullscreen === !0
@@ -58737,7 +58739,9 @@ function hbe(e) {
 		...t
 	};
 	n.followInitialDays = pbe.includes(+n.followInitialDays) ? +n.followInitialDays : 30, delete n.rotateMinutes;
-	let r = !1, i = +n.sortDefaultsVersion || 0;
+	let r = !1;
+	"swipeMinutes" in n && (delete n.swipeMinutes, r = !0);
+	let i = +n.sortDefaultsVersion || 0;
 	i < 2 && n.defaultSort === "new" && (n.defaultSort = "seed", r = !0);
 	let a = N6e[n.defaultSort];
 	i < 3 && a && (n.defaultSort = a[0], r = !0), n.sortDefaultsVersion = 3, n.batchSize = Yb(+n.batchSize, 1, 200, 60), n.defaultSort = F8(n.defaultSort, M6e, "seed"), n.defaultSortDirection = F8(n.defaultSortDirection, [
@@ -58746,7 +58750,7 @@ function hbe(e) {
 		"desc"
 	], ""), n.hoverDelaySeconds = Yb(+n.hoverDelaySeconds, 0, 60, 5), n.hoverPreview = n.hoverPreview !== !1;
 	let o = y8(n);
-	n.touchGestures = o.touchGestures, n.holdRate = o.holdRate, n.swipeMinutes = o.swipeMinutes, n.doubleTapPercent = o.doubleTapPercent, n.autoFullscreen = o.autoFullscreen, n.seekSeconds = Yb(+n.seekSeconds, 1, 300, 10), delete n.loginDays, delete n.metadataRefreshDays, n.ambientMode = n.ambientMode !== !1, n.theaterMode = n.theaterMode === !0, n.groupCollapse = n.groupCollapse !== !1, n.detailAutoplay = n.detailAutoplay !== !1, n.autoChineseSubtitles = n.autoChineseSubtitles === !0, n.afterPlayback = F8(n.afterPlayback, x8, "next"), n.resumeRestartPercent = Yb(+n.resumeRestartPercent, 0, 20, 5), n.miniplayer = n.miniplayer !== !1, n.pictureInPictureMode = F8(n.pictureInPictureMode, C8, "auto"), n.uiSounds = n.uiSounds !== !1, n.feedAutoScroll = n.feedAutoScroll !== !1, n.feedNewRows = n.feedNewRows !== !1, n.homeShortsLimit = n.homeShortsLimit === 0 ? 0 : Yb(+n.homeShortsLimit, 6, 60, 18), n.homeTiers = n.homeTiers !== !1, n.homePreviewOnly = n.homePreviewOnly === !0, n.containHomeScroll = n.containHomeScroll === !0, n.completionPrompt = n.completionPrompt !== !1, n.searchRecommendations = n.searchRecommendations !== !1, n.ingestNotices = n.ingestNotices !== !1, n.ingestToasts = t.ingestToasts ?? n.ingestNotices, n.ingestToasts = n.ingestToasts !== !1, n.browserNotices = t.browserNotices === !0;
+	n.touchGestures = o.touchGestures, n.holdRate = o.holdRate, n.swipeSeconds = o.swipeSeconds, n.doubleTapPercent = o.doubleTapPercent, n.autoFullscreen = o.autoFullscreen, n.seekSeconds = Yb(+n.seekSeconds, 1, 300, 10), delete n.loginDays, delete n.metadataRefreshDays, n.ambientMode = n.ambientMode !== !1, n.theaterMode = n.theaterMode === !0, n.groupCollapse = n.groupCollapse !== !1, n.detailAutoplay = n.detailAutoplay !== !1, n.autoChineseSubtitles = n.autoChineseSubtitles === !0, n.afterPlayback = F8(n.afterPlayback, x8, "next"), n.resumeRestartPercent = Yb(+n.resumeRestartPercent, 0, 20, 5), n.miniplayer = n.miniplayer !== !1, n.pictureInPictureMode = F8(n.pictureInPictureMode, C8, "auto"), n.uiSounds = n.uiSounds !== !1, n.feedAutoScroll = n.feedAutoScroll !== !1, n.feedNewRows = n.feedNewRows !== !1, n.homeShortsLimit = n.homeShortsLimit === 0 ? 0 : Yb(+n.homeShortsLimit, 6, 60, 18), n.homeTiers = n.homeTiers !== !1, n.homePreviewOnly = n.homePreviewOnly === !0, n.containHomeScroll = n.containHomeScroll === !0, n.completionPrompt = n.completionPrompt !== !1, n.searchRecommendations = n.searchRecommendations !== !1, n.ingestNotices = n.ingestNotices !== !1, n.ingestToasts = t.ingestToasts ?? n.ingestNotices, n.ingestToasts = n.ingestToasts !== !1, n.browserNotices = t.browserNotices === !0;
 	let s = t.notificationLimits, c = { ...N8 };
 	for (let e of Object.keys(N8)) c[e] = Yb(s?.[e] ?? NaN, 0, 10, N8[e]);
 	return n.notificationLimits = c, n.showFeedbackButton = n.showFeedbackButton !== !1, n.topToolbar = M8(n.topToolbar), n.feedHideGroupCompilations = n.feedHideGroupCompilations !== !1, n.feedHideSoloCompilations = n.feedHideSoloCompilations === !0, n.feedHideExcerpts = n.feedHideExcerpts !== !1, n.searchHistoryLimit = Yb(+n.searchHistoryLimit, 0, 50, 10), n.relatedLimit = Yb(+n.relatedLimit, 0, 60, 20), n.feedLimit = Yb(+n.feedLimit, 1, 100, 12), Object.assign(n, Gc(n)), n.theme = F8(n.theme, fbe, "system"), n.localAppearance = n.localAppearance === !0, n.catalogView = n.catalogView === "list" ? "list" : "cards", n.followLayout = n.followLayout === "table" ? "table" : "default", n.photoLayout = n.photoLayout === "fixed" ? "fixed" : "masonry", n.followPageSize = Yb(+n.followPageSize, 1, 200, 20), n.recentTags = Array.isArray(n.recentTags) ? n.recentTags.filter((e) => typeof e == "string" && e.trim() && e.length <= 512).slice(0, 12) : [], n.queueSort = Object.fromEntries(Object.entries({
@@ -71073,25 +71077,26 @@ function uTe(e, t, n, r) {
 		a || performance.now() - i > lTe || b8().autoFullscreen && iTe() && !n() && (!t.videoWidth || t.videoWidth <= t.videoHeight || (a = !0, e.querySelector("media-fullscreen-button")?.click()));
 	}, { signal: r });
 }
+// src/player/touch-controls.ts
 function dTe(e, t, n, r = () => t.duration, i = !0) {
 	let a = document.createElement("div");
 	a.className = "vjs-peach-gesture", a.hidden = !0, a.setAttribute("role", "status"), a.setAttribute("aria-live", "polite"), e.querySelector("media-container")?.append(a);
-	let o, s, c, l, u, d = null, f = 0, p = /* @__PURE__ */ new Set(), m = null, h = (e) => {
+	let o, s, c, l, u = null, d = 0, f = /* @__PURE__ */ new Set(), p = null, m = (e) => {
 		let t = Math.max(0, Math.round(e));
 		return `${Math.floor(t / 3600) ? `${Math.floor(t / 3600)}:` : ""}${String(Math.floor(t / 60) % 60).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
-	}, g = () => !!e.querySelector("[aria-expanded=\"true\"]"), _ = () => {
+	}, h = () => !!e.querySelector("[aria-expanded=\"true\"]"), g = () => {
 		e.classList.add("vjs-user-active"), e.classList.remove("vjs-user-inactive");
-	}, v = () => {
+	}, _ = () => {
 		e.classList.remove("vjs-user-active"), e.classList.add("vjs-user-inactive");
-	}, y = () => {
-		_(), clearTimeout(o), !t.paused && !t.ended && (o = setTimeout(() => {
-			m || p.size || g() ? y() : v();
+	}, v = () => {
+		g(), clearTimeout(o), !t.paused && !t.ended && (o = setTimeout(() => {
+			p || f.size || h() ? v() : _();
 		}, e.dataset.playerInput === "touch" ? 3e3 : 2500));
-	}, b = (e, t = !1) => {
+	}, y = (e, t = !1) => {
 		clearTimeout(l), a.textContent = e, a.hidden = !1, t || (l = setTimeout(() => {
 			a.hidden = !0;
 		}, 1e3));
-	}, x = (t) => !t.composedPath().some((t) => t instanceof Element && t !== e && t.matches(".vjs-control-bar,.vjs-peach-settings,.vjs-peach-panel,[role=\"menu\"],button,a,input,select,textarea,[role=\"slider\"],[role=\"button\"],media-slider-thumb")), S = (e) => {
+	}, b = (t) => !t.composedPath().some((t) => t instanceof Element && t !== e && t.matches(".vjs-control-bar,.vjs-peach-settings,.vjs-peach-panel,[role=\"menu\"],button,a,input,select,textarea,[role=\"slider\"],[role=\"button\"],media-slider-thumb")), x = (e) => {
 		let n = r();
 		if (!Number.isFinite(n) || n <= 0) return null;
 		let i = Math.min(Math.max(0, e), Math.max(0, n - .1)), a = t.seekable;
@@ -71102,47 +71107,62 @@ function dTe(e, t, n, r = () => t.duration, i = !0) {
 			Math.abs(t - i) < s && (o = t, s = Math.abs(t - i));
 		}
 		return o;
-	}, C = (e) => {
-		let n = S(e);
-		if (n === null) b(z("catalog:playerGestures.durationUnknown"));
+	}, S = (e) => {
+		let n = x(e);
+		if (n === null) y(z("catalog:playerGestures.durationUnknown"));
 		else {
 			try {
 				t.currentTime = n;
 			} catch {
-				b(z("catalog:playerGestures.seekFailed"));
+				y(z("catalog:playerGestures.seekFailed"));
 				return;
 			}
-			b(z("catalog:playerGestures.seekTo", { time: h(n) }));
+			y(z("catalog:playerGestures.seekTo", { time: m(n) }));
 		}
-	}, w = (e) => {
-		e.to = S(e.from - (performance.now() - e.started) / 1e3 * 2) ?? void 0, e.to !== void 0 && b(z("catalog:playerGestures.backward", {
-			delta: h(e.from - e.to),
-			to: h(e.to),
-			total: h(r())
+	}, C = (e, t) => {
+		if (Math.abs(t) < 12) {
+			e.to = void 0, a.hidden = !0;
+			return;
+		}
+		let n = r();
+		if (!Number.isFinite(n) || n <= 0) {
+			e.to = void 0, y(z("catalog:playerGestures.durationUnknown"), !0);
+			return;
+		}
+		let i = b8().swipeSeconds, o = Math.min(n, Math.max(150, n * .04)), s = Math.min(Math.abs(t) / e.width, 1), c = Math.max(1, Math.ceil(o * s / i));
+		if (e.to = x(e.from + Math.sign(t) * c * i) ?? void 0, e.to === void 0) {
+			y(z("catalog:playerGestures.durationUnknown"), !0);
+			return;
+		}
+		let l = e.to - e.from;
+		y(z(l >= 0 ? "catalog:playerGestures.forward" : "catalog:playerGestures.backward", {
+			delta: m(Math.abs(l)),
+			to: m(e.to),
+			total: m(n)
 		}), !0);
-	}, T = (e = !0) => {
-		clearTimeout(s), clearTimeout(c), clearInterval(u), d = null, m?.rate !== void 0 && (t.playbackRate = m.rate), e && m?.resume && t.play().catch(() => {}), m?.axis === "volume" && (t.volume = m.volume, t.muted = m.muted), m = null, p.clear(), a.hidden = !0, clearTimeout(l), y();
+	}, w = () => {
+		clearTimeout(s), clearTimeout(c), u = null, p?.rate !== void 0 && (t.playbackRate = p.rate), p?.axis === "volume" && (t.volume = p.volume, t.muted = p.muted), p = null, f.clear(), a.hidden = !0, clearTimeout(l), v();
 	};
 	e.addEventListener("pointerdown", (n) => {
 		if (!i) return;
 		if (n.pointerType === "touch" && !b8().touchGestures) {
-			e.dataset.playerInput = "touch", y();
+			e.dataset.playerInput = "touch", v();
 			return;
 		}
 		let r = e.classList.contains("vjs-user-active");
 		if (n.pointerType !== "touch") {
-			if (T(), e.dataset.playerInput = "mouse", f = 0, y(), n.pointerType !== "mouse" || n.button !== 0 || !b8().touchGestures || !x(n) || g()) return;
-			p.add(n.pointerId);
+			if (w(), e.dataset.playerInput = "mouse", d = 0, v(), n.pointerType !== "mouse" || n.button !== 0 || !b8().touchGestures || !b(n) || h()) return;
+			f.add(n.pointerId);
 		} else {
-			if (e.dataset.playerInput = "touch", p.add(n.pointerId), y(), p.size !== 1) {
-				T(), p.add(n.pointerId);
+			if (e.dataset.playerInput = "touch", f.add(n.pointerId), v(), f.size !== 1) {
+				w(), f.add(n.pointerId);
 				return;
 			}
-			if (!x(n)) return;
-			f = Date.now() + 1e3;
+			if (!b(n)) return;
+			d = Date.now() + 1e3;
 		}
 		let a = n.pointerType === "mouse", o = e.getBoundingClientRect();
-		if (m = {
+		if (p = {
 			id: n.pointerId,
 			x: n.clientX,
 			y: n.clientY,
@@ -71152,131 +71172,113 @@ function dTe(e, t, n, r = () => t.duration, i = !0) {
 			volume: t.volume,
 			muted: t.muted,
 			axis: "",
-			menu: g(),
+			menu: h(),
 			visible: r,
 			mouse: a
 		}, !a) try {
 			e.setPointerCapture?.(n.pointerId);
 		} catch {}
-		m.menu || (s = setTimeout(() => {
-			if (!m || m.axis) return;
-			let e = m;
-			if ((e.x - o.left) / e.width < b8().doubleTapPercent / 100) {
-				if (S(e.from) === null) return;
-				clearTimeout(c), d = null, e.axis = "rewind", e.from = t.currentTime, e.started = performance.now(), e.resume = !t.paused && !t.ended, e.resume && t.pause(), w(e), u = setInterval(() => {
-					m === e && w(e);
-				}, 200);
-			} else t.paused || t.ended || (clearTimeout(c), d = null, m.axis = "hold", m.rate = t.playbackRate, t.playbackRate = Math.max(b8().holdRate, m.rate), b(z("catalog:playerGestures.holdTouch", { rate: t.playbackRate }), !0));
+		p.menu || (s = setTimeout(() => {
+			p && !p.axis && (t.paused || t.ended || (clearTimeout(c), u = null, p.axis = "hold", p.rate = t.playbackRate, t.playbackRate = Math.max(b8().holdRate, p.rate), y(z("catalog:playerGestures.holdTouch", { rate: t.playbackRate }), !0)));
 		}, 500));
 	}, {
 		signal: n,
 		capture: !0
 	}), e.addEventListener("pointermove", (n) => {
-		if (!i || n.pointerType !== "touch" && !m?.mouse) {
-			y();
+		if (!i || n.pointerType !== "touch" && !p?.mouse) {
+			v();
 			return;
 		}
-		n.pointerType !== "touch" && y();
-		let a = m;
-		if (!a || a.id !== n.pointerId || a.menu || a.axis === "hold" || a.axis === "rewind") return;
-		let o = n.clientX - a.x, l = n.clientY - a.y;
-		if (!a.axis) {
-			if (Math.max(Math.abs(o), Math.abs(l)) < 12) return;
-			clearTimeout(s), clearTimeout(c), d = null;
+		n.pointerType !== "touch" && v();
+		let r = p;
+		if (!r || r.id !== n.pointerId || r.menu || r.axis === "hold") return;
+		let a = n.clientX - r.x, o = n.clientY - r.y;
+		if (!r.axis) {
+			if (Math.max(Math.abs(a), Math.abs(o)) < 12) return;
+			clearTimeout(s), clearTimeout(c), u = null;
 			let t = !!document.fullscreenElement && e.contains(document.fullscreenElement) || e.matches(".vjs-fullscreen,.vjs-full-window,[data-peach-fullscreen]") || document.body.classList.contains("vjs-full-window");
-			if (a.axis = Math.abs(o) > Math.abs(l) * 1.2 ? "seek" : !a.mouse && t && a.x - e.getBoundingClientRect().left > a.width / 2 ? "volume" : "scroll", a.mouse && a.axis === "seek") try {
+			if (r.axis = Math.abs(a) > Math.abs(o) * 1.2 ? "seek" : !r.mouse && t && r.x - e.getBoundingClientRect().left > r.width / 2 ? "volume" : "scroll", r.mouse && r.axis === "seek") try {
 				e.setPointerCapture?.(n.pointerId);
 			} catch {}
 		}
-		if (a.axis === "seek") {
-			if (n.preventDefault(), a.to = S(a.from + o / a.width * b8().swipeMinutes * 60) ?? void 0, a.to === void 0) {
-				b(z("catalog:playerGestures.durationUnknown"), !0);
-				return;
-			}
-			let e = a.to - a.from;
-			b(z(e >= 0 ? "catalog:playerGestures.forward" : "catalog:playerGestures.backward", {
-				delta: h(Math.abs(e)),
-				to: h(a.to),
-				total: h(r())
-			}), !0);
-		} else if (a.axis === "volume") {
+		if (r.axis === "seek") n.preventDefault(), C(r, a);
+		else if (r.axis === "volume") {
 			n.preventDefault();
-			let e = Math.max(0, Math.min(1, a.volume - l / a.height));
+			let e = Math.max(0, Math.min(1, r.volume - o / r.height));
 			try {
 				t.volume = e, t.muted = e === 0;
 			} catch {}
-			a.volumeSupported = Math.abs(t.volume - e) < .01, b(a.volumeSupported ? z("catalog:playerGestures.volume", { percent: Math.round(t.volume * 100) }) : z("catalog:playerGestures.deviceVolume"), !0);
+			r.volumeSupported = Math.abs(t.volume - e) < .01, y(r.volumeSupported ? z("catalog:playerGestures.volume", { percent: Math.round(t.volume * 100) }) : z("catalog:playerGestures.deviceVolume"), !0);
 		}
 	}, {
 		signal: n,
 		passive: !1
 	}), window.addEventListener("pointerup", (n) => {
-		if (!p.has(n.pointerId)) return;
-		p.delete(n.pointerId);
-		let r = m;
+		if (!f.has(n.pointerId)) return;
+		f.delete(n.pointerId);
+		let r = p;
 		if (n.pointerType === "touch" || r?.mouse) {
-			if (!r || r.id !== n.pointerId) y();
+			if (!r || r.id !== n.pointerId) v();
 			else {
-				clearTimeout(s), clearInterval(u), m = null, (!r.mouse || r.axis) && (f = Date.now() + 1e3);
+				r.axis === "seek" ? C(r, n.clientX - r.x) : !r.axis && !r.menu && Math.abs(n.clientX - r.x) >= 12 && Math.abs(n.clientX - r.x) > Math.abs(n.clientY - r.y) * 1.2 && (r.axis = "seek", C(r, n.clientX - r.x)), clearTimeout(s), p = null, (!r.mouse || r.axis) && (d = Date.now() + 1e3);
 				try {
 					e.releasePointerCapture?.(n.pointerId);
 				} catch {}
-				if (r.rate !== void 0 && (t.playbackRate = r.rate), r.axis === "seek" && r.to !== void 0) C(r.to);
-				else if (r.axis === "rewind") w(r), r.to !== void 0 && C(r.to), r.resume && t.play().catch(() => {});
+				if (r.rate !== void 0 && (t.playbackRate = r.rate), r.axis === "seek" && r.to !== void 0) S(r.to);
 				else if (r.axis === "hold" || r.axis === "volume") l = setTimeout(() => {
 					a.hidden = !0;
 				}, 700);
-				else if (r.mouse) y();
+				else if (r.mouse) v();
 				else if (!r.axis && Math.hypot(n.clientX - r.x, n.clientY - r.y) < 12) {
 					if (r.menu) {
-						y();
+						v();
 						return;
 					}
 					let n = (r.x - e.getBoundingClientRect().left) / r.width, { doubleTapPercent: i, seekSeconds: a } = b8(), s = i / 100, l = n < s ? -1 : +(n > 1 - s);
-					d && Date.now() - d.at < 300 && d.zone === l ? (clearTimeout(c), d = null, l ? C(t.currentTime + l * a) : t.paused || t.ended ? t.play().catch(() => {}) : t.pause()) : (clearTimeout(c), d = {
+					u && Date.now() - u.at < 300 && u.zone === l ? (clearTimeout(c), u = null, l ? S(t.currentTime + l * a) : t.paused || t.ended ? t.play().catch(() => {}) : t.pause()) : (clearTimeout(c), u = {
 						at: Date.now(),
 						zone: l
 					}, c = setTimeout(() => {
-						d = null, !t.paused && !t.ended && r.visible && !g() ? (clearTimeout(o), v()) : y();
+						u = null, !t.paused && !t.ended && r.visible && !h() ? (clearTimeout(o), _()) : v();
 					}, 300));
 				}
-				d || y();
+				u || v();
 			}
 		}
 	}, { signal: n }), e.addEventListener("pointercancel", () => {
-		f = Date.now() + 1e3, T();
+		d = Date.now() + 1e3, w();
 	}, { signal: n }), e.addEventListener("lostpointercapture", () => {
-		m && T();
+		p && w();
 	}, { signal: n }), e.addEventListener("click", (e) => {
-		i && b8().touchGestures && (x(e) ? (e.pointerType === "touch" || Date.now() < f) && (e.preventDefault(), e.stopImmediatePropagation()) : y());
+		i && b8().touchGestures && (b(e) ? (e.pointerType === "touch" || Date.now() < d) && (e.preventDefault(), e.stopImmediatePropagation()) : v());
 	}, {
 		signal: n,
 		capture: !0
 	}), i && t.addEventListener("click", () => {
 		t.paused ? t.play().catch(() => {}) : t.pause();
 	}, { signal: n }), e.addEventListener("dblclick", (n) => {
-		x(n) && (Date.now() < f ? (n.preventDefault(), n.stopImmediatePropagation()) : n.target === t && e.querySelector("media-fullscreen-button")?.click());
+		b(n) && (Date.now() < d ? (n.preventDefault(), n.stopImmediatePropagation()) : n.target === t && e.querySelector("media-fullscreen-button")?.click());
 	}, {
 		signal: n,
 		capture: !0
-	}), e.addEventListener("focusin", y, { signal: n }), e.addEventListener("peach-touch-cancel", () => T(), { signal: n }), e.addEventListener("contextmenu", (t) => {
-		e.dataset.playerInput === "touch" && x(t) && t.preventDefault();
-	}, { signal: n }), window.addEventListener("blur", () => T(!1), { signal: n }), document.addEventListener("visibilitychange", () => {
-		document.hidden && T(!1);
+	}), e.addEventListener("focusin", v, { signal: n }), e.addEventListener("peach-touch-cancel", () => w(), { signal: n }), e.addEventListener("contextmenu", (t) => {
+		e.dataset.playerInput === "touch" && b(t) && t.preventDefault();
+	}, { signal: n }), window.addEventListener("blur", () => w(), { signal: n }), document.addEventListener("visibilitychange", () => {
+		document.hidden && w();
 	}, { signal: n });
-	for (let e of ["loadstart", "emptied"]) t.addEventListener(e, () => T(!1), { signal: n });
-	let E = new MutationObserver(() => {
-		g() && y();
+	for (let e of ["loadstart", "emptied"]) t.addEventListener(e, () => w(), { signal: n });
+	let T = new MutationObserver(() => {
+		h() && v();
 	});
-	return E.observe(e, {
+	return T.observe(e, {
 		subtree: !0,
 		attributes: !0,
 		attributeFilter: ["aria-expanded"]
 	}), n.addEventListener("abort", () => {
-		T(!1), clearTimeout(o), E.disconnect(), a.remove();
+		w(), clearTimeout(o), T.disconnect(), a.remove();
 	}, { once: !0 }), {
-		active: y,
-		cancel: T
+		active: v,
+		cancel: w
 	};
 }
 // src/player/v10-player.ts
@@ -71421,7 +71423,7 @@ var Jw = (e) => typeof e == "string" ? [e] : e, fTe = (e, t) => {
 			e.poster = t;
 		},
 		src: (t) => {
-			_(!1), h(), p = t, m = null, n.classList.remove("vjs-error"), u++, d++, E = !1, T = [], C.length = 0;
+			_(), h(), p = t, m = null, n.classList.remove("vjs-error"), u++, d++, E = !1, T = [], C.length = 0;
 			let r = t.type.toLowerCase().includes("dash") ? "dash-video" : "hlsjs-video";
 			if (a.localName !== r) {
 				let t = a;
@@ -110745,11 +110747,11 @@ var Btt = {
 		unit: "seconds",
 		fallback: 10
 	},
-	swipeMinutesSetting: {
+	swipeSecondsSetting: {
 		min: 1,
-		max: 120,
-		unit: "minutes",
-		fallback: 20
+		max: 60,
+		unit: "seconds",
+		fallback: 15
 	},
 	doubleTapPercentSetting: {
 		min: 15,
@@ -112818,15 +112820,16 @@ function Int({ host: e, epoch: t }) {
 				}
 			}),
 			n.touchGestures ? /* @__PURE__ */ (0, V.jsxs)(V.Fragment, { children: [/* @__PURE__ */ (0, V.jsx)(AF, {
-				title: z("settings:playbackGestures.swipeMinutes"),
+				title: z("settings:playbackGestures.swipeSeconds"),
+				description: z("settings:playbackGestures.swipeSecondsHelp"),
 				children: /* @__PURE__ */ (0, V.jsx)("div", {
-					id: "swipeMinutesSetting",
+					id: "swipeSecondsSetting",
 					children: /* @__PURE__ */ (0, V.jsx)(pF, {
-						id: "swipeMinutesSetting",
-						label: z("settings:playbackGestures.swipeMinutes"),
-						value: n.swipeMinutes,
+						id: "swipeSecondsSetting",
+						label: z("settings:playbackGestures.swipeSeconds"),
+						value: n.swipeSeconds,
 						onApply: (e) => {
-							n.swipeMinutes = y8({ swipeMinutes: e }).swipeMinutes, r();
+							n.swipeSeconds = y8({ swipeSeconds: e }).swipeSeconds, r();
 						}
 					}, t)
 				})
@@ -152993,4 +152996,4 @@ if (!UUt) throw Error(z("shell:errorReport.hostMissing"));
 lUt(UUt);
 export { D5 as $2ec61d1d4f780267$export$a8a3e93435678ff9, C5 as $43a3b93638fe5db9$export$b04be29aa201d4f5, N7 as $49319ee1285aa241$export$2ce376c2cc3355c8, j7 as $49319ee1285aa241$export$4b1545b4f2016d26, k7 as $49319ee1285aa241$export$d9b273488cd8ce6f, q7e as $53e61d82d8b8611d$export$8b251419efc915eb, S7 as $542a13ca2fa5b484$export$5b6b19405a83ff9d, x6 as $72abaeab4d80592f$export$78efe591171d7d45, _9 as $76d00c5a4edb230a$export$76ccd210b9029917, m9 as $76d00c5a4edb230a$export$816b5d811295e6bc, b9 as $76d00c5a4edb230a$export$b59bdbef9ce70de2, S9 as $76d00c5a4edb230a$export$f6f0c3fe4ec306ea, p9 as $76d00c5a4edb230a$export$f850895b287ef28e, J5 as $806e559d0c2c64a0$export$105594979f116971, Y5 as $806e559d0c2c64a0$export$2c1b491743890dec, q5 as $806e559d0c2c64a0$export$472062a354075cee, k9 as $b4f18e3395fe64d7$export$3d96ec278d3efce4, O9 as $b4f18e3395fe64d7$export$3e41faf802a29e71, E9 as $b4f18e3395fe64d7$export$b2539bed5023c21c, D9 as $b4f18e3395fe64d7$export$e51a686c67fdaa2d, a7 as $e28ab3efe3e87743$export$1ff3c3f08ae963c0, $3 as $ea3928288112382f$export$439d29a4e110a164, I7 as $f2ff30fde7b014be$export$3ddf2d174ce01153, G7 as $fe21c36db05242bb$export$a98f0dcb43a68a25, K7 as $fe21c36db05242bb$export$d7b12c4107be0d61, wx as $l, h8 as ACCENTS, nY as ACCOUNT_DASHBOARDS, cMt as AILibrarySettings, UI as AIProviderLabel, HI as AIProviderLogo, XJ as AI_ASSET_TASKS, pY as AI_CONNECTIONS_KEY, fY as AI_CONNECTIONS_URL, $et as AMANE_BRIDGE_CHECK_URL, itt as AMANE_BRIDGE_KEY, ett as AMANE_BRIDGE_REBUILD_URL, gS as ActionSpinner, wq as ActivePoints, _S as ActivityMotion, vS as ActivityStatus, rq as AnimatedItems, KFe as AnimatedNumber, Aa as ApiError, cj as ArtSlot, dat as BATCH_DELETE_TEXT, L8e as BC, THt as BackgroundIssues, Y as Button, zb as ButtonLink, Px as Bx, wjt as CHART_CARD, qJ as CHART_COLORS, rtt as CHECK_ALL_KEY, QP as CLEANUP_ENTRY, ZP as CLEANUP_ENTRY_GRID, nte as CLEANUP_HASH_REDIRECTS, kh as CLEANUP_TOOLS, ci as CLOUD_LOCATIONS, wrt as CLOUD_PROXY_HELP, Fo as COLUMN_SORT, Att as CONFIGURATION_KEY, ah as CONFIGURATION_SECTIONS, hKe as CONFIGURATION_URL, att as COOKIE_TEXT_LIMIT, ntt as COVER_JOB_KEY, _f as COVER_STATE_TITLE, hee as CREDENTIAL_STATE, Wet as CUSTOM_SOURCES_KEY, Uet as CUSTOM_SOURCES_URL, lY as CUSTOM_TASKS_URL, nMt as CUSTOM_TASK_EDITOR_URL, FM as CardTags, LK as CartesianLabelListContextProvider, vC as CastPopover, NHe as CatalogColumnFilterChips, uM as CatalogDisplayControls, yHe as CatalogPerformerTile, bHe as CatalogStudioTile, dM as CatalogViewToggle, gAt as CategoricalChart, jjt as CategoryTick, aK as Cell, $At as ChartBackground, MAt as ChartContainer, PCt as ChartDataContextProvider, Tjt as ChartEmpty, Mjt as ChartHead, GAt as ChartLegend, VAt as ChartLegendContent, YJ as ChartTip, VJ as ChartTooltip, zAt as ChartTooltipContent, L9 as Checkbox, I9 as CheckboxGlyph, V9 as ChevronSortDown, TA as Chip, aj as CloseButton, hj as CloudDownloadDialog, Hk as CollapseChevron, Vk as CollapseRegion, l5 as ColumnFilterAvatar, MM as ColumnFilterChips, pC as ColumnFilterPopover, C5e as ColumnFilterStudioAvatar, DM as Combo, gOe as CommandSteps, aZe as CoverQueue, P8e as Ct, nV as Curve, apt as DATA_ITEM_GRAPHICAL_ITEM_ID_ATTRIBUTE_NAME, ipt as DATA_ITEM_INDEX_ATTRIBUTE_NAME, bGe as DEFAULT_CATEGORY, Fa as DEFAULT_SORT, CQe as DIAGNOSTICS_KEY, FKe as DIRECTORY_TEMPLATE_ERROR, Sze as DISCOVERY_METADATA_KEY, IA as DISCOVERY_SORTS, WLe as DISCOVERY_TABLE_ID, HA as DISCOVERY_TABLE_KEYS, ED as DOWNLOADS_KEY, TD as DOWNLOADS_URL, oN as DUPLICATES_KEY, VWe as DUPLICATES_URL, Oa as DURATION_TAGS, CK as DataLabelColorsContextProvider, TK as DataLabelThemeContextProvider, nFe as DataTable, JO as DataTableFooter, KO as DataTableFrame, qO as DataTableSort, jV as DefaultZIndexes, XE as Disclosure, HK as Dot, xq as Dots, RRe as DownloadsPanel, E8e as E3, hD as EDITION_TONE, SGe as ENTITY_REVIEW_KINDS, Srt as ENTRY_LINKS_HELP, zF as ENTRY_LINKS_HINT, Fxe as ES, Ox as Ea, PFe as EffortFlow, iFe as EmptyFocusButton, Tk as EmptyState, mct as EntryFillDefinitions, qE as ErrorText, Exe as Eu, WJ as EvilBarChart, YE as ExternalLink, Mo as FEEDS_KEY, ao as FEED_SOURCE_CARD, co as FEED_SOURCE_COLUMNS, so as FEED_SOURCE_COLUMN_LABELS, oo as FEED_SOURCE_FOOTER, io as FEED_SOURCE_TABLE, YP as FIELDSET_FOOT, eIt as FLOW_LABEL_X, $Ft as FLOW_VIEWBOX, Ao as FOLLOW_CHECK_KEY, tke as FOLLOW_CHECK_TASK, Qs as FOLLOW_CREDENTIALS_KEY, ko as FOLLOW_CREDENTIALS_KEY$1, JLt as FOLLOW_INITIAL_RANGE_OPTIONS, Oo as FOLLOW_MANAGE_KEY, cP as FOLLOW_MANAGE_NAV, jo as FOLLOW_RESOLVE_KEY, yOe as Fact, vOe as FactList, JE as FieldLabel, met as Fieldset, pet as FieldsetTitle, fR as FillObjectDefinition, gR as FillObjectPaint, aC as FilterActionButton, ID as FilterChoiceList, LD as FilterDropdown, tC as FilterGlassRows, $S as FilterIconButton, eC as FilterSearch, iC as FilterTagStrip, rC as FilterToolbarControls, lCe as FollowSearch, GE as Footer, jx as Gg, fx as H7, Cxe as HN, KE as Help, oGe as IDLE_REPAIR, NM as Icon, CE as Icon$1, DS as IconButton, o5 as ImageWithFallback, CS as IndexSearch, pS as Input, fS as InputBase, get as IssueRow, YZe as ItemEditDialog, EOe as ItemLibrary, Xet as JAVDB_BROWSER_LOGIN_URL, ZA as JAV_CATALOG_TIERS, B8 as JAV_LAYOUTS, $Le as JAV_PAGE_BODY, JA as JAV_RECOMMENDATION_GRID, ULt as JAV_SELECTION_EVENT, nRe as JAV_TAG_STRIP_SKELETON, Cqe as JUNK_KEY, Nx as JZ, Wze as JavGlassSearch, d8e as K1, XWe as KEEP_LABELS, GWe as KEPT_DUPLICATES_KEY, c8e as L1, No as LAYOUTS, c5 as LEGACY_AVATAR_IMG, xrt as LIBRARY_FOLDER_HELP, Ok as LIBRARY_PROCESSING_KEY, nKe as LINKS_KEY, rKe as LINK_CHECK_KEY, aKe as LINK_KINDS, iKe as LINK_PRUNE_KEY, Ta as LOC, sS as Label, zK as LabelList, BK as LabelListFromLabelProp, tL as Layer, vMt as LibraryAIPanel, iD as LibraryLabel, ket as LibraryProcessingCard, cM as LibraryShortcuts, z9 as LinkButton, xWe as ListCredits, nN as ListLibrary, NAt as LoadingIndicator, _x as M6, bDe as MEDIA_PROCESSING_KEY, yDe as MEDIA_PROCESSING_URL, iGe as MEDIA_REPAIR_KEY, rGe as MEDIA_REPAIR_URL, Qa as MEDIA_SOURCES_KEY, ru as MEDIA_SOURCE_ICONS, oi as MEDIA_SOURCE_OPTIONS, K9 as MENU_ITEM, G9 as MENU_ITEMS_CONTAINER, sCe as MENU_ITEM_ACTIVE, q9 as MENU_ITEM_INTERACTIVE, U9 as MENU_POPOVER_SURFACE, W9 as MENU_POPOVER_WIDTH, eD as MarkImage, RM as MediaAvatarStack, H9 as MenuChevron, TS as MenuDialog, wUe as MixCard, RD as ModalFrame, Nxe as NR, het as NameLink, cD as NavigationOrderRows, uC as Note, Hx as OA, GA as ONLINE_SORTS, KA as ONLINE_STATUS, UA as ONLINE_TABLE_ID, WA as ONLINE_TABLE_KEYS, _N as ORGANIZE_KEY, cat as ORGANIZE_PARAMETER_HINT, sat as ORGANIZE_SCOPE_HINT, oat as ORGANIZE_TEXT, HKe as ORPHAN_RECORDS_KEY, uat as ORPHAN_RECORDS_TEXT, dxe as OV, zD as ObjectOrderDialog, Ix as Ov, px as P7, gqe as PERFORMER_DELETE_KEY, nze as PHASES, gKe as PICK_FOLDER_URL, Q$e as PLAIN_STAT_STRIP, nF as PLAYLISTS_KEY, vrt as POLICY_COLUMNS, brt as POLICY_COVER_NOTE, yrt as POLICY_MATRIX, _rt as POLICY_SUMMARY, fPe as Pagination, yet as PathLine, sj as PerformerCredit, Bx as Pf, $$e as PlainStat, j7t as PolarLabelContextProvider, V7t as PolarLabelFromLabelProp, X7t as PolarLabelListContextProvider, BFe as ProcessingMode, zk as Progress, lN as QUALITY_GOALS_KEY, oj as QueryErrorNote, E$e as QueueFilterChips, O$e as QueueIdentity, k$e as QueuePicture, D$e as QueueTable, lx as R5, zx as RB, UKe as RECORD_LABELS, BLe as RELEASE_COLUMN_VISIBILITY_KEY, zLe as RELEASE_COLUMN_WIDTHS_KEY, DA as RELEASE_NOTICE_EVENT, Tj as RELEASE_PAGE_SIZES, LA as RELEASE_SORTS, ULe as RELEASE_SORT_COLUMNS, vQe as REPAIRS_KEY, net as REPAIR_CARD_TEXT, lh as REPAIR_CENTER_PATH, aGe as REPAIR_LIBRARIES_KEY, eqe as RESOURCE_APPLY_KEY, $Ke as RESOURCE_SCAN_KEY, lat as RESOURCE_SYNC_TEXT, uet as RESULT_PANEL, det as RESULT_SECTION, yGe as REVIEW_CATEGORIES, xqe as REVIEW_COUNTS_KEY, wGe as REVIEW_DECISION_LABELS, dN as REVIEW_KEY, fN as REVIEW_LABELS, pN as REVIEW_QUEUES, CGe as REVIEW_QUEUE_LABELS, fke as RUNNING_POLL_MS, dUt as RadioDot, fUt as RadioGroup, kkt as RechartsStoreProvider, iq as RegisterGraphicalItemId, Mkt as ReportChartProps, Nkt as ReportEventSettings, jkt as ReportMainChartProps, AM as RetryNote, Mxe as Rf, pOe as Rows, yx as Rt, EDe as SCHEDULES, Yet as SCRAPING_CHECK_ALL_URL, Jet as SCRAPING_CHECK_URL, Zet as SCRAPING_COVER_URL, ttt as SCRAPING_KEY, qet as SCRAPING_SETTINGS_URL, IS as SEGMENT, FS as SEGMENTED_TRACK, _E as SETTINGS_KEY, mE as SETTINGS_URL, Ia as SORT_DEFAULT_DIR, Pa as SORT_OPTIONS, li as SOURCE_LABELS, FPt as STATS_KEY, Y$e as STAT_STRIP, X$e as STAT_STRIP_SIX, nD as ScrapeSourceLabel, UE as Section, fet as SectionHeading, mOe as SectionSkeleton, sot as SectionToc, H_t as Sector, PS as SegmentedRadioGroup, NS as SegmentedTabList, OM as Segments, OE as Select, TE as Select$1, oC as SelectAllButton, fF as SelectField, DE as SelectItem, EE as SelectItem$1, APe as SelectionActions, Wb as SelectionDock, jPe as SelectionPopover, eSt as SetPolarGraphicalItem, D9t as SetPolarLegendPayload, XK as SetTooltipEntrySettings, uOe as SettingsCard, fOe as SettingsRow, KK as Shape, rM as ShellActionsContext, kM as Shuffle, wOe as SiteIcon, TOe as SiteLabel, tD as SiteMark, mPe as SortDirectionIcon, pM as SortKeys, uD as SortableBoardTabs, s5 as SourceAvatar, rD as SourceLabel, QE as SourceMark, WE as Stack, UHt as StartupCapture, eet as StatCard, EA as StatusLabel, mF as Switch, ske as TASKS_KEY, jFt as TASTE_REFRESH_KEY, UFt as TASTE_REFRESH_TASK, MFt as TASTE_WINDOWS, vDe as THUMBNAIL_JOBS_KEY, Fjt as TIP_SURFACE, Ljt as TIP_SWATCH, Tqe as TRASH_KEY, Ske as TRIGGER_LABELS, RO as Table, sk as TableColumnControls, fC as TableColumnFilter, bk as TableColumnRange, ck as TableColumnResizer, fk as TableDateBound, xk as TableRangeFields, lk as TableSelectionHeader, uk as TableToolbar, _Oe as TaskCenterLink, GHt as TaskIcon, Bk as TaskProgress, JFe as TaskStage, yK as Text, uS as TextField, VI as Textarea, Ijt as TipRow, jxe as UB, nxe as Un, Pxe as Uz, _j as WANTS_KEY, wNt as WantMagnets, bx as Wt, J8e as Xc, Vx as Xf, xx as Xt, Sx as Yt, QG as ZIndexLayer, hx as _8, l as __toESM, Lx as _p, kxe as aB, Lk as activityKind, bR as adaptEventsOfChild, hs as addAlias, s9t as addAngleAxis, a9t as addRadiusAxis, ms as addSource, vj as addWant, hY as aiConnectionLabel, $J as aiModelLabel, ZJ as aiSearchModelsKey, W as apiGet, G as apiSend, L8 as appSettingsStore, fqe as applyConfirmText, xK as applyLabelTheme, mqe as applyLeftovers, dqe as applyPlanText, eQe as applySavedItem, hqe as applyText, z8 as applyTheme, rK as arrayTooltipSearcher, GKe as attachOrphan, Zo as authorAvatar, $o as authorGroups, Xo as authorInitial, Yo as authorName, Jo as authorPortrait, cl as avatarInner, rx as b1, $Pt as bandRows, IKe as baseName, nGe as batchOperate, vTe as beginPlayerGuidePreview, ji as bodyFieldErrors, Yb as boundedPreference, $We as bulkCloudPreferences, Bb as busyProps, g8e as c4, Oxe as cB, yNt as cachedMagnetStates, NGe as canApprove, XKe as candidateText, ik as cardClass, J8 as cardRatio, gC as castPersonName, PA as catalogListSkeletonCellHtml, Ajt as categoryAxisWidth, sLe as checkClientUpdates, Rs as checkEvidenceGap, Ls as checkFailures, Ds as checkFeeds, mKe as checkLine, Fs as checkReceipt, Is as checkSummary, dtt as checkText, SQe as checkText$1, zs as checkedText, AI as cleanupToolSkeletonHtml, zO as clickedBlank, fQ as closeDrawerAfterNav, VVe as cloudLocations, Brt as cloudProxySkeleton, GI as clsx, IJ as cn, txe as cn$1, Di as codedText, lO as columnOrderingFeature, J9 as columnRangeKinds, qPe as columnRangeSummary, eS as columnValueSelected, pO as columnVisibilityFeature, ACt as combineAllBarPositions, Z4t as combineAppliedValues, eG as combineAxisDomain, aG as combineAxisDomainWithNiceTicks, t6t as combineAxisTicks, MCt as combineBarPosition, wCt as combineBarSizeList, cG as combineCategoricalDomain, g0t as combineCheckedDomain, yW as combineConfiguredScale, FW as combineDisplayedData, GV as combineDisplayedStackedData, ZW as combineDomainOfAllAppliedNumericalValuesIncludingErrorValues, KW as combineDomainOfStackGroups, r6t as combineGraphicalItemTicks, PW as combineGraphicalItemsData, MW as combineGraphicalItemsSettings, rG as combineNiceTicks, $W as combineNumericalDomain, UW as combineStackGroups, D3t as combineStackOffsetTypeOfAxis, jCt as combineStackedData, jGe as commonReviewSources, aS as composingKey, Qee as configurationDescriptionKey, dh as configurationSection, IFt as configureTasteBrowser, Yd as confirmModal, Tze as controlDiscoveryMetadata, Lze as controlReleaseMetadata, vke as controlTask, yze as coverArrived, gze as coverFetching, yf as coverFetchingHtml, gf as coverReason, vf as coverStateAction, el as coverUrl, sO as createColumnHelper, LNe as createPaginatedRowModel, Iet as createPlaylist, X as createSelector, zNe as createSortedRowModel, gee as credentialDone, Irt as credentialsSkeleton, qGe as currentReviewRow, J as cx, j8e as d6, Mx as dZ, UGe as decisionPayload, WGe as decisionReceipt, HGe as defaultChoice, MV as defaultPolarAngleAxisProps, NV as defaultPolarRadiusAxisProps, x_t as degreeToRadian, yqe as deletePerformerVideos, Ret as deletePlaylist, bl as detailPosterUrl, $rt as devicesSkeleton, x as diagnosticHeaders, grt as diagnosticsSkeleton, Rze as discoveryArtwork, _C as discoveryCast, GLe as discoveryColumns, bze as discoveryKey, RA as discoveryOrder, ALe as discoveryScore, e$ as disposeStage, hC as dmmPerformerName, Ns as dropSources, Txe as du, eGe as duplicateVictims, dit as duplicatesSkeleton, sx as e0, XOe as editionName, Uke as elapsedText, tk as enterPageSelection, qr as entityDisplayName, sl as entityFaceImg, aa as entityPath, Ur as entityWriting, Uo as errorHeadline, ja as errorMessage, U as esc, nk as exitPageSelection, nx as f1, Ho as feedIntervalText, Oit as feedSourcesSkeleton, ltt as fetchAmaneBridge, ctt as fetchCheckAllJob, ss as fetchCheckJob, Ntt as fetchConfiguration, stt as fetchCoverJob, _ze as fetchCoverNow, os as fetchCredentials, Get as fetchCustomSources, _qe as fetchDeletePerformers, vqe as fetchDeletePlan, wQe as fetchDiagnostics, xze as fetchDiscoveries, wze as fetchDiscoveryMetadata, cN as fetchDuplicates, ws as fetchFeeds, as as fetchFollow, Xx as fetchItem, Oqe as fetchJunkSummary, qWe as fetchKeptDuplicates, Ak as fetchLibraryProcessing, cKe as fetchLinkCheck, uKe as fetchLinkPrune, sKe as fetchLinkStats, xDe as fetchMediaProcessing, sGe as fetchMediaRepair, $a as fetchMediaSources, OKe as fetchOrganize, DKe as fetchOrganizeExample, WKe as fetchOrphanRecords, zet as fetchPlaylist, jet as fetchPlaylists, uN as fetchQualityGoals, Ize as fetchReleaseColumn, Pze as fetchReleases, cGe as fetchRepairLibraries, bQe as fetchRepairs, cs as fetchResolveJob, rqe as fetchResourceApply, tqe as fetchResourceScan, GGe as fetchReview, Dqe as fetchReviewCounts, vE as fetchSettings, ott as fetchSources, IPt as fetchStats, ls as fetchSuggestions, _ke as fetchTasks, LFt as fetchTaste, RFt as fetchTasteJob, wDe as fetchThumbnailJobs, kqe as fetchTrashSummary, rze as fetchWants, f7t as filledShapeLabelColors, kGe as filterReviewRows, g9t as findAllByType, Ca as firstGrapheme, kjt as fitLabel, BD as flexRender, iIt as flowGraph, aIt as flowLabel, RPt as fmtCount, _a as fmtDur, ya as fmtSize, dke as foldByKind, Nke as foldRoutine, As as followFeedPages, jit as followListSurfaceSkeleton, Hke as followupDetail, uke as followupTally, cx as g4, Axe as gB, sL as get, hq as getActiveStyleOverrides, FV as getAxisTypeBasedOnLayout, hB as getBandSizeOfAxis, Yft as getBaseValueOfBar, mB as getCateCoordinateOfBar, u9t as getClassNameFromUnknown, act as getColorGraphicalItems, BJ as getColorsCount, r0t as getDataKeyOnAxis, _q as getDotSymbol, bSt as getEntryColor, mR as getEntryFillId, gct as getEntryFillObject, pq as getEntryShapeColors, dq as getEntryStyleOverrides, lR as getFillUrl, _ct as getIndexedEntryFillObject, vq as getLegendPayloadDot, C_t as getMaxRadius, fB as getNormalizedStackId, _St as getOwnStyles, gL as getPercentValue, dR as getSeriesFillId, gB as getTooltipNameProp, uB as getValueByDataKey, NCt as getZIndexFromUnknown, q8 as gridLayout, Qo as groupByAuthor, Mke as groupFollowups, JWe as groupKey, OGe as groupReviewRows, ox as h2, O8e as h8, Sxe as hN, sqe as hasChanges, hct as hasEntryFillObjects, cq as hasOwnColors, aqe as hasResourceRoots, kD as hasResultProblems, UO as hasSelectionModifier, GFt as historySpan, ix as i2, bxe as iE, DR as identity, HFt as importTasteExport, Lrt as indexersSkeleton, DJ as initialEventSettingsState, Ct as interfaceLanguage, _L as interpolate, bj as invalidateWants, Fke as isActive, OR as isArrayLike, Vo as isBroken, dB as isCategoricalAxis, JI as isDataAttribute, Io as isLayout, yL as isNullish, pL as isNumber, xGe as isReviewCategory, Pke as isRoutine, KV as isStackedGraphicalItem, qI as isSvgElementPropKey, AW as itemAxisPredicate, Kx as itemKey, tut as iteratee, Rrt as javBrowserSkeleton, YA as javContentSkeleton, QA as javFacetTiersHtml, U8 as javLayout, r5 as javSubscriptionPath, Qk as javTab, tRe as javTagPlaceholdersHtml, Oi as jobText, Dt as joinList, Mqe as junkBreakdown, HWe as keepGroup, UWe as keepGroups, Vet as keepPlaylist, Dn as keepPreviousData, ns as keepSelected, yX as known, W8e as ks, s8e as l1, _8e as l5, b8e as l7, fze as lastSearchNote, jke as latestOfKind, Sa as leadingGraphemes, eit as ledgerBackupsSkeleton, eFt as lengthRows, pj as librarySuggest, Ji as linkLabel, ro as localTime, yQe as localizeRepairs, ktt as localizedFact, il as logoUrl, Os as lookupFeedActor, dx as m7, fxe as mM, Qi as mapLimit, Cs as markAllPending, eq as matchAnimationItems, P9t as matchAppend, QK as matchByIndex, Bjt as matchesAIModel, uL as mathSign, ZPt as mediumRows, Cze as metadataInterval, QGe as mirrorText, fGe as missingToolText, QWe as mixedCloudPreferences, $jt as modelIsVisible, ND as momentText, Fv as motion, SL as noop, qV as numberDomainEqualityCheck, p8e as o2, pCt as omit, xSt as omitEntrySvgProps, tOe as onLibraries, rRe as onlineCatalogCardsHtml, JLe as onlineColumns, XLe as onlineSorting, ZLe as onlineStatus, zKe as organizeOutcome, yk as outsideTableDateBound, Jj as overlayHost, tx as p, Lo as pageSizeOf, ts as pageWindow, Si as partsLabel, Ms as patchSource, $h as peachHistory, $h as peachHistory$1, VGe as pendingGenres, BPt as percentText, kRe as performerProfileHref, UV as pickAxisId, HV as pickAxisType, jKe as pickOrganizeFolder, _Ke as pickServerFolder, Z$e as plainStatClass, RKe as planSummary, VPt as playedFor, GPt as playedItemUrl, uV as polarToCartesian, mke as pollInterval, Xa as pollUntil, Fu as popCount, Fet as posterUrl, QJ as preferredAIConnection, cOe as previewLibraryColor, AKe as previewOrganize, hGe as previewUrl, kke as problemDestination, kk as processingActive, zke as progressLabel, jD as progressText, COe as providerIcon, pKe as pruneText, LE as publishedLibraries, yN as purgeCount, KKe as purgeOrphan, Fx as pv, Rx as qE, fit as qualityGoalsSkeleton, K as queryClient, Ot as quoted, hxe as qx, ax as r2, QFt as radarRows, JPt as radialArc, YPt as radialBarSize, qPt as radialCeiling, KPt as radialSlices, zw as randomId, YFt as rankDetail, XFt as rankShares, UPt as reachedShare, rS as readColumnFilters, pR as readEntryFill, MD as readableErrorHeadline, tH as rechartsScaleFactory, jLe as recommendationScore, JGe as recordGenre, JKe as recordsText, Het as recreatePlaylist, Net as refreshPlaylists, pf as relayoutCovers, Oze as releaseColumnSelection, kze as releaseColumnValues, VA as releaseColumns, Fze as releaseDateQuery, Eze as releaseFilters, jze as releaseKey, Ps as reloadFollowManage, ZGe as reloadReview, ETe as rememberPageSize, Drt as rememberShape, NKe as rememberTemplates, iT as rememberedPageSize, rl as remoteCoverUrl, gs as removeAlias, c9t as removeAngleAxis, Es as removeFeed, o9t as removeRadiusAxis, ps as removeSource, VFt as removeTasteSource, yj as removeWants, _s as renameAliasGroup, Let as renamePlaylist, Bet as reorderPlaylist, pit as repairCenterPanelSkeleton, nFt as replayRows, Xt as require_jsx_runtime, Vt as require_react, cze as resetWants, xR as resolveDefaultProps, Ra as resolveFollowSort, mj as resourceSourceKey, vFe as restartEffectText, lze as restoreWants, Pet as resumeAssetId, DGe as reviewGroupingOptions, mN as reviewQueueData, TGe as reviewQueueOf, jqe as reviewSummary, AGe as reviewWindow, lL as roundTemplateLiteral, zGe as rowEvidence, LGe as rowFieldName, bO as rowPaginationFeature, MO as rowSelectionFeature, XPe as rowSelectionOperation, IO as rowSortingFeature, PGe as rowSubject, BGe as rowTags, RGe as rowTitle, Hb as runBulkAction, Bke as runError, ux as s7, vs as saveCredential, cqe as scanLine, ADe as schedulePollInterval, dze as searchNote, ch as sectionTitle, BG as selectActiveTooltipDataKey, Cbt as selectActiveTooltipGraphicalItemId, zG as selectActiveTooltipIndex, GW as selectAllErrorBarSettings, LV as selectAngleAxis, I1t as selectAngleAxisRangeWithReversed, TV as selectBarCategoryGap, C1t as selectBarGap, OW as selectBaseAxis, gV as selectChartDataAndAlwaysIgnoreIndexes, J_t as selectChartDataSliceIgnoringIndexes, hV as selectChartDataWithIndexes, IB as selectChartLayout, CB as selectChartOffsetInternal, JW as selectDomainDefinition, YW as selectDomainFromUserPreference, pG as selectDuplicateDomain, VV as selectPolarViewBox, RV as selectRadiusAxis, R1t as selectRadiusAxisRangeWithReversed, WO as selectRange, nG as selectRealScaleType, kW as selectRenderableAxisSettings, DV as selectReverseStackOrder, MGe as selectReviewRange, w1t as selectRootBarSize, wV as selectRootMaxBarSize, EV as selectStackOffsetType, VW as selectTooltipAxis, rs as selectionState, iPe as selectionSummary, bi as serverLabel, Ei as serverLabelList, Mi as serverText, Ts as setFeedEnabled, Aze as setReleaseColumn, fs as setSourceEnabled, yke as setTaskSpeed, hh as settingsPath, XGe as settleReviewRows, eg as shellNavigate, TLt as showToast, da as siteMarkUrl, Pjt as sliceConfig, Njt as sliceKey, Lb as sortCx, pee as sortLabel, ui as sourceDefaultCost, Vs as sourceIconUrl, pqe as sourceMeta, xu as spinnerHtml, uR as splitFill, hS as spriteGlyph, xi as stageText, us as startCheck, lKe as startLinkCheck, dKe as startLinkPrune, MKe as startOrganize, ds as startResolve, iqe as startResourceApply, nqe as startResourceScan, BFt as startTasteRefresh, J$e as statCardClass, lit as statsSkeleton, wke as statusLabel, dGe as statusLine, Bo as statusText, Fbe as storeJavLayout, KGe as submitDecision, ks as suggestFeedActors, Qke as summaryItems, BO as suppressShiftTextSelection, ZI as svgPropertiesAndEvents, YI as svgPropertiesNoEvents, XI as svgPropertiesNoEventsFromUnknown, z as t, T8e as t3, cO as tableFeatures, es as tableRows, jf as tagLabel, GLt as takeJavSelection, Dke as taskIssues, AD as taskName, Nit as taskRunSectionsSkeleton, Ake as taskSubject, WFt as tasteDate, qFt as tasteDimensions, KFt as tasteHours, AFt as tasteKey, PFt as tasteRefetchInterval, FFt as tasteTime, mD as textLang, oxe as th, BA as tierPlaceholdersHtml, B8e as tl, tS as toggleColumnValue, is as toggleGroup, JJ as tone, ZFt as topScores, hOe as translateWithNodes, Gft as truncateByDomain, mee as unmarkItems, X8e as uo, lkt as updatePolarOptions, zjt as useAIConnectionModels, Qjt as useAIModelVisibility, Wjt as useAccountUsage, i5 as useAction, nq as useAnimationCallbacks, tq as useAnimationStartSnapshot, VR as useAppDispatch, UR as useAppSelector, NYe as useBackgroundJob, SR as useBackwardsCompatibleTheme, BS as useCatalogView, oLe as useClientUpdates, rMt as useCustomTasks, v7t as useDataLabelThemeResolver, OS as useDatalistSuggest, IM as useDense, Dq as useEffectiveDataKey, Wx as useEntityNames, yct as useFillPaint, nC as useFilterScope, Tq as useGraphicalItemIdentity, Eq as useGraphicalItemThemeFill, kS as useHorizontalScroller, y7t as useIndexedLabelThemeResolver, TB as useIsPanorama, Sj as useJavAddress, fM as useLibraryFilterOptions, HE as useLibraryTints, YK as useMouseClickItemDispatch, qK as useMouseEnterItemDispatch, JK as useMouseLeaveItemDispatch, xr as useMutation, br as useMutationState, aD as useNavigationOrder, Cet as useOrderedLibraries, sC as useOverlayScrollbar, rk as usePageSelection, Jpt as usePolarChartLayout, vr as useQuery, Qt as useQueryClient, F$e as useQueueSort, iR as useRechartsTheme, GO as useRectangleSelection, Pv as useReducedMotion, aT as useRememberedPageSize, DTe as useRememberedPagination, wk as useRowWorkContext, kDe as useRunSchedule, DDe as useSaveSchedule, yE as useSaveSettings, jDe as useSaveThumbnailMode, wK as useSeriesDataLabelColors, EK as useSeriesLabelThemeResolver, LO as useTable, Sk as useTableFilters, ok as useTablePreferences, EPe as useTableSelection, oct as useThemeFillObject, vct as useThemeFillObjects, mq as useThemedActiveStyles, uq as useUnthemedColors, MS as useViewGlide, Ck as useWorkContextMenu, no as utcDate, Q9 as validRange, tGe as victimBytes, eMt as visibleAIModels, uze as wantName, ize as wantsInterval, WPt as watchNote, HPt as watchedShare, N8e as we, gd as wireHorizontalScroller, qa as withBackoff, pct as withEntryFillColor, sR as withFillColor, PKe as withOrganizeJob, $9 as withinColumnRange, lq as withoutColors, iS as writeColumnFilters, xj as writeJavQuery, Dx as xs, D8e as z3 };
 
-//# debugId=9d436cb8-bcd4-4289-b3f2-8819bcc16f80
+//# debugId=86a702d1-75b7-472c-b6b7-d43df636305f
