@@ -3,7 +3,7 @@ import ssl
 import unittest
 from pathlib import PureWindowsPath
 from types import SimpleNamespace
-from unittest.mock import Mock, call, patch
+from unittest.mock import MagicMock, Mock, call, patch
 from urllib.parse import unquote, urlsplit
 
 import httpx
@@ -336,6 +336,81 @@ class OfficialMoves(unittest.TestCase):
             self.dav.settle_file(source, target, intent, Mock(), confirm_step=True)
         self.assertFalse(self.requests)
         self.dav.move_remote.assert_not_called()
+
+    def test_cross_directory_move_waits_for_converging_listings_after_a_negative_reply(self):
+        source, middle, target = r'A:\old\film.mp4', r'A:\old\title.mp4', r'A:\new\title.mp4'
+        moment = [0]
+        def sleep(seconds):
+            moment[0] += seconds
+        self.dav.confirm_attempts = 4
+        self.dav.move_remote = Mock(return_value=REJECTED)
+        def listing(parent):
+            if self.dav.move_remote.called:
+                if moment[0] < 7:
+                    self.entries[target] = 20
+                elif moment[0] < 22:
+                    self.entries.pop(middle, None)
+                    self.entries.pop(target, None)
+                elif moment[0] < 40:
+                    raise organize_clouddrive.RetryableIOError('errors.organizeClouddrive.cloudListingUnavailable',
+                                                               {'status': 'UNAVAILABLE'})
+                else:
+                    self.entries[target] = 20
+            return self.listing(parent)
+        self.dav.listing = listing
+        with patch.object(organize_clouddrive.time, 'sleep', side_effect=sleep), \
+                patch.object(organize_clouddrive.time, 'monotonic', side_effect=lambda: moment[0]):
+            self.dav.settle_file(source, target, {}, Mock())
+        self.assertGreaterEqual(moment[0], 40)
+        self.assertLess(moment[0], 90)
+        self.dav.rename.assert_called_once_with(source, middle)
+        self.dav.move_remote.assert_called_once_with(middle, target)
+
+    def test_denied_grpc_submission_cannot_confirm_a_concurrent_matching_target(self):
+        source, target = r'A:\old\film.mp4', r'A:\new\film.mp4'
+        self.dav.confirm_attempts = 4
+        def denied(old, new):
+            self.relocate(old, new)
+            return grpc.StatusCode.PERMISSION_DENIED
+        self.dav.move_remote = Mock(side_effect=denied)
+        with patch.object(organize_clouddrive.time, 'sleep') as sleep, self.assertRaises(UnconfirmedMove):
+            self.dav.settle_file(source, target, {}, Mock())
+        self.dav.move_remote.assert_called_once()
+        sleep.assert_not_called()
+
+    def test_file_readback_stops_immediately_for_an_unrelated_file_at_the_target(self):
+        source, target = r'A:\old\film.mp4', r'A:\new\film.mp4'
+        self.dav.confirm_attempts = 4
+        def conflicting(old, new):
+            self.entries[new] = 42
+            return ACCEPTED
+        self.dav.move_remote = Mock(side_effect=conflicting)
+        with patch.object(organize_clouddrive.time, 'sleep') as sleep, self.assertRaises(UnconfirmedMove):
+            self.dav.settle_file(source, target, {}, Mock())
+        sleep.assert_not_called()
+        self.dav.move_remote.assert_called_once()
+
+    def test_ambiguous_file_move_times_out_with_one_submission_and_a_saved_receipt(self):
+        source, target = r'A:\old\film.mp4', r'A:\new\film.mp4'
+        moment, intent = [0], {}
+        self.dav.confirm_attempts = 4
+        self.dav.move_remote = Mock(return_value=ACCEPTED)
+        def sleep(seconds):
+            moment[0] += seconds
+        def listing(parent):
+            if self.dav.move_remote.called and parent == r'A:\new':
+                moment[0] += 4
+                self.entries[target] = 20
+            return self.listing(parent)
+        self.dav.listing = listing
+        with patch.object(organize_clouddrive.time, 'sleep', side_effect=sleep), \
+                patch.object(organize_clouddrive.time, 'monotonic', side_effect=lambda: moment[0]), \
+                self.assertRaises(UnconfirmedMove):
+            self.dav.settle_file(source, target, intent, Mock())
+        self.assertGreaterEqual(moment[0], 70)
+        self.assertLessEqual(moment[0], 90)
+        self.assertEqual(intent['submitted_step'], 0)
+        self.dav.move_remote.assert_called_once()
 
     def test_late_cloud_visibility_extends_only_readback_and_finishes_same_submission(self):
         source, target = r'A:\old\film.mp4', r'A:\new\film.mp4'
@@ -728,7 +803,7 @@ class OfficialMoveProtocol(unittest.TestCase):
                 with self.subTest(code=code, submit=submit.__name__):
                     cloud = Mock(token='test-token')
                     cloud.channel.unary_unary.return_value.side_effect = Status(code)
-                    self.assertEqual(submit(cloud, 'A:\\old\\film.mp4', target, MAPPING), REJECTED)
+                    self.assertEqual(submit(cloud, 'A:\\old\\film.mp4', target, MAPPING), code)
 
     def test_rename_reply_maps_to_submission_status(self):
         for success, expected in ((True, ACCEPTED), (False, REJECTED)):
@@ -738,6 +813,21 @@ class OfficialMoveProtocol(unittest.TestCase):
                 self.assertEqual(organize_clouddrive._rename_remote(cloud, 'A:\\old\\film.mp4', 'A:\\old\\title.mp4', MAPPING), expected)
                 request = cloud.channel.unary_unary.return_value.call_args.args[0]
                 self.assertEqual((request.path, request.newName), ('/Pikpak/old/film.mp4', 'title.mp4'))
+
+    def test_readback_rpcs_use_the_remaining_deadline_and_stop_at_expiry(self):
+        cloud = Mock(token='test-token')
+        reader = cloud.channel.unary_stream.return_value
+        reader.return_value = MagicMock()
+        expire = cloud.channel.unary_unary.return_value
+        with organize_clouddrive._FILE_READBACK_DEADLINE.set(100.0), \
+                patch.object(organize_clouddrive.time, 'monotonic', side_effect=[98.75, 99.5, 100.0]):
+            organize_clouddrive._read_cloud_directory(cloud, r'A:\old', MAPPING)
+            organize_clouddrive._expire_directory(cloud, r'A:\old', MAPPING)
+            with self.assertRaises(UnconfirmedMove):
+                organize_clouddrive._read_cloud_directory(cloud, r'A:\old', MAPPING)
+        self.assertEqual(reader.call_args.kwargs['timeout'], 1.25)
+        self.assertEqual(expire.call_args.kwargs['timeout'], .5)
+        reader.assert_called_once()
 
     def test_cache_scope_rejects_another_drive(self):
         cloud = Mock(token='test-token')

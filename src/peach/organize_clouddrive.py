@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 from contextlib import closing, contextmanager, nullcontext
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from hashlib import sha256
 from pathlib import PurePosixPath, PureWindowsPath
@@ -35,12 +36,16 @@ from .user_messages import UserFacingError, UserOSError, UserValueError
 
 MAX_RESPONSE = 2 * 1024 * 1024
 MAX_FILES = 10000
+FILE_READBACK_SECONDS = 90
+_FILE_READBACK_DEADLINE = ContextVar('file_readback_deadline', default=None)
+TRANSIENT_DIRECTORY_CODES = {grpc.StatusCode.UNAVAILABLE, grpc.StatusCode.DEADLINE_EXCEEDED,
+                             grpc.StatusCode.ABORTED, grpc.StatusCode.RESOURCE_EXHAUSTED}
 DAV_ORIGIN = 'https://dav.mypikpak.com'
 #: 提交结果：官方接口确认执行、确定性拒绝；`None` 表示没取得回答。
 ACCEPTED, REJECTED = 200, 403
 #: 官方接口对请求本身的拒绝。原样重提只会得到同样的回答，原件仍在原处。
 REJECTED_CODES = frozenset({grpc.StatusCode.INVALID_ARGUMENT, grpc.StatusCode.PERMISSION_DENIED,
-                            grpc.StatusCode.NOT_FOUND, grpc.StatusCode.ALREADY_EXISTS,
+                            grpc.StatusCode.UNAUTHENTICATED, grpc.StatusCode.ALREADY_EXISTS,
                             grpc.StatusCode.FAILED_PRECONDITION})
 
 
@@ -55,13 +60,38 @@ class UnconfirmedMove(SystemExit):
         super().__init__(message or interface_text.text(f"server:{self.CODE}"))
 
 
+class _FileVisibilityPending(UnconfirmedMove):
+    """前后两端的独立目录读取尚未得到唯一位置，已看到的条目身份仍匹配。"""
+
+
+def _directory_rpc_timeout():
+    deadline = _FILE_READBACK_DEADLINE.get()
+    if deadline is None:
+        return 15
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        raise UnconfirmedMove()
+    return min(15, remaining)
+
+
+def _file_readback_delays(attempts):
+    yield 0
+    if attempts > 1:
+        yield from (2,) * (attempts - 1)
+        yield 5
+        while True:
+            yield 10
+
+
 class MoveNotExecuted(UserFacingError, FileNotFoundError):
     """官方目录确认原件仍在、目标未出现：本条未执行，可记失败后继续下一条。"""
 
 
 def _submission_status(error: grpc.RpcError):
     code = error.code() if callable(getattr(error, 'code', None)) else None
-    return REJECTED if code in REJECTED_CODES else None
+    if code == grpc.StatusCode.NOT_FOUND:
+        return REJECTED
+    return code if code in REJECTED_CODES else None
 
 
 def _messages():
@@ -233,7 +263,7 @@ class PikPakDav:
     """已声明 PikPak 目录的一次移动：官方接口提交一次，官方完整目录确认结果。
 
     `listing(path)` 返回官方目录的完整成员；`rename`／`move_remote` 提交同父改名与保留名称的
-    跨目录移动，回 `ACCEPTED`、`REJECTED` 或 `None`。
+    跨目录移动，返回成功、一般性拒绝、明确拒绝的 gRPC 状态码或未知结果。
     """
 
     def __init__(self, http: httpx.Client | None, mapping: PikPakPaths, expire, *, listing, rename, move_remote,
@@ -346,17 +376,18 @@ class PikPakDav:
         """同一时刻只有已准备步骤的起点或终点能持有相同体积的文件。"""
         entries = self._file_entries(route, listings)
         occupied = [(index, row) for index, row in enumerate(entries) if row is not None]
-        if len(occupied) != 1:
-            raise UnconfirmedMove()
-        index, row = occupied[0]
         step = intent['step']
-        if index not in (step, step + 1) or row['directory'] or row['size'] != intent['size']:
+        if any(index not in (step, step + 1) or row['directory'] or row['size'] != intent['size']
+               for index, row in occupied):
             raise UnconfirmedMove()
+        if len(occupied) != 1:
+            raise _FileVisibilityPending()
+        index = occupied[0][0]
         # 续跑时，文件仍在这一步的起点可以补建目标目录。提交与确认到位都要读到两端目录。
         origin = step + 1 if intent.get('restoring') else step
         if not (resuming and index == origin):
             if any(listings[path.parent] is None for path in route[step:step + 2]):
-                raise UnconfirmedMove()
+                raise _FileVisibilityPending()
         return index
 
     def _position_after_submission(self, route, intent, parents):
@@ -392,36 +423,39 @@ class PikPakDav:
             listings = self._file_listings(route)
         if self._file_position(route, intent, listings) != position:
             raise UnconfirmedMove()
+        deadline = time.monotonic() + FILE_READBACK_SECONDS
         try:
             status = self.submit_move(str(source), str(target))
         except OSError:
             status = None
-        self._confirm_file_submission(route, intent, position, destination, status)
+        with _FILE_READBACK_DEADLINE.set(deadline):
+            self._confirm_file_submission(route, intent, position, destination, status, deadline)
 
-    def _confirm_file_submission(self, route, intent, position, destination, status):
+    def _confirm_file_submission(self, route, intent, position, destination, status, deadline):
+        """提交一次后只读两端；只有目标唯一且身份匹配才结束这一步。"""
         parents = {route[position].parent, route[destination].parent}
-        for attempt in range(self.confirm_attempts):
-            final = attempt + 1 == self.confirm_attempts
-            try:
-                if self._position_after_submission(route, intent, parents) == destination:
-                    return
-            except (UnconfirmedMove, OSError, ValueError):
-                if final or status == REJECTED:
-                    raise UnconfirmedMove() from None
-            else:
-                if status == REJECTED:
-                    if position == 0:
-                        raise MoveNotExecuted('errors.organizeClouddrive.moveNotExecuted')
-                    raise UnconfirmedMove()
-                if final:
-                    break
-            time.sleep(2)
-        # 完整目录仍只见起点时，给已接受或响应丢失的操作留出两次传播时间。
-        if self.confirm_attempts > 1:
-            for delay in (5, 10):
+        denied = isinstance(status, grpc.StatusCode)
+        for delay in _file_readback_delays(self.confirm_attempts):
+            if time.monotonic() + delay >= deadline:
+                break
+            if delay:
                 time.sleep(delay)
-                if self._position_after_submission(route, intent, parents) == destination:
-                    return
+            try:
+                actual = self._position_after_submission(route, intent, parents)
+            except (_FileVisibilityPending, RetryableIOError):
+                if denied:
+                    break
+                continue
+            if time.monotonic() >= deadline:
+                break
+            if actual == destination:
+                if denied:
+                    break
+                return
+            if position == 0 and (denied or status == REJECTED):
+                raise MoveNotExecuted('errors.organizeClouddrive.moveNotExecuted')
+            if denied:
+                break
         raise UnconfirmedMove()
 
     def settle_file(self, source: str, target: str, intent: dict, save, *, verify_only=False, confirm_step=False) -> None:
@@ -530,6 +564,8 @@ class PikPakDav:
             raise UserFileExistsError('errors.organizeClouddrive.webdavTargetExists')
         try:
             response_status = self.submit_move(source, target)
+            if isinstance(response_status, grpc.StatusCode):
+                response_status = REJECTED
         except OSError:
             response_status = None
         for attempt in range(self.confirm_attempts):
@@ -586,7 +622,7 @@ def _read_cloud_directory(cloud, path, mapping):
     request = ListRequest(path=mapping.cloud_path(path), forceRefresh=True)
     call = cloud.channel.unary_stream(SERVICE + 'GetSubFiles',
         request_serializer=ListRequest.SerializeToString, response_deserializer=ListReply.FromString)
-    stream = call(request, timeout=15, metadata=(('authorization', 'Bearer ' + cloud.token),))
+    stream = call(request, timeout=_directory_rpc_timeout(), metadata=(('authorization', 'Bearer ' + cloud.token),))
     rows, seen = [], set()
     prefix = (CloudPrefix(mapping.remote, mapping.root),)
     try:
@@ -602,7 +638,7 @@ def _read_cloud_directory(cloud, path, mapping):
                 raise UserValueError('errors.organizeClouddrive.cloudListingTooLarge')
     except grpc.RpcError as error:
         params = {'status': error.code().name}
-        if error.code() in {grpc.StatusCode.UNAVAILABLE, grpc.StatusCode.DEADLINE_EXCEEDED, grpc.StatusCode.ABORTED}:
+        if error.code() in TRANSIENT_DIRECTORY_CODES:
             raise RetryableIOError('errors.organizeClouddrive.cloudListingUnavailable', params) from None
         raise UserOSError('errors.organizeClouddrive.cloudListingUnavailable', params) from None
     finally:
@@ -668,8 +704,10 @@ def _expire_directory(cloud, path, mapping):
             request_serializer=pb.FileRequest.SerializeToString, response_deserializer=Empty.FromString)
     try:
         stub(pb.FileRequest(path=remote),
-             timeout=15, metadata=(('authorization', 'Bearer ' + cloud.token),))
+             timeout=_directory_rpc_timeout(), metadata=(('authorization', 'Bearer ' + cloud.token),))
     except grpc.RpcError as error:
+        if error.code() in TRANSIENT_DIRECTORY_CODES:
+            raise RetryableIOError('errors.organizeClouddrive.refreshFailed', {'status': error.code().name}) from None
         if error.code() != grpc.StatusCode.NOT_FOUND:
             raise UserOSError('errors.organizeClouddrive.refreshFailed', {'status': error.code().name}) from None
 
