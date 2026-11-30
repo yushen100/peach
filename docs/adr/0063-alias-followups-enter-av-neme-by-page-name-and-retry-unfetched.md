@@ -1,8 +1,10 @@
 # ADR-0063：补别名后继的 av_neme 入口、「未取得」重派与存量名额
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-09-24
-- 修订：ADR-0055 第一条（av_neme 入口）与第二段（存量名额 16 条）、ADR-0053 第三条（试过又没变的不再派）
+- 修订：[ADR-0053](0053-followups-dispatch-when-a-run-settles.md)（第三条「试过又没变的不再派」：「未取得」可以重派）
+- 修订：[ADR-0055](0055-performer-aliases-land-from-two-name-sites.md)（第一条「av_neme 入口」与第二段「存量名额 16 条」）
+- 被修订：[ADR-0064](0064-name-columns-listing-two-entities-merge-them.md)（「后果」第一条）
 
 ## 背景
 

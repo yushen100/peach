@@ -1,6 +1,6 @@
 # 名称与标识
 
-The Peach source code is licensed under AGPL-3.0-or-later; that license covers copyright in the code and grants no rights to the Peach name or logo. This policy covers the name and logo only and does not narrow what the AGPL lets you do with the code. You may redistribute unmodified Peach under its name, and refer to Peach by name in articles, reviews and tutorials. A modified version that you distribute or offer as a network service must use its own name and icon; it may say it is "based on Peach" or "a fork of Peach" but must not suggest that the Peach project made, endorses or sponsors it. Do not use the Peach name, logo, repository or website in advertising, affiliate links or paid recommendations. The owners of the Peach organization on GitHub (`peach-mitao`) manage the name and logo; contributors keep copyright in their contributions but gain no rights to the name or logo. "Peach" is not a registered trademark. Ask in a GitHub issue when unsure. The rest of this document is in Chinese.
+这份政策说明 Peach 的名称与图标可以怎么用，写给想分发、修改或介绍 Peach 的人。它只适用于名称与图标，不收窄 AGPL-3.0-or-later 对代码的授权。英文版见 [docs/en/TRADEMARKS.md](en/TRADEMARKS.md)。
 
 ## 适用范围
 

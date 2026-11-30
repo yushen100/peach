@@ -2,7 +2,8 @@
 
 - 状态：已采纳
 - 日期：2026-11-16
-- 关系：修订 [ADR-0144](0144-javdb-scraping-uses-the-anonymous-api.md)「发行满一个月的作品不再重取」的快照保留期；沿用 [ADR-0166](0166-javdb-background-reads-are-anonymous.md) 的匿名后台取页与账号停用识别
+- 修订：[ADR-0144](0144-javdb-scraping-uses-the-anonymous-api.md)（「发行满一个月的作品不再重取」的快照保留期：发行后取齐的固定，发行前取齐的留到发行日）
+- 关系：沿用 [ADR-0166](0166-javdb-background-reads-are-anonymous.md) 的匿名后台取页与账号停用识别
 
 ## 背景
 

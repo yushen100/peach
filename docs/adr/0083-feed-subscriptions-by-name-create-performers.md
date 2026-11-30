@@ -1,10 +1,10 @@
 # ADR-0083：订阅源页签按女优名订阅，账本里没有的就新建
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-09-27
-- 关系：放宽 [ADR-0047](0047-feed-subscriptions-enter-from-the-performer-page.md)
-  决策一「订阅只从人物页的『订阅新作』开关进」；「页面不送地址」与「只有 JavDB 演员页一类」不变。
-  与 [ADR-0081](0081-performer-profile-followup-binds-javdb-actor-ids.md) 共用演员卡的判身份规则。
+- 修订：[ADR-0047](0047-feed-subscriptions-enter-from-the-performer-page.md)（放宽决策一「订阅只从人物页的『订阅新作』开关进」；「页面不送地址」与「只有 JavDB 演员页一类」不变）
+- 被修订：[ADR-0143](0143-userscript-performer-pages-subscribe.md)（放宽「由查找结果直接建，不让用户勾」这一条否决，只限用户脚本的女优页）
+- 关系：与 [ADR-0081](0081-performer-profile-followup-binds-javdb-actor-ids.md) 共用演员卡的判身份规则。
 
 ## 背景
 

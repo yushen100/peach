@@ -1,9 +1,10 @@
 # ADR-0068：女优页照片档按番号摆官方样张
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-09-25
+- 被修订：[ADR-0084](0084-followups-continue-in-place-until-the-stock-is-done.md)（第三条「抓取挂成后继」）
+- 被修订：[ADR-0168](0168-no-single-source-for-outside-works.md)（在线补取的来源顺序：有码作品 DMM 之后再问 r18.dev）
 - 依据：ADR-0040「任务后继」、ADR-0052「证据充分即落库」
-- 关系：在线补取的来源顺序由 [ADR-0168](0168-no-single-source-for-outside-works.md) 修订：有码作品 DMM 之后再问 r18.dev
 
 ## 背景
 

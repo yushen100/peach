@@ -9,7 +9,7 @@
   "settings": {
     "shadcn": {
       "ui": "@/components",
-      "note": "BoardUI 源码在 src/react/boardui/，只加不改；设计规则与例外见 docs/dev/FRONTEND.md。"
+      "note": "BoardUI 源码在 src/react/boardui/，只加不改；设计规则见 docs/dev/UI_COMPONENT_CONTRACTS.md。"
     },
     "design-system": {
       "alias": { "@/": "src/react/boardui/" },

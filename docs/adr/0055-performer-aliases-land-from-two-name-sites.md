@@ -1,7 +1,11 @@
 # ADR-0055：女优艺名按两站名字栏确定性落库，不经候选
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-09-24
+- 被修订：[ADR-0061](0061-fc2cmadb-cast-lists-name-the-woman-behind-a-nickname.md)（「后果」第一条「不接 fc2cmadb 的 `alias_name`」：fc2cmadb 女优栏作为补别名第三站）
+- 被修订：[ADR-0063](0063-alias-followups-enter-av-neme-by-page-name-and-retry-unfetched.md)（第一条「av_neme 入口」与第二段「存量名额 16 条」）
+- 被修订：[ADR-0064](0064-name-columns-listing-two-entities-merge-them.md)（第六条「被占用的写法只记进复核产物」与「后果」第一条：名字栏把两条实体列成同一人时自动合并）
+- 被修订：[ADR-0072](0072-short-given-names-stay-out-and-alias-stock-starts-without-avatars.md)（第一条存量的先后、第五条不收的写法）
 - 依据：ADR-0052（实体层证据充分即落库）、ADR-0053（后继派单与存量补派）
 
 ## 背景

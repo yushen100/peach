@@ -45,7 +45,7 @@ export function CloudDriveGuide() {
           <li>{t('settings:cloudDriveGuide.cacheTypesTip')}</li>
         </ul>
         <Help>
-          <ExternalLink href="https://github.com/peach-mitao/peach/blob/master/docs/CLOUDDRIVE.md">{t('settings:cloudDriveGuide.fullGuide')}</ExternalLink>
+          <ExternalLink href="https://github.com/peach-mitao/peach/blob/master/docs/guide/CLOUDDRIVE.md">{t('settings:cloudDriveGuide.fullGuide')}</ExternalLink>
         </Help>
       </Disclosure>
     </div>

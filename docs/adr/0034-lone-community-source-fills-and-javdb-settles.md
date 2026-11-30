@@ -1,7 +1,8 @@
 # ADR-0034：只有一家社区来源也补空，社区来源不一时取 javdb
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-09-16
+- 修订：[ADR-0030](0030-community-sources-need-cross-checks.md)（资料的决策一被取代：只有一家社区来源也补空，社区来源不一时取 javdb）
 
 ## 背景
 

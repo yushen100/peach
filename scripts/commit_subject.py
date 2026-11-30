@@ -31,7 +31,7 @@ EXAMPLE = "fix(web): 补齐图标声明与兜底路径"
 def subjects(repo: Path, base: str, head: str = "HEAD") -> list[str]:
     """分支上本机提交的主题，不含从目标分支合进来的 merge，也不含已发布到远端的提交。
 
-    采纳社区 PR 时对方的提交原样合进来（`git merge -s ours` 记入），主题是对方写的，
+    采纳社区 PR 时对方的提交原样合进来（原样合进或 `cherry-pick -x`），主题是对方写的，
     改了就不再是原提交；和 `co_author.check` 一样，作者不是本机提交者的不归这里管。
     """
     local_mail = co_author.committer_mail(repo)

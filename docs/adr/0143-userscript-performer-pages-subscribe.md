@@ -1,10 +1,9 @@
 # ADR-0143：用户脚本在女优页订阅新作，只有名字时由 JavDB 确认唯一一人
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-11-05
-- 关系：放宽 [ADR-0083](0083-feed-subscriptions-by-name-create-performers.md)「由查找结果直接建，
-  不让用户勾」这一条否决，只限用户脚本的女优页；订阅源页签照旧由用户勾卡。订阅地址仍由服务端按
-  JavDB 演员 id 与 DMM 女优编号现拼（ADR-0047、ADR-0135）。
+- 修订：[ADR-0083](0083-feed-subscriptions-by-name-create-performers.md)（放宽「由查找结果直接建，不让用户勾」这一条否决，只限用户脚本的女优页）
+- 关系：订阅源页签照旧由用户勾卡。订阅地址仍由服务端按 JavDB 演员 id 与 DMM 女优编号现拼（ADR-0047、ADR-0135）。
 
 ## 背景
 

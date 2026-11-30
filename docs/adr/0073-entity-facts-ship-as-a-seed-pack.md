@@ -1,8 +1,11 @@
 # ADR-0073：实体的公开事实随仓库分发，导入只给已有实体填空
 
-- 状态：Accepted；分发位置见 [ADR-0117](0117-public-entity-seed-distribution.md)；第三、四条与「触发时机」由 [ADR-0075](0075-seed-pack-refreshes-its-own-rows-and-lands-after-scans.md) 修订
+- 状态：已采纳
 - 日期：2026-09-25
-- 修订：ADR-0024 第四条（共享清单的维护者结论不自动升级本机 ledger 真相）
+- 备注：分发位置见 [ADR-0117](0117-public-entity-seed-distribution.md)
+- 修订：[ADR-0024](0024-mark-manifest-not-bundled-bytes.md)（第四条「共享清单的维护者结论不自动升级本机 ledger 真相」）
+- 被修订：[ADR-0075](0075-seed-pack-refreshes-its-own-rows-and-lands-after-scans.md)（第三条「只填空」、第四条「撤回覆盖的表」与「触发时机」未决项）
+- 被修订：[ADR-0111](0111-private-context-and-seed-exports-stay-outside-git.md)（种子分发位置）
 - 关系：ADR-0024 第五条（新建空库不因此获得另一用户的实体）继续成立；ADR-0026 的法人／自然人分界；ADR-0052 的归属与撤回契约
 
 ## 背景

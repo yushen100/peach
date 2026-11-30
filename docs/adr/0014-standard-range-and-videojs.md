@@ -1,7 +1,8 @@
 # ADR-0014：标准 Range、Video.js 与分片播放边界
 
-- 状态：已接受（HLS 默认化部分已被 ADR-0016 撤销）
+- 状态：已采纳
 - 日期：2026-08-15
+- 被修订：[ADR-0016](0016-remote-mp4-default-range-hls-opt-in.md)（撤销已知时长的 115/PikPak 原生 MP4 默认走 HLS VOD：远端 MP4 默认恢复标准 Range，HLS 改为按需）
 - 取代说明（2026-08-29 补记）：决策里「2026-08-17 起，已知时长的 115/PikPak 原生 MP4 由
   `MediaEngine.stream_plan` 选择 HLS VOD」一段已被 ADR-0016 撤销：远端 MP4 默认恢复标准
   Range `/stream`，HLS 改为 `/api/stream-plan?mode=hls` 显式按需模式。其余标准 Range 语义、

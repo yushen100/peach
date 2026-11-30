@@ -1,7 +1,9 @@
 # ADR-0030：官方渠道落空时用 AVBase 与 javdb 补，社区来源互相印证才免复核
 
-- 状态：Accepted；封面只有一个图源时的处理由 ADR-0032 修订，资料的决策一由 ADR-0034 取代
+- 状态：已采纳
 - 日期：2026-09-14
+- 被修订：[ADR-0032](0032-single-origin-community-covers-and-javbus.md)（封面只有一个图源时的处理：照样用，JavBus 作第三个社区来源）
+- 被修订：[ADR-0034](0034-lone-community-source-fills-and-javdb-settles.md)（资料的决策一被取代：只有一家社区来源也补空，社区来源不一时取 javdb）
 
 ## 背景
 

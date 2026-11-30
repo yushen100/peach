@@ -1,8 +1,9 @@
 # ADR-0169 JavDB 资源接口要求登录时读取作品页
 
-- 状态已采纳
-- 日期为 2026-11-17
-- 修订 [ADR-0160](0160-javdb-scraping-falls-back-to-detail-pages.md) 的资源接口假设，沿用 [ADR-0166](0166-javdb-background-reads-are-anonymous.md) 的账号使用范围与 [ADR-0168](0168-no-single-source-for-outside-works.md) 的多来源资源查询
+- 状态：已采纳
+- 日期：2026-11-17
+- 修订：[ADR-0160](0160-javdb-scraping-falls-back-to-detail-pages.md)（资源接口假设：资源接口要求登录时读取作品页）
+- 关系：沿用 [ADR-0166](0166-javdb-background-reads-are-anonymous.md) 的账号使用范围与 [ADR-0168](0168-no-single-source-for-outside-works.md) 的多来源资源查询
 
 ## 背景
 

@@ -1,7 +1,10 @@
 # ADR-0022：前端改用 Vite + TypeScript + Preact，按页面绞杀式迁移
 
-- 状态：Superseded by ADR-0031（绞杀式迁移、产物入库、`/dist/` 路由与单一测试入口仍有效）
+- 状态：已被 ADR-0031 取代
 - 日期：2026-09-02
+- 备注：绞杀式迁移、产物入库、`/dist/` 路由与单一测试入口仍有效
+- 被取代：[ADR-0031](0031-frontend-react-boardui-tailwind.md)（框架与样式选择改为 React + Tailwind v4 + BoardUI；绞杀式迁移、构建产物入库、`/dist/` 路由与单一测试入口沿用）
+- 被修订：[ADR-0118](0118-main-bundle-route-chunks.md)（「文件名固定不带哈希」：低频页面拆出带哈希的 chunk）
 - 关系：细化 ADR-0001 的「独立 web 表面」；替代 AGENTS.md 中「不做 React 重写」的字面约束（结论不变：不整体重写）；ADR-0014 的 Video.js 保留。
 
 ## 背景

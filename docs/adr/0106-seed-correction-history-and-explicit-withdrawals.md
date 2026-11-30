@@ -1,9 +1,10 @@
 # ADR-0106：种子保留纠错历史，精确撤销自己的错误断言
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-10-17
-- 修订：ADR-0075 的集合纠错与版本判据；ADR-0073 的事实分发边界继续成立
-- 关系：ADR-0052 的来源归属与整批撤回；ADR-0040 的扫描结算后继
+- 修订：[ADR-0075](0075-seed-pack-refreshes-its-own-rows-and-lands-after-scans.md)（集合纠错与版本判据）
+- 被修订：[ADR-0111](0111-private-context-and-seed-exports-stay-outside-git.md)（种子分发位置）
+- 关系：ADR-0073 的事实分发边界继续成立；ADR-0052 的来源归属与整批撤回；ADR-0040 的扫描结算后继
 - 分发位置：[ADR-0117](0117-public-entity-seed-distribution.md)
 
 ## 背景

@@ -67,7 +67,7 @@ from .user_agent import USER_AGENT
 LOGGER = logging.getLogger(__name__)
 
 #: 时长都已知时，dHash 相差不超过这么多位、色块最大格差不超过这么多，算同一张。
-#: 依据见 `docs/REUSE.md`「关注卡翻卡去重」的真实样本分布：同一段视频的两份格差在 1.3
+#: 依据是真实样本分布：同一段视频的两份格差在 1.3
 #: 以内，同站时长相同的不同版本最小 18.7，不同的两个帖子最小 12.7。
 FACE_DISTANCE = 6
 COLOR_DISTANCE = 4.0

@@ -1,8 +1,9 @@
 # ADR-0122：种子中文名与头像图库准备
 
-- 状态：已接受
+- 状态：已采纳
 - 日期：2026-10-24
-- 修订：ADR-0052 的自动改规范名前置条件、ADR-0075 的种子消费范围
+- 修订：[ADR-0075](0075-seed-pack-refreshes-its-own-rows-and-lands-after-scans.md)（种子消费范围）
+- 修订：[ADR-0052](0052-entity-results-land-when-evidence-is-sufficient.md)（自动改规范名的前置条件）
 
 ## 背景
 

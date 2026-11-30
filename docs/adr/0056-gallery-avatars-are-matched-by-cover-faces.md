@@ -1,8 +1,12 @@
 # ADR-0056：图库同名多张时按封面人脸认人
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-09-24
-- 修订：ADR-0040 第七条（补头像的判据）、ADR-0053 第三条（女优的指纹）
+- 修订：[ADR-0040](0040-tasks-declare-followups-at-the-end.md)（第七条「补头像的判据」：图库同名多张时按封面人脸认人）
+- 修订：[ADR-0053](0053-followups-dispatch-when-a-run-settles.md)（第三条「女优的指纹」）
+- 被修订：[ADR-0057](0057-gallery-pictures-corroborate-each-other.md)（第二条「判据」：图库两张照片可以替一张封面参照作证）
+- 被修订：[ADR-0066](0066-small-gallery-pictures-vouch-and-stand-in.md)（「没过尺寸门槛的不比」：图库小图可以作证，也可以在最后一档装上）
+- 被修订：[ADR-0070](0070-small-faces-are-enlarged-before-matching.md)（「特征在整张图上检脸、摆正后提取」：小脸先裁出来放大再比）
 
 ## 背景
 

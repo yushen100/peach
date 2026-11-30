@@ -1,8 +1,12 @@
 # ADR-0075：种子包在扫描结算后自动导入，只换自己写过的行，冲突与重复身份交人
 
-- 状态：Accepted；分发位置见 [ADR-0117](0117-public-entity-seed-distribution.md)
+- 状态：已采纳
 - 日期：2026-09-25
-- 修订：ADR-0073 第三条（只填空）、第四条（撤回覆盖的表）与「触发时机」未决项
+- 备注：分发位置见 [ADR-0117](0117-public-entity-seed-distribution.md)
+- 修订：[ADR-0073](0073-entity-facts-ship-as-a-seed-pack.md)（第三条「只填空」、第四条「撤回覆盖的表」与「触发时机」未决项）
+- 被修订：[ADR-0106](0106-seed-correction-history-and-explicit-withdrawals.md)（集合纠错与版本判据）
+- 被修订：[ADR-0122](0122-seed-performer-names-and-gallery-preparation.md)（种子消费范围）
+- 被修订：[ADR-0111](0111-private-context-and-seed-exports-stay-outside-git.md)（种子分发位置）
 - 关系：ADR-0040 的后继形态；ADR-0049／0051 的 `label_maker`；ADR-0052 的归属与撤回契约
 
 ## 背景

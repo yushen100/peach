@@ -1,44 +1,30 @@
 # CloudDrive 官方 API 接入
 
-协议依据为 [官方 gRPC 指南](https://www.clouddrive2.com/api/CloudDrive2_gRPC_API_Guide.html)
-及 [官方 proto](https://www.clouddrive2.com/api/clouddrive.proto)，版本 1.1.2。
-核对的协议文件 SHA-256 为 `A00B4620CBCE0A9BD6009F8E771BA68EA7375080CA7F15F4C7C206310BA2EC9D`。
-下列建议是根据字段和方法定义做的接入判断，尚未接入的接口没有性能结论。
+本文写给修改 Peach 里 CloudDrive2 接入代码的贡献者：依据哪份协议、接了哪些接口、改动时必须遵守的约束。使用者怎样填地址、令牌和目录见 [CloudDrive 配置与调优](../guide/CLOUDDRIVE.md)。
+
+## 协议依据
+
+协议依据为 [官方 gRPC 指南](https://www.clouddrive2.com/api/CloudDrive2_gRPC_API_Guide.html) 与 [官方 proto](https://www.clouddrive2.com/api/clouddrive.proto)。Peach 只照抄用到的子集，放在 [`src/peach/downloads_clouddrive.proto`](../../src/peach/downloads_clouddrive.proto)：字段号、类型与名字逐个照官方文件写，对应的官方版本和重新生成 `downloads_clouddrive_pb2.py` 的命令写在该文件头部注释里。
 
 ## 已接入范围
 
-云下载使用目录查询、目标目录创建、离线提交、离线列表、取消与配额接口。
-代理设置使用 `GetAllCloudApis`、`GetCloudAPIConfig`、`SetCloudAPIConfig`、`GetMountPoints`。
-账号匹配复用推送发现的路径前缀及 CloudDrive 挂载点，只显示已添加媒体库对应的账号。
-容量设置通过 `GetSystemSettings.fileBufferDiskCacheLocation` 自动读取本机缓存目录，需 `allow_get_system_settings` 权限；远程服务的路径不推断成本机路径，保留手动映射。此调用只读，不改 CloudDrive 设置或清理缓存。
-`GetApiTokenInfo` 用于核对权限；凭据复用本机 CredentialStore。
+| 用途 | 接口 |
+| --- | --- |
+| 发现本机服务 | `GetSystemInfo`（不需要令牌，用于探测本机 19798、29798 端口） |
+| 核对令牌权限 | `GetApiTokenInfo` |
+| 云下载 | `FindFileByPath`、`CreateFolder`、`AddOfflineFiles`、`ListOfflineFilesByPath`、`RemoveOfflineFiles`、`GetOfflineQuotaInfo` |
+| 网盘整理与改名 | `RenameFile`（同目录改名）、`MoveFile`（跨目录移动）、`GetSubFiles`（核对目录成员）、`CreateFolder`；实现与已知问题见 `src/peach/organize_clouddrive.py` 模块说明 |
+| 网盘账号代理设置 | `GetAllCloudApis`、`GetCloudAPIConfig`、`SetCloudAPIConfig`、`GetMountPoints` |
+| 读取本机缓存目录 | `GetSystemSettings.fileBufferDiskCacheLocation`（需要 `allow_get_system_settings`） |
 
-CloudDrive2 地址填写服务入口，例如 `http://127.0.0.1:19798`；媒体目录和 API 令牌分别填写。
-端口须为 1–65535 的整数，IPv6 使用方括号，例如 `http://[::1]:19798`。
-留空时只探测本机的 19798、29798 端口；检查结果填回表单，由用户保存。
-已保存地址无效时，下载分区保留原值及其他有效偏好，并显示检查提示，可直接修正保存。
-配置读取中某个可选区域失败时，该区域显示「未取得」与「重新读取」，其他区域继续可用；
-持续失败时导出诊断报告，报告中的配置区域名称和诊断编号用于定位异常。
+- 账号匹配复用自动发现新文件的云端路径前缀及 CloudDrive 挂载点，只显示已添加媒体库对应的账号。
+- 读取缓存目录只读，不改 CloudDrive 设置，也不清理缓存。远程服务返回的路径不推断成本机路径，保留手动映射。
+- 凭据复用本机凭据存储（`CredentialStore`），不进设置文件。
 
-代理读写通过进程内 gRPC 服务验证序列化、鉴权元数据、配置字段保留、密码不回显、
-修订冲突、账号归属和本机 HTTP 路由。生产写入由用户保存设置触发；测试不修改真实账号。
-原始协议有未使用的字段，生成的 protobuf 消息仍会保留未知字段，修改代理后整份回传。
-官方接口没有条件写入参数，读后比较只能检查已经发生的变更，无法消除跨客户端并发窗口。
+## 约束
 
-## 值得继续接入的接口
-
-| 优先级 | 官方接口 | Peach 可用场景 | 边界 |
-| --- | --- | --- | --- |
-| 高 | `GetSubFiles`、`FindFileByPath` | 首次添加网盘时直接取得目录、文件名和大小，识别视频与番号 | `GetSubFiles` 是单目录的流式列表，完整盘点仍需遍历；速度受网盘和 CD 缓存影响 |
-| 高 | `GetOpenFileHandles`、`GetOpenFileTable`、`GetDownloadFileList` | 排查任务结束后仍在读取哪个文件、哪个进程打开了视频 | 包含其他应用的活动，不能把全部读取都算给 Peach |
-| 高 | `GetFileBufferDiskCacheStats`、`ListDiskCacheFolders`、`GetActivePrefetchHints` | 展示缓存占用、目录缓存规则与预读活动，解释读量差异 | 缓存统计不是 Peach 的命中率；预读诊断中的缓存命中计数只对应预读系统 |
-| 中 | `GetSpaceInfo`、`GetCloudMemberships`、`GetAllCloudApis` | 媒体库容量、会员到期、只读或账号锁定状态 | 云盘支持程度不同；无法取得的项目不能当作零或正常 |
-| 中 | `GetUploadFileList`、`GetCopyTasks` | 展示整理、NFO 写回与复制的云端传输进度 | 本机写入完成不代表云端上传完成；需要按任务和路径关联 |
-| 后续评估 | `PrefetchFileRanges`、`CancelFilePrefetch` | 播放和九宫格只请求所需字节范围，以优先级协调预读 | 会主动消耗流量，应先验证缓存及 Range 行为，只取消本次创建的提示 |
-
-首次目录识别优先验证目录 API：用相同目录比较挂载遍历与 API 列表的耗时、请求量和文件完整性。
-`GetFileDetailProperties` 有目录总文件数等字段，但没有按扩展名的视频数或 JAV 数；
-`GetSearchResults` 能否覆盖完整目录也依赖来源，不能据此承诺首次添加即可瞬间精确计数。
-
-缓存清理、全局传输取消、强制关闭文件读取器及挂载修改具有全局影响，不能作为普通刷新或任务取消的附带动作。
-具体接入按方法检查版本和令牌权限，旧版本拒绝某个可选接口时保留现有挂载流程。
+- **读改写要整份回传。** 官方协议里有 Peach 没声明的字段；生成的 protobuf 消息会保留未知字段，修改代理配置后整份回传，不能丢字段。
+- **没有条件写入。** 官方接口没有条件写入参数，读后比较只能发现已经发生的变更，消除不了与其他客户端并发修改的窗口。
+- **按方法检查版本与权限。** 每接一个接口，都检查 CloudDrive2 版本和令牌权限；旧版本拒绝某个可选接口时，保留现有挂载流程，不报整体失败。
+- **全局动作不能附带执行。** 缓存清理、全局传输取消、强制关闭文件读取器和修改挂载会影响整个 CloudDrive2，不能作为普通刷新或任务取消的附带动作。
+- **测试不碰真实账号。** 代理设置的读写用进程内 gRPC 服务验证序列化、鉴权元数据、字段保留、密码不回显、修订冲突、账号归属和本机 HTTP 路由；真实写入只由用户保存设置触发。对应测试见 `tests/test_clouddrive_proxy.py`、`tests/test_downloads_clouddrive.py`、`tests/test_downloads_clouddrive_organize.py`。

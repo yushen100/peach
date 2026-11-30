@@ -3,7 +3,7 @@
 #
 # 唯一直接依赖是 amane 的一个 revision。升级是人做的事：改这里的 sha，跑
 # `uv lock --project tools/amane-bridge`，读上游 diff 确认站点解析器的字段语义没变，
-# 再同批更新 `docs/REUSE.md` 与 `src/peach/metadata_amane.py` 的复核记录。
+# 再同批更新 `src/peach/metadata_amane.py` 的复核记录。
 [project]
 name = "peach-amane-bridge"
 version = "0.1.0"

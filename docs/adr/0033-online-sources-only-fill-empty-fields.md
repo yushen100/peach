@@ -1,7 +1,8 @@
 # ADR-0033：联网来源只补账本没有值的字段
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-09-15
+- 被修订：[ADR-0035](0035-javbus-is-a-fallback-and-official-replaces.md)（「联网来源只补空」：只剩官方来源时直接替换账本现值）
 
 ## 背景
 

@@ -1,30 +1,23 @@
-# Stash 遗留：继承的缺陷与许可证边界
+# Stash 遗留数据
 
-Peach 的代码不连 Stash，适配层与离线导入脚本都已删除（ADR-0021）。要不要卸载本机的 Stash
-进程和它的 generated 数据，是本机运维的事，与 Peach 无关。
+这份文档写给处理旧 Stash 导入数据的贡献者：数据库里还留着哪些 Stash 痕迹、它们带着哪些已知缺陷。Peach 的代码不连接 Stash，适配层与离线导入脚本都已移除，决策见 [ADR-0021](../adr/0021-close-stash-adapter.md)。项目术语见[术语表](GLOSSARY.md)。
 
-这份文档只回答两件事：从 Stash 导入的数据带着哪些缺陷，以及分发前必须处理的许可证边界。
+## 保留的遗留数据
 
-这些数据一律保留：`media_binding` 表、`asset.stash_scene_id` 列和 `source='stash:*'` 的断言都是
-溯源，不清理。
+`media_binding` 表、`asset.stash_scene_id` 列和 `source='stash:*'` 的断言都是溯源记录，一律保留，不清理。
 
-## 从 Stash 继承的已知缺陷
+## 已知缺陷
 
-下面三条仍在影响账本，处理相关数据时要记着。
+处理相关数据时要记着这三条：
 
-- Stash 的身份模型是平的：上传者、合集和演员塞进同一个自由文本字段（账本里是 `performer:`
-  前缀，早先版本写作 `演员:`）。导入进来的断言因此需要 `scripts/merge_duplicate_identities.py`
-  这类工具收拾，规范实体才是真相。
-- `asset_tag` 的唯一键是 `(asset_id, tag)`，`INSERT OR IGNORE` 存不下同一断言的多个来源，
-  provenance 只能靠 `source` 列近似表达。
-- `asset.rating` 的量纲是 Stash 的 rating100（0–100），五颗星按 20 的倍数写；撤销写 NULL。
+- Stash 的身份模型是平的：上传者、合集和演员塞进同一个自由文本字段，在数据库里以 `performer:` 前缀保存。这些断言要用 `scripts/merge_duplicate_identities.py` 这类工具收拾，以规范[实体](GLOSSARY.md)为准。
+- `asset_tag` 的唯一键是 `(asset_id, tag)`，同一断言存不下多个来源，来源只能靠 `source` 列近似表达。
+- `asset.rating` 的量纲沿用 Stash 的 rating100（0–100），五颗星按 20 的倍数写，撤销写 NULL。
 
-## 许可证边界
+## 许可
 
-Stash v0.31.1 是 AGPL-3.0。Peach 没有复制它的 Go 实现，只通过公开协议调用过它的独立进程。
+Stash 采用 AGPL-3.0。Peach 没有复制它的 Go 实现，只通过公开协议调用过它的独立进程。
 
-分发前要先解决的是 FFmpeg：Peach 管理的那份是从本机既有构建复制来的 GPLv3/x264/x265 shared
-bundle，完整 `LICENSE.txt` 已保留，只供这个个人实例运行。它不进 Git；在处理完源码、许可证和
-通知义务之前，不能随 Peach 安装包分发。这一条归 ADR-0023 的发布准备阶段。
+Windows 与 macOS 安装包随附的 FFmpeg 从固定源码构建，按 GPL-3.0-or-later 分发，对应源码包随同一 Release 发布；Docker 镜像使用发行版软件源的 FFmpeg。第三方组件与许可见 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md)。
 
-官方依据：[Stash 架构](https://github.com/stashapp/stash/blob/develop/docs/ARCHITECTURE.md)、[Scene schema](https://github.com/stashapp/stash/blob/v0.31.1/graphql/schema/types/scene.graphql)、[AGPL-3.0](https://raw.githubusercontent.com/stashapp/stash/v0.31.1/LICENSE)、[FFmpeg 法律说明](https://www.ffmpeg.org/legal.html)。
+官方依据：[Stash 架构](https://github.com/stashapp/stash/blob/develop/docs/ARCHITECTURE.md)、[Scene schema](https://github.com/stashapp/stash/blob/v0.31.1/graphql/schema/types/scene.graphql)、[AGPL-3.0](https://raw.githubusercontent.com/stashapp/stash/v0.31.1/LICENSE)。

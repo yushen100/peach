@@ -2,7 +2,7 @@
 
 - 状态：已采纳
 - 日期：2026-11-08
-- 关系：部分取代 [ADR-0041](0041-new-files-are-pushed-in-scanning-is-the-backstop.md) 第七条；其余各条不变
+- 修订：[ADR-0041](0041-new-files-are-pushed-in-scanning-is-the-backstop.md)（第七条被取代：应用从未有定期全量扫描，漏掉的文件由「同步新增文件」补齐）
 
 ## 背景
 

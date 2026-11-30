@@ -1,9 +1,9 @@
 # ADR-0050：设置弹层只放一行一个值，表单、长任务和危险操作放整页
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-09-24
-- 关系：修订 [ADR-0047](0047-feed-subscriptions-enter-from-the-performer-page.md)「后果」里订阅源所在的位置，
-  其余各条不变
+- 修订：[ADR-0047](0047-feed-subscriptions-enter-from-the-performer-page.md)（「后果」里订阅源所在的位置，其余各条不变）
+- 被修订：[ADR-0103](0103-jav-hub-and-settings-groups.md)（设置分类与配置入口）
 
 ## 背景
 

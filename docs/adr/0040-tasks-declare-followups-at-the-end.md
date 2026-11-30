@@ -1,7 +1,12 @@
 # ADR-0040：任务在结束时声明后继，调度端统一派发
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-09-22
+- 被修订：[ADR-0052](0052-entity-results-land-when-evidence-is-sufficient.md)（第七条「第一批后继只有补头像一种，只走已有判据」）
+- 被修订：[ADR-0053](0053-followups-dispatch-when-a-run-settles.md)（第四条、第七条：声明了后继就派，与父任务的状态无关；存量缺图的每轮补派一部分）
+- 被修订：[ADR-0056](0056-gallery-avatars-are-matched-by-cover-faces.md)（第七条「补头像的判据」：图库同名多张时按封面人脸认人）
+- 被修订：[ADR-0084](0084-followups-continue-in-place-until-the-stock-is-done.md)（第一条：存量后继推进了却没做完时原地再接一条）
+- 被修订：[ADR-0114](0114-followups-a-download-goes-first-in-the-ledger-lane.md)（「未决」里的后继优先级：云下载后处理在账本通道里先领）
 
 ## 背景
 

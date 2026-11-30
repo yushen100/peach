@@ -21,7 +21,7 @@ import check_copy_final_state as checker  # noqa: E402
 class CopyFinalStateTests(unittest.TestCase):
     def test_project_markdown_passes_seiso_stable_rules(self):
         executable = shutil.which("seiso", path=str(Path(sys.executable).parent))
-        self.assertIsNotNone(executable, "缺少文档检查器，请按 docs/TESTING.md 安装开发依赖。")
+        self.assertIsNotNone(executable, "缺少文档检查器，请按 docs/dev/TESTING.md 安装开发依赖。")
         result = subprocess.run(
             [executable, "check", "--output-format", "concise"], cwd=ROOT,
             capture_output=True, text=True, encoding="utf-8", timeout=60)
@@ -90,7 +90,8 @@ class CopyFinalStateTests(unittest.TestCase):
     def test_the_scan_covers_every_declared_surface(self):
         """扫描面写死成 glob 就会漏掉新目录，所以直接核对它收到了哪些文件。"""
         picked = {path.relative_to(ROOT).as_posix() for path in checker.targets(ROOT)}
-        for required in ("AGENTS.md", "CONTRIBUTING.md", "README.md", "docs/WRITING.md",
+        for required in ("AGENTS.md", "CONTRIBUTING.md", "README.md", "docs/README.md", "docs/dev/WRITING.md",
+                         "docs/guide/SOURCES.md", "docs/deploy/OPERATIONS.md", "docs/maintain/RELEASING.md",
                          "web/index.html",
                          "src/peach/web_entity.py",
                          "tests/test_web_ui.py",

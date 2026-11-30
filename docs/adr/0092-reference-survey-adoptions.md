@@ -1,6 +1,6 @@
 # ADR-0092：2026-10-01 参考项目调研的采纳与不采纳
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-10-02
 - 相关：ADR-0018、ADR-0025、ADR-0065、ADR-0087、ADR-0088、ADR-0089、ADR-0090
 
@@ -66,12 +66,12 @@ javranking、Cuelume 等 16 个项目的最新版做了一轮调研，最新代�
 | 按演员归档的目录模板变量 | NeoAVDC | 待办 9 的子项 |
 | 推荐时刻每片至多 3 条 | SakuraMedia | 待办 47 与 28 的子项 |
 | 四种 NFO 样例核对读取覆盖面 | Javdex | 补进 `library_nfo` 的测试，不另开号 |
-| 广告片识别作对照 | javm | `scripts/find_ads.py` 已登记在 [docs/SOURCING.md](../SOURCING.md) |
+| 广告片识别作对照 | javm | `scripts/find_ads.py` 已登记在 [docs/SOURCING.md](../maintain/HARVESTS.md#番号目录与推广短片审计) |
 
 ### 记为来源候选
 
 xcity → 维基 → graphis 的女优资料备援（OpenAver），以及 sokmil、kingdom.vc、km-produce、fantia、jav321、
-javlibrary 六站，写在 [docs/SOURCING.md](../SOURCING.md) 的 minnano 一节与来源链一节，接入前逐站取证。
+javlibrary 六站，写在 docs/SOURCING.md 的 minnano 一节与来源链一节，接入前逐站取证。
 
 ### 调研建议不采纳，用户 2026-10-01 定为改造后接受
 

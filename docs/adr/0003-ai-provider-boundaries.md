@@ -1,7 +1,9 @@
 # ADR-0003：可插拔 AI Provider 与凭据边界
 
-- 状态：Accepted（接口边界）；实现分阶段
+- 状态：已采纳
 - 日期：2026-08-14
+- 备注：接口边界；实现分阶段
+- 被修订：[ADR-0180](0180-ai-library-tasks-and-official-connections.md)（第一阶段「不发送真实模型请求」已不适用：馆藏 AI 任务经 API Key、ChatGPT 订阅与自定义服务商连接发送真实推理请求）
 
 ## 背景
 

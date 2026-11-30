@@ -1,7 +1,9 @@
 # ADR-0016：远端 MP4 默认标准 Range，HLS 改为按需模式
 
-- 状态：已接受；「不引入服务端编解码探测」「不为 HEVC 引入转码回退」两条已由 [ADR-0163](0163-browser-reports-decoding-capability.md) 取代
+- 状态：已采纳
 - 日期：2026-08-18
+- 修订：[ADR-0014](0014-standard-range-and-videojs.md)（撤销已知时长的 115/PikPak 原生 MP4 默认走 HLS VOD：远端 MP4 默认恢复标准 Range，HLS 改为按需）
+- 被修订：[ADR-0163](0163-browser-reports-decoding-capability.md)（第三、四条「不做服务端编码探测、不为 HEVC 转码」被取代；HLS 按需模式仍然有效）
 
 ## 背景
 

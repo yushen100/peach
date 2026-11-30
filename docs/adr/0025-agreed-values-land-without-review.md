@@ -1,7 +1,8 @@
 # ADR-0025：取值一致的补空候选免复核落库
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-09-06
+- 修订：[ADR-0018](0018-narrow-auto-apply-for-empty-scraped-fields.md)（`AUTO_APPLY_FIELDS` 从 `release_date` 一个字段扩到六个 P0 字段，白名单以代码为准）
 
 ## 背景
 

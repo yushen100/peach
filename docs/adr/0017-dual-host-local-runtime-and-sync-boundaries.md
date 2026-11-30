@@ -1,7 +1,8 @@
 # ADR-0017：双机本机运行与分通道同步
 
-- 状态：已接受并实施（显式 writer/reader、图片 artifact 与复核只读镜像已落地；其余 artifact 拆分待续）
+- 状态：已采纳
 - 日期：2026-08-21
+- 备注：已实施（显式 writer/reader、图片 artifact 与复核只读镜像已落地；其余 artifact 拆分待续）
 
 ## 背景
 

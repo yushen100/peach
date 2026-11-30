@@ -3873,7 +3873,7 @@
       "bodyNames": "标题未自述，但正文出现厂牌名；需人工看图确认",
       "noName": "标题与正文都没有厂牌名（标题：{{title}}）",
       "noCandidates": "没有可推导的候选域名",
-      "platform": "发行平台不是厂牌，没有「厂牌官网」可查；链接按平台登记，有实际卖主的账号才是 creator（docs/SOURCING.md）",
+      "platform": "发行平台不是厂牌，没有「厂牌官网」可查；链接按平台登记，有实际卖主的账号才是 creator（docs/dev/IDENTITY.md）",
       "unreachable": "取不到：{{error}}"
     },
     "webLibraryShortcuts": {
@@ -4419,7 +4419,7 @@
     },
     "settingsFile": {
       "comment": {
-        "header": "Peach 设置文件。优先级：环境变量 > 本文件 > 程序默认值；手动修改后重启服务生效。\n本文件保存在 Peach 数据目录中；该目录由 PEACH_DATA_ROOT 或项目旁的 peach-data 决定。\nDocker：本文件位于 /data/config.toml；将 /data 放在数据卷中，重建容器时保留该卷。\nDocker 中的 /media 是容器内的媒体目录，宿主机目录由 Compose 挂载到这里。\nDocker 部署说明：https://github.com/peach-mitao/peach/blob/master/docs/DOCKER.md\n生成入口：peach init（Peach 数据目录：{{dataRoot}}）",
+        "header": "Peach 设置文件。优先级：环境变量 > 本文件 > 程序默认值；手动修改后重启服务生效。\n本文件保存在 Peach 数据目录中；该目录由 PEACH_DATA_ROOT 或项目旁的 peach-data 决定。\nDocker：本文件位于 /data/config.toml；将 /data 放在数据卷中，重建容器时保留该卷。\nDocker 中的 /media 是容器内的媒体目录，宿主机目录由 Compose 挂载到这里。\nDocker 部署说明：https://github.com/peach-mitao/peach/blob/master/docs/deploy/DOCKER.md\n生成入口：peach init（Peach 数据目录：{{dataRoot}}）",
         "directories": "Peach 数据目录下的子目录，例如 database、logs；省略时使用同名目录。\n也可填写绝对路径。Docker 中相对目录位于 /data 下；其他目录需要单独挂载并保留数据。",
         "locations": "通常在网页的媒体目录中填写实际目录即可；Peach 保存时自动维护本表和 [media.mounts]。\n以下说明供手动编辑配置参考；已有影片按本表查找文件，改成不匹配的值会使影片无法读取。\nlocal、115、pikpak 等键表示媒体来源；值是数据库中影片路径的目录前缀。\nPeach 数据库在所有系统上都保存 Windows 格式的路径，例如 R:\\media\\a.mp4。\n因此 Docker / Linux / macOS 也使用本表；R:\\media 无需在这些系统上实际存在。\n例：本表 local = 'R:\\media'，[media.mounts] local = '/media'。\nPeach 会把数据库中的 R:\\media\\a.mp4 转换为 /media/a.mp4，再读取文件。\n本表必须匹配数据库中的路径；Docker / Linux / macOS 搬动实际目录时保留本表，修改 [media.mounts]。\nWindows 示例：local = ['D:\\Videos', 'E:\\Movies']，直接使用本机媒体目录。",
         "libraries": "[media.locations] 中的目录前缀 -> 界面显示的媒体库名称；不写时取目录名。\n名称与路径表是身份配置的兼容投影；媒体库归属以 library_catalog 和 storage_roots 为准。",

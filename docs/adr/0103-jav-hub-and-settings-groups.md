@@ -1,8 +1,9 @@
 # ADR-0103：JAV 工作台与设置分类
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-10-11
-- 关系：修订 [ADR-0050](0050-settings-modal-holds-values-pages-hold-work.md) 的设置分类与配置入口；JAV 订阅身份沿用 ADR-0047、ADR-0083。
+- 修订：[ADR-0050](0050-settings-modal-holds-values-pages-hold-work.md)（设置分类与配置入口）
+- 关系：JAV 订阅身份沿用 ADR-0047、ADR-0083。
 
 ## 决策
 

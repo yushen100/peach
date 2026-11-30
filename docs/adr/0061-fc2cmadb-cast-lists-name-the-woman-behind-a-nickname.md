@@ -1,8 +1,8 @@
 # ADR-0061：fc2cmadb 女优栏作为补别名第三站，只收站上主名
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-09-24
-- 修订：ADR-0055「后果」第一条（不接 fc2cmadb 的 `alias_name`）
+- 修订：[ADR-0055](0055-performer-aliases-land-from-two-name-sites.md)（「后果」第一条「不接 fc2cmadb 的 `alias_name`」：fc2cmadb 女优栏作为补别名第三站）
 
 ## 背景
 

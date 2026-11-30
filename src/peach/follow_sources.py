@@ -819,7 +819,7 @@ class _BaseConnector:
 
 
 class IwaraConnector(_BaseConnector):
-    """Iwara 作者视频列表及播放格式；协议依据见 docs/REUSE.md。"""
+    """Iwara 作者视频列表及播放格式；协议依据见 THIRD_PARTY_NOTICES.md 的 yt-dlp、gallery-dl 两行。"""
 
     provider = "iwara"
     API_ROOT = "https://apiq.iwara.tv"
@@ -980,7 +980,7 @@ class IwaraConnector(_BaseConnector):
         expires = urllib.parse.parse_qs(parsed.query).get("expires", [""])[0]
         if not expires.isdecimal():
             raise FollowSourceError("errors.followSources.iwaraFileNoExpiry")
-        # yt-dlp IwaraIE 的公开文件接口签名，固定 revision 见 docs/REUSE.md。
+        # yt-dlp IwaraIE 的公开文件接口签名（Unlicense，revision 9b58cb33d0cd3e823c8d8732f6adce8faa1f37e3）。
         key = "_".join((parsed.path.rstrip("/").rsplit("/", 1)[-1], expires,
                         "mSvL05GfEmeEmsEYfGCnVpEjYgTJraJN"))
         response = self._get(file_url, connector_headers=False,

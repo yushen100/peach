@@ -1,6 +1,6 @@
 """媒体挂载的周期快照；目录调用在有界的后台线程中执行。
 
-节律和在途去重参考 OpenAver 8cc17e5 的 source_reachability（MIT，见 REUSE）。
+节律和在途去重参考 OpenAver 8cc17e5 的 source_reachability（MIT，见 THIRD_PARTY_NOTICES.md）。
 目录语义使用 platform.root_status；快照不替代播放与扫描的即时访问检查。
 """
 from __future__ import annotations

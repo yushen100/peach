@@ -1,8 +1,11 @@
 # ADR-0130：macOS 独立包用 Sparkle 2 做应用内更新
 
-- 状态：已采纳；代码已实施，2026-11-02 设置签名公钥，之后构建的 macOS 包启用
-- 日期：2026-11-01（2026-11-02 按实施结果修订）
+- 状态：已采纳
+- 日期：2026-11-01
+- 备注：代码已实施，2026-11-02 设置签名公钥，之后构建的 macOS 包启用
+- 修订：[ADR-0012](0012-version-and-update-boundary.md)（「只检查、不安装」不再覆盖独立包：macOS 独立包经 Sparkle 2 在应用内下载、验签并安装更新）
 - 关系：补充 [ADR-0012](0012-version-and-update-boundary.md) 的更新边界与 [ADR-0120](0120-standalone-update-client-compatibility.md) 的旧客户端兼容门槛；appcast 作业排在 [ADR-0127](0127-verified-release-artifact-promotion.md) 晋级发布的 GitHub Release 之后
+- 修订记录：2026-11-02 按实施结果修订
 
 ## 背景
 

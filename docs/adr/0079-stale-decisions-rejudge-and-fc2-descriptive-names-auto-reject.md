@@ -1,9 +1,11 @@
 # ADR-0079：过期决定交自动落库重判，FC2 描述性称呼自动否决
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-09-27
+- 修订：[ADR-0018](0018-narrow-auto-apply-for-empty-scraped-fields.md)（过期决定怎样重判）
+- 被修订：[ADR-0082](0082-collected-genres-union-tags-and-narrow-folder-identity.md)（决策二里人批准的标签只增不删，带 `pending_genres` 的行在词收录后按并集补标签）
+- 被修订：[ADR-0086](0086-fc2-honorific-and-bare-name-agree.md)（决策三里 `Xちゃん` 与另一家 `X` 并列的行算两家一致）
 - 相关：ADR-0018、ADR-0052、ADR-0054、ADR-0072
-- 修订：ADR-0082 让决策二里人批准的标签只增不删，并让带 `pending_genres` 的行在词收录后按并集补标签；ADR-0086 让决策三里 `Xちゃん` 与另一家 `X` 并列的行算两家一致
 
 ## 背景
 

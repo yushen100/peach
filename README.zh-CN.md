@@ -11,7 +11,7 @@
 [![许可证](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue?logo=gnu&logoColor=white)](LICENSE)
 [![翻译进度](https://hosted.weblate.org/widget/peach/svg-badge.svg)](https://hosted.weblate.org/engage/peach/)
 [![Windows x64](https://img.shields.io/badge/Windows-x64-0078D4)](docs/deploy/INSTALL_WINDOWS.md)
-[![macOS DMG](https://img.shields.io/badge/macOS-DMG-555555?logo=apple&logoColor=white)](docs/deploy/OPERATIONS.md#macos-独立测试包)
+[![macOS DMG](https://img.shields.io/badge/macOS-DMG-555555?logo=apple&logoColor=white)](docs/deploy/INSTALL_MACOS.md)
 [![年龄限制](https://img.shields.io/badge/age-18%2B-555555)](#许可证)
 
 ## 截图
@@ -58,30 +58,31 @@
 | Windows x64 | [安装版](https://github.com/peach-mitao/peach/releases/download/v0.64.0/Peach-0.64.0-windows-x64-setup.exe) · [免安装版](https://github.com/peach-mitao/peach/releases/download/v0.64.0/Peach-0.64.0-windows-x64.zip) |
 | macOS | [Apple Silicon / ARM64](https://github.com/peach-mitao/peach/releases/download/v0.64.0/Peach-0.64.0-macos-arm64.dmg) · [Intel / x86_64](https://github.com/peach-mitao/peach/releases/download/v0.64.0/Peach-0.64.0-macos-x86_64.dmg) |
 | Docker / NAS | [部署说明](docs/deploy/DOCKER.md) |
-| 源码运行 | [安装步骤](docs/deploy/OPERATIONS.md#从源码运行windowsmacos)，需要 Git、uv 和 Python 3.14+ |
+| 源码运行 | [安装步骤](docs/deploy/INSTALL_SOURCE.md)，需要 Git、uv 和 Python 3.14+ |
 
-安装后选择媒体目录，扫描后即可浏览与播放。Windows 测试包没有代码签名。macOS 测试包使用临时签名，尚未完成 Apple 公证。打开前请核对下载文件，详见 [Windows 指南](docs/deploy/INSTALL_WINDOWS.md) 与 [macOS 指南](docs/deploy/OPERATIONS.md#macos-独立测试包)。
+安装后选择媒体目录，扫描后即可浏览与播放。Windows 测试包没有代码签名。macOS 测试包使用临时签名，尚未完成 Apple 公证。打开前请核对下载文件，详见 [Windows 指南](docs/deploy/INSTALL_WINDOWS.md) 与 [macOS 指南](docs/deploy/INSTALL_MACOS.md)。
 
 ## 文档
 
 - [使用帮助](https://peach.video/help/)按任务查找安装、网络访问、存储、网盘和排障说明。
-- [运行与配置](docs/deploy/OPERATIONS.md)涵盖首次运行、访问、备份和升级。
-- [来源支持](docs/SOURCING.md)、[本地下载](docs/guide/LOCAL_DOWNLOAD.md)和[外部播放器](docs/guide/EXTERNAL_PLAYERS.md)说明各项功能的用法。
-- [诊断与数据分享](docs/guide/DIAGNOSTICS.md)说明反馈时如何收集信息，版本变更见[更新日志](CHANGELOG.md)。
+- [文档地图](docs/README.md)按读者列出仓库里的全部文档。
+- [日常使用与维护](docs/deploy/OPERATIONS.md)涵盖首次设置、扫描、播放、备份和升级，[配置参考](docs/deploy/CONFIGURATION.md)和[网络访问](docs/deploy/NETWORK_ACCESS.md)说明设置项与访问方式。
+- [支持的来源](docs/guide/SOURCES.md)、[本地下载](docs/guide/LOCAL_DOWNLOAD.md)和[外部播放器](docs/guide/EXTERNAL_PLAYERS.md)说明各项功能的用法。
+- [故障排查](docs/guide/TROUBLESHOOTING.md)和[诊断与数据分享](docs/guide/DIAGNOSTICS.md)说明出问题时怎么办、反馈时如何收集信息，版本变更见[更新日志](CHANGELOG.md)。
 
-参与开发：[贡献说明](CONTRIBUTING.md) · [开发约定](AGENTS.md) · [测试](docs/dev/TESTING.md)
+参与开发：[贡献说明](CONTRIBUTING.zh-CN.md) · [开发上手](docs/dev/DEVELOPING.md) · [测试](docs/dev/TESTING.md)
 
 ## 问题反馈
 
-[提交问题或建议](https://github.com/peach-mitao/peach/issues/new/choose)，附版本、复现步骤与报错。公开截图使用演示资料，遮盖隐私；不要上传影片或数据库。安全问题按[安全政策](SECURITY.md)私下报告。
+[提交问题或建议](https://github.com/peach-mitao/peach/issues/new/choose)，附版本、复现步骤与报错。公开截图使用演示资料，遮盖隐私；不要上传影片或数据库。安全问题按[安全政策](SECURITY.zh-CN.md)私下报告。
 
 ## 参与翻译
 
-Peach 的界面翻译在 [Hosted Weblate](https://hosted.weblate.org/engage/peach/) 上进行。现有英文是 AI 初稿，欢迎提建议和投票。做法见[贡献说明](CONTRIBUTING.md#翻译)。
+Peach 的界面翻译在 [Hosted Weblate](https://hosted.weblate.org/engage/peach/) 上进行。现有英文是 AI 初稿，欢迎提建议和投票。做法见[贡献说明](CONTRIBUTING.zh-CN.md#翻译)。
 
 ## 相关项目
 
-感谢 [amane](https://github.com/sqzw-x/amane)、[Gfriends](https://github.com/gfriends/gfriends) 与 [CloudDrive2](https://www.clouddrive2.com/)；完整致谢见[复用清单](docs/REUSE.md)。
+感谢 [amane](https://github.com/sqzw-x/amane)、[Gfriends](https://github.com/gfriends/gfriends) 与 [CloudDrive2](https://www.clouddrive2.com/)；用到的全部第三方组件与许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 ## Star 历史
 

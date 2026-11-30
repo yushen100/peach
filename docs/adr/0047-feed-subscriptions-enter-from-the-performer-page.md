@@ -1,9 +1,11 @@
 # ADR-0047：订阅只从人物页进，订阅源只有 JavDB 演员页一类
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-09-23
-- 关系：收窄 [ADR-0042](0042-feeds-discover-codes-not-files.md)「后果」里「能用的只有
-  sukebei 的原生 RSS 与 JavDB 演员页伪 Feed 两类」，其余各条不变
+- 修订：[ADR-0042](0042-feeds-discover-codes-not-files.md)（收窄「后果」里「能用的只有 sukebei 的原生 RSS 与 JavDB 演员页伪 Feed 两类」，其余各条不变）
+- 被修订：[ADR-0050](0050-settings-modal-holds-values-pages-hold-work.md)（「后果」里订阅源所在的位置，其余各条不变）
+- 被修订：[ADR-0083](0083-feed-subscriptions-by-name-create-performers.md)（放宽决策一「订阅只从人物页的『订阅新作』开关进」；「页面不送地址」与「只有 JavDB 演员页一类」不变）
+- 被修订：[ADR-0135](0135-dmm-actress-catalogue-as-second-feed-source.md)（放宽决策二「订阅源只有 JavDB 演员页一类」：加入 DMM 按女优编号的片单）
 
 ## 背景
 
@@ -41,6 +43,6 @@ ADR-0042 落地时有两个入口：设置页「订阅源」下面一张表单�
 
 - 设置页「订阅源」只剩列表、开关、移除和「立即拉取」。
 - 想盯 sukebei 这类不按人组织的源，需要重新设计「这条源的新作挂在哪」，再新增 ADR。
-  源的取证记录留在 [docs/SOURCING.md](../SOURCING.md)「番号发现源（Feed）」。
+  源的取证记录留在 [docs/SOURCING.md](../dev/SCRAPING_INTERNALS.md#订阅源)「番号发现源（Feed）」。
 - 账本里若有 `rss` 类型的旧行，它会在下一轮拉取时报解析失败，在设置页那一行下面看得到，
   可以直接移除。

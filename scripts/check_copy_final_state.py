@@ -129,8 +129,12 @@ def scan_html(path: str, source: str) -> list[Finding]:
 
 
 def targets(root: Path) -> list[Path]:
-    picked = [root / name for name in ("AGENTS.md", "CONTRIBUTING.md", "README.md", "README.zh-CN.md")]
+    picked = [root / name for name in ("AGENTS.md", "CONTRIBUTING.md", "CONTRIBUTING.zh-CN.md", "README.md",
+                                       "README.zh-CN.md", "SECURITY.md", "SECURITY.zh-CN.md")]
     picked.extend(sorted((root / "docs").glob("*.md")))
+    # 按读者分的四个目录；ADR 与参考快照记录决策经过和取证原文，不在本检查范围。
+    for reader in ("guide", "deploy", "dev", "maintain"):
+        picked.extend(sorted((root / "docs" / reader).glob("*.md")))
     picked.extend(sorted((root / ".claude/skills").glob("*/SKILL.md")))
     picked.extend(sorted((root / "web").glob("*.html")))
     for directory in ("src", "scripts", "tests"):

@@ -36,12 +36,15 @@ def download_sections(version: str, *, lite_installer: bool = False,
     base = f"{directory}/Peach-{version}-windows-x64"
     tools = (f"[FFmpeg]({base}-tools-ffmpeg.zip)", f"[untrunc]({base}-tools-untrunc.zip)",
              f"[cloudflared]({base}-tools-cloudflared.zip)")
-    fields = {"docs": DOCS, "macos_guide": f"{DOCS}/{text.MACOS_GUIDE_ANCHOR}", "directory": directory, "base": base,
+    fields = {"directory": directory, "base": base,
               "version": version, "images": f"`longmeidao/peach:{version}`<br>`ghcr.io/peach-mitao/peach:{version}`",
               "face": f"{base}-tools-face-models.zip",
               "quarantine": '`sudo /usr/bin/xattr -rd com.apple.quarantine "/Applications/Peach.app"`'}
+    # 每种语言链到自己那一版文档：中文在 docs/，英文译本在 docs/en/。
     english, chinese = (text.SECTION[language].format(
-        **fields, tools=text.TOOL_SEPARATOR[language].join(tools),
+        **fields, docs=DOCS + text.DOCS_SUBDIRECTORY[language],
+        macos_guide=f"{DOCS}{text.DOCS_SUBDIRECTORY[language]}/{text.MACOS_GUIDE_ANCHOR[language]}",
+        tools=text.TOOL_SEPARATOR[language].join(tools),
         lite=text.LITE_ROW[language].format(base=base) if lite_installer else "") for language in ("en", "zh-CN"))
     return english, chinese
 

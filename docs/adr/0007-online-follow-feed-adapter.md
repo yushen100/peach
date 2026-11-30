@@ -1,7 +1,9 @@
 # ADR-0007：在线追更首先复用 RSS/Atom 协议
 
-- 状态：Superseded by ADR-0019（边界原则仍有效）
+- 状态：已被 ADR-0019 取代
 - 日期：2026-08-14
+- 备注：边界原则仍有效
+- 被取代：[ADR-0019](0019-site-follow-connectors-and-variant-grouping.md)（站点连接器取代 `FeedAdapter` 的实现选择；只在显式调用时联网、条件请求、候选带出处等边界原则由连接器继承）
 - 取代说明（2026-08-29 补记）：本 ADR 的**实现选择**已被推翻，ADR-0019 记录了七个实际
   来源实测无一提供 feed，站点连接器取代了 `FeedAdapter`。同日删除 `FeedAdapter`、
   `FeedSnapshotStore` 及其专属 DTO 与 `feedparser` 依赖；`follow.py` 只剩连接器和存储层

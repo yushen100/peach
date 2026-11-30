@@ -1,7 +1,9 @@
 # ADR-0137：Windows 应用内更新校验发布摘要的 Ed25519 签名
 
-- 状态：已采纳，客户端公钥已写入。首把公钥由 v0.59.0 发布作业输出，同版 GitHub 与 R2 清单均通过验签。
+- 状态：已采纳
 - 日期：2026-11-04
+- 备注：客户端公钥已写入。首把公钥由 v0.59.0 发布作业输出，同版 GitHub 与 R2 清单均通过验签。
+- 修订：[ADR-0012](0012-version-and-update-boundary.md)（「只检查、不安装」不再覆盖独立包：Windows 独立包在应用内更新，安装前校验发布摘要的 Ed25519 签名）
 - 关系：补充 [ADR-0012](0012-version-and-update-boundary.md) 的更新边界、[ADR-0120](0120-standalone-update-client-compatibility.md) 的旧客户端兼容门槛与 [ADR-0127](0127-verified-release-artifact-promotion.md) 的晋级发布；macOS 的 Sparkle 签名见 [ADR-0130](0130-macos-sparkle-in-app-update.md)，两者密钥分开
 - 参考：javm（MIT）提交 `db840dd` 与其 `docs/decisions/0035-auto-update.md`：发布清单 Ed25519 签名、公钥打进安装包、校验失败回退不升级。只借做法，不含其代码
 
@@ -52,7 +54,7 @@ R2 发布在同版本目录一并上传签名文件。签名缺失或未通过�
 
 ## 依赖
 
-Ed25519 用已锁定的 `cryptography==50.0.2`。它原是 `smbprotocol` 的传递依赖，Windows 独立包里已经带着；现在在 `pyproject.toml` 直接声明并登记导入归属。[REUSE](../REUSE.md) 里 `certs.py` 不用 `cryptography` 的理由是证书生命周期策略与 CA 安装方式，与签名校验无关。
+Ed25519 用已锁定的 `cryptography==50.0.2`。它原是 `smbprotocol` 的传递依赖，Windows 独立包里已经带着；现在在 `pyproject.toml` 直接声明并登记导入归属。[REUSE](../dev/DEPENDENCY_POLICY.md#peach-必须自研的领域逻辑) 里 `certs.py` 不用 `cryptography` 的理由是证书生命周期策略与 CA 安装方式，与签名校验无关。
 
 ## 已拒绝方案
 

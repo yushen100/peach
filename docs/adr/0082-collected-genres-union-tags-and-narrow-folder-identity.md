@@ -1,7 +1,9 @@
 # ADR-0082：生词收录后按并集补标签，人批准标签只增不删，目录名窄兜底认番号
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-09-27
+- 修订：[ADR-0018](0018-narrow-auto-apply-for-empty-scraped-fields.md)（第 3 条加了文件名读不出番号时的目录名窄兜底）
+- 修订：[ADR-0079](0079-stale-decisions-rejudge-and-fc2-descriptive-names-auto-reject.md)（决策二里人批准的标签只增不删，带 `pending_genres` 的行在词收录后按并集补标签）
 - 相关：ADR-0018、ADR-0038、ADR-0052、ADR-0079
 
 ## 背景

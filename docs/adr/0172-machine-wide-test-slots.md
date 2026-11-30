@@ -2,7 +2,8 @@
 
 - 状态：已采纳
 - 日期：2026-11-16
-- 关系：修订 [ADR-0128](0128-test-selection-contracts-and-verified-mainline.md) 第 4 条「正式入口不取得机器级资源锁」；仓库全量锁、集成锁与 [ADR-0121](0121-release-rehearsal-and-atomic-publication.md) 的发布流程不变
+- 修订：[ADR-0128](0128-test-selection-contracts-and-verified-mainline.md)（第 4 条「正式入口不取得机器级资源锁」：正式测试入口按整机名额排队）
+- 关系：仓库全量锁、集成锁与 [ADR-0121](0121-release-rehearsal-and-atomic-publication.md) 的发布流程不变
 
 ## 背景
 

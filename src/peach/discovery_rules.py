@@ -5,7 +5,8 @@ import re
 FILE_BROWSER_TRASH = '.peach-file-trash'
 
 
-# 厂商保留名称的来源与边界见 docs/REUSE.md「系统元数据发现过滤」。
+# 厂商保留名称按完整目录段或文件名匹配，不排除任意 `@` 或点开头的名字；用户可见的范围见
+# docs/deploy/OPERATIONS.md「扫描一个目录」。
 _DIRECTORIES = frozenset({
     '@eadir', '@tmp', '@sharebin', '#recycle', '#snapshot', '@snapshot',
     '@recycle', '@recently-snapshot', '.@__thumb', '.@__qini', '.@upload_cache', '.streams',

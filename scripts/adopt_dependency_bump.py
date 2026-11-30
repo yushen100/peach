@@ -69,7 +69,7 @@ RECIPES = {
     "web": {
         "label": "根 package.json（本地固定 web 依赖）",
         "manifests": ("package.json", "package-lock.json"),
-        "derived": ("web/vendor/", "web/index.html", "web/dist/", "docs/REUSE.md",
+        "derived": ("web/vendor/", "web/index.html", "web/dist/",
                     "frontend/src/player/videojs.ts", "tests/test_web_ui.py",
                     "frontend/src/react/photo-lightbox/photo-lightbox.ts",
                     "frontend/test/react/photo-lightbox.test.tsx"),

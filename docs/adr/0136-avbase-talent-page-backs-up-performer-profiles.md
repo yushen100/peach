@@ -1,6 +1,6 @@
 # ADR-0136：avbase 女优页给补女优资料后继补位
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-11-04
 - 关系：扩展 [ADR-0067](0067-performer-profiles-land-in-their-own-table.md) 的来源链；落库口径照 [ADR-0052](0052-entity-results-land-when-evidence-is-sufficient.md)
 

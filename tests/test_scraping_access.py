@@ -361,7 +361,7 @@ class ScrapingAccessTests(unittest.TestCase):
 
         登录墙不一定回 403。跟完重定向落在登录页的那次响应是 200，只看状态码的判据
         会把一次「其实什么都没取到」报成可连接。反过来，只剩状态码可看的 403 也不许
-        报成登录墙：`docs/SOURCING.md` 记着那些 403 多半是出口 IP 被封，去官网登录
+        报成登录墙：那些 403 多半是出口 IP 被封（`docs/dev/SCRAPING_INTERNALS.md`「撞上 403 或验证页之后」），去官网登录
         白做一场，正确动作是等或换出口。措辞与元数据来源同源，页面不另写一份。
         """
         contract = SimpleNamespace(follow_secrets_root=self.root)

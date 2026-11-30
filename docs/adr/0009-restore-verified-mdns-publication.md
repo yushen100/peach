@@ -1,8 +1,9 @@
 # ADR-0009：恢复已验证的 mDNS 发布语义
 
-- 状态：Accepted（2026-08-21 补充双机命名与 macOS 系统发布器）
+- 状态：已采纳
 - 日期：2026-08-14
-- 取代：ADR-0004 中 Windows 使用 `DnsServiceRegister` 的局部决策
+- 备注：2026-08-21 补充双机命名与 macOS 系统发布器
+- 修订：[ADR-0004](0004-network-and-profile-boundary.md)（Windows 使用 `DnsServiceRegister` 发布 mDNS 的局部决策）
 
 ## 背景
 

@@ -1,7 +1,8 @@
 # ADR-0181：Windows 托盘在默认浏览器中打开 Peach
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-11-28
+- 修订：[ADR-0179](0179-native-peach-windows-with-browser-fallback.md)（Windows 托盘和独立启动器改在系统默认浏览器里打开 Peach）
 
 ## 背景
 

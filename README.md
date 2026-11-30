@@ -10,8 +10,8 @@ A local-first video metadata scraper and media manager.
 [![CI pipelines](https://img.shields.io/github/actions/workflow/status/peach-mitao/peach/test.yml?branch=master&label=CI&logo=githubactions&logoColor=white)](https://github.com/peach-mitao/peach/actions/workflows/test.yml)
 [![License](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue?logo=gnu&logoColor=white)](LICENSE)
 [![Translation status](https://hosted.weblate.org/widget/peach/svg-badge.svg)](https://hosted.weblate.org/engage/peach/)
-[![Windows x64](https://img.shields.io/badge/Windows-x64-0078D4)](docs/deploy/INSTALL_WINDOWS.md)
-[![macOS DMG](https://img.shields.io/badge/macOS-DMG-555555?logo=apple&logoColor=white)](docs/deploy/OPERATIONS.md#macos-独立测试包)
+[![Windows x64](https://img.shields.io/badge/Windows-x64-0078D4)](docs/en/deploy/INSTALL_WINDOWS.md)
+[![macOS DMG](https://img.shields.io/badge/macOS-DMG-555555?logo=apple&logoColor=white)](docs/en/deploy/INSTALL_MACOS.md)
 [![Age restrictions](https://img.shields.io/badge/age-18%2B-555555)](#license)
 
 ## Screenshots
@@ -57,19 +57,20 @@ Movie demo data; see [asset credits and licenses](https://peach.video/en/credits
 | --- | --- |
 | Windows x64 | [Installer](https://github.com/peach-mitao/peach/releases/download/v0.64.0/Peach-0.64.0-windows-x64-setup.exe) · [Portable](https://github.com/peach-mitao/peach/releases/download/v0.64.0/Peach-0.64.0-windows-x64.zip) |
 | macOS | [Apple Silicon / ARM64](https://github.com/peach-mitao/peach/releases/download/v0.64.0/Peach-0.64.0-macos-arm64.dmg) · [Intel / x86_64](https://github.com/peach-mitao/peach/releases/download/v0.64.0/Peach-0.64.0-macos-x86_64.dmg) |
-| Docker / NAS | [Deployment guide](docs/deploy/DOCKER.md) |
-| Source | [Setup instructions](docs/deploy/OPERATIONS.md#从源码运行windowsmacos); requires Git, uv and Python 3.14+ |
+| Docker / NAS | [Deployment guide](docs/en/deploy/DOCKER.md) |
+| Source | [Setup instructions](docs/en/deploy/INSTALL_SOURCE.md); requires Git, uv and Python 3.14+ |
 
-Choose your media folders after installation, then scan to start browsing and playing. Windows test packages lack code signing. macOS test packages use ad-hoc signatures and lack Apple notarization. Verify the download before opening it. See the [Windows guide](docs/deploy/INSTALL_WINDOWS.md) and [macOS guide](docs/deploy/OPERATIONS.md#macos-独立测试包).
+Choose your media folders after installation, then scan to start browsing and playing. Windows test packages lack code signing. macOS test packages use ad-hoc signatures and lack Apple notarization. Verify the download before opening it. See the [Windows guide](docs/en/deploy/INSTALL_WINDOWS.md) and [macOS guide](docs/en/deploy/INSTALL_MACOS.md).
 
 ## Documentation
 
 - [Help guide](https://peach.video/en/help/) covers installation, network access, storage, cloud drives, and troubleshooting.
-- [Setup and configuration](docs/deploy/OPERATIONS.md) covers first run, access, backups, and upgrades.
-- [Media sources](docs/SOURCING.md), [local downloads](docs/guide/LOCAL_DOWNLOAD.md), and [external players](docs/guide/EXTERNAL_PLAYERS.md) cover individual features.
-- [Diagnostics and data sharing](docs/guide/DIAGNOSTICS.md) explains what to collect for a report. See the [changelog](CHANGELOG.md) for version changes.
+- The [documentation map](docs/en/README.md) lists every document in the repository by reader.
+- [Everyday use and maintenance](docs/en/deploy/OPERATIONS.md) covers first-time setup, scanning, playback, backups, and upgrades. The [configuration reference](docs/en/deploy/CONFIGURATION.md) and [network access](docs/en/deploy/NETWORK_ACCESS.md) describe settings and ways to reach Peach.
+- [Supported sources](docs/en/guide/SOURCES.md), [local downloads](docs/en/guide/LOCAL_DOWNLOAD.md), and [external players](docs/en/guide/EXTERNAL_PLAYERS.md) cover individual features.
+- [Troubleshooting](docs/en/guide/TROUBLESHOOTING.md) and [diagnostics and data sharing](docs/en/guide/DIAGNOSTICS.md) explain what to do when something goes wrong and what to collect for a report. See the [changelog](CHANGELOG.md) for version changes.
 
-Development: [Contributing](CONTRIBUTING.md) · [Development guide](AGENTS.md) · [Testing](docs/dev/TESTING.md)
+Development: [Contributing](CONTRIBUTING.md) · [Getting started with development](docs/en/dev/DEVELOPING.md) · [Testing](docs/en/dev/TESTING.md)
 
 ## Reporting problems
 
@@ -77,11 +78,11 @@ Development: [Contributing](CONTRIBUTING.md) · [Development guide](AGENTS.md) �
 
 ## Translation
 
-Peach is translated on [Hosted Weblate](https://hosted.weblate.org/engage/peach/). The current English is an AI draft, so suggestions and votes are welcome. See [Contributing](CONTRIBUTING.md#翻译) for the details.
+Peach is translated on [Hosted Weblate](https://hosted.weblate.org/engage/peach/). The current English is an AI draft, so suggestions and votes are welcome. See [Contributing](CONTRIBUTING.md#translation) for the details.
 
 ## Related projects
 
-Thanks to [amane](https://github.com/sqzw-x/amane), [Gfriends](https://github.com/gfriends/gfriends) and [CloudDrive2](https://www.clouddrive2.com/). See the [reuse inventory](docs/REUSE.md) for full credits.
+Thanks to [amane](https://github.com/sqzw-x/amane), [Gfriends](https://github.com/gfriends/gfriends) and [CloudDrive2](https://www.clouddrive2.com/). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for every third-party component and its license.
 
 ## Star History
 
@@ -95,6 +96,6 @@ Thanks to [amane](https://github.com/sqzw-x/amane), [Gfriends](https://github.co
 
 ## License
 
-[AGPL-3.0-or-later](LICENSE) · Copyright (C) 2026 The Peach contributors. Third-party components retain their own licenses. Use of the Peach name and logo follows the [name and logo policy](docs/TRADEMARKS.md).
+[AGPL-3.0-or-later](LICENSE) · Copyright (C) 2026 The Peach contributors. Third-party components retain their own licenses. Use of the Peach name and logo follows the [name and logo policy](docs/en/TRADEMARKS.md).
 
 Manage only media you own or are authorized to use, subject to laws, copyright and source-platform access, age and regional restrictions. Peach does not provide video resources or access to paid content.

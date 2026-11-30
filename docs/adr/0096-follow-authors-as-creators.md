@@ -1,7 +1,10 @@
 # ADR-0096：关注作者落成创作者实体
 
-状态：已接受。最后复核：2026-10-08。
-关系：修订 [ADR-0019](0019-site-follow-connectors-and-variant-grouping.md) 的作者别名一节；按 [ADR-0052](0052-entity-results-land-when-evidence-is-sufficient.md) 直接落库；遵守 [ADR-0095](0095-entity-classification.md) 的同名规则；后继派发沿用 [ADR-0040](0040-tasks-declare-followups-at-the-end.md)。
+- 状态：已采纳
+- 日期：2026-10-08
+- 最后复核：2026-10-08
+- 修订：[ADR-0019](0019-site-follow-connectors-and-variant-grouping.md)（作者别名一节：关注作者落成创作者实体）
+- 关系：按 [ADR-0052](0052-entity-results-land-when-evidence-is-sufficient.md) 直接落库；遵守 [ADR-0095](0095-entity-classification.md) 的同名规则；后继派发沿用 [ADR-0040](0040-tasks-declare-followups-at-the-end.md)。
 
 ## 背景
 

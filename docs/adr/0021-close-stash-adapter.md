@@ -1,8 +1,9 @@
 # ADR-0021：关掉 Stash adapter，媒体解析只留文件系统
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-09-01
-- 关系：收束 ADR-0002 的 Stash 部分；[docs/dev/STASH.md](../dev/STASH.md) 的第 5 步；修订完成第 6 步
+- 修订：[ADR-0002](0002-media-engine-and-stash.md)（Stash adapter 部分：关闭 Stash adapter，媒体解析只留文件系统）
+- 关系：[docs/dev/STASH.md](../dev/STASH.md) 的第 5 步；修订完成第 6 步
 
 ## 背景
 

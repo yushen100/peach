@@ -1,8 +1,9 @@
 # ADR-0156：界面翻译以 zh-CN 语言资源为源，术语表与门槛放在仓库里
 
-- 状态：已采纳，分阶段实施；第一阶段随本 ADR 合入，第三阶段的①信封与接入点（PR #544）于 2026-11-09、②显示表与③a 任务中心说明句（PR #600、#603）于 2026-11-12 合入；第四阶段于 2026-11-12 开放 Weblate
+- 状态：已采纳
 - 日期：2026-11-08
-- 修订：[ADR-0159](0159-interface-text-lives-only-in-locale-resources.md) 把语言资源搬到 `resources/locales/`，后端不再写中文原文、日志改用英文、命令行跟系统语言；第一、三、七条以 ADR-0159 为准。
+- 备注：分阶段实施；第一阶段随本 ADR 合入，第三阶段的①信封与接入点（PR #544）于 2026-11-09、②显示表与③a 任务中心说明句（PR #600、#603）于 2026-11-12 合入；第四阶段于 2026-11-12 开放 Weblate
+- 被修订：[ADR-0159](0159-interface-text-lives-only-in-locale-resources.md)（第一条「资源位置」、第三条「后端界面文案」与第七条「第三阶段批次」：语言资源搬到 `resources/locales/`，后端不写中文原文，日志用英文，命令行跟系统语言）
 - 关系：[ADR-0153](0153-content-translations-live-beside-originals.md) 管内容翻译和翻译平台的备选顺序，本 ADR 管界面文案；沿用 [ADR-0022](0022-frontend-vite-preact-strangler.md) 的前端产物入库与 [ADR-0031](0031-frontend-react-boardui-tailwind.md) 的 React 迁移边界。需求来自 issue #398。
 
 ## 背景

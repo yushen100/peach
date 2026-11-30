@@ -426,7 +426,7 @@ it('CloudDrive 建议按硬盘分三档，页内只留怎么填，原理链到�
   expect(host.querySelector('details')?.open).toBe(false);
   expect([...host.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
     'https://www.clouddrive2.com/help.html',
-    'https://github.com/peach-mitao/peach/blob/master/docs/CLOUDDRIVE.md',
+    'https://github.com/peach-mitao/peach/blob/master/docs/guide/CLOUDDRIVE.md',
   ]);
 });
 

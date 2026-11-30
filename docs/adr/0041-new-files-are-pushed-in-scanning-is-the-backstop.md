@@ -1,8 +1,8 @@
 # ADR-0041：新文件由事件推进来，全量扫描只负责补漏
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-09-22
-- 关系：第七条已被 [ADR-0155](0155-push-discovery-backstop-is-manual-sync.md) 取代：应用从未有定期全量扫描，漏掉的文件由「同步新增文件」补齐
+- 被修订：[ADR-0155](0155-push-discovery-backstop-is-manual-sync.md)（第七条被取代：应用从未有定期全量扫描，漏掉的文件由「同步新增文件」补齐）
 
 ## 背景
 
