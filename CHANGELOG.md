@@ -57,6 +57,9 @@ Entries are written for users to scan: one sentence each, saying where something
 
 ### Fixed / 修复
 
+- **Library**: Open the File Browser action menu with a right-click or long press and drag to select several rows. / **馆藏**：浏览文件支持右键或长按调出操作菜单，也可拖动框选多行。
+- **Interface**: Keep drag selection responsive in the library grid and shared lists. / **界面**：改善馆藏网格和共用列表的框选拖动响应。
+
 - **Library**: File Browser can move, rename, trash and restore files on mapped CloudDrive2 115 mounts (#939). / **馆藏**：浏览文件可在已关联 CloudDrive2 的 115 挂载上移动、重命名、移入回收站和还原（#939）。
 - **Interface**: Use regular text for update banner actions and align headings, counts, and secondary labels with the app's type scale. / **界面**：更新横幅按钮使用常规字重，标题、计数和辅助文字统一采用应用字阶。
 

@@ -19,7 +19,7 @@ describe('首页文件夹浏览', () => {
         const names = params.get('dir') === 'desc' ? ['sample-3.txt', 'sample-2.txt', 'sample-1.txt'] : ['sample-1.txt', 'sample-2.txt', 'sample-3.txt'];
         return route.fulfill({ json: { root: root.id, roots: [root], relative: '', state: 'ready',
           path: root.mount, total: 3, offset: 0, next_offset: null, directories: [],
-          files: names.map(name => ({ name, size: 12, asset_id: null })) } });
+          files: names.map(name => ({ name, size: 12, asset_id: ITEM.plain })) } });
       });
     });
     const { page } = opened;
@@ -41,15 +41,24 @@ describe('首页文件夹浏览', () => {
       const rows = dialog.locator('[data-media-directory-row]');
       await rows.first().waitFor();
       assert.equal(await dialog.locator('thead th[data-key="select"]').count(), 0);
-      await dialog.getByRole('button', { name: '多选模式', exact: true }).click();
-      await dialog.getByRole('button', { name: '退出多选', exact: true }).waitFor();
-      await dialog.locator('thead th[data-key="select"]').waitFor();
       const first = (await rows.first().boundingBox())!;
       const second = (await rows.nth(1).boundingBox())!;
       await page.mouse.move(first.x + 86, first.y + 8);
       await page.mouse.down();
       await page.mouse.move(first.x + 117, second.y + second.height - 3, { steps: 8 });
+      await dialog.locator('[data-card-selection-rectangle]').waitFor();
+      await rows.first().and(dialog.locator('[data-rectangle-hit]')).waitFor();
+      assert.equal(await dialog.locator('thead th[data-key="select"]').count(), 0);
       await page.mouse.up();
+      await dialog.getByRole('button', { name: '退出多选', exact: true }).waitFor();
+      await dialog.locator('thead th[data-key="select"]').waitFor();
+      assert.equal(await dialog.locator('[data-media-directory-row][data-board-selected]').count(), 2);
+      const menu = page.getByRole('menu', { name: '快捷操作' });
+      await rows.first().locator('[data-media-directory-name]').click({ button: 'right' });
+      await menu.getByRole('menuitem', { name: '复制路径', exact: true }).waitFor();
+      assert.equal(await menu.getByRole('menuitem', { name: '重命名', exact: true }).count(), 0);
+      await page.keyboard.press('Escape');
+      await menu.waitFor({ state: 'hidden' });
       assert.equal(await dialog.locator('[data-media-directory-row][data-board-selected]').count(), 2);
       await fullscreen.click();
       assert.equal(await dialog.locator('[data-directory-fullscreen]').count(), 1);
@@ -139,6 +148,15 @@ describe('首页文件夹浏览', () => {
           return node.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2));
         });
         assert.equal(hit, true, '文件浏览应在原生播放对话框之上并可交互');
+        if (!viewport.mobile) {
+          const fileRow = dialog.locator('[data-media-directory-row]');
+          await fileRow.locator('[data-media-directory-name]').click({ button: 'right' });
+          const select = stage.getByRole('menuitem', { name: '选择', exact: true });
+          await select.click();
+          await dialog.getByRole('button', { name: '退出多选', exact: true }).waitFor();
+          await page.keyboard.press('Escape');
+          await dialog.getByRole('button', { name: '多选模式', exact: true }).waitFor();
+        }
         await dialog.getByRole('button', { name: '返回上级目录', exact: true }).click();
         await page.keyboard.press('Escape');
         await dialog.waitFor({ state: 'hidden' });
