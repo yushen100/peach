@@ -39,6 +39,8 @@ export interface EntityPageData extends EntityHeroData {
   related_performers?: (HeroCostar & IndexPerson)[];
   labels?: IndexPerson[];
   has_image?: boolean;
+  user_image?: boolean;
+  representative_cover?: import('@peach/card-art').CoverItem;
   image_version?: string;
   has_avatar?: boolean;
   avatar_stand_in?: boolean;
@@ -56,22 +58,10 @@ export interface EntityMergePair {
   other: { id: number; canonical_name: string; works: number };
 }
 
-/** 添加别名撞上另一份同类档案。撞的是对方的名字时别名没写；`shared` 是撞上对方的别名，
- *  别名照常写了（同名的不一定是同一份），页面再问要不要合并。 */
-export interface EntityAliasConflict extends EntityMergePair {
-  shared?: boolean;
-}
-
 /** 保留作品多的一侧；作品数相同保留当前页，一次点击不先替用户决定旧 ID 指向哪边。 */
 export function mergeSides(pair: EntityMergePair) {
   const keepCurrent = pair.current.works >= pair.other.works;
   return keepCurrent ? { keep: pair.current, absorb: pair.other } : { keep: pair.other, absorb: pair.current };
-}
-
-export interface EntityAliasWriteResult {
-  added?: boolean;
-  alias?: string;
-  conflict?: EntityAliasConflict;
 }
 
 export interface EntityMergeResult {
@@ -142,9 +132,6 @@ export interface EntityPageHelpers {
   receipt(message: string, options?: { undo?: () => Promise<void> }): void;
   /** 失败回执（`actionFailure`）。 */
   failure(label: string, error: unknown): void;
-  /** 「添加别名」弹层：表单与回执在壳里，写回交给 `write`（页面的 mutation，成功后重取资料与作品）。 */
-  aliasForm(mine: string[], write: (payload: { alias: string; remove?: boolean }) => Promise<EntityAliasWriteResult>):
-    Promise<EntityAliasWriteResult | undefined>;
   /** 图集那两枚源文件键；`done` 在对账改动了这一组之后重取它。 */
   sourceToolsHtml(setId: number): string;
   wireSourceTools(root: Element, done: () => void): void;

@@ -85,18 +85,25 @@
 }
 .peach-react :is([data-item-edit], [data-entity-merge]) [data-entity-option][aria-selected="true"] { background: var(--hover); color: var(--ink); }
 .peach-react :is([data-item-edit], [data-entity-merge]) [data-entity-option="new"] { color: var(--ink); font-weight: 500; }
+.peach-react [data-edit-entity-face] {
+  display: grid;
+  @apply relative size-6 flex-none place-items-center overflow-hidden rounded-full bg-background-primary-hover text-caption-2-medium text-text-secondary;
+}
+.peach-react [data-edit-entity-face="studio"] { @apply rounded-md; }
+.peach-react [data-edit-entity-face][data-in-chip] { @apply ms-1 size-5; }
+.peach-react [data-edit-entity-face] img { @apply absolute inset-0 size-full object-cover; }
 
 @media (max-width: 560px) {
   .peach-react [data-item-edit] [data-edit-row] { grid-template-columns: 1fr; gap: 4px; }
 }
 
-/* 封面：控件列里左边缩略图（按竖封面比例，横图居中裁），右边几种换法竖排、等宽，顶端与缩略图齐；
-   三个按钮（32px×3 加两道 6px）正好约等于缩略图高。状态在按钮下面。样张就地展开成一排小图。 */
+/* 已有封面复用作品卡的正封取景。待保存图片在相同尺寸内居中预览，样张在下方横排。 */
 .peach-react [data-item-edit] [data-cover-row] { display: flex; gap: 12px; align-items: flex-start; }
 .peach-react [data-item-edit] [data-cover-preview] {
   flex: none;
   width: 80px;
-  aspect-ratio: 3 / 4;
+  --card-ratio: 3 / 4;
+  aspect-ratio: var(--card-ratio);
   border: 1px solid var(--line);
   border-radius: 8px;
   overflow: hidden;
@@ -105,7 +112,8 @@
   place-items: center;
   color: var(--muted);
 }
-.peach-react [data-item-edit] [data-cover-preview] img { width: 100%; height: 100%; object-fit: cover; object-position: right center; display: block; }
+.peach-react [data-item-edit] [data-cover-preview="framed"] { --pic-radius: 8px; }
+.peach-react [data-item-edit] [data-cover-preview]:not([data-cover-preview="framed"]) img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .peach-react [data-item-edit] [data-cover-preview] svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.5; }
 .peach-react [data-item-edit] [data-cover-actions] { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 /* 封面状态挨着按钮，不按输入框文字缩进。 */
@@ -137,5 +145,3 @@
 .peach-react [data-item-edit] [data-cover-sample]:hover,
 .peach-react [data-item-edit] [data-cover-sample]:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ink-2); }
 .peach-react [data-item-edit] [data-cover-sample] img { width: 100%; height: 100%; object-fit: cover; display: block; }
-/* 现有封面多是双联封面，正封在右半边；待保存的那张（播放器画面、上传的图）按原样居中。 */
-.peach-react [data-item-edit] [data-cover-preview][data-pending] img { object-position: center; }

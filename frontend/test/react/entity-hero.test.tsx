@@ -30,7 +30,7 @@ const performer = (extra: Partial<EntityHeroData> = {}): EntityHeroData => ({
 
 function actions(patch: Partial<EntityHeroActions> = {}): EntityHeroActions {
   return {
-    openEntity: vi.fn(), chooseName: vi.fn(), addAlias: vi.fn(), follow: vi.fn(async () => {}),
+    openEntity: vi.fn(), follow: vi.fn(async () => {}),
     refreshFeedAfterCheck: vi.fn(), feedAction: vi.fn(async () => {}), avatarPicked: vi.fn(),
     openFollowAuthor: vi.fn(), confirmFollowAuthor: vi.fn(async () => {}), ...patch,
   };
@@ -56,28 +56,41 @@ async function open(initial: EntityHeroProps) {
 }
 
 describe('排版用的纯函数', () => {
-  it('名称菜单提供当前档案的删除入口并交给页面确认', async () => {
+  it('编辑资料提供当前档案的删除入口并交给页面确认', async () => {
     const acts = actions({ deleteProfile: vi.fn() });
     const host = await open(props({ actions: acts }));
-    await click(host.querySelector('[data-namepick-toggle]'));
-    const item = document.querySelector('[data-namepick-delete]');
+    await click(host.querySelector('[data-profile-edit-open]'));
+    const item = document.querySelector('[data-profile-delete]');
     expect(item?.textContent).toContain('删除…');
     await click(item);
     expect(acts.deleteProfile).toHaveBeenCalledTimes(1);
   });
 
-  it('Alt 点击删除菜单文字保留菜单并交给文案编辑器处理', async () => {
+  it('资料页和编辑弹窗都从本地显示 Instagram 站标', async () => {
+    const url = 'https://instagram.com/example';
+    const host = await open(props({ entity: performer({
+      links: [{ link_id: 2, link_kind: 'official', clickable: true, label: 'Instagram', url }],
+      profile_edit: { revision: '1', fields: {}, links: { 'link:2': { label: 'Instagram', url } } },
+    }) }));
+    expect(host.querySelector('[data-link] use[href="#i-brand-instagram"]')).not.toBeNull();
+    await click(host.querySelector('[data-profile-edit-open]'));
+    await click(document.querySelector('[data-profile-links] summary'));
+    const mark = document.querySelector('[data-profile-link-mark]');
+    expect(mark?.querySelector('use[href="#i-brand-instagram"]')).not.toBeNull();
+  });
+
+  it('Alt 点击删除按钮文字保留编辑窗口并交给文案编辑器处理', async () => {
     const acts = actions({ deleteProfile: vi.fn() });
     const host = await open(props({ actions: acts }));
-    await click(host.querySelector('[data-namepick-toggle]'));
-    const item = document.querySelector('[data-namepick-delete]')!;
+    await click(host.querySelector('[data-profile-edit-open]'));
+    const item = document.querySelector('[data-profile-delete]')!;
     await act(async () => {
       item.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, altKey: true, pointerType: 'mouse' }));
       item.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, altKey: true, pointerType: 'mouse' }));
       item.dispatchEvent(new MouseEvent('click', { bubbles: true, altKey: true }));
     });
     expect(acts.deleteProfile).not.toHaveBeenCalled();
-    expect(document.querySelector('[data-namepick-delete]')).not.toBeNull();
+    expect(document.querySelector('[data-profile-delete]')).not.toBeNull();
   });
 
   it('语言切换保留所选艺名，名称菜单使用原始值提交统一名称', async () => {
@@ -94,11 +107,8 @@ describe('排版用的纯函数', () => {
     await act(async () => setNameLanguage('ja'));
     expect(host.querySelector('h2')?.textContent).toBe('楓カレン');
     expect(host.querySelector('[data-entity-portrait] img')?.getAttribute('alt')).toBe('楓カレン');
-    expect(given.actions.chooseName).not.toHaveBeenCalled();
-    await click(host.querySelector('[data-namepick-toggle]'));
-    expect(document.querySelector('[data-namepick-name="枫花恋"]')?.textContent).toContain('楓カレン');
-    await click(document.querySelector('[data-namepick-name="田中柠檬"]'));
-    expect(given.actions.chooseName).toHaveBeenCalledWith('田中柠檬');
+    await click(host.querySelector('[data-profile-edit-open]'));
+    expect(document.querySelector('[data-profile-editor] button[aria-haspopup="listbox"]')?.textContent).toContain('楓カレン');
     expect(given.entity.canonical_name).toBe('枫花恋');
   });
   it('厂牌与事务所显示独立的公司资料，不显示来源悬浮说明', async () => {
@@ -309,12 +319,14 @@ describe('画出什么', () => {
     expect(marks[1]?.querySelector('[data-entry-ordinal]')?.textContent).toBe('2');
   });
 
-  it('只剩一个名字的人也有名字菜单：一行统称，末尾那项是添别名', async () => {
-    const host = await open(props({ entity: performer({ aliases: [] }) }));
-    await click(host.querySelector('[data-namepick-toggle]'));
-    expect([...document.querySelectorAll('[data-namepick-name]')].map((item) => item.getAttribute('data-namepick-name')))
-      .toEqual(['葵つかさ']);
-    expect(document.querySelector('[data-namepick-alias]')?.getAttribute('role')).toBe('menuitem');
+  it('只有一个名称的档案仍可编辑头像、别名和简介', async () => {
+    const host = await open(props({ entity: performer({ aliases: [], user_aliases: ['旧写法'],
+      metadata: { user_profile_description: '自建档案' } }) }));
+    await click(host.querySelector('[data-profile-edit-open]'));
+    const editor = document.querySelector('[data-profile-editor="performer"]')!;
+    expect(editor.querySelector('[data-profile-avatar]')).not.toBeNull();
+    expect([...editor.querySelectorAll<HTMLTextAreaElement>('textarea[name="profile-aliases"], textarea[name="profile-description"]')]
+      .map(field => field.value)).toEqual(['旧写法', '自建档案']);
   });
 
   it('外链与同台艺人那两行交给壳接拖动与滚轮', async () => {
@@ -361,19 +373,6 @@ describe('点下去交给壳', () => {
     expect(studio.querySelector('a[data-studio-link="WILL"]')?.getAttribute('href')).toBe('/studios/WILL');
   });
 
-  it('名字下拉：挑另一个写法交给壳换统称，挑当前那个不动，末尾那项是添别名', async () => {
-    const acts = actions();
-    const host = await open(props({ actions: acts }));
-    await click(host.querySelector('[data-namepick-toggle]'));
-    await click(document.querySelector('[data-namepick-name="葵つかさ"]'));
-    expect(acts.chooseName).not.toHaveBeenCalled();
-    await click(host.querySelector('[data-namepick-toggle]'));
-    await click(document.querySelector('[data-namepick-name="葵司"]'));
-    expect(acts.chooseName).toHaveBeenCalledWith('葵司');
-    await click(host.querySelector('[data-namepick-toggle]'));
-    await click(document.querySelector('[data-namepick-alias]'));
-    expect(acts.addAlias).toHaveBeenCalledTimes(1);
-  });
 });
 
 describe('关注里的来源', () => {

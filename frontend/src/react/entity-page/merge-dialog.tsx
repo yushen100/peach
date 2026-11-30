@@ -29,7 +29,7 @@ export function MergeDialog({ kind, currentId, close, onMerged }: {
   useEffect(() => {
     const { close: done, onMerged: merged } = given.current;
     const dialog = formModal({
-      title: t('shell:entityMerge.title'), confirmLabel: t('shell:entityMerge.confirm'), backdropCloses: false,
+      title: t('shell:entityMerge.title'), confirmLabel: t('shell:entityMerge.confirm'), backdropCloses: false, deferShow: true,
       body: '<div class="peach-react" data-entity-merge-fields></div>',
       onConfirm: async () => {
         const pair = plan.current;
@@ -50,6 +50,7 @@ export function MergeDialog({ kind, currentId, close, onMerged }: {
     });
     return () => dialog.close();
   }, [kind]);
+  useEffect(() => { view?.dialog.show() }, [view]);
   return view ? createPortal(<UNSAFE_PortalProvider getContainer={() => overlayHost(view.dialog.dialog)}>
     <MergeFields kind={kind} currentId={currentId} onPlan={value => { plan.current = value }} />
   </UNSAFE_PortalProvider>, view.host) : null;

@@ -82,7 +82,7 @@ export function AvatarPicker({ kind, entityId, name, onPicked }: AvatarPickerPro
         </button>
       </span>
       <ModalFrame isOpen={open} onOpenChange={setOpen} width="avatar-picker" label={t('catalog:avatarPicker.change')}>
-        <PickerBody kind={kind} entityId={entityId} name={name} onPicked={onPicked}
+        <AvatarPickerBody kind={kind} entityId={entityId} name={name} onPicked={onPicked} localOnly={false}
           close={() => setOpen(false)} />
       </ModalFrame>
     </>
@@ -90,7 +90,7 @@ export function AvatarPicker({ kind, entityId, name, onPicked }: AvatarPickerPro
 }
 
 /** 弹层内容。只在弹层开着时挂载，候选也就只在这时候取。 */
-function PickerBody({ kind, entityId, name, onPicked, close }: AvatarPickerProps & { close(): void }) {
+export function AvatarPickerBody({ kind, entityId, name, onPicked, close, localOnly }: AvatarPickerProps & { close(): void; localOnly: boolean }) {
   const file = useRef<HTMLInputElement>(null);
   const grid = useOverlayScrollbar<HTMLDivElement>();
   const [url, setUrl] = useState('');
@@ -107,6 +107,7 @@ function PickerBody({ kind, entityId, name, onPicked, close }: AvatarPickerProps
   const listing = useQuery({
     queryKey: key,
     queryFn: ({ signal }) => fetchAvatarChoices(kind, entityId, signal),
+    enabled: !localOnly,
     // 失败或索引过期时重新读取；有效候选在反复开合时复用。
     retryOnMount: true,
     refetchOnMount: (query) => query.state.data?.index_stale ? 'always' : false,
@@ -158,10 +159,10 @@ function PickerBody({ kind, entityId, name, onPicked, close }: AvatarPickerProps
     || (!cropping && opening.error ? errorMessage(opening.error) : '')
     || (listing.error ? errorMessage(listing.error) : '');
   const busy = submit.isPending || opening.isPending;
-  const index = cropping ? '' : indexNote(data);
+  const index = cropping || localOnly ? '' : indexNote(data);
   // 只有候选那一份没取到时提示旁边给「重试」：提交和取封面失败，重来的是那颗键自己。
   const listingFailed = !!problem && !!listing.error && problem === errorMessage(listing.error);
-  const showGrid = listing.isPending || choices.length > 0;
+  const showGrid = !localOnly && (listing.isPending || choices.length > 0);
   const back = () => {
     submit.reset();
     opening.reset();
@@ -169,12 +170,12 @@ function PickerBody({ kind, entityId, name, onPicked, close }: AvatarPickerProps
   };
   return (
     <>
-      <ModalHeader title={cropping ? t('catalog:avatarPicker.cropTitle') : t('catalog:avatarPicker.change')}
+      <ModalHeader title={cropping ? t('catalog:avatarPicker.cropTitle') : t(localOnly ? 'catalog:membership.changeArtwork' : 'catalog:avatarPicker.change')}
         meta={!cropping && choices.length
           ? <span className="text-caption-1-regular text-text-secondary">{t('catalog:avatarPicker.choicesCount', { count: choices.length })}</span> : null}
         leading={cropping ? <IconButton icon={RiArrowLeftLine} size="small" aria-label={t('catalog:avatarPicker.backToChoices')}
           disabled={busy} onClick={back} /> : null}
-        description={cropping ? cropNote(cropping.choice) : pickerNote(name, data)} onClose={close} />
+        description={cropping ? cropNote(cropping.choice) : localOnly ? name : pickerNote(name, data)} onClose={close} />
       {index || problem ? <div className="flex shrink-0 flex-col gap-2" data-modal-content="">
         {index ? <Note tone="neutral">{index}</Note> : null}
         {problem ? <Note tone="error" action={listingFailed ? (
@@ -239,7 +240,7 @@ function PickerBody({ kind, entityId, name, onPicked, close }: AvatarPickerProps
           固定的那一块里：网格再长也不会把它们推到看不见的地方。 */}
       <footer data-modal-footer="tools" className="flex-col">
         {/* 番号那一条会出网，是有副作用的提交，所以配按钮；回车照样能交。 */}
-        <form className="flex min-w-0 items-center gap-2"
+        {!localOnly ? <form className="flex min-w-0 items-center gap-2"
           onSubmit={(event) => {
             event.preventDefault();
             if (code.trim() && !busy) opening.mutate({ via: 'code', code: code.trim() });
@@ -249,7 +250,7 @@ function PickerBody({ kind, entityId, name, onPicked, close }: AvatarPickerProps
           </div>
           <Button type="submit" variant="secondary" disabled={!code.trim()}
             {...busyProps(opens('code'))}>{t('catalog:avatarPicker.cropFromCover')}</Button>
-        </form>
+        </form> : null}
         <div className="flex flex-wrap items-center gap-3">
           <Button variant="secondary" onClick={() => file.current?.click()}
             {...busyProps(opens('file'))}>{t('catalog:avatarPicker.chooseFromDevice')}</Button>
@@ -258,13 +259,13 @@ function PickerBody({ kind, entityId, name, onPicked, close }: AvatarPickerProps
             className="hidden" onChange={pickFile} />
           <span className="text-caption-1-regular text-text-secondary">{t('catalog:avatarPicker.formatsHint')}</span>
           {/* 地址一行至少 224px：窄屏下和「从本机选图片」挤不进一行就整行换下去，输入框不被压成一条缝。 */}
-          <div className="flex min-w-0 flex-1 basis-56 items-center gap-2">
+          {!localOnly ? <div className="flex min-w-0 flex-1 basis-56 items-center gap-2">
             <div className="min-w-0 flex-1">
               <Input type="url" aria-label={t('catalog:avatarPicker.imageUrl')} placeholder="https://…" value={url} onChange={setUrl} />
             </div>
             <Button variant="secondary" disabled={!url.trim()} {...busyProps(opens('url'))}
               onClick={() => { if (!busy) opening.mutate({ via: 'url', url: url.trim() }) }}>{t('catalog:avatarPicker.useUrl')}</Button>
-          </div>
+          </div> : null}
         </div>
       </footer>
       </>
@@ -336,18 +337,20 @@ function CropStep({ kind, entityId, choice, busy, confirm }: {
     setBox(null);
   }
   const preview = box && size ? previewStyle(box, size) : null;
+  const person = kind === 'performer' || kind === 'creator';
+  const aspect = kind === 'series' ? 3 / 4 : 1;
   return (
     <>
       <div ref={frame} data-modal-body="footer" data-modal-content="" className="flex flex-1 flex-col items-center gap-4 overflow-y-auto">
         {src ? (
-          <CropFrame src={src} aspect={1} box={box} size={size}
+          <CropFrame src={src} aspect={aspect} box={box} size={size}
             label={t('catalog:avatarPicker.cropFrame', { label: choiceLabel(choice) })}
             onSize={(next) => {
               setSize(next);
               /* 这一格自己那张图从取景区里落默认框：检出脸就正好是批处理会截的那一块。
                  换成九宫格的某一格就居中，取景区只对它自己那张作数。 */
               if (isUsableSize(next)) {
-                setBox(base === choice.ref ? choiceFrame(choice, next, 1) : centeredBox(next, 1));
+                setBox(person && base === choice.ref ? choiceFrame(choice, next, aspect) : centeredBox(next, aspect));
               }
             }}
             onBox={setBox} />
@@ -368,7 +371,7 @@ function CropStep({ kind, entityId, choice, busy, confirm }: {
       <footer data-modal-footer="spread">
         {/* 圆预览就是它上线之后的样子。背景图和上面那张是同一个地址，不多取一次。 */}
         <span aria-hidden data-crop-preview
-          className="size-crop-preview shrink-0 rounded-full border border-separator-border bg-background-secondary-default bg-(image:--crop-preview) bg-(position:--crop-preview-at) bg-(length:--crop-preview-size) bg-no-repeat"
+          className={`${person ? 'rounded-full' : 'rounded-lg'} ${kind === 'series' ? 'aspect-3/4 w-12' : 'size-crop-preview'} shrink-0 border border-separator-border bg-background-secondary-default bg-(image:--crop-preview) bg-(position:--crop-preview-at) bg-(length:--crop-preview-size) bg-no-repeat`}
           style={preview ? {
             '--crop-preview': `url("${src}")`,
             '--crop-preview-size': preview.size,

@@ -51,6 +51,11 @@ export function advanceImageFallback(image: HTMLImageElement | null | undefined)
   if (chain.length) {
     const [next = '', ...rest] = chain;
     if ('dropStyle' in image.dataset) image.removeAttribute('style');
+    if ('coverFill' in image.dataset) {
+      delete image.dataset.coverFill;
+      image.classList.remove('poster', 'cover', 'front', 'panel');
+      image.removeAttribute('style');
+    }
     /* 脸框只描述第一环那张实体图。回落图是另一张照片，脸不在同一位置，尺寸也不是
        那个尺寸——留着它，下一次 load 就会拿上一张的脸去给这一张算放大倍数。
        这一条不受 `dropStyle` 开关管：脸框本来就只对第一环成立，没有「留着也对」

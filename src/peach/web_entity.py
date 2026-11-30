@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 from urllib.parse import urlsplit
 from uuid import uuid4
 
-from . import (company_profiles, entry_links, feeds, interface_text, link_status, performer_header, web_feeds,
+from . import (company_profiles, entity_profile_corrections, entry_links, feeds, interface_text, link_status, performer_header, web_feeds,
                web_follow)
 from .catalog_rules import (LENGTH_TAGS, dir_expr, photo_set_title, solo_performer_clause, tag_cat)
 from .coded_text import Said, coded
@@ -41,6 +41,7 @@ from .web_catalog import (
     JAV_ASSET_PREDICATE,
     VISIBLE_CATALOG_ASSET,
     attach_avatar_availability,
+    attach_cover_fields,
     processing_assets,
     processing_work,
     group_inputs,
@@ -50,6 +51,7 @@ from .web_catalog import (
     video_work_key,
 )
 from .web_state import WebContract
+from .western_artwork import artwork_key
 from . import entity_classification
 
 
@@ -292,6 +294,25 @@ def pending_work(contract: WebContract, connection, kind: str, entity_id: int) -
     return work
 
 
+def _attach_editable_profile(connection, entity, kind, aliases):
+    metadata = entity["metadata"]
+    corrections = entity_profile_corrections.current(metadata)
+    fields = {}
+    if kind in {"performer", "creator"}:
+        entity.update(performer_header.header(connection, entity["id"], entity["canonical_name"], metadata=metadata or {}))
+        fields = entity.pop("profile_edit_fields")
+        if 'japanese_av' in entity['identity_categories']:
+            from .performer_name_display import display
+            entity["name_display"] = display(connection, entity["id"], entity["canonical_name"], aliases, entity["name_groups"])
+    elif kind in {"studio", "agency"}:
+        sourced = company_profiles.public_profile(metadata)
+        fields = entity_profile_corrections.field_values(kind, metadata, None)
+        entity["company_profile"] = {key: {**sourced.get(key, {}), "value": value}
+                                     for key, value in fields.items() if value}
+    entity["profile_edit"] = {"revision": corrections.get("revision", ""), "fields": fields,
+                              "links": entity_profile_corrections.apply_links(entity, corrections)}
+
+
 def q_entity(contract: WebContract, args):
     """女优、厂牌、事务所等实体的资料页。
 
@@ -343,14 +364,7 @@ def q_entity(contract: WebContract, args):
         )]
         d.update(_performer_entries(contract, c, d, alias_rows) if kind == "performer" or 'japanese_av' in d['identity_categories']
                  else {"entry_links": []})
-        # 人物资料与按名义分组的别名。
-        if kind in {"performer", "creator"}:
-            d.update(performer_header.header(c, d["id"], d["canonical_name"]))
-            if 'japanese_av' in d['identity_categories']:
-                from .performer_name_display import display
-                d["name_display"] = display(c, d["id"], d["canonical_name"], alias_rows, d["name_groups"])
-        elif kind in {'studio', 'agency'}:
-            d['company_profile'] = company_profiles.public_profile(metadata)
+        _attach_editable_profile(c, d, kind, alias_rows)
         # 创作者在关注里的那一面（ADR-0096）：绑在名下的来源和同名等确认的那几组。
         d["follow"] = web_follow.entity_follow(contract, c, d["id"]) if kind == "creator" else None
         d["pending_work"] = pending_work(contract, c, kind, d["id"])
@@ -368,6 +382,8 @@ def q_entity(contract: WebContract, args):
         ).fetchone()
         d["asset_count"] = count
         d["representative_asset_id"] = rep
+        if kind == "series":
+            _attach_series_covers(contract, c, [d], "id")
         d["avatar_focus"] = contract.avatar_focus(kind, d["id"])
         d["tags"] = [dict(r) for r in c.execute(
             "SELECT tag.id,tag.canonical_name k,count(DISTINCT " + video_work_key(contract, c) + ") n "
@@ -442,6 +458,8 @@ def q_entity(contract: WebContract, args):
     # 大位那条链的后两环同样要随资料下发：实体图取不到就直接从代表作头像起步，两样
     # 都取不到就一个 `<img>` 都不出。判定在库连接之外做，它读的是目录索引。
     d["has_image"] = contract.has_entity_image(kind, d["id"])
+    if kind in {"studio", "agency"} and d["has_image"]:
+        d["user_image"] = contract.user_entity_image(kind, d["id"])
     d["image_version"] = contract.entity_image_version(kind, d["id"])
     attach_avatar_availability(contract, [d], key="representative_asset_id")
     # 页脚那排共演者是同一个圆头像，用的也是同一条两级链，取景也是同一份 sidecar。
@@ -809,20 +827,22 @@ INDEX_TABLES = ("asset", "asset_entity", "asset_tag", "asset_tag_preference", "e
                 "feed_source", "follow_source", "profile")
 
 
-def q_index(contract: WebContract, kind, q="", limit=600, offset=0, category=""):
+def q_index(contract: WebContract, kind, q="", limit=600, offset=0, category="", sort=""):
     """全部艺人 / 创作者 / 厂牌 / 事务所 / 标签的索引页数据。
 
     账本那一段十来条 SQL，名册页合计三四百毫秒；没有搜索词时按 `INDEX_TABLES` 的版本缓存，
     作品数按 `video_work_key` 计，所以分组快照的输入也一起核对。
     搜索词的键空间不封闭，带搜索词照旧现算。读目录索引的头像与标识标志在缓存之外现做。
     """
+    sort = sort if sort in _INDEX_SORTS else ""
+
     def read():
-        return _index_rows(contract, kind, q, limit, offset, category)
+        return _index_rows(contract, kind, q, limit, offset, category, sort)
     if q or kind not in {"agencies", "tags", *INDEX_ENTITY_KINDS}:
         rows, has_more, category_counts, hidden = read()
     else:
         rows, has_more, category_counts, hidden = contract.cached_until_changed(
-            repr(("index", kind, limit, offset, category)), read, *group_inputs(contract),
+            repr(("index", kind, limit, offset, category, sort)), read, *group_inputs(contract),
             tables=INDEX_TABLES)
     # 下面还要往每行补目录索引的标志，不能写进缓存里那一份。
     rows = [dict(row) for row in rows]
@@ -835,7 +855,20 @@ def q_index(contract: WebContract, kind, q="", limit=600, offset=0, category="")
     return result
 
 
-def _index_rows(contract: WebContract, kind, q, limit, offset, category):
+_INDEX_SORTS = {"name-asc", "name-desc", "count-asc", "count-desc"}
+
+
+def _index_order(sort, default, count="n"):
+    if sort.startswith("name-"):
+        direction = "ASC" if sort == "name-asc" else "DESC"
+        return f"k COLLATE NOCASE {direction},k {direction},entity_id ASC"
+    if sort.startswith("count-"):
+        direction = "ASC" if sort == "count-asc" else "DESC"
+        return f"{count} {direction},k COLLATE NOCASE ASC,k ASC,entity_id ASC"
+    return default
+
+
+def _index_rows(contract: WebContract, kind, q, limit, offset, category, sort=""):
     category_counts = None
     # 从名册隐藏的只在「已隐藏」那一档列出，其余各档、分类计数都不算它。
     hidden_clause = roster_hidden('e') + ('=1' if category == 'hidden' else '=0')
@@ -856,7 +889,8 @@ def _index_rows(contract: WebContract, kind, q, limit, offset, category):
                    "FROM entity e WHERE e.kind='agency' AND " + hidden_clause + " ")
             par: list = []
             if q: sql += "AND e.canonical_name LIKE ? "; par.append(f"%{q}%")
-            sql += "ORDER BY members DESC,n DESC,e.canonical_name LIMIT ? OFFSET ?"
+            order = _index_order(sort, "members DESC,n DESC,e.canonical_name", "members")
+            sql += f"ORDER BY {order} LIMIT ? OFFSET ?"
             par.extend((limit + 1, offset))
             rows = [dict(r) for r in c.execute(sql, par)]
             has_more = len(rows) > limit
@@ -869,6 +903,7 @@ def _index_rows(contract: WebContract, kind, q, limit, offset, category):
             # 的话，代表作那句每家片商都把全部有截图的视频回查一遍，一百多家叠起来要两秒多。
             scope = scope_predicate("studio", "ae.entity_id", "e.id")
             sql = ("SELECT * FROM (SELECT e.id entity_id,e.canonical_name k,"
+                   "json_extract(e.metadata_json,'$.user_created') IS 1 user_created,"
                    "(SELECT count(DISTINCT " + video_work_key(contract, c) + ") FROM asset_entity ae"
                    " CROSS JOIN asset a ON a.id=ae.asset_id WHERE " + COUNTED_VIDEO + " AND " + scope + ") n,"
                    "(SELECT a2.id FROM asset_entity ae CROSS JOIN asset a2 ON a2.id=ae.asset_id "
@@ -881,31 +916,33 @@ def _index_rows(contract: WebContract, kind, q, limit, offset, category):
                 sql += "AND e.canonical_name LIKE ? "; par.append(f"%{q}%")
             else:
                 sql += "AND NOT EXISTS (SELECT 1 FROM label_maker lm WHERE lm.label_id=e.id) "
-            sql += ") WHERE n>0 ORDER BY n DESC,k LIMIT ? OFFSET ?"
+            order = _index_order(sort, "n DESC,k")
+            sql += f") WHERE n>0 OR user_created ORDER BY {order} LIMIT ? OFFSET ?"
             par.extend((limit + 1, offset))
             rows = [dict(r) for r in c.execute(sql, par)]
             has_more = len(rows) > limit
             rows = rows[:limit]
         elif kind in INDEX_ENTITY_KINDS:
             entity_kind = INDEX_ENTITY_KINDS[kind]
-            # `user_created`：编辑资料里新建的档案，名册上和刮来的放一起，卡片带小标记（ADR-0165）。
-            sql = ("SELECT e.id entity_id,e.kind entity_kind,e.canonical_name k,count(DISTINCT " + video_work_key(contract, c) + ") n,"
+            sql = ("SELECT e.id entity_id,e.kind entity_kind,e.canonical_name k,count(DISTINCT CASE WHEN a.id IS NOT NULL THEN "
+                   + video_work_key(contract, c) + " END) n,"
                    "json_extract(e.metadata_json,'$.user_created') IS 1 user_created,"
                    "(SELECT a2.id FROM asset_entity ae2 JOIN asset a2 ON a2.id=ae2.asset_id "
                    " WHERE ae2.entity_id=e.id AND a2.medium='video' AND a2.snapshot_path IS NOT NULL " +
                    (" AND (e.kind='creator' OR (" + solo_performer_clause("a2.id", "e.id") + '))' if entity_kind == "performer" else "") +
                    " ORDER BY COALESCE(a2.play_count,0) DESC,COALESCE(a2.play_seconds,0) DESC,"
                    " COALESCE(a2.width,0)*COALESCE(a2.height,0) DESC,a2.size DESC LIMIT 1) rep "
-                   "FROM asset_entity ae JOIN entity e ON e.id=ae.entity_id "
-                   "JOIN asset a ON a.id=ae.asset_id "
-                   "WHERE " + COUNTED_VIDEO + " AND " + entity_classification.index_scope(c,entity_kind)
+                   "FROM entity e LEFT JOIN asset_entity ae ON e.id=ae.entity_id "
+                   "LEFT JOIN asset a ON a.id=ae.asset_id AND " + COUNTED_VIDEO + " "
+                   "WHERE " + entity_classification.index_scope(c,entity_kind)
                    + " AND " + hidden_clause + ' ')
             par = []
             if q: sql += "AND e.canonical_name LIKE ? "; par.append(f"%{q}%")
             clause, values = entity_classification.filter_sql('' if category == 'hidden' else category,connection=c)
             sql += clause
             par.extend(values)
-            sql += "GROUP BY e.id,e.canonical_name ORDER BY n DESC,e.id ASC LIMIT ? OFFSET ?"
+            order = _index_order(sort, "n DESC,e.id ASC")
+            sql += f"GROUP BY e.id,e.canonical_name HAVING n>0 OR user_created ORDER BY {order} LIMIT ? OFFSET ?"
             par.extend((limit + 1, offset))
             rows = [dict(r) for r in c.execute(sql, par)]
             has_more = len(rows) > limit
@@ -917,15 +954,19 @@ def _index_rows(contract: WebContract, kind, q, limit, offset, category):
             category_counts = entity_classification.counts(c,entity_kind,q,COUNTED_VIDEO,
                                                            roster_hidden('e') + '=0')
         else:
-            sql = ("SELECT e.id entity_id,e.canonical_name k, count(DISTINCT " + video_work_key(contract, c) + ") n "
-                   "FROM asset_entity ae JOIN entity e ON e.id=ae.entity_id "
-                   "JOIN asset a ON a.id=ae.asset_id WHERE " + COUNTED_VIDEO + " AND e.kind='tag' "
+            sql = ("SELECT e.id entity_id,e.canonical_name k,count(DISTINCT CASE WHEN a.id IS NOT NULL THEN "
+                   + video_work_key(contract, c) + " END) n "
+                   "FROM entity e LEFT JOIN asset_entity ae ON e.id=ae.entity_id "
+                   "AND " + tag_not_hidden("ae.asset_id", "e.normalized_name") + " "
+                   "LEFT JOIN asset a ON a.id=ae.asset_id AND " + COUNTED_VIDEO + " WHERE e.kind='tag' "
                    f"AND e.canonical_name NOT IN ({','.join('?' for _ in LENGTH_TAGS)}) "
-                   "AND " + tag_is_not_a_performer_name("e.normalized_name") + " "
-                   "AND " + tag_not_hidden("ae.asset_id", "e.normalized_name") + " ")
+                   "AND " + tag_is_not_a_performer_name("e.normalized_name") + " ")
             par = sorted(LENGTH_TAGS)
             if q: sql += "AND e.canonical_name LIKE ? "; par.append(f"%{q}%")
-            sql += "GROUP BY e.id,e.canonical_name ORDER BY n DESC"
+            order = _index_order(sort, "n DESC")
+            sql += ("GROUP BY e.id,e.canonical_name HAVING n>0 OR "
+                    "(json_extract(e.metadata_json,'$.user_created') IS 1 AND "
+                    f"COALESCE(json_extract(e.metadata_json,'$.user_tag_hidden'),0)=0) ORDER BY {order}")
             all_rows = [dict(r, cat=tag_cat(r["k"])) for r in c.execute(sql, par)]
             category_counts: dict[str, int] = {}
             for row in all_rows:
@@ -954,6 +995,9 @@ def _decorate_index(contract: WebContract, kind, rows, has_more, category_counts
             row["has_image"] = contract.has_entity_image(row_kind, row.get("entity_id"))
             row["image_version"] = contract.entity_image_version(row_kind, row.get("entity_id"))
         attach_avatar_availability(contract, rows)
+        if entity_kind == "series" and rows:
+            with contract.read_connection() as connection:
+                _attach_series_covers(contract, connection, rows, "entity_id")
         #: 索引页的大图版式把头像裁成竖幅，几何居中会切掉脸。取景与资料页大图同一份
         #: sidecar、同一个换算，只是这里按行取；读的是文件，所以放在连接之外。
         for row in rows:
@@ -964,10 +1008,36 @@ def _decorate_index(contract: WebContract, kind, rows, has_more, category_counts
             for row in rows:
                 row["has_logo"] = contract.has_logo(row["k"])
                 row["logo_version"] = contract.logo_version(row["k"])
+                if row["has_image"]:
+                    row["user_image"] = contract.user_entity_image(entity_kind, row["entity_id"])
     result = {"kind": kind, "items": rows, "has_more": has_more}
     if kind in {"tags", "performers", "creators"}:
         result["categories"] = category_counts
     return result
+
+
+def _attach_series_covers(contract, connection, rows, key):
+    """给有封面的系列选一部作品，缩略图素材独立于关键帧代表作。"""
+    index = contract.cover_index()
+    if not index:
+        return
+    connection.create_function(
+        "peach_series_has_cover", 2,
+        lambda asset, code: artwork_key(asset, code).casefold() in index, deterministic=True)
+    covers = {}
+    for eid, asset_id, code in connection.execute(
+            "SELECT DISTINCT ae.entity_id,a.id,a.code FROM asset_entity ae JOIN asset a ON a.id=ae.asset_id "
+            "WHERE ae.role='series' AND ae.entity_id IN (SELECT value FROM json_each(?)) "
+            f"AND {VISIBLE_CATALOG_ASSET} AND peach_series_has_cover(a.id,a.code) "
+            "ORDER BY a.release_date DESC,a.id DESC", (json.dumps([row[key] for row in rows]),)):
+        if eid not in covers:
+            cover = {"id": asset_id, "code": code}
+            attach_cover_fields(contract, cover)
+            if cover["has_cover"]:
+                covers[eid] = cover
+    for row in rows:
+        if row[key] in covers:
+            row["representative_cover"] = covers[row[key]]
 
 
 #: 补全每组的条数上限。下拉栏还要同时装搜索记录，每组给满五条已经会把靠后的组

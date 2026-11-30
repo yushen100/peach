@@ -14,7 +14,7 @@ import { javActive, scheduleStickySurfaces, setJavLayout, sortOptions, syncHeade
 import { navigationState, openRoutedPage } from './navigation.js';
 import { releaseHoverPreviews } from './../card-art/hover';
 import { preferencesState, wireDrag } from './preferences.js';
-import { fitSkeleton, formModal, indexSkeletonHtml, wireHorizontalScroller } from '../ui-kit';
+import { fitSkeleton, indexSkeletonHtml, wireHorizontalScroller } from '../ui-kit';
 import { feedRowHtml, feedState, loadEntityShapes, wireFeedNewRow } from './feed.js';
 import { receiptsState } from './receipts.js';
 import { JAV_LAYOUTS, PHOTO_LAYOUTS, javLayout, photoLayout, photoSize, storePhotoLayout, storePhotoSize } from './../appearance/layout';
@@ -127,40 +127,6 @@ export function wireSourceTools(root,done){
   if(sync)applicationEffects.handler(sync, 'onclick', ()=>syncMissing(Number(sync.dataset.sync),status,done));
 }
 
-export async function entityAliasForm(mine,write){
-  const form=formModal({
-    title:t('shell:entityAlias.add'),
-    description:t('shell:entityAlias.hint'),
-    body:`<label class="modalfield"><span>${t('shell:entityAlias.fieldLabel')}</span>
-        <input class="geist-input" name="alias" maxlength="80" autocomplete="off"
-          placeholder="${esc(t('shell:entityAlias.placeholder'))}"></label>`
-      +(mine.length?`<div class="modalfield"><span>${t('shell:entityAlias.addedByYou')}</span>
-        <div class="aliaschips">${mine.map(one=>`<span class="aliaschip">${esc(one)}
-          <button type="button" data-alias-drop="${esc(one)}"
-            aria-label="${esc(t('shell:entityAlias.removeNamed', { alias: one }))}">${icon('x')}</button></span>`).join('')}</div></div>`:''),
-    confirmLabel:t('shell:entityAlias.add'),
-    confirmDisabled:true,
-    onConfirm:()=>write({alias:field.value.trim()})});
-  const field=form.dialog.querySelector('[name=alias]');
-  applicationEffects.handler(field, 'oninput', ()=>{form.confirmButton.disabled=!field.value.trim()});
-  /* 撤销只认自己添的那几个：刮削和合并留下的别名是这条实体当初被认成这个人的依据，
-     一次点击删不得。服务端按来源守这条线，这里只列它报回来的那几个。 */
-  form.dialog.querySelectorAll('[data-alias-drop]').forEach(chip=>applicationEffects.handler(chip, 'onclick', async()=>{
-    const gone=chip.dataset.aliasDrop;
-    form.close();
-    try{await write({alias:gone,remove:true})}
-    catch(error){receiptsState.actionFailure(t('shell:entityAlias.removeAction'),error);return}
-    receiptsState.actionReceipt(t('shell:entityAlias.removed', { alias: gone }),{undo:async()=>{await write({alias:gone})}});
-  }));
-  const {confirmed,result}=await form.done;
-  if(!confirmed)return undefined;
-  /* 撞上另一份档案的别名时别名照常写了，先给回执再由资料页问要不要合并；撞上对方的名字时没写，只交给资料页。 */
-  if(result?.added)receiptsState.actionReceipt(t('shell:entityAlias.added', { alias: result.alias }),{undo:async()=>{
-    await write({alias:result.alias,remove:true})}});
-  else if(!result?.conflict)receiptsState.actionReceipt(t('shell:entityAlias.exists', { alias: result?.alias }));
-  return result;
-}
-
 export function showEntityLoading(kind,name){
   const jav=['performer','studio'].includes(kind)&&feedState.hasEntityPart(kind,name,'jav');
   const head=`<div data-filter-row="bottom" aria-busy="true" class="flex min-w-0 items-center gap-3 px-3 py-2 min-h-12"><h3 data-entity-readout><span data-skeleton="count" class="relative inline-block h-3.5 w-24 rounded-md align-middle skeleton-sheen"></span></h3>${islandShortcutsEntry()}${kind==='agency'?'':filterSearchSkeletonHtml()+filterControlsSkeletonHtml(sortKeys(state.sort,state.dir,jav),jav?{name:'jav-layout',label:t('shell:cardLayout.jav'),value:javLayout(),options:JAV_LAYOUTS}:null,{fields:[{key:'tags',id:'entity-tags',label:t('catalog:shared.tags')}]})}</div>`;
@@ -232,7 +198,6 @@ entityState.entityPageHelpers = {
   feedRowHtml,
   receipt:(message,options)=>receiptsState.actionReceipt(message,options),
   failure:(label,error)=>receiptsState.actionFailure(label,error),
-  aliasForm:(mine,write)=>entityAliasForm(mine,write),
   sourceToolsHtml:id=>sourceTools(id),
   wireSourceTools:(root,done)=>wireSourceTools(root,done),
   comboItems:filters=>comboItems(filters),

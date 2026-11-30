@@ -39,17 +39,19 @@ function CropIcon({ className }: { className: string }) {
   );
 }
 
-export function CoverCrop({ code, coverUrl, box, onSaved }: CoverCropProps) {
+export function CoverCrop({ code, coverUrl, box, onSaved, labelled = false }: CoverCropProps & { labelled?: boolean }) {
   const [open, setOpen] = useState(false);
+  const trigger = { type: 'button' as const, 'aria-haspopup': 'dialog' as const, 'data-cover-crop': '',
+    'aria-label': t('catalog:coverCrop.cropFor', { code }), title: t('catalog:coverCrop.buttonTip'),
+    onClick: () => setOpen(true) };
   return (
     <>
-      <button type="button" aria-haspopup="dialog" data-cover-crop
-        aria-label={t('catalog:coverCrop.cropFor', { code })} title={t('catalog:coverCrop.buttonTip')}
-        onClick={() => setOpen(true)}
+      {labelled ? <Button variant="secondary" size="small" {...trigger}>
+        <span data-copy-key="catalog.coverCrop.title">{t('catalog:coverCrop.title')}</span>
+      </Button> : <button {...trigger}
         className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-foreground-icon-secondary outline-none transition-colors hover:bg-background-primary-hover hover:text-foreground-icon-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring">
         <CropIcon className="size-3.75" />
-      </button>
-      {/* 详情浮窗是顶层的原生 dialog，弹层由舞台统一挂进同一层（`stage.tsx`）。 */}
+      </button>}
       <ModalFrame isOpen={open} onOpenChange={setOpen} width="cover-crop" label={t('catalog:coverCrop.title')}>
         <CropBody code={code} coverUrl={coverUrl} box={box} onSaved={onSaved}
           close={() => setOpen(false)} />

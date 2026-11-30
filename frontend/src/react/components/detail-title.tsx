@@ -1,7 +1,14 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { t } from '../../i18n';
 import { CollapseChevron } from './collapse-region';
 import { useFoldedTitle } from './folded-title';
+import { spriteGlyph } from './sprite-glyph';
+
+const Pencil = spriteGlyph('pencil');
+
+export function DetailEditControl({ label, ...props }: ComponentProps<'button'> & { label: string }) {
+  return <button type="button" data-detail-edit-control="" aria-haspopup="dialog" aria-label={label} title={label} {...props}><Pencil /></button>;
+}
 
 export function DetailTitle({ textKey, html, tools }: { textKey: string; html: string; tools: ReactNode }) {
   const { text, expanded, foldable, toggle } = useFoldedTitle(textKey);

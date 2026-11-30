@@ -22,7 +22,7 @@ import re
 import sqlite3
 from datetime import date
 
-from . import interface_text
+from . import entity_profile_corrections, interface_text
 from .entities import normalize_entity_name
 from .genre_decisions import load_genre_decisions
 from .genre_taxonomy import resolve_profile_tag
@@ -218,9 +218,16 @@ def profiled(connection: sqlite3.Connection) -> set[int]:
 
 
 def header(connection: sqlite3.Connection, entity_id: int, canonical: str,
-           today: date | None = None) -> dict:
+           today: date | None = None, *, metadata=None) -> dict:
     """`q_entity` 给女优页并进去的两项。"""
     row = read_profile(connection, entity_id) if _has_table(connection) else None
-    decisions = load_genre_decisions(connection) if row and _has_table(connection, "genre_decision") else None
-    return {"profile": facts(row, today or date.today(), decisions),
-            "name_groups": name_groups(connection, entity_id, canonical, page_names(row))}
+    fields = entity_profile_corrections.field_values("performer", metadata, row)
+    decisions = load_genre_decisions(connection) if fields and _has_table(connection, "genre_decision") else None
+    page = page_names(row)
+    if "kana" in fields:
+        page["reading"] = fields["kana"] or ""
+    result = {"profile": facts(fields, today or date.today(), decisions),
+              "name_groups": name_groups(connection, entity_id, canonical, page)}
+    if metadata is not None:
+        result["profile_edit_fields"] = fields
+    return result

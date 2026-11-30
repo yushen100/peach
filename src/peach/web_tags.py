@@ -10,7 +10,7 @@ from .migrations import sqlite_backup
 from .tag_management import apply_plan, duplicate_groups, preview, tag_rows
 from .user_messages import UserValueError
 from . import online_tag_management
-from .web_follow import FOLLOW_GROUP_TABLES, online_tag_inventory
+from .web_follow import FOLLOW_GROUP_TABLES, _sort_index_rows, online_tag_inventory
 
 
 def _online(body):
@@ -70,6 +70,7 @@ def _tag_page(inventory, args):
         name = (_name_key(row['k']), row['k'], str(row.get('entity_id', row.get('id'))))
         return (-row['n'], *name) if view == 'cloud' else name
     rows.sort(key=order)
+    _sort_index_rows(rows, args.get('sort'))
     return {'items': deepcopy(rows[offset:offset + limit]), 'total': len(rows),
             'has_more': offset + limit < len(rows), 'limit': limit, 'offset': offset,
             'categories': categories, 'duplicate_groups': deepcopy(inventory['duplicate_groups'])}

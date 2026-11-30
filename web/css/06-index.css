@@ -42,3 +42,6 @@
      标识却还是那 70px：这一档换不来更大的标识，只换来一屏三家。收回人格那一档，两列。 */
   .igrid[data-cells="company"]{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 }
+@media (max-width:360px){
+  .index .ihead,.index [data-index-page] [data-index-head]{column-gap:4px}
+}

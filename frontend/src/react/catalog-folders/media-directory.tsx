@@ -678,18 +678,19 @@ function DirectoryBrowser({ initial, revision }: { initial: string; revision: nu
           title={picked.length > 100 ? t('shell:mediaDirectory.batchLimit') : undefined}
           onClick={() => startMove(picked)}>
           {t('shell:mediaDirectory.move')}</Button>
-        <Button variant="secondary" size="small" disabled={(busy && !trashingFile) || picked.length > 100} {...busyProps(trashingFile)}
-          title={picked.length > 100 ? t('shell:mediaDirectory.batchLimit') : undefined}
-          onClick={() => trashEntries(picked)}>
-          {trashingFile ? <span aria-hidden dangerouslySetInnerHTML={{ __html: spinnerHtml() }} /> : null}
-          {t('shell:mediaDirectory.moveToTrash')}
-        </Button>
       </> : null}
       {canWrite && picked.every(item => item.asset_id != null) && actions?.catalogFileAction ? <>
         <Button variant="secondary" size="small" onClick={event => mark('like', event.currentTarget)}>{t('manage:shared.like')}</Button>
         <Button variant="secondary" size="small" onClick={event => mark('seen', event.currentTarget)}>{t('manage:batchDock.seen')}</Button>
         <Button variant="secondary" size="small" onClick={event => mark('later', event.currentTarget)}>{t('manage:shared.watchLater')}</Button>
       </> : null}
+      {canWrite && rootId && data?.state === 'ready' ? <Button variant="secondary" size="small"
+        disabled={(busy && !trashingFile) || picked.length > 100} {...busyProps(trashingFile)}
+        title={picked.length > 100 ? t('shell:mediaDirectory.batchLimit') : undefined}
+        onClick={() => trashEntries(picked)}>
+        {trashingFile ? <span aria-hidden dangerouslySetInnerHTML={{ __html: spinnerHtml() }} /> : null}
+        {t('shell:mediaDirectory.moveToTrash')}
+      </Button> : null}
       <Button variant="ghost" size="small" onClick={clearSelection} disabled={busy}>{t('shell:dataTable.clearSelection')}</Button>
     </SelectionDock>
   </div></ModalFrame>

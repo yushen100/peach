@@ -98,6 +98,7 @@ compositionState.shellActions = {
   routeIndex:(next,{replace=false}={})=>navigationState.route(indexPath(next),replace),
   savePeopleLayout:({layout})=>{preferencesState.appSettings.peopleLayout=layout;preferencesState.saveSettings()},
   exitSelectMode:()=>setSelectMode(false,false),
+  enterSelectMode:()=>setSelectMode(true,false),
   clearMediaSelection:()=>selectCardRectangle([],false),
   personAvatar:(item,entityKind,big)=>indexState.personAvatar(item,entityKind,big),
   authorAvatar:author=>onlineAuthorRingHtml(author),

@@ -170,7 +170,7 @@ def _entity_choice(raw: object) -> tuple[int | None, str]:
     return None, str(raw or "").strip()
 
 
-def _resolve_or_create(connection, kind: str, entity_id: int | None, name: str, *, now: str) -> tuple[int, str, bool]:
+def resolve_or_create(connection, kind: str, entity_id: int | None, name: str, *, now: str) -> tuple[int, str, bool]:
     """返回 (实体 id, 规范名, 是否新建)。按 id 给的必须存在且同类；按名字给的先认已有档案。"""
     if entity_id is not None:
         row = connection.execute("SELECT canonical_name FROM entity WHERE id=? AND kind=?",
@@ -195,7 +195,7 @@ def _resolve_or_create(connection, kind: str, entity_id: int | None, name: str, 
 
 def _add_performer(connection, asset_id: int, raw: object, *, now: str) -> dict:
     entity_id, name = _entity_choice(raw)
-    entity_id, canonical, created = _resolve_or_create(connection, "performer", entity_id, name, now=now)
+    entity_id, canonical, created = resolve_or_create(connection, "performer", entity_id, name, now=now)
     connection.execute("DELETE FROM review_decision WHERE category=? AND item_key=?",
                        (PERFORMER_REMOVAL, removal_key(asset_id, entity_id)))
     upsert_asset_entity(connection, kind="performer", name=canonical, asset_id=asset_id, role="performer",
@@ -227,7 +227,7 @@ def _set_entity_field(connection, asset_id: int, field: str, raw: object, *, now
     if entity_id is None and not name:
         _write_fields(connection, asset_id, {field: None})
         return
-    entity_id, canonical, _created = _resolve_or_create(connection, field, entity_id, name, now=now)
+    entity_id, canonical, _created = resolve_or_create(connection, field, entity_id, name, now=now)
     _write_fields(connection, asset_id, {field: canonical})
     upsert_asset_entity(connection, kind=field, name=canonical, asset_id=asset_id, role=field,
                         source=USER_MANUAL, metadata={}, now=now, update_entity_metadata=False)

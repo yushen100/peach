@@ -388,6 +388,7 @@ export function navOn(k){
   if(k==='')return path==='/'&&!manageSection()&&!state.state&&!javActive()&&state.orient!==PORTRAIT;
   // 目录页的四个筛选态共用一屏，竖屏是压在它们之上的另一层筛选。
   if(STATE_ROUTES[k])return nav===k&&state.orient!==PORTRAIT;
+  if((nav==='series'||nav==='agencies')&&!preferencesState.appSettings.sidebarOrder.includes(nav))return k==='studios';
   if(nav)return nav===k;
   return path==='/'&&state.state===k&&state.orient!==PORTRAIT;
 }

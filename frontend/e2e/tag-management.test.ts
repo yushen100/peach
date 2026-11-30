@@ -81,11 +81,23 @@ describe('标签管理的完整操作', () => {
       await page.getByRole('button', { name: '返回标签浏览', exact: true }).click();
       assert.equal(await page.getByRole('button', { name: `编辑标签 ${first}`, exact: true }).count(), 0);
       await page.getByRole('button', { name: '管理标签', exact: true }).click();
-      await page.getByRole('button', { name: `编辑标签 ${first}`, exact: true }).click();
-      const editorClass = await page.locator('dialog[open]').getAttribute('class');
-      await page.getByRole('button', { name: '取消', exact: true }).click();
+      const firstToken = page.locator('[data-tag-manager] [data-tag-token]').filter({ has: page.locator(`[data-tag-chip][data-k="${first}"]`) });
+      await firstToken.getByRole('button', { name: `编辑标签 ${first}`, exact: true }).click();
+      const profile = page.locator('[data-profile-editor="tag"]');
+      await profile.locator('input[type="text"]').waitFor();
+      await profile.getByRole('dialog').getByRole('button', { name: '取消', exact: true }).click();
+      const chooseView = (name: string) => page.locator('label[data-glass-segment]')
+        .filter({ has: page.getByRole('radio', { name, exact: true }) }).click();
+      await chooseView('列表');
+      const table = page.locator('[data-tag-manager] table[data-index-list][role="grid"]');
+      await table.getByRole('button', { name: first, exact: true }).waitFor();
+      await table.getByRole('button', { name: first, exact: true }).click();
+      assert.equal(await table.getByRole('button', { name: first, exact: true }).getAttribute('aria-pressed'), 'true');
+      assert.equal(new URL(page.url()).searchParams.get('view'), 'list');
+      await chooseView('标签云');
       const chip = (name: string) => page.locator(`[data-tag-manager] [data-tag-chip][data-k="${name}"]`);
       await page.getByRole('button', { name: '重命名', exact: true }).click();
+      const editorClass = await page.locator('dialog[open]').getAttribute('class');
       await page.getByRole('textbox', { name: '标签名称', exact: true }).fill(renamed);
       await page.getByRole('button', { name: '预览影响范围', exact: true }).click();
       assert.equal(await page.locator('dialog[open]').getAttribute('class'), editorClass);

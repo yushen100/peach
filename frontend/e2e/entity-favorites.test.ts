@@ -9,7 +9,7 @@ describe('资料页收藏与别名布局', () => {
   before(async () => { browser = await launch() });
   after(async () => { await browser.close() });
   for (const viewport of VIEWPORTS) {
-    it(`${viewport.name} 收藏紧邻别名下拉，同尺寸，回执后显示黄色实心星星`, { timeout: 60_000 }, async () => {
+    it(`${viewport.name} 收藏紧邻编辑入口，回执后显示黄色实心星星`, { timeout: 60_000 }, async () => {
       const opened = await visit(browser, '/', viewport);
       const { page } = opened;
       let selected = false;
@@ -30,16 +30,18 @@ describe('资料页收藏与别名布局', () => {
         await favorite.waitFor();
         await settle(page);
         const geometry = await page.evaluate(() => {
-          const name = document.querySelector('[data-namepick-toggle]')!;
+          const name = document.querySelector('[data-profile-edit-open]')!;
           const star = document.querySelector('[aria-label="收藏Prestige"]')!;
           const a = name.getBoundingClientRect(), b = star.getBoundingClientRect();
           const alias = document.querySelector('[data-meta-item="names"]')!;
           const count = document.querySelector('[data-meta-item][title="视频"]')!;
           return { title: !!star.closest('[data-entity-title]'), size: [a.width, a.height, b.width, b.height],
-            gap: b.left - a.right, row: Math.abs(a.top - b.top), text: star.textContent?.trim(),
+            detailControl: name.hasAttribute('data-detail-edit-control'),
+            gap: b.left - a.right, row: Math.abs((a.top + a.bottom - b.top - b.bottom) / 2), text: star.textContent?.trim(),
             aliasesTogether: Math.abs(alias.getBoundingClientRect().top - count.getBoundingClientRect().top) < 2 };
         });
         assert.equal(geometry.title, true);
+        assert.equal(geometry.detailControl, true);
         assert.deepEqual(geometry.size, [32, 32, 32, 32]);
         assert.equal(geometry.row, 0);
         assert.equal(geometry.gap, 8);

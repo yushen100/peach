@@ -26,7 +26,7 @@ import { RiPlayLine, RiSubtractLine } from '@remixicon/react';
 import { CastPopover } from '../components/cast-popover';
 import type { WorkContextOperation } from '../components/work-context-menu';
 import { CatalogGridPage } from '../catalog-grid/catalog-grid-page';
-import { patchCatalogItems, replaceCatalogItem } from '../catalog-grid/catalog-grid';
+import { replaceCatalogItem } from '../catalog-grid/catalog-grid';
 import type { MediaItem } from '../catalog-grid/types';
 import { DetailFailure } from '../components/detail-failure';
 import { PendingWork, pendingRefetch, usePendingWorkRefetch } from '../components/pending-work';
@@ -49,7 +49,6 @@ import { busyProps } from '../settings/use-action';
 import { LIBRARY_PROCESSING_URL } from '../library-processing/library-processing';
 import { ExternalPlayback } from './external-playback';
 import { isPlayerGuidePreview } from '../../player/guide-preview';
-import { CoverCrop } from '../cover-crop/cover-crop-page';
 import { queryClient } from '../query';
 import { LibraryCompletionPrompt, missingPreviewIds } from '../library-processing/library-completion';
 import {
@@ -61,7 +60,7 @@ import {
   type DetailEntityRef, type DetailItem, type DetailQueue, type ItemDetailActions,
   type ItemDetailHelpers, type ItemDetailProps, type MediaGate, type PlaylistPayload,
 } from './item-detail';
-import { ItemEditButton, applySavedItem } from './item-edit';
+import { ItemCoverCrop, ItemEditButton, applySavedItem } from './item-edit';
 import { t } from '../../i18n';
 
 /** 字形原样取壳那一份 `icon()`：骨架与遗留详情画的就是它，换成别的字形接管那一拍会跳。 */
@@ -517,15 +516,9 @@ function ItemTitle({ item, queue, helpers, actions, onStatus, deleteAction }: {
   return (
     <DetailTitle textKey={String(item.title || item.name || '')} html={html} tools={
         <>
-          {/* 取景框存的是坐标不是图片：存完重取这一条，封面地址没变，变的是接口给的 `poster_box`。
-              背后网格里同一番号的卡不重取，就地换上新框，关掉详情看到的就是框过的样子。 */}
           {item.has_cover && (item.cover_key || item.code) ? (
             <span data-cover-crop-host="">
-              <CoverCrop code={item.cover_key || item.code || ''} coverUrl={coverUrl(item)} box={item.poster_box || null}
-                onSaved={(box) => {
-                  void queryClient.invalidateQueries({ queryKey: itemKey(item.id), exact: true });
-                  patchCatalogItems((one) => (one.cover_key || one.code) === (item.cover_key || item.code), { poster_box: box });
-                }} />
+              <ItemCoverCrop item={item} />
             </span>
           ) : null}
           {item.location === 'online' ? null : <SourceTools id={item.id} code={item.code || ''} actions={actions} onStatus={onStatus} />}

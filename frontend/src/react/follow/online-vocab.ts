@@ -56,22 +56,24 @@ export interface OnlineTagsPage {
 export const onlineAuthorsKey = (q: string) => ['follow', 'authors', q] as const;
 export const onlineTagsKey = (q: string, type: string) => ['follow', 'tags', q, type] as const;
 
-export function onlineAuthorsUrl(q: string, limit: number, offset: number): string {
+export function onlineAuthorsUrl(q: string, limit: number, offset: number, sort?: string): string {
   const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
   if (q) params.set('q', q);
+  if (sort) params.set('sort', sort);
   return `${FOLLOW_AUTHORS_URL}?${params}`;
 }
 
 /** `type` 为 `all` 时不带这一项：服务端缺省就是全部类型。 */
-export function onlineTagsUrl(q: string, type: string, limit: number, offset: number): string {
+export function onlineTagsUrl(q: string, type: string, limit: number, offset: number, sort?: string): string {
   const params = new URLSearchParams({ types: 'all', limit: String(limit), offset: String(offset) });
   if (type && type !== 'all') params.set('type', type);
   if (q) params.set('q', q);
+  if (sort) params.set('sort', sort);
   return `${FOLLOW_TAGS_URL}?${params}`;
 }
 
-export const fetchOnlineAuthors = (q: string, limit: number, offset: number, signal?: AbortSignal) =>
-  apiGet<OnlineAuthorsPage>(onlineAuthorsUrl(q, limit, offset), signal);
+export const fetchOnlineAuthors = (q: string, limit: number, offset: number, signal?: AbortSignal, sort?: string) =>
+  apiGet<OnlineAuthorsPage>(onlineAuthorsUrl(q, limit, offset, sort), signal);
 
-export const fetchOnlineTags = (q: string, type: string, limit: number, offset: number, signal?: AbortSignal) =>
-  apiGet<OnlineTagsPage>(onlineTagsUrl(q, type, limit, offset), signal);
+export const fetchOnlineTags = (q: string, type: string, limit: number, offset: number, signal?: AbortSignal, sort?: string) =>
+  apiGet<OnlineTagsPage>(onlineTagsUrl(q, type, limit, offset, sort), signal);

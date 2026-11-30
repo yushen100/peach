@@ -10,7 +10,7 @@ import { useQuery } from '@tanstack/react-query';
 import { UNSAFE_PortalProvider } from 'react-aria';
 import { formModal } from '@peach/legacy/ui';
 import { foldName, icon } from '@peach/legacy/core';
-import { coverUrl, performerLabel } from '@peach/card-art';
+import { avatarInner, coverImage, coverUrl, performerLabel, type FaceRef } from '@peach/card-art';
 import { Button } from '@/components/base/buttons/button';
 import { Input, InputBase } from '@/components/base/input/input';
 import { Select, SelectItem } from '../components/select';
@@ -18,9 +18,12 @@ import { DetailTags } from '../components/detail-tags';
 import { overlayHost } from '../components/overlay-host';
 import { ScrapeSourceLabel } from '../components/source-label';
 import { CollapseRegion } from '../components/collapse-region';
+import { DetailEditControl } from '../components/detail-title';
 import { useHorizontalScroller } from '../components/use-horizontal-scroller';
 import { composingKey } from '../components/ime';
 import { apiGet, apiSend, apiSendBytes } from '../../api';
+import { patchCatalogItems } from '../catalog-grid/catalog-grid';
+import { CoverCrop } from '../cover-crop/cover-crop-page';
 import { queryClient } from '../query';
 import { detailTags, itemKey, type DetailEntityRef, type DetailItem, type DetailTag, type ItemDetailHelpers } from './item-detail';
 import { t } from '../../i18n';
@@ -33,7 +36,7 @@ const TEXT_FIELDS = ['title', 'original_title', 'code', 'release_date'] as const
 type TextField = typeof TEXT_FIELDS[number];
 const REGIONS = ['', 'jp', 'kr', 'cn', 'west', 'other'] as const;
 
-export interface Choice { id: number | null; name: string; user_created?: boolean }
+export type Choice = DetailEntityRef;
 interface FieldSource { owner: string; source: string; source_code?: string; site?: string }
 /** 封面这一项：不动、换成一张图（上传、播放器画面或样张）、换回刮削封面。 */
 export type CoverDraft = { kind: 'keep' } | { kind: 'image'; blob: Blob; url: string; origin: 'upload' | 'frame' | 'sample' } | { kind: 'restore' };
@@ -49,7 +52,7 @@ interface Draft {
 }
 
 const choice = (ref: DetailEntityRef | undefined): Choice | null =>
-  ref && ref.name ? { id: ref.id ?? null, name: ref.name, ...(ref.user_created ? { user_created: true } : {}) } : null;
+  ref?.name ? ref : null;
 
 /** 打开那一刻的取值。番号、标题等读的是账本原列，不是详情上拼过版本标记的显示标题。 */
 export function initialDraft(item: DetailItem, helpers: Pick<ItemDetailHelpers, 'tagLabel' | 'isDurationTag'>): Draft {
@@ -61,7 +64,8 @@ export function initialDraft(item: DetailItem, helpers: Pick<ItemDetailHelpers, 
   return {
     text: { title: text('catalog_title'), original_title: text('original_title'), code: text('code'), release_date: text('release_date') },
     region: String(item.region || ''),
-    studio: choice(refs.studio?.[0]) || (item.studio ? { id: null, name: String(item.studio) } : null),
+    studio: choice(refs.studio?.[0]) || (item.studio ? { id: null, name: String(item.studio),
+      has_logo: item.has_studio_logo, logo_version: item.studio_logo_version } : null),
     series: choice(refs.series?.[0]),
     performers,
     tags: detailTags(item, helpers),
@@ -112,6 +116,9 @@ function sourceText(source: FieldSource | undefined): string {
 
 /** 控件下面那行来源：采集来的带站标与站名，其余（你改过、文件名）只有字。 */
 function sourceNote(source: FieldSource | undefined): ReactNode {
+  if (source?.owner === 'review' && source.source === 'studio-name-variant') {
+    return <span data-copy-key="catalog.itemEdit.sourceStudioNameVariant">{t('catalog:itemEdit.sourceStudioNameVariant')}</span>;
+  }
   const text = sourceText(source);
   if (!text) return null;
   return source?.site && source.owner !== 'user' ? <ScrapeSourceLabel source={source.site} label={text} /> : text;
@@ -122,8 +129,7 @@ export function ItemEditButton({ item, helpers, onSaved }: {
 }) {
   const [open, setOpen] = useState(false);
   return <>
-    <button type="button" data-item-edit-open="" title={t('catalog:itemEdit.open')} aria-label={t('catalog:itemEdit.open')}
-      aria-haspopup="dialog" onClick={() => setOpen(true)}><Glyph name="pencil" /></button>
+    <DetailEditControl data-item-edit-open="" label={t('catalog:itemEdit.open')} onClick={() => setOpen(true)} />
     {open ? <ItemEditDialog item={item} helpers={helpers} close={() => setOpen(false)} onSaved={onSaved} /> : null}
   </>;
 }
@@ -270,6 +276,21 @@ function playerFrame(): Promise<Blob> {
   return new Promise((resolve, reject) => canvas.toBlob(blob => (blob ? resolve(blob) : reject(new Error(t('catalog:itemEdit.coverNoFrame')))), 'image/jpeg', 0.95));
 }
 
+type PosterBox = NonNullable<DetailItem['poster_box']> | null;
+
+export function ItemCoverCrop({ item, labelled, onSaved }: {
+  item: DetailItem; labelled?: boolean; onSaved?(box: PosterBox): void;
+}) {
+  const code = item.cover_key || item.code;
+  if (!item.has_cover || !code) return null;
+  return <CoverCrop code={code} coverUrl={coverUrl(item)} box={item.poster_box || null} labelled={labelled}
+    onSaved={box => {
+      onSaved?.(box);
+      patchCatalogItems(one => (one.cover_key || one.code) === code, { poster_box: box });
+      void queryClient.invalidateQueries({ queryKey: itemKey(item.id), exact: true });
+    }} />;
+}
+
 /* 封面是「基本」里的第一行，与下面的字段同一套两列：缩略图（或选好待保存的那张），状态与几种换法
    贴着缩略图底边排。选好只在本地预览，点保存才写。
    换上的封面后台不再替换；「恢复刮削封面」放回第一次替换前的那张。 */
@@ -277,6 +298,7 @@ function CoverRow({ item, value, onChange }: { item: DetailItem; value: CoverDra
   const file = useRef<HTMLInputElement>(null);
   const [failure, setFailure] = useState('');
   const [picking, setPicking] = useState(false);
+  const [posterBox, setPosterBox] = useState<PosterBox>(item.poster_box ?? null);
   /* 样张一排：指针在上面时竖向滚轮也横着滚，两头有渐隐提示，与站内横向导航同一套。 */
   const samplesRef = useHorizontalScroller<HTMLDivElement>();
   /* 账本里登记了样张、本机却没缓存到的那几张取图会失败：失败的格子直接收掉，不留空框。 */
@@ -295,7 +317,7 @@ function CoverRow({ item, value, onChange }: { item: DetailItem; value: CoverDra
       image(await response.blob(), 'sample');
     } catch (error) { setFailure(error instanceof Error ? error.message : String(error)) }
   };
-  const current = value.kind === 'image' ? value.url : value.kind === 'restore' || !item.has_cover ? '' : coverUrl(item, true);
+  const current = value.kind === 'keep' && item.has_cover ? { ...item, poster_box: posterBox } : null;
   const state = value.kind === 'image' ? t('catalog:itemEdit.coverPending')
     : value.kind === 'restore' ? t('catalog:itemEdit.coverRestorePending')
       : item.cover_user ? t('catalog:itemEdit.sourceUser') : item.has_cover ? '' : t('catalog:itemEdit.coverNone');
@@ -304,9 +326,13 @@ function CoverRow({ item, value, onChange }: { item: DetailItem; value: CoverDra
       <span data-edit-label="" id="item-edit-cover">{t('catalog:itemEdit.sectionCover')}</span>
       <div data-edit-control="">
         <div data-cover-row="">
-          <span data-cover-preview="" data-empty={current ? undefined : ''} data-pending={value.kind === 'image' ? '' : undefined}>{current ? <img src={current} alt="" /> : <Glyph name="image-off" />}</span>
+          {current ? <span data-cover-preview="framed" data-media-pic="">
+            <span data-media-art="" dangerouslySetInnerHTML={{ __html: coverImage(current, 'big', true) }} />
+          </span>
+            : <span data-cover-preview="">{value.kind === 'image' ? <img src={value.url} alt="" /> : <Glyph name="image-off" />}</span>}
           <div data-cover-actions="">
             <div data-cover-buttons="">
+              {current ? <ItemCoverCrop item={current} labelled onSaved={setPosterBox} /> : null}
               <Button variant="secondary" size="small" data-cover-upload="" onClick={() => file.current?.click()}>{t('catalog:itemEdit.coverUpload')}</Button>
               <Button variant="secondary" size="small" data-cover-frame="" onClick={() => {
                 playerFrame().then(blob => image(blob, 'frame'), error => setFailure(error instanceof Error ? error.message : String(error)));
@@ -360,6 +386,7 @@ export function EntityChips({ kind, values, single = false, labelledBy, onChange
     <div data-entity-chips="">
       {values.map(value => (
         <span key={`${value.id ?? ''}:${value.name}`} data-entity-chip="" data-user-created={value.user_created ? '' : undefined}>
+          <ChoiceFace kind={kind} value={value} inChip />
           <span data-entity-name="" title={value.name}>{value.name}</span>
           {value.user_created ? <span data-user-created-mark="">{t('catalog:itemEdit.userCreated')}</span> : null}
           <button type="button" data-entity-remove="" aria-label={t('catalog:itemEdit.removeNamed', { name: value.name })}
@@ -377,7 +404,14 @@ export function EntityChips({ kind, values, single = false, labelledBy, onChange
   );
 }
 
-interface SuggestItem { value: string; n: number; entity_id: number | null }
+function ChoiceFace({ kind, value, inChip = false }: { kind: string; value: Choice; inChip?: boolean }) {
+  if (kind !== 'performer' && kind !== 'studio') return null;
+  const logo = kind === 'studio' && value.has_logo ? value.name : '';
+  return <span data-edit-entity-face={kind} data-in-chip={inChip || undefined} aria-hidden="true"
+    dangerouslySetInnerHTML={{ __html: avatarInner(value.name, value, null, kind, null, logo) }} />;
+}
+
+interface SuggestItem extends FaceRef { value: string; entity_id: number | null; has_logo?: boolean }
 interface SuggestResponse { groups?: { kind: string; items: SuggestItem[] }[] }
 
 /** 通过 `/api/suggest` 按名称与别名搜索馆藏档案。回车选中高亮项，可新建的名字排在列表末尾。
@@ -401,7 +435,9 @@ export function EntityPicker({ kind, labelledBy, onPick, allowCreate = true, exc
   const items = (found.data?.groups || []).find(group => group.kind === kind)?.items || [];
   const exact = items.some(item => foldName(item.value) === foldName(term));
   const options: Choice[] = [
-    ...items.filter(item => exclude == null || item.entity_id !== exclude).map(item => ({ id: item.entity_id, name: item.value })),
+    ...items.filter(item => exclude == null || item.entity_id !== exclude).map(item => ({
+      ...item, id: item.entity_id, name: item.value, has_avatar: Boolean(item.rep),
+    })),
     ...(allowCreate && term && !found.isPending && !exact ? [{ id: null, name: term }] : []),
   ];
   const optionId = (value: Choice) => `${listId}-option-${value.id ?? `new-${encodeURIComponent(value.name)}`}`;
@@ -457,7 +493,7 @@ export function EntityPicker({ kind, labelledBy, onPick, allowCreate = true, exc
                 data-copy-interact="" data-entity-option={option.id ?? 'new'} onMouseEnter={() => setActive(id)}
                 onClick={() => choose(option)}>
                 {option.id == null ? <><Glyph name="plus" /><span>{t('catalog:itemEdit.createNamed', { name: option.name })}</span></>
-                  : <span>{option.name}</span>}
+                  : <><ChoiceFace kind={kind} value={option} /><span>{option.name}</span></>}
               </button>;
             })}
           </div>

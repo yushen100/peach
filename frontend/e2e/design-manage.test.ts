@@ -277,7 +277,7 @@ describe('设计决定：数据管理、索引页与资料页头', () => {
     }
   });
 
-  it('索引页名册格用遗留卡面那一套：格底 --ground、头像框占位底 --media-placeholder、首字与读数 --muted 配 Bahnschrift，悬停掺 6% 主文字色；页头过滤框与版式切换同为 36px 高，切换两枚共 66px 宽', { timeout: 60_000 }, async () => {
+  it('索引页名册格保留卡面配色，过滤框与三档版式切换等高', { timeout: 60_000 }, async () => {
     const opened = await openIndexPage(browser, '/performers');
     try {
       const page = opened.page;
@@ -321,10 +321,11 @@ describe('设计决定：数据管理、索引页与资料页头', () => {
         const input = document.querySelector('#index [data-index-search] input')!;
         const shell = input.closest('[data-rac]:not(input)')!;
         const toggle = document.querySelector('#index [data-index-layout]')!;
+        const options = toggle.querySelectorAll('input[type="radio"]');
         return { search: getComputedStyle(shell).height, toggle: getComputedStyle(toggle).height,
-          width: getComputedStyle(toggle).width };
+          width: getComputedStyle(toggle).width, options: options.length };
       });
-      assert.deepEqual(head, { search: '36px', toggle: '36px', width: '66px' });
+      assert.deepEqual(head, { search: '36px', toggle: '36px', width: '96px', options: 3 });
       // 人脸放大把 img 撑得比框还宽再负偏移；Preflight 的 `max-width:100%` 会把它压回框宽。
       const photo = page.locator('#index [data-person-ring] img').first();
       await photo.waitFor({ state: 'attached', timeout: 5_000 });
@@ -1446,26 +1447,19 @@ describe('设计决定：数据管理、索引页与资料页头', () => {
     });
   }
 
-  // 名字右边那枚按钮往左开的话，260px 的菜单越过名字压在头像上（用户报过）。
   for (const viewport of [DESKTOP, MOBILE]) {
-    it(`名字与别名菜单从按钮左缘往右开，不盖住页头头像（${viewport.name}）`, { timeout: 60_000 }, async () => {
+    it(`资料编辑窗口在视口内显示且没有横向滚动（${viewport.name}）`, { timeout: 60_000 }, async () => {
       const opened = await openProfiledPerformer(browser, viewport);
       try {
         const page = opened.page;
-        await page.locator('[data-namepick-toggle]').click();
-        await page.locator('[data-namepick-menu]').waitFor({ state: 'visible', timeout: 5_000 });
-        const box = await page.evaluate(() => {
-          const rect = (selector: string) => {
-            const b = document.querySelector(selector)!.getBoundingClientRect();
-            return { left: b.left, right: b.right, top: b.top, bottom: b.bottom };
-          };
-          return { menu: rect('[data-namepick-menu]'), portrait: rect('[data-entity-portrait]'), toggle: rect('[data-namepick-toggle]') };
+        await page.locator('[data-profile-edit-open]').click();
+        const editor = page.locator('[data-profile-editor]');
+        const box = await editor.evaluate(element => {
+          const box = element.getBoundingClientRect();
+          return { left: box.left, right: box.right, overflow: element.scrollWidth - element.clientWidth };
         });
-        const overlaps = box.menu.left < box.portrait.right && box.menu.right > box.portrait.left
-          && box.menu.top < box.portrait.bottom && box.menu.bottom > box.portrait.top;
-        assert.equal(overlaps, false, `名字菜单盖住了头像：${JSON.stringify(box)}`);
-        assert.ok(box.menu.left >= 0 && box.menu.right <= viewport.width, '名字菜单越出了视口');
-        if (!viewport.mobile) assert.ok(Math.abs(box.menu.left - box.toggle.left) < 1, '宽屏下菜单没有对齐按钮左缘');
+        assert.ok(box.left >= 0 && box.right <= viewport.width);
+        assert.ok(box.overflow <= 1);
         assert.deepEqual(opened.problems, []);
       } finally {
         await opened.close();

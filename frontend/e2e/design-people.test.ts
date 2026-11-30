@@ -312,32 +312,28 @@ describe('设计决定：人物与厂牌资料页', () => {
     }
   });
 
-  it('换头像的加号量在圆框上：整行比圆框高时也贴着圆框右下角', { timeout: 60_000 }, async () => {
-    const opened = await openProfiledPerformer(browser, { name: 'wide', width: 1440, height: 900, mobile: false });
+  it('从标题旁打开编辑资料，再进入原有换头像流程', { timeout: 60_000 }, async () => {
+    const opened = await openProfiledPerformer(browser, DESKTOP);
     try {
       const page = opened.page;
-      const button = page.locator('[data-entity-portrait-wrap] [data-avatar-picker] button');
-      await button.waitFor({ timeout: 15_000 });
-      // 行有多高看她有多少资料、别名那一行折不折；这里直接把身份列撑高，量的是加号跟不跟圆框。
-      await page.addStyleTag({ content: '[data-entity-identity]{padding-block:40px}' });
-      const box = await page.evaluate(() => {
-        const rect = (element: Element) => element.getBoundingClientRect();
-        const wrap = rect(document.querySelector('[data-entity-portrait-wrap]')!);
-        const circle = rect(document.querySelector('[data-entity-portrait]')!);
-        const plus = rect(document.querySelector('[data-entity-portrait-wrap] [data-avatar-picker] button')!);
-        return { wrap: wrap.height, circle: { right: circle.right, bottom: circle.bottom, height: circle.height },
-          plus: { right: plus.right, bottom: plus.bottom } };
+      await page.route('**/api/avatar-choices?*', async route => {
+        const query = new URL(route.request().url()).searchParams;
+        await route.fulfill({ json: { kind: 'performer', entity_id: Number(query.get('id')), names: [],
+          matched_names: [], choices: [], index_age_hours: 0, index_stale: false } });
       });
-      assert.ok(box.wrap > box.circle.height + 8, `这一行没有比圆框高，用例量不出偏移（行 ${box.wrap}，圆框 ${box.circle.height}）`);
-      // Tailwind 的 `right-1 bottom-1`：按钮离圆框外框右、下各 4px。
-      assert.ok(Math.abs(box.circle.bottom - box.plus.bottom - 4) < 1, `加号没有贴着圆框底边：${JSON.stringify(box)}`);
-      assert.ok(Math.abs(box.circle.right - box.plus.right - 4) < 1, `加号没有贴着圆框右边：${JSON.stringify(box)}`);
+      await page.locator('[data-entity-title] [data-profile-edit-open]').click();
+      const editor = page.locator('[data-profile-editor="performer"]');
+      const choices = page.waitForRequest(request => new URL(request.url()).pathname === '/api/avatar-choices');
+      await editor.locator('[data-profile-avatar]').click();
+      await editor.getByRole('heading', { name: '更换头像' }).waitFor();
+      assert.equal(new URL((await choices).url()).searchParams.get('kind'), 'performer');
+      await page.keyboard.press('Escape');
+      await editor.locator('[data-profile-avatar]').waitFor();
       assert.deepEqual(opened.problems, []);
     } finally {
       await opened.close();
     }
   });
-
   it('女优页头深色主题：资料表与别名浮层跟着主题取墨色和浮层底', { timeout: 60_000 }, async () => {
     const opened = await openProfiledPerformer(browser, DESKTOP, 'dark');
     try {
@@ -532,33 +528,19 @@ describe('设计决定：人物与厂牌资料页', () => {
       }
     });
 
-    it(`名字菜单：当前统称抬一档底色并打勾，其余行的勾位空着；手机上开关画 32px、命中区 44px，菜单行 44px（${viewport.name}）`, { timeout: 60_000 }, async () => {
+    it(`资料编辑入口可用键盘打开，名称、别名和简介在同一个窗口内（${viewport.name}）`, { timeout: 60_000 }, async () => {
       const opened = await openProfiledPerformer(browser, viewport);
       try {
         const page = opened.page;
-        const toggle = page.locator('[data-namepick-toggle]');
-        const hit = await toggle.evaluate((element) => {
-          const box = element.getBoundingClientRect(), after = getComputedStyle(element, '::after');
-          return { drawn: [Math.round(box.width), Math.round(box.height)], hit: [after.width, after.height] };
-        });
-        assert.deepEqual(hit.drawn, [32, 32], '名字旁那枚开关画出来不是 32px');
-        if (viewport.mobile) assert.deepEqual(hit.hit, ['44px', '44px'], '手机上开关的命中区不到 44px');
-        await toggle.click();
-        await page.locator('[data-namepick-menu]').waitFor({ state: 'visible', timeout: 5_000 });
-        const rows = await page.locator('[data-namepick-menu] [role="menuitemradio"]').evaluateAll((items) => items.map((item) => ({
-          checked: item.getAttribute('aria-checked') === 'true', fill: getComputedStyle(item).backgroundColor,
-          tick: getComputedStyle(item.querySelector('svg')!).visibility, height: item.getBoundingClientRect().height,
-          menu: getComputedStyle(item.closest('[data-namepick-menu]')!).backgroundColor,
-        })));
-        assert.deepEqual(rows.map((row) => row.checked), [true, false], '菜单里当前统称不是第一行，或不止一行被选中');
-        const [current, other] = rows;
-        assert.notEqual(current!.fill, 'rgba(0, 0, 0, 0)', '当前统称那一行没有抬底');
-        assert.notEqual(current!.fill, current!.menu, '当前统称那一行的底色和菜单面同色，看不出来');
-        assert.deepEqual([current!.tick, other!.tick], ['visible', 'hidden'], '勾没有只给当前统称，或未选中那行不留勾位');
-        assert.equal(other!.fill, 'rgba(0, 0, 0, 0)', '未选中那一行也抬了底');
-        const least = viewport.mobile ? 44 : 36;
-        const alias = await page.locator('[data-namepick-alias]').evaluate((item) => item.getBoundingClientRect().height);
-        assert.ok([...rows.map((row) => row.height), alias].every((height) => height >= least - 0.5), `菜单行矮于 ${least}px`);
+        const trigger = page.locator('[data-profile-edit-open]');
+        await trigger.focus();
+        await page.keyboard.press('Enter');
+        const editor = page.locator('[data-profile-editor]');
+        await editor.waitFor();
+        assert.equal(await editor.locator('button[aria-haspopup="listbox"]').count(), 1);
+        assert.equal(await editor.locator('textarea:visible').count(), 2);
+        await page.keyboard.press('Escape');
+        await editor.waitFor({ state: 'hidden' });
         assert.deepEqual(opened.problems, []);
       } finally {
         await opened.close();
@@ -567,14 +549,14 @@ describe('设计决定：人物与厂牌资料页', () => {
   }
 
   for (const viewport of [DESKTOP, MOBILE]) {
-    it(`删除菜单悬停保留红底白字，三个长按范围与右侧取消键完整可见（${viewport.name}）`, { timeout: 60_000 }, async () => {
+    it(`删除入口悬停保留红底白字，三个长按范围与右侧取消键完整可见（${viewport.name}）`, { timeout: 60_000 }, async () => {
       const opened = await openProfiledPerformer(browser, viewport);
       try {
         const page = opened.page;
         await page.route('**/api/entity-batch/plan?*', route => route.fulfill({ status: 200,
           contentType: 'application/json', body: JSON.stringify({names:[PROFILED.name],assets:3,bytes:1024,shared:1,token:'demo'}) }));
-        await page.locator('[data-namepick-toggle]').click();
-        const entry = page.locator('[data-namepick-delete]');
+        await page.locator('[data-profile-edit-open]').click();
+        const entry = page.locator('[data-profile-delete]');
         await entry.hover();
         const hover = await entry.evaluate(element => ({
           background: getComputedStyle(element).backgroundImage,

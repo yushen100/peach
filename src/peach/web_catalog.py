@@ -186,6 +186,13 @@ def tag_is_not_a_performer_name(tag: str) -> str:
             f"AND performer.normalized_name={tag})")
 
 
+def tag_hidden_on_asset(asset: str, tag: str) -> str:
+    """默认档案是否单独隐藏了这部作品上的标签。"""
+    return ("EXISTS(SELECT 1 FROM asset_tag_preference p "
+            f"WHERE p.asset_id={asset} AND p.profile_id='{DEFAULT_PROFILE_ID}' "
+            f"AND p.hidden=1 AND p.normalized_tag={tag})")
+
+
 def tag_not_hidden(asset: str, tag: str) -> str:
     """「这个标签没有被用户隐藏」的 SQL 判据。
 
@@ -197,9 +204,7 @@ def tag_not_hidden(asset: str, tag: str) -> str:
     ASCII，拿它去比 Python casefold 写进去的值，非 ASCII 标签永远匹配不上。
     """
     return (f"NOT EXISTS(SELECT 1 FROM (SELECT {tag} AS name) tag_visibility WHERE "
-            "EXISTS(SELECT 1 FROM asset_tag_preference p "
-            f"WHERE p.asset_id={asset} AND p.profile_id='{DEFAULT_PROFILE_ID}' "
-            "AND p.hidden=1 AND p.normalized_tag=tag_visibility.name) OR "
+            + tag_hidden_on_asset(asset, "tag_visibility.name") + " OR "
             "EXISTS(SELECT 1 FROM entity hidden_tag WHERE json_extract(hidden_tag.metadata_json,'$.user_tag_hidden')=1 "
             "AND hidden_tag.id IN (SELECT id FROM entity WHERE kind='tag' AND normalized_name=tag_visibility.name "
             "UNION SELECT al.entity_id FROM entity_alias al JOIN entity owner ON owner.id=al.entity_id "
@@ -646,9 +651,9 @@ def _catalog_order(args):
     return order
 
 
-def q_items(contract: WebContract, args, *, playback_queue=False):
+def q_items(contract: WebContract, args, *, playback_queue=False, assignment=False):
     where, par = catalog_filter(contract, args)
-    if playback_queue:
+    if playback_queue or assignment:
         where.append("a.medium='video' AND a.disposal IS NULL AND a.location<>'online'")
     if args.get('summary_only') == '1':
         count, size, works = _catalog_totals(contract, where, par, args)
@@ -687,7 +692,9 @@ def q_items(contract: WebContract, args, *, playback_queue=False):
         attach_jav_display_fields(r, r.get("tags", ()), r.pop("_entity_kinds", ()),
                                   sources.get(r["id"], ()))
         r.pop("snapshot_path", None)
-        r.pop("path", None)                     # 路径不外发，串流走 id
+        path = r.pop("path", None)
+        if assignment and path:
+            r["file_path"] = path
     attach_saved_follow_cards(contract, rows)
     shown = orientation_member(args)
     attach_multipart_groups(contract, rows, shown)

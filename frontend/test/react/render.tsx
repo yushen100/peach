@@ -53,10 +53,11 @@ export function pending<T>() {
 }
 
 /** React 用自己记下的值判断输入有没有变，只派发事件不经过原生 setter 时它会忽略。 */
-export async function type(input: HTMLInputElement | null | undefined, value: string) {
+export async function type(input: HTMLInputElement | HTMLTextAreaElement | null | undefined, value: string) {
   if (!input) throw new Error('输入框没有画出来');
   await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value);
+    const prototype = input instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    Object.getOwnPropertyDescriptor(prototype, 'value')!.set!.call(input, value);
     input.dispatchEvent(new Event('input', { bubbles: true }));
   });
 }

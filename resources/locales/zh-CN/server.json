@@ -2247,6 +2247,17 @@
       "tooSmall": "图片太小，至少要 200 × 200",
       "nothingToRestore": "这部片用的不是换上的封面，没有可恢复的"
     },
+    "catalogMembership": {
+      "profileDetailsInvalid": "请检查资料格式，并填写完整的 HTTP 或 HTTPS 链接。",
+      "profileChanged": "档案资料已发生变化，请刷新后重新编辑。",
+      "profileNameUnavailable": "请选择已有名称，或先添加别名。该名称也可能已被其他档案使用。",
+      "aliasesInvalid": "最多填写 20 个别名，每个不能超过 200 个字。",
+      "descriptionInvalid": "简介不能超过 2,000 个字。",
+      "aliasTaken": "「{{alias}}」已是同类档案的名称，请换一个别名。",
+      "selectionInvalid": "请选择有效的归属档案和馆藏视频。厂牌和系列每次只能选择一项。",
+      "videoMissing": "部分视频已不在馆藏里，请重新选择。",
+      "planChanged": "馆藏或归属已变更，请重新查看归类范围。"
+    },
     "itemEdit": {
       "assetMissing": "这部影片已经不在馆藏里",
       "malformed": "提交的编辑内容格式不对",

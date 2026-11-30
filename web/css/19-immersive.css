@@ -104,11 +104,11 @@
 .poster.cover.front.panel{inset:var(--panel-top,0%) auto auto var(--panel-left,0%);width:auto;
   max-width:none;height:var(--panel-height,100%);aspect-ratio:var(--panel-aspect);object-fit:fill;
   clip-path:inset(var(--panel-clip,0 0 0 0))}
-.poster.cover.front[data-frame="front"]{object-fit:contain;object-position:50% 50%}
+.poster.cover.front[data-frame="front"]:not(.panel){object-fit:contain;object-position:50% 50%}
 /* 剧照比大图容器宽得多，裁的是横向，所以横向锚点必须跟着人走。没检出时回落
    居中：那是取不到人脸时唯一站得住的猜测。 */
 /* 整张放进卡片，传统封面的比例留白由容器补底。 */
 .poster.cover.whole{object-fit:contain;object-position:50% 50%}
 /* 整幅画面按人脸取景并铺满卡片。 */
-.poster.cover.front[data-frame="still"]{
+.poster.cover.front[data-frame="still"]:not(.panel){
   object-fit:cover;object-position:var(--cover-x,50%) var(--cover-y,50%)}

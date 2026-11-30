@@ -145,7 +145,7 @@ describe('标签身份', () => {
     const fetcher = serve(() => ({ ok: true, item: item(1) }), { '/api/suggest?': {
       groups: [{ kind: 'studio', items: [
         { value: 'Peach Studio', entity_id: 10, n: 3 },
-        { value: 'Peach Works', entity_id: 11, n: 6 },
+        { value: 'Peach Works', entity_id: 11, n: 6, has_logo: true, logo_version: 'logo-1' },
       ] }],
     } });
     const { host } = await show(item(1));
@@ -167,10 +167,13 @@ describe('标签身份', () => {
     expect(list?.getAttribute('role')).toBe('listbox');
     expect(list?.contains(document.getElementById(input().getAttribute('aria-activedescendant')!))).toBe(true);
     await press('ArrowDown');
-    expect(document.getElementById(input().getAttribute('aria-activedescendant')!)?.textContent).toBe('Peach Works');
+    const option = document.getElementById(input().getAttribute('aria-activedescendant')!);
+    expect(option?.lastElementChild?.textContent).toBe('Peach Works');
+    expect(option?.querySelector('img')?.getAttribute('src')).toContain('/logo?studio=Peach%20Works');
     await press('Enter');
     const remove = row.querySelector<HTMLButtonElement>('[data-entity-remove]')!;
     expect(document.activeElement).toBe(remove);
+    expect(row.querySelector('[data-entity-chip] img')?.getAttribute('src')).toContain('v=logo-1');
     expect(posts(fetcher)).toEqual([]);
     await click(remove);
     expect(document.activeElement).toBe(input());
@@ -182,6 +185,29 @@ describe('标签身份', () => {
     expect(posts(fetcher)).toEqual([['/api/item-edit', expect.objectContaining({
       fields: { studio: { id: 11, name: 'Peach Works' } },
     })]]);
+  });
+
+  it('编辑资料沿用当前正封，裁剪弹层从编辑框打开，归属保留头像和复核来源', async () => {
+    serve();
+    const { host } = await show(item(1, {
+      code: 'PEACH-001', has_cover: true, cover_frame: { front: true },
+      entity_refs: {
+        performer: [{ id: 2, name: 'Performer', has_image: true, image_version: 'avatar-1' }],
+        studio: [{ id: 3, name: 'Studio', has_logo: true }],
+      },
+      field_sources: { studio: { owner: 'review', source: 'studio-name-variant' } },
+    }));
+    await click(host.querySelector('[data-item-edit-open]'));
+    const dialog = document.querySelector<HTMLDialogElement>('dialog[data-item-edit-dialog]')!;
+    expect(dialog.querySelector('[data-cover-preview] img')?.getAttribute('src')).toContain('front=1');
+    expect(dialog.querySelector('[data-edit-row="performers"] img')?.getAttribute('src'))
+      .toBe('/entity-image?kind=performer&id=2&thumb=1&v=avatar-1');
+    expect(dialog.querySelector('[data-edit-row="studio"] img')?.getAttribute('src')).toContain('/logo?studio=Studio');
+    expect(dialog.querySelector('[data-edit-row="studio"] [data-edit-source]')?.textContent)
+      .toBe('已核对厂牌的不同写法，并统一名称');
+    await click(dialog.querySelector('[data-cover-crop]'));
+    await settle();
+    expect(dialog.querySelector('[data-modal-kind="cover-crop"] [role="dialog"]')).toBeTruthy();
   });
 
   it('重新采集资料：只给有番号的片，点名这一部交给处理任务，另一趟在跑时说清没排上', async () => {

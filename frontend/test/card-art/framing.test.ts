@@ -7,6 +7,7 @@ import {
   avatarFrame, coverAnchor, fitNativeImage, installCardArt, refitNativeImages, settleImage, upgradeCover,
   watchPendingImages,
 } from '../../src/card-art/framing';
+import { coverImage } from '../../src/card-art/markup';
 
 function sized(img: HTMLImageElement, width: number, height: number): HTMLImageElement {
   Object.defineProperty(img, 'naturalWidth', { configurable: true, value: width });
@@ -29,6 +30,18 @@ function mount(html: string): HTMLElement {
 afterEach(() => {
   document.body.replaceChildren();
   vi.useRealTimers();
+});
+
+it('竖版封面仍按手工框显示正封', () => {
+  const html = coverImage({ code: 'PEACH-001', poster_box: {
+    x0: 32, y0: 44, x1: 432, y1: 644, px: [600, 900], method: 'manual',
+  } }, 'big');
+  const host = mount(`<div class="pic">${html}</div>`);
+  const img = sized(host.querySelector('img')!, 600, 900);
+  coverAnchor(img, 3 / 4);
+  expect(img.dataset.frame).toBe('front');
+  expect(img.classList.contains('panel')).toBe(true);
+  expect(img.style.getPropertyValue('--panel-clip')).not.toBe('');
 });
 
 describe('avatarFrame：圆框按人脸放大', () => {

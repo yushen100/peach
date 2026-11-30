@@ -93,7 +93,7 @@ describe('规范路由与设置历史', () => {
         await title.waitFor();
         await settle(page);
         assert.equal(await title.innerText(), tag.k);
-        assert.equal(await page.locator('#index [data-namepick-toggle]').count(), 0);
+        assert.equal(await page.locator('#index [data-profile-edit-open]').count(), 1);
         await page.reload();
         await title.waitFor();
         await settle(page);

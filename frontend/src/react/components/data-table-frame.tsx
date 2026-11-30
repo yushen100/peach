@@ -104,7 +104,8 @@ export function DataTableFrame({ children, follow = false, onRowClick, onRectang
       onPointerDownCapture={event => {
         if (rectangleRowActions && event.target instanceof Element) {
           const row = event.target.closest('tbody [role="row"]');
-          if (row && clickedBlank(event, row)) rectangle.onPointerDown(event);
+          if (row && (clickedBlank(event, row) || event.target.closest('[data-rectangle-trigger]')))
+            rectangle.onPointerDown(event);
         }
         if (event.target instanceof Element && event.target.closest('.react-aria-ColumnResizer'))
           resizingColumn.current = columnAt(event.target)?.dataset.key;

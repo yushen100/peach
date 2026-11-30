@@ -54,7 +54,7 @@ from .follow_stream import (
     FollowMediaUnavailable, FollowProxyError, ResolvedFollowMedia, open_upstream,
 )
 from .media import MediaOffline, MediaUnavailable
-from .previews import ENTITY_THUMB_TYPE, PreviewUnavailable, entity_image_key
+from .previews import ENTITY_IMAGE_KINDS, ENTITY_THUMB_TYPE, PreviewUnavailable, entity_image_key
 from .remote_media_cache import AVATAR_REFRESH_SECONDS, FAVICON_REFRESH_SECONDS, cache_for
 from .preview_cache import PreviewCache
 from .routes_auth import require_auth
@@ -1668,7 +1668,7 @@ def _picker_roots(state) -> tuple[Path, Path]:
 
 
 def _picker_kind(kind: str) -> str:
-    return kind if kind in {"performer", "creator"} else "performer"
+    return kind if kind in ENTITY_IMAGE_KINDS else "performer"
 
 
 _INDEX_REFRESHER_LOCK = threading.Lock()
@@ -1958,6 +1958,10 @@ async def avatar_pick(request: Request, args: dict[str, str] = Depends(require_a
         entity_id = _picker_entity(state, payload)
         if entity_id <= 0:
             raise avatar_picker.PickerError("errors.routesMedia.missingEntityId")
+        if kind in {"studio", "series", "agency"}:
+            with state.read_connection() as connection:
+                if not connection.execute("SELECT 1 FROM entity WHERE id=? AND kind=?", (entity_id, kind)).fetchone():
+                    raise avatar_picker.PickerError("errors.routesMedia.missingEntityId")
         selected = body
         if ref:
             with state.read_connection() as connection:
