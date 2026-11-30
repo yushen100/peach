@@ -1,7 +1,7 @@
 """文件浏览器的同根目录操作与可还原回收站。"""
 from __future__ import annotations
 
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 import json
 import ntpath
 from pathlib import Path, PureWindowsPath
@@ -152,9 +152,19 @@ def _with_path_change(contract, root, changed, source, target, directory, operat
 def _writer(root, sample):
     cloud = root['location'] in CLOUD_LOCATIONS
     if root['location'] != 'pikpak':
-        with media_io.MountWorker() as worker:
+        with media_io.MountWorker() as worker, ExitStack() as fallback:
+            remote = None
+
             def native(action, source, target, directory):
-                return worker.call('change_directory', root['mount'], cloud, action, source, target, directory, timeout=15)
+                nonlocal remote
+                result = worker.call('change_directory', root['mount'], cloud, action, source, target,
+                                     directory, root['location'] == '115', timeout=15)
+                if result == 'clouddrive':
+                    if remote is None:
+                        from .file_browser_clouddrive import mounted_renames
+                        remote = fallback.enter_context(mounted_renames(root))
+                    remote(source, target, directory)
+
             yield native
         return
     from .organize_clouddrive import UnconfirmedMove, pikpak_renames

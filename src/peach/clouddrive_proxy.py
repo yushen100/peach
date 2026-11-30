@@ -25,7 +25,7 @@ class ProxyConflict(UserFacingError, ValueError):
     """表单读取后，CloudDrive 账号配置已有变化。"""
 
 
-def client_for(config):
+def client_for(config, *, timeout=3):
     address = DownloadSettings(config.directory('state')).load().clouddrive_address
     if not address:
         raise UserValueError("errors.clouddriveProxy.notConfigured")
@@ -34,7 +34,7 @@ def client_for(config):
         token = credential.require('token')[0] if credential else ''
     except CredentialError:
         raise UserValueError("errors.clouddriveProxy.tokenUnreadable") from None
-    return CloudDriveClient(address, token, timeout=3)
+    return CloudDriveClient(address, token, timeout=timeout)
 
 
 def _digest(value):
