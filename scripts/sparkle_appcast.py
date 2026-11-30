@@ -6,7 +6,6 @@ Sparkle 工具不知道的 Peach 约束：本版本是最高版本，下载地�
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 from pathlib import Path
 import re
@@ -129,13 +128,28 @@ def add_delta(feed: Path, version: str, base: str, delta: Path, url_prefix: str,
     tree.write(feed, encoding="utf-8", xml_declaration=True)
 
 
-def publish(feeds: list[Path], deltas: tuple[Path, ...] = ()) -> list[dict]:
-    """先上传并回读增量包，再更新引用它们的公开 appcast。"""
-    from release_r2 import rclone_environment, verify_download
+def publish_github_deltas(repo: str, tag: str, deltas: list[Path]) -> None:
+    """发布增量包，重跑时回读同名资产并逐字节校验。"""
+    from release_r2 import describe, verify_download
+
+    release = subprocess.run(["gh", "release", "view", tag, "--repo", repo, "--json", "assets"],
+                             check=True, capture_output=True, text=True, encoding="utf-8")
+    names = {asset["name"] for asset in json.loads(release.stdout)["assets"]}
+    for delta in deltas:
+        if delta.name not in names:
+            subprocess.run(["gh", "release", "upload", tag, "--repo", repo, str(delta)], check=True)
+        verify_download(f"https://github.com/{repo}/releases/download/{tag}/{delta.name}", describe(delta))
+
+
+def publish(feeds: list[Path], deltas: list[Path], *, github_repo: str, github_tag: str) -> list[dict]:
+    """回读 GitHub 增量包和 R2 备份后，更新公开 appcast。"""
+    from release_r2 import describe, rclone_environment, verify_download
     environment = rclone_environment()
     executable = environment.get("PEACH_RCLONE") or shutil.which("rclone")
     if not executable:
         raise ValueError(t("sparkle_appcast.rcloneRequired"))
+    if deltas:
+        publish_github_deltas(github_repo, github_tag, deltas)
     base = environment["PEACH_R2_PUBLIC_BASE"].rstrip("/")
     published = []
     with tempfile.TemporaryDirectory(prefix="peach-sparkle-") as directory:
@@ -146,9 +160,7 @@ def publish(feeds: list[Path], deltas: tuple[Path, ...] = ()) -> list[dict]:
             target = f"peach:{environment['PEACH_R2_BUCKET']}/sparkle/{relative}"
             subprocess.run([executable, "copyto", str(file), target, "--checksum", "--config", str(configuration),
                             "--header-upload", "Cache-Control: public, max-age=60"], env=environment, check=True)
-            with file.open("rb") as stream:
-                item = {"name": file.name, "size": file.stat().st_size,
-                        "sha256": hashlib.file_digest(stream, "sha256").hexdigest()}
+            item = describe(file)
             # 公开入口缓存一分钟，裸地址可能还是上传前的旧文件或 404：带上本次摘要，取回刚写进 R2 的那份。
             verify_download(f"{base}/sparkle/{relative}?sha256={item['sha256']}", item)
             published.append(item)
@@ -166,6 +178,8 @@ def main(argv=None) -> int:
             command.add_argument("--dmg", type=Path, required=True)
             command.add_argument("--url-prefix", required=True)
     upload = commands.add_parser("publish")
+    upload.add_argument("--github-repo", required=True)
+    upload.add_argument("--github-tag", required=True)
     upload.add_argument("feeds", type=Path, nargs="+")
     upload.add_argument("--delta", type=Path, action="append", default=[])
     args = parser.parse_args(argv)
@@ -178,7 +192,7 @@ def main(argv=None) -> int:
         elif args.command == "verify":
             result = verify(args.appcast, version=args.version, dmg=args.dmg, url_prefix=args.url_prefix, head=head)
         else:
-            result = publish(args.feeds, args.delta)
+            result = publish(args.feeds, args.delta, github_repo=args.github_repo, github_tag=args.github_tag)
     except (OSError, ValueError, ET.ParseError, subprocess.CalledProcessError) as error:
         print(t("sparkle_appcast.failed", error=error), file=sys.stderr)
         return 1

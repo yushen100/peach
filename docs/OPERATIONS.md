@@ -120,7 +120,7 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/io.github.longmeidao.pea
 3. 仓库变量 `SPARKLE_APPCAST_ENABLED` 为 `true` 时，每个版本标签在 GitHub Release 公开后运行 `sparkle-appcast` 作业。官方 `generate_appcast` 生成两个架构的 appcast，`scripts/sparkle_appcast.py` 补写迁移号，并从 `CHANGELOG.md` 写入英文和简体中文更新日志。核对版本、下载地址、大小、更新日志和签名后，上传到 `https://downloads.peach.video/sparkle/macos-<架构>.xml`。没有 appcast 时，Sparkle 的检查会报更新源不可用。
 4. 第一个带公钥的版本须手动安装一次；之后的版本才能经 Sparkle 更新。在真机按 ADR-0130「未取得的证据」逐项验收。
 
-发布作业为每个架构从上一份公开且签名有效的磁盘映像生成 Sparkle 增量包。作业先实际应用补丁并检查重建应用的签名，再签名、上传、回读补丁，最后发布引用该补丁的 appcast。没有可用补丁时，appcast 继续提供完整磁盘映像。
+发布作业为每个架构从上一份公开且签名有效的磁盘映像生成 Sparkle 增量包。作业实际应用补丁，检查重建应用的签名，再签名并发布补丁。GitHub Release 上的补丁与 R2 备份均回读校验后，作业才发布指向 GitHub 补丁的 appcast。没有可用补丁时，appcast 提供完整磁盘映像。
 
 ### Windows 应用内更新的发布签名
 

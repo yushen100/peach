@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import importlib.util
+import hashlib
 import plistlib
 import shutil
 import subprocess
@@ -501,7 +502,7 @@ class SparkleUpdateTests(TestCase):
         feed, dmg = self.appcast()
         delta = self.root / "Peach-0.53.0-macos-arm64-from-0.52.0.delta"
         delta.write_bytes(b"delta")
-        prefix = "https://downloads.example.test/sparkle/deltas/"
+        prefix = "https://github.com/example/peach/releases/download/v0.53.0/"
         tool.annotate(feed, "0.53.0", 50, document=APPCAST_CHANGELOG)
         tool.add_delta(feed, "0.53.0", "0.52.0", delta, prefix, "cGF0Y2g=")
         tool.add_delta(feed, "0.53.0", "0.52.0", delta, prefix, "cGF0Y2g=")
@@ -514,22 +515,47 @@ class SparkleUpdateTests(TestCase):
         self.assertEqual(entries[0].get(f"{ns}edSignature"), "cGF0Y2g=")
         self.assertEqual(entries[0].get("url"), prefix + delta.name)
 
-    def test_publish_checks_the_uploaded_feed_past_the_public_cache(self):
-        """公开入口缓存一分钟：核对要取回刚上传的那份，不能读到裸地址上缓存的旧文件或首发前的 404。"""
+    def test_publish_verifies_github_and_r2_deltas_before_the_feeds(self):
         tool = load_script("sparkle_appcast")
         feeds = []
         for arch in ("arm64", "x86_64"):
             feed = self.root / f"macos-{arch}.xml"
             feed.write_text(f"<rss>{arch}</rss>", encoding="utf-8")
             feeds.append(feed)
-        release_r2 = SimpleNamespace(verify_download=mock.Mock(), rclone_environment=lambda: {
-            "PEACH_RCLONE": "rclone", "PEACH_R2_BUCKET": "bucket", "PEACH_R2_PUBLIC_BASE": "https://downloads.example.test/"})
-        with mock.patch.dict(sys.modules, {"release_r2": release_r2}), mock.patch.object(tool.subprocess, "run"):
-            published = tool.publish(feeds)
-        self.assertEqual([item["name"] for item in published], ["macos-arm64.xml", "macos-x86_64.xml"])
-        urls = [call.args[0] for call in release_r2.verify_download.call_args_list]
-        self.assertEqual(urls, [f"https://downloads.example.test/sparkle/{item['name']}?sha256={item['sha256']}"
-                                for item in published])
+        first = self.root / "Peach-0.53.0-macos-arm64-from-0.52.0.delta"
+        second = self.root / "Peach-0.53.0-macos-x86_64-from-0.52.0.delta"
+        first.write_bytes(b"arm64 delta")
+        second.write_bytes(b"x86_64 delta")
+        from scripts import release_r2
+
+        environment = {"PEACH_RCLONE": "rclone", "PEACH_R2_BUCKET": "bucket",
+                       "PEACH_R2_PUBLIC_BASE": "https://downloads.example.test/"}
+        events = mock.Mock()
+        events.run.return_value = SimpleNamespace(stdout=f'{{"assets":[{{"name":"{first.name}"}}]}}')
+        with mock.patch.dict(sys.modules, {"release_r2": release_r2}), \
+                mock.patch.object(release_r2, "rclone_environment", return_value=environment), \
+                mock.patch.object(release_r2, "verify_download", events.verify), \
+                mock.patch.object(tool.subprocess, "run", events.run):
+            published = tool.publish(feeds, [first, second], github_repo="example/peach", github_tag="v0.53.0")
+            calls = events.mock_calls[:]
+            events.reset_mock()
+            events.verify.side_effect = ValueError("published asset mismatch")
+            with self.assertRaisesRegex(ValueError, "published asset mismatch"):
+                tool.publish(feeds, [first, second], github_repo="example/peach", github_tag="v0.53.0")
+            self.assertEqual([call[0] for call in events.mock_calls], ["run", "verify"])
+
+        self.assertEqual(calls[0].args[0], ["gh", "release", "view", "v0.53.0", "--repo", "example/peach", "--json", "assets"])
+        self.assertEqual(calls[2].args[0], ["gh", "release", "upload", "v0.53.0", "--repo", "example/peach", str(second)])
+        self.assertEqual([call[0] for call in calls], ["run", "verify", "run", "verify"] + ["run", "verify"] * 4)
+        github = "https://github.com/example/peach/releases/download/v0.53.0/"
+        self.assertEqual([calls[index].args[0] for index in (1, 3)], [github + first.name, github + second.name])
+        paths = [first, second, *feeds]
+        backup_paths = [f"deltas/{first.name}", f"deltas/{second.name}", *(feed.name for feed in feeds)]
+        self.assertEqual([item["name"] for item in published], [path.name for path in paths])
+        for upload, verify, relative, path in zip(calls[4::2], calls[5::2], backup_paths, paths, strict=True):
+            self.assertEqual(upload.args[0][:4], ["rclone", "copyto", str(path), f"peach:bucket/sparkle/{relative}"])
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            self.assertEqual(verify.args[0], f"https://downloads.example.test/sparkle/{relative}?sha256={digest}")
 
     @skipUnless(sys.platform == "darwin", "pyobjc 是 macOS 专属")
     def test_delegate_declares_bool_returns_and_lets_sparkle_choose_when_nothing_blocks(self):
