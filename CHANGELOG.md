@@ -44,6 +44,7 @@ Entries are written for users to scan: one sentence each, saying where something
 
 ### Changed / 变更
 
+- **Interface**: Ask for Peach help and work with your library in one chat, attach files, and open sources at the relevant section (#942). / **界面**：AI 助手可在同一对话里解答使用问题、处理馆藏、接收附件，并打开来源的对应章节（#942）。
 - **Interface**: Give dialogs consistent titles, close controls, and scroll boundaries. Group feedback details and keep send actions visible. / **界面**：统一弹窗标题、关闭按钮和滚动边缘。反馈表单按内容分组，发送操作固定在底部。
 
 - **Playback**: Use one picture-in-picture mode for the toolbar, context menu, and I key, with automatic fallback to the Peach window (#910). / **播放**：工具栏、右键和 I 键共用画中画模式，自动模式在浏览器画中画不可用时使用 Peach 站内小窗（#910）。

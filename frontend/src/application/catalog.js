@@ -1,4 +1,5 @@
-import { initialCatalogFilters, resetCatalogFilters, homeCatalogState, homePath as pathForCatalog, onlineDefaultLoc as defaultLocations, resolveSort, verticalRouting } from '../react/catalog-grid/catalog-state';
+import { CATALOG_ANY_FIELDS, CATALOG_ANY_KEYS, initialCatalogFilters, resetCatalogFilters, homeCatalogState, homePath as pathForCatalog, onlineDefaultLoc as defaultLocations, resolveSort, verticalRouting } from '../react/catalog-grid/catalog-state';
+import { isColumnRange, readColumnFilters } from '../column-filters';
 import { CatalogController } from '../react/catalog-grid/catalog-controller';
 import { completeReveal } from '../react/components/server-path-dialog';
 import { nextRating, ratingStars } from '../react/components/rating-values';
@@ -146,7 +147,7 @@ export async function getBarsData(context){
   if(context.type==='home'&&state.state)facetParams.set('state',state.state);
   if(context.type!=='item'){
     const filters=entityState.activeFilterState();
-    ['loc','creator','performer','studio','tag','tag_match','len','dur_min','dur_max','orient','region','year','q','thumb','folder','folder_recursive','translation_missing'].forEach(key=>{
+    ['loc','creator','performer','studio','tag','tag_match','len','dur_min','dur_max','orient','region','year','q','thumb','folder','folder_recursive','translation_missing','column_filters',...CATALOG_ANY_KEYS].forEach(key=>{
       if(filters[key])facetParams.set(key,filters[key]);
     });
   }
@@ -238,19 +239,24 @@ export function catalogFilterActions(){
     openEntity:(kind,name)=>openEntity(kind,name),
     /* 按下去当场就推新的按下态，滑动玻璃跟着走，不等这一趟取数。 */
     setView:view=>{
-      state.state=view;notifyShell();paintCatalogFilter({state:view});
+      state.state=view;state.state_any='';notifyShell();paintCatalogFilter({state:view});
       navigationState.route(homePath());buildBars();
     },
     toggleTag:tag=>toggleTag(tag),
     /* 同顶栏搜索的落点（`searchActions.search`）：换词、写地址，目录照新词重取。 */
     search:query=>{
       catalogState.rememberSearchValue();disposeStage(false);
-      state.q=query;notifyShell();paintCatalogFilter({query});
+      state.q=query;state.q_any='';notifyShell();paintCatalogFilter({query});
       navigationState.route(state.jav==='1'?homePath():state.q?'/?q='+encodeURIComponent(state.q):'/',true);
     },
-    chooseFacet:(kind,name)=>commitContextFilter(filters=>{filters[kind]=filters[kind]===name?'':name}),
+    chooseFacet:(kind,name)=>commitContextFilter(filters=>{
+      filters[kind]=filters[kind]===name?'':name;
+      if(CATALOG_ANY_FIELDS.includes(kind))filters[kind+'_any']='';
+    }),
     clearFilter:key=>commitContextFilter(filters=>{filters[key]=''}),
-    clearAll:()=>commitContextFilter(filters=>{filters.tag='';filters.creator='';filters.performer='';filters.studio='';filters.owner=''}),
+    clearAll:()=>commitContextFilter(filters=>{
+      for(const key of ['tag','creator','performer','studio','owner','column_filters',...CATALOG_ANY_KEYS])filters[key]='';
+    }),
     setSort:(sort,dir)=>{
       state.sort=sort;state.dir=dir;notifyShell();replaceCatalogAddress();
     },
@@ -416,6 +422,16 @@ export function comboItems(filters){
   if(filters.studio)items.push({kind:'clear',key:'studio',value:filters.studio,label:`${catalogState.COMBO_LABELS.studio} ${filters.studio}`});
   if(filters.owner==='none')items.push({kind:'clear',key:'owner',label:tr('shell:catalogFilter.uncreditedChip', { label: catalogState.COMBO_LABELS.owner })});
   if(filters.year)items.push({kind:'clear',key:'year',label:tr('shell:catalogFilter.yearChip', { years: joinList(filters.year.split(',').map(year=>year==='none'?tr('shell:catalogFilter.unknownYear'):year)) })});
+  for(const field of CATALOG_ANY_FIELDS){
+    const key=field+'_any';
+    if(!filters[key])continue;
+    const values=filters[key].split(',').map(value=>field==='state'?tr('catalog:libraryAssistant.options.'+value)
+      :field==='translation_missing'?tr('catalog:aiLibrary.'+value):value);
+    items.push({kind:'clear',key,label:tr('catalog:libraryAssistant.fields.'+field)+' '+joinList(values)});
+  }
+  const release=readColumnFilters(filters.column_filters).release;
+  if(isColumnRange(release))items.push({kind:'clear',key:'column_filters',
+    label:tr('catalog:libraryAssistant.fields.period')+' '+[release.range.min,release.range.max].filter(Boolean).join(' – ')});
   catalogState.tagList(filters.tag).forEach(t=>items.push({kind:'untag',key:t,label:tagLabel(t)}));
   return items;
 }
@@ -520,10 +536,10 @@ export function catalogGridProps(){
        否则按名字找一条竖屏视频会得到 0 结果。JAV 模式恒不含竖屏：番号发行物本身就是横版。
        设置里关掉首页竖屏带时两样一起撤：不插带子，主网格也不再排除竖屏。 */
     ...verticalRouting({
-      homeDefault:home&&path!=='/wall'&&!state.q&&!state.orient&&state.browse!=='folders',
+      homeDefault:home&&path!=='/wall'&&!state.q&&!state.q_any&&!state.orient&&state.browse!=='folders'&&state.exclude_vertical!=='0',
       javOnly:state.jav==='1',
       /* JAV 模式不插竖屏带：主列表的 exclude_vertical 管不到它，它是独立请求、独立插入的。 */
-      stripAllowed:home&&path!=='/wall'&&!javActive()&&state.orient!==PORTRAIT&&!trash&&state.browse!=='folders',
+      stripAllowed:home&&path!=='/wall'&&!javActive()&&state.orient!==PORTRAIT&&!trash&&state.browse!=='folders'&&state.exclude_vertical!=='0',
       shortsLimit:preferencesState.appSettings.homeShortsLimit,
     }),
     mix:home&&path!=='/wall'&&!trash&&state.browse!=='folders',

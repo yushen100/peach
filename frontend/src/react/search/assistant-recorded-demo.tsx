@@ -9,6 +9,8 @@ import { cx } from '@/utils/cx';
 import { interfaceLanguage, t } from '../../i18n';
 import { Help } from '../settings/section';
 import { demoCatalogue, demoDebutTag, demoSearchListing, demoSynopsis } from './assistant-demo-catalog';
+import { AssistantResponse } from './assistant-identity';
+import type { AssistantProfile } from './assistant-profile';
 import recording from './assistant-demo-recording.json';
 import type { WorkTask } from './assistant-work-tasks';
 import { assistantCopy as copy } from './assistant-workspace';
@@ -35,16 +37,18 @@ export function useRecordedTaskDemo(active: boolean) {
   return { phase, run, restart: () => { setPhase('reading'); setRun(value => value + 1); } };
 }
 
-export function RecordedTaskDemo({ task, phase, run }: { task: WorkTask; phase: Phase; run: number }) {
+export function RecordedTaskDemo({ task, phase, run, profile }: { task: WorkTask; phase: Phase; run: number; profile: AssistantProfile }) {
   return <section aria-label={copy('demoCases')} className="flex min-w-0 flex-col gap-4">
     <DemoSource task={task} />
     {phase !== 'complete' ? <div aria-live="polite">
       <AgentThinking key={phase} variant={phase === 'reading' ? 'spin' : 'wave'}
         label={copy(phase === 'reading' ? 'demoReading' : 'demoAnalyzing.' + task)} />
-    </div> : <div key={run} data-ai-search-reveal="" className="flex min-w-0 flex-col gap-2">
-      <h2 className="text-body-medium! text-text-primary" data-copy-key="catalog.libraryAssistant.demoResult">{copy('demoResult')}</h2>
-      {task === 'translate' ? <TranslationReview /> : <SuggestionReview task={task} />}
-    </div>}
+    </div> : <AssistantResponse key={run} profile={profile}>
+      <div data-ai-search-reveal="" className="flex min-w-0 flex-col gap-2">
+        <h2 className="text-body-medium! text-text-primary" data-copy-key="catalog.libraryAssistant.demoResult">{copy('demoResult')}</h2>
+        {task === 'translate' ? <TranslationReview /> : <SuggestionReview task={task} />}
+      </div>
+    </AssistantResponse>}
   </section>;
 }
 

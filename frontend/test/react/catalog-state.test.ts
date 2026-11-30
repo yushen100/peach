@@ -83,6 +83,7 @@ describe('目录地址与默认范围', () => {
     const previous = initial('/flagged', '?loc=pikpak&owner=none&creator=x&region=CN&jav=1&thumb=1');
     const state = resetCatalogFilters(previous, preferences, seed);
     expect(state).toEqual({
+      column_filters: '', exclude_vertical: '', q_any: '', performer_any: '', studio_any: '', state_any: '', translation_missing_any: '',
       loc: 'pikpak', creator: '', performer: '', studio: '', owner: '', tag: '', tag_match: 'all', len: '',
       dur_min: '', dur_max: '', orient: '', region: '', year: '', state: '', sort: 'new', dir: 'asc',
       seed: 'fresh-seed', q: '', jav: '', thumb: '0',

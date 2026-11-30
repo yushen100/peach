@@ -11,6 +11,7 @@
 import type { InfiniteData, QueryKey } from '@tanstack/react-query';
 
 import { apiGet } from '../../api';
+import { readColumnFilters } from '../../column-filters';
 import { javImageKind } from '../../jav-artwork';
 import type { CatalogGridProps, MediaItem, MediaPage } from './types';
 import { queryClient } from '../query';
@@ -51,8 +52,12 @@ export function catalogListScope(props: Pick<CatalogGridProps, 'mode' | 'filters
 /** 启用列筛选的卡片统一取主网格，竖屏作品同样按这一批条件取数。 */
 export function catalogCardProps(props: CatalogGridProps, columnFilters: string | undefined): CatalogGridProps {
   if (!columnFilters || props.wall) return props;
-  return { ...props, filters: { ...props.filters, column_filters: columnFilters },
+  return { ...props, filters: { ...props.filters, column_filters: mergeCatalogColumns(props.filters?.column_filters, columnFilters) },
     initial: null, excludeVertical: false, mix: false, shorts: false };
+}
+
+export function mergeCatalogColumns(address: string | undefined, local: string): string {
+  return address ? JSON.stringify({ ...readColumnFilters(address), ...readColumnFilters(local) }) : local;
 }
 
 export const catalogKey = (params: string, revision: number): QueryKey => ['catalog-grid', 'catalog', params, revision];

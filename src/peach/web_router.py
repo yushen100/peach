@@ -30,6 +30,7 @@ from .web_tags import q_tag_management, w_tag_management, w_tag_preview
 from .taste_history import history_source_count
 from .taste_browsing import q_taste_signals
 from .web_catalog import (
+    CATALOG_ANY_FIELDS,
     FACETS_TABLES,
     catalog_filter,
     catalog_root_predicate,
@@ -237,7 +238,8 @@ def _get_facets(contract, args):
     filters = {key: args[key] for key in (
         'loc', 'creator', 'performer', 'studio', 'series', 'agency', 'tag', 'tag_match',
         'len', 'dur_min', 'dur_max', 'orient', 'region', 'exclude_vertical', 'q', 'thumb',
-        'library', 'folder', 'folder_recursive', 'year', 'owner', 'column_filters',
+        'library', 'folder', 'folder_recursive', 'year', 'owner', 'column_filters', 'translation_missing',
+        *(field + '_any' for field in CATALOG_ANY_FIELDS),
     ) if args.get(key)}
     if not filters.get("tag"):
         filters.pop("tag_match", None)

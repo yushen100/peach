@@ -1,13 +1,13 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "7a70ed3e-d957-4cad-aac8-644d0729b5d4", e._sentryDebugIdIdentifier = "sentry-dbid-7a70ed3e-d957-4cad-aac8-644d0729b5d4");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "f9d8dc48-fd56-4a48-b4f1-ab7a93306ef2", e._sentryDebugIdIdentifier = "sentry-dbid-f9d8dc48-fd56-4a48-b4f1-ab7a93306ef2");
 	} catch {}
 })();
 import { $2ec61d1d4f780267$export$a8a3e93435678ff9 as e, $542a13ca2fa5b484$export$5b6b19405a83ff9d as t, $72abaeab4d80592f$export$78efe591171d7d45 as n, $ea3928288112382f$export$439d29a4e110a164 as r, $f2ff30fde7b014be$export$3ddf2d174ce01153 as i, $fe21c36db05242bb$export$a98f0dcb43a68a25 as a, $fe21c36db05242bb$export$d7b12c4107be0d61 as o, ACCENTS as s, AILibrarySettings as c, ActionSpinner as l, ActivityStatus as u, AnimatedItems as d, AnimatedNumber as f, ApiError as p, Button as m, ButtonLink as h, CLOUD_LOCATIONS as g, CLOUD_PROXY_HELP as _, CONFIGURATION_KEY as v, CONFIGURATION_SECTIONS as y, CONFIGURATION_URL as b, CREDENTIAL_STATE as x, Cell as S, ChartBackground as C, ChartContainer as w, ChartLegend as T, ChartLegendContent as E, ChartTip as D, ChartTooltip as O, ChartTooltipContent as ee, Checkbox as k, Chip as A, CommandSteps as te, Curve as ne, DATA_ITEM_GRAPHICAL_ITEM_ID_ATTRIBUTE_NAME as re, DATA_ITEM_INDEX_ATTRIBUTE_NAME as ie, DataLabelColorsContextProvider as ae, DataLabelThemeContextProvider as oe, DefaultZIndexes as se, Disclosure as ce, EDITION_TONE as le, ENTRY_LINKS_HELP as ue, ENTRY_LINKS_HINT as de, EmptyState as fe, ErrorText as j, Eu as pe, EvilBarChart as me, ExternalLink as he, FOLLOW_CREDENTIALS_KEY as ge, FOLLOW_CREDENTIALS_KEY$1 as _e, FOLLOW_INITIAL_RANGE_OPTIONS as ve, Fact as M, FactList as ye, FieldLabel as be, FillObjectDefinition as xe, Footer as N, Help as P, Input as F, L1 as Se, LIBRARY_FOLDER_HELP as Ce, LIBRARY_PROCESSING_KEY as we, Label as Te, LabelList as Ee, LabelListFromLabelProp as De, Layer as Oe, LinkButton as ke, LoadingIndicator as Ae, M6 as je, MEDIA_PROCESSING_KEY as Me, MEDIA_PROCESSING_URL as Ne, MEDIA_SOURCE_ICONS as Pe, MENU_POPOVER_SURFACE as Fe, NavigationOrderRows as Ie, Note as I, PICK_FOLDER_URL as Le, POLICY_COLUMNS as Re, POLICY_COVER_NOTE as ze, POLICY_MATRIX as Be, POLICY_SUMMARY as Ve, PathLine as He, PolarLabelContextProvider as Ue, PolarLabelListContextProvider as We, ProcessingMode as Ge, Progress as Ke, QueryErrorNote as qe, RELEASE_NOTICE_EVENT as Je, REPAIR_CENTER_PATH as Ye, RegisterGraphicalItemId as Xe, Rows as L, SCHEDULES as Ze, SCRAPING_KEY as Qe, SCRAPING_SETTINGS_URL as $e, SEGMENT as et, SEGMENTED_TRACK as tt, SETTINGS_KEY as nt, SETTINGS_URL as rt, Section as R, SectionSkeleton as it, SectionToc as at, Sector as ot, SegmentedRadioGroup as st, Select as ct, Select$1 as lt, SelectItem as ut, SelectItem$1 as dt, SetPolarGraphicalItem as ft, SetPolarLegendPayload as pt, SetTooltipEntrySettings as mt, SettingsCard as ht, SettingsRow as z, Shape as gt, SiteLabel as _t, SortableBoardTabs as vt, SourceLabel as yt, SourceMark as bt, Stack as B, StatusLabel as xt, Switch as V, THUMBNAIL_JOBS_KEY as St, TIP_SWATCH as Ct, TaskCenterLink as wt, TaskProgress as Tt, Text as Et, Textarea as Dt, Uz as Ot, ZIndexLayer as kt, __toESM as At, _p as jt, activityKind as Mt, adaptEventsOfChild as Nt, apiGet as H, apiSend as U, appSettingsStore as Pt, applyLabelTheme as Ft, arrayTooltipSearcher as It, bodyFieldErrors as Lt, boundedPreference as Rt, busyProps as W, cardClass as zt, checkClientUpdates as Bt, cloudProxySkeleton as Vt, clsx as Ht, cn$1 as Ut, codedText as G, configurationDescriptionKey as Wt, confirmModal as Gt, createSelector as Kt, credentialDone as qt, credentialsSkeleton as Jt, cx as Yt, d6 as Xt, devicesSkeleton as Zt, editionName as Qt, errorMessage as K, fetchConfiguration as $t, fetchCredentials as en, fetchLibraryProcessing as tn, fetchMediaProcessing as nn, fetchSettings as rn, fetchSources as an, fetchThumbnailJobs as on, filledShapeLabelColors as sn, findAllByType as cn, fmtSize as ln, get as un, getActiveStyleOverrides as dn, getClassNameFromUnknown as fn, getColorGraphicalItems as pn, getColorsCount as mn, getEntryFillId as hn, getFillUrl as gn, getIndexedEntryFillObject as _n, getMaxRadius as vn, getOwnStyles as yn, getPercentValue as bn, getTooltipNameProp as xn, getValueByDataKey as Sn, h8 as Cn, hasOwnColors as wn, i2 as Tn, indexersSkeleton as En, interfaceLanguage as Dn, interpolate as On, isDataAttribute as kn, isNumber as An, isSvgElementPropKey as jn, javBrowserSkeleton as Mn, jobText as Nn, joinList as Pn, l1 as Fn, ledgerBackupsSkeleton as In, localizedFact as Ln, matchAppend as Rn, mathSign as zn, momentText as Bn, motion as Vn, overlayHost as Hn, peachHistory$1 as Un, pickServerFolder as Wn, polarToCartesian as Gn, pollUntil as Kn, previewLibraryColor as qn, processingActive as Jn, providerIcon as Yn, queryClient as Xn, randomId as Zn, readEntryFill as Qn, rememberShape as $n, require_jsx_runtime as er, require_react as tr, resolveDefaultProps as nr, restartEffectText as rr, saveCredential as ir, schedulePollInterval as ar, sectionTitle as or, selectActiveTooltipDataKey as sr, selectActiveTooltipGraphicalItemId as cr, selectActiveTooltipIndex as lr, selectChartDataAndAlwaysIgnoreIndexes as ur, selectChartOffsetInternal as dr, serverLabel as q, serverLabelList as fr, serverText as pr, settingsPath as mr, shellNavigate as hr, sourceDefaultCost as gr, spinnerHtml as _r, splitFill as vr, stageText as yr, svgPropertiesNoEvents as br, svgPropertiesNoEventsFromUnknown as xr, t as J, t3 as Sr, tone as Cr, translateWithNodes as wr, useAction as Y, useAnimationCallbacks as Tr, useAppSelector as Er, useBackwardsCompatibleTheme as Dr, useClientUpdates as Or, useDataLabelThemeResolver as kr, useIndexedLabelThemeResolver as Ar, useLibraryTints as jr, useMouseClickItemDispatch as Mr, useMouseEnterItemDispatch as Nr, useMouseLeaveItemDispatch as Pr, useMutation as Fr, useOrderedLibraries as Ir, usePolarChartLayout as Lr, useQuery as X, useQueryClient as Rr, useRunSchedule as zr, useSaveSchedule as Br, useSaveSettings as Vr, useSaveThumbnailMode as Hr, useThemeFillObjects as Ur, we as Wr, withoutColors as Gr, z3 as Kr } from "./peach-app.js";
 import { useCheckReceipt as qr } from "./peach-app.use-check-receipt-CVw_ZYdx.js";
 import { ConnectionStatus as Jr } from "./peach-app.connection-status-BrXhLGSm.js";
-import { CodeBlock as Yr } from "./peach-app.code-block-BdQewVJ0.js";
+import { CodeBlock as Yr } from "./peach-app.code-block-xC__8-Lk.js";
 import { PolarChart as Xr, defaultPolarChartProps as Zr, selectUnfilteredPolarItems as Qr } from "./peach-app.PolarChart-CeCYLBHr.js";
 import { FolderField as $r, FolderFieldLine as ei, FolderRow as ti, MEDIA_SOURCES as ni, MediaReadPolicy as ri, MediaReadPolicyHelp as ii, SourceSelect as ai, isCloudSource as oi, sourceMark as si, useFolderRows as ci } from "./peach-app.folder-rows-CDuIppaT.js";
 import { BrowserIcon as li, browserIconId as ui } from "./peach-app.browser-icon-N9Od-bAf.js";
@@ -6665,23 +6665,31 @@ var kl = [
 		J("settings:shared.custom"),
 		"settings"
 	]
+], Al = [
+	kl[0],
+	kl[1],
+	[
+		"peach",
+		J("settings:peachProxy.usePeachProxy"),
+		"settings"
+	]
 ];
-function Al({ mode: e, onChange: t, labelledBy: n }) {
+function jl({ mode: e, onChange: t, labelledBy: n, website: r = !1 }) {
 	return /* @__PURE__ */ (0, $.jsx)(ct, {
-		"aria-label": n ? void 0 : J("settings:peachProxy.mode"),
+		"aria-label": n ? void 0 : J(r ? "settings:peachProxy.website" : "settings:peachProxy.mode"),
 		"aria-labelledby": n,
 		selectedKey: e,
 		onSelectionChange: (e) => {
 			e !== null && t(String(e));
 		},
-		children: kl.map(([e, t, n]) => /* @__PURE__ */ (0, $.jsx)(ut, {
+		children: (r ? Al : kl).map(([e, t, n]) => /* @__PURE__ */ (0, $.jsx)(ut, {
 			id: e,
 			glyph: n,
 			children: t
 		}, e))
 	});
 }
-function jl({ id: e, value: t, onChange: n, saved: r = !1, required: i, error: a, onBlur: o }) {
+function Ml({ id: e, value: t, onChange: n, saved: r = !1, required: i, error: a, onBlur: o }) {
 	return /* @__PURE__ */ (0, $.jsx)(F, {
 		id: e,
 		type: "password",
@@ -6700,16 +6708,16 @@ function jl({ id: e, value: t, onChange: n, saved: r = !1, required: i, error: a
 	});
 }
 // src/react/settings/tunnel-settings.tsx
-var Ml = 2e3, Nl = 3e5, Pl = [["quick", J("settings:cloudflareTunnel.quick")], ["named", J("settings:cloudflareTunnel.named")]], Fl = {
+var Nl = 2e3, Pl = 3e5, Fl = [["quick", J("settings:cloudflareTunnel.quick")], ["named", J("settings:cloudflareTunnel.named")]], Il = {
 	quick: J("settings:remoteAccess.quickHelp"),
 	named: J("settings:remoteAccess.namedHelp")
 };
-function Il(e, t = !1) {
+function Ll(e, t = !1) {
 	if (!e.trim() && !t) return "";
 	let n = e.trim().replace(/\.+$/, "").replace(/^https?:\/\//i, "").replace(/\/+$/, "").replace(/\.+$/, "");
 	return n ? n.length > 253 || !/^[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?(?:\.[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?)+$/i.test(n) ? q("errors.tunnel.invalidHostname", "", { value: e }) : "" : q("errors.tunnel.hostnameRequired", "");
 }
-function Ll({ revision: e, initial: t, receipt: n, blocked: r = !1 }) {
+function Rl({ revision: e, initial: t, receipt: n, blocked: r = !1 }) {
 	let [i, a] = (0, Z.useState)(t);
 	(0, Z.useEffect)(() => {
 		r && a((e) => e.state === "stopped" ? e : {
@@ -6725,8 +6733,8 @@ function Ll({ revision: e, initial: t, receipt: n, blocked: r = !1 }) {
 		let e = new AbortController();
 		return Kn({
 			signal: e.signal,
-			everyMs: Ml,
-			limitMs: Nl,
+			everyMs: Nl,
+			limitMs: Pl,
 			read: (e) => $t(e),
 			apply: (e) => {
 				e.tunnel && (Xn.setQueryData(v, e), a(e.tunnel), c(e.revision));
@@ -6736,7 +6744,7 @@ function Ll({ revision: e, initial: t, receipt: n, blocked: r = !1 }) {
 	}, [i.state]);
 	let C = (e, t, n, r) => {
 		_.check(e, {
-			hostname: S && !x ? Il(d, n && !i.hostname) : "",
+			hostname: S && !x ? Ll(d, n && !i.hostname) : "",
 			token: S && n && !x && !i.token_set && !h.trim() ? q("errors.tunnel.tokenRequired", "") : ""
 		}) && b.run(t, (e) => U("/api/configuration/tunnel", {
 			revision: s,
@@ -6771,13 +6779,13 @@ function Ll({ revision: e, initial: t, receipt: n, blocked: r = !1 }) {
 					u(e), _.clear();
 				},
 				className: tt,
-				children: Pl.map(([e, t]) => /* @__PURE__ */ (0, $.jsx)(o, {
+				children: Fl.map(([e, t]) => /* @__PURE__ */ (0, $.jsx)(o, {
 					value: e,
 					className: et,
 					children: t
 				}, e))
 			}) : null,
-			/* @__PURE__ */ (0, $.jsx)(P, { children: Fl[S ? "named" : "quick"] }),
+			/* @__PURE__ */ (0, $.jsx)(P, { children: Il[S ? "named" : "quick"] }),
 			S ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)(F, {
 				id: "tunnel-hostname",
 				"data-settings-field": "hostname",
@@ -6791,7 +6799,7 @@ function Ll({ revision: e, initial: t, receipt: n, blocked: r = !1 }) {
 				isDisabled: x || r,
 				validationBehavior: "aria",
 				onBlur: () => {
-					d.trim() && _.update("hostname", Il(d));
+					d.trim() && _.update("hostname", Ll(d));
 				},
 				isInvalid: !!y.hostname,
 				hint: y.hostname || J("settings:remoteAccess.hostnameHelp")
@@ -6845,7 +6853,7 @@ function Ll({ revision: e, initial: t, receipt: n, blocked: r = !1 }) {
 	});
 }
 // src/react/settings/network-settings.tsx
-function Rl({ data: e, receipt: t, issues: n }) {
+function zl({ data: e, receipt: t, issues: n }) {
 	let [r, i] = (0, Z.useState)(e.access), a = r?.mode === "open" || r?.mode === "locked";
 	return /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [n, /* @__PURE__ */ (0, $.jsx)(ba, { entries: [
 		(!!e.network || e.editable && e.port_editable !== !1 && !e.section_errors?.media_sources) && {
@@ -6890,7 +6898,7 @@ function Rl({ data: e, receipt: t, issues: n }) {
 		e.tunnel && {
 			id: "network-tunnel",
 			label: J("settings:remoteAccess.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(Ll, {
+			content: /* @__PURE__ */ (0, $.jsx)(Rl, {
 				revision: e.revision,
 				initial: e.tunnel,
 				receipt: t,
@@ -6900,17 +6908,17 @@ function Rl({ data: e, receipt: t, issues: n }) {
 		e.peach_proxy && {
 			id: "peachProxy",
 			label: J("settings:peachProxy.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(zl, {
+			content: /* @__PURE__ */ (0, $.jsx)(Bl, {
 				initial: e.peach_proxy,
 				receipt: t
 			})
 		}
 	] })] });
 }
-function zl({ initial: e, receipt: t }) {
-	let [n, r] = (0, Z.useState)(e), [i, a] = (0, Z.useState)(e.mode), [o, s] = (0, Z.useState)(""), c = Y(), l = Oa(), u = () => {
-		if (i !== "proxy" || !o && n.proxy_saved) return "";
-		let e = o.trim(), t = /^(?:https?|socks5h?):\/\/([^/?#\s]+)\/?$/i.exec(e)?.[1];
+function Bl({ initial: e, receipt: t }) {
+	let [n, r] = (0, Z.useState)(e), [i, a] = (0, Z.useState)(e.mode), [o, s] = (0, Z.useState)(e.website_mode ?? "environment"), [c, l] = (0, Z.useState)(""), u = Y(), d = Oa(), f = () => {
+		if (i !== "proxy" || !c && n.proxy_saved) return "";
+		let e = c.trim(), t = /^(?:https?|socks5h?):\/\/([^/?#\s]+)\/?$/i.exec(e)?.[1];
 		if (t && /:\d+$/.test(t)) try {
 			if (new URL(e).hostname && Number(t.split(":").at(-1)) > 0) return "";
 		} catch {}
@@ -6920,37 +6928,46 @@ function zl({ initial: e, receipt: t }) {
 		guide: "proxy",
 		title: J("settings:peachProxy.title"),
 		onSubmit: (e) => {
-			e.preventDefault(), l.check(e.currentTarget, { peachProxyAddress: u() }) && c.run("save", (e) => U("/api/configuration/peach-proxy", {
+			e.preventDefault(), d.check(e.currentTarget, { peachProxyAddress: f() }) && u.run("save", (e) => U("/api/configuration/peach-proxy", {
 				mode: i,
-				proxy: o
+				proxy: c,
+				website_mode: o
 			}, "POST", e), (e) => {
-				r(e), s(""), t(J("settings:shared.settingsSaved"));
+				r(e), l(""), t(J("settings:shared.settingsSaved"));
 			});
 		},
 		children: [
-			/* @__PURE__ */ (0, $.jsx)(L, { children: /* @__PURE__ */ (0, $.jsx)(z, {
+			/* @__PURE__ */ (0, $.jsxs)(L, { children: [/* @__PURE__ */ (0, $.jsx)(z, {
 				label: J("settings:peachProxy.mode"),
 				description: J("settings:peachProxy.modeHelp"),
-				children: /* @__PURE__ */ (0, $.jsx)(Al, {
+				children: /* @__PURE__ */ (0, $.jsx)(jl, {
 					mode: i,
 					onChange: (e) => {
-						a(e), l.clear();
+						a(e), d.clear();
 					}
 				})
-			}) }),
-			i === "proxy" || n.needs_selection || c.error ? /* @__PURE__ */ (0, $.jsxs)(B, {
+			}), /* @__PURE__ */ (0, $.jsx)(z, {
+				label: J("settings:peachProxy.website"),
+				description: J("settings:peachProxy.websiteHelp"),
+				children: /* @__PURE__ */ (0, $.jsx)(jl, {
+					website: !0,
+					mode: o,
+					onChange: s
+				})
+			})] }),
+			i === "proxy" || n.needs_selection || u.error ? /* @__PURE__ */ (0, $.jsxs)(B, {
 				divided: !0,
 				children: [
-					i === "proxy" ? /* @__PURE__ */ (0, $.jsx)(jl, {
+					i === "proxy" ? /* @__PURE__ */ (0, $.jsx)(Ml, {
 						id: "peachProxyAddress",
-						value: o,
+						value: c,
 						saved: n.proxy_saved,
-						error: l.errors.peachProxyAddress,
+						error: d.errors.peachProxyAddress,
 						onBlur: () => {
-							o && l.update("peachProxyAddress", u());
+							c && d.update("peachProxyAddress", f());
 						},
 						onChange: (e) => {
-							s(e), l.update("peachProxyAddress");
+							l(e), d.update("peachProxyAddress");
 						}
 					}) : null,
 					n.needs_selection ? /* @__PURE__ */ (0, $.jsx)(I, {
@@ -6958,23 +6975,23 @@ function zl({ initial: e, receipt: t }) {
 						title: J("settings:peachProxy.chooseMode"),
 						children: J("settings:peachProxy.modeConflict")
 					}) : null,
-					c.error ? /* @__PURE__ */ (0, $.jsx)(j, { children: c.error }) : null
+					u.error ? /* @__PURE__ */ (0, $.jsx)(j, { children: u.error }) : null
 				]
 			}) : null,
 			/* @__PURE__ */ (0, $.jsx)(N, { children: /* @__PURE__ */ (0, $.jsx)(m, {
 				type: "submit",
-				...W(c.busy === "save"),
+				...W(u.busy === "save"),
 				children: J("settings:shared.saveSettings")
 			}) })
 		]
 	});
 }
 // src/react/follow-manage/credentials.tsx
-var Bl = J("follow:sourceCredentials.clearBody"), Vl = J("follow:sourceCredentials.worldReadable"), Hl = [_e, ge];
-function Ul(e, t) {
+var Vl = J("follow:sourceCredentials.clearBody"), Hl = J("follow:sourceCredentials.worldReadable"), Ul = [_e, ge];
+function Wl(e, t) {
 	return (e.shared_fields || []).includes(t) ? J("follow:sourceCredentials.fromSharedHint") : e.fields.includes(t) ? J("follow:sourceCredentials.savedHint") : J("follow:sourceCredentials.notSet");
 }
-function Wl({ row: e }) {
+function Gl({ row: e }) {
 	if (qt(e)) return /* @__PURE__ */ (0, $.jsx)(A, {
 		variant: "caption",
 		color: "lime",
@@ -6987,14 +7004,14 @@ function Wl({ row: e }) {
 		children: x[e.requirement] || ""
 	});
 }
-function Gl({ row: e, readOnly: t, open: n, toast: r }) {
-	let [i, a] = (0, Z.useState)({}), [o, s] = (0, Z.useState)(""), c = qt(e), l = e.browser_login === !0 && !t, u = mi(pi(e.provider), l && n, Hl), d = Fr({
+function Kl({ row: e, readOnly: t, open: n, toast: r }) {
+	let [i, a] = (0, Z.useState)({}), [o, s] = (0, Z.useState)(""), c = qt(e), l = e.browser_login === !0 && !t, u = mi(pi(e.provider), l && n, Ul), d = Fr({
 		mutationFn: (t) => ir(e.provider, t),
 		onSuccess: (e, t) => {
 			if (e.note) s(q(e.note_code ?? "", e.note));
 			else {
 				s(""), a({});
-				for (let e of Hl) Xn.invalidateQueries({
+				for (let e of Ul) Xn.invalidateQueries({
 					queryKey: e,
 					exact: !0
 				});
@@ -7031,7 +7048,7 @@ function Gl({ row: e, readOnly: t, open: n, toast: r }) {
 				children: (e.needs || []).map((n) => /* @__PURE__ */ (0, $.jsx)(F, {
 					type: "password",
 					label: n,
-					placeholder: Ul(e, n),
+					placeholder: Wl(e, n),
 					autoComplete: "off",
 					spellCheck: "false",
 					isDisabled: t || u.busy,
@@ -7051,7 +7068,7 @@ function Gl({ row: e, readOnly: t, open: n, toast: r }) {
 					...W(d.isPending || u.busy),
 					onClick: () => void Gt({
 						title: J("follow:sourceCredentials.clearTitle"),
-						body: Bl,
+						body: Vl,
 						confirmLabel: J("follow:sourceCredentials.clearTitle"),
 						danger: !0,
 						holdToConfirm: !0,
@@ -7082,7 +7099,7 @@ function Gl({ row: e, readOnly: t, open: n, toast: r }) {
 		]
 	});
 }
-function Kl({ row: e, readOnly: t, toast: n }) {
+function ql({ row: e, readOnly: t, toast: n }) {
 	let [r, i] = (0, Z.useState)(e.requirement === "required" && !qt(e)), a = /* @__PURE__ */ (0, $.jsxs)("span", {
 		className: "flex min-w-0 flex-wrap items-center gap-2",
 		children: [
@@ -7094,7 +7111,7 @@ function Kl({ row: e, readOnly: t, toast: n }) {
 				className: "min-w-0 text-body-medium wrap-anywhere text-text-primary",
 				children: e.provider_label
 			}),
-			/* @__PURE__ */ (0, $.jsx)(Wl, { row: e }),
+			/* @__PURE__ */ (0, $.jsx)(Gl, { row: e }),
 			e.missing.map((e) => /* @__PURE__ */ (0, $.jsx)(A, {
 				variant: "caption",
 				color: "rose",
@@ -7114,7 +7131,7 @@ function Kl({ row: e, readOnly: t, toast: n }) {
 				summary: qt(e) ? J("follow:sourceCredentials.editCredentials") : J("follow:sourceCredentials.enterCredentials"),
 				isOpen: r,
 				onOpenChange: i,
-				children: /* @__PURE__ */ (0, $.jsx)(Gl, {
+				children: /* @__PURE__ */ (0, $.jsx)(Kl, {
 					row: e,
 					readOnly: t,
 					open: r,
@@ -7124,12 +7141,12 @@ function Kl({ row: e, readOnly: t, toast: n }) {
 			e.world_readable ? /* @__PURE__ */ (0, $.jsx)(I, {
 				tone: "error",
 				title: J("follow:sourceCredentials.permissionsTooOpen"),
-				children: Vl
+				children: Hl
 			}) : null
 		]
 	});
 }
-function ql({ data: e, readOnly: t, toast: n, embedded: r = !1 }) {
+function Jl({ data: e, readOnly: t, toast: n, embedded: r = !1 }) {
 	let i = e.providers || [], a = i.filter((e) => e.requirement === "required" && !qt(e));
 	if ((0, Z.useEffect)(() => {
 		$n("credentials", { done: i.filter(qt).map((e) => e.provider) });
@@ -7167,7 +7184,7 @@ function ql({ data: e, readOnly: t, toast: n, embedded: r = !1 }) {
 				padding: "none",
 				className: "flex flex-col overflow-hidden"
 			}),
-			children: e.rows.map((e) => /* @__PURE__ */ (0, $.jsx)(Kl, {
+			children: e.rows.map((e) => /* @__PURE__ */ (0, $.jsx)(ql, {
 				row: e,
 				readOnly: t,
 				toast: n
@@ -7197,7 +7214,7 @@ function ql({ data: e, readOnly: t, toast: n, embedded: r = !1 }) {
 	});
 }
 // src/react/settings/entry-links-settings.tsx
-function Jl(e) {
+function Yl(e) {
 	let t = e.host.trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "");
 	if (!t) return "";
 	let n = t.length > 100 ? "errors.entryLinks.hostTooLong" : /^[a-z\d](?:[a-z\d-]*[a-z\d])?(?:\.[a-z\d](?:[a-z\d-]*[a-z\d])?)+$/i.test(t) ? "" : "errors.entryLinks.hostShape";
@@ -7207,7 +7224,7 @@ function Jl(e) {
 		example: e.default_host
 	}) : "";
 }
-function Yl({ initial: e, receipt: t }) {
+function Xl({ initial: e, receipt: t }) {
 	let [n, r] = (0, Z.useState)(e.sites), i = Y(), a = Oa(), o = (e, t) => r((n) => n.map((n) => n.key === e ? {
 		...n,
 		host: t
@@ -7216,7 +7233,7 @@ function Yl({ initial: e, receipt: t }) {
 		guide: "entry-links",
 		title: J("settings:entryLinks.title"),
 		onSubmit: (e) => {
-			if (e.preventDefault(), !a.check(e.currentTarget, Object.fromEntries(n.map((e) => [e.key, Jl(e)])))) return;
+			if (e.preventDefault(), !a.check(e.currentTarget, Object.fromEntries(n.map((e) => [e.key, Yl(e)])))) return;
 			let o = { sites: Object.fromEntries(n.map((e) => [e.key, { host: e.host }])) };
 			i.run("save", (e) => U("/api/configuration/entry-links", o, "POST", e), (e) => {
 				r(e.sites), t(J("settings:shared.settingsSaved"));
@@ -7239,7 +7256,7 @@ function Yl({ initial: e, receipt: t }) {
 				onChange: (t) => {
 					o(e.key, t), a.update(e.key);
 				},
-				onBlur: () => a.update(e.key, Jl(e)),
+				onBlur: () => a.update(e.key, Yl(e)),
 				validationBehavior: "aria",
 				hint: a.errors[e.key] || de
 			}, e.key)),
@@ -7252,12 +7269,12 @@ function Yl({ initial: e, receipt: t }) {
 	});
 }
 // src/react/settings/indexer-settings.tsx
-var Xl = "/api/configuration/indexers", Zl = [
+var Zl = "/api/configuration/indexers", Ql = [
 	"name",
 	"url",
 	"api_key"
-], Ql = (e, t) => `${e.key}-${t}`;
-function $l(e, t) {
+], $l = (e, t) => `${e.key}-${t}`;
+function eu(e, t) {
 	let n = t.trim();
 	if (e === "name") return !n || n.length > 80 ? q("errors.resourceSearch.invalidIndexerName", "") : "";
 	if (e === "api_key") return n.length > 512 || /\s/.test(n) ? q("errors.resourceSearch.invalidApiKey", "") : "";
@@ -7267,10 +7284,10 @@ function $l(e, t) {
 	} catch {}
 	return q("errors.resourceSearch.endpointFormat", "");
 }
-function eu({ receipt: e }) {
+function tu({ receipt: e }) {
 	let t = X({
 		queryKey: ["indexers"],
-		queryFn: ({ signal: e }) => H(Xl, e),
+		queryFn: ({ signal: e }) => H(Zl, e),
 		refetchOnMount: "always"
 	});
 	return t.error ? /* @__PURE__ */ (0, $.jsx)(qe, {
@@ -7279,21 +7296,21 @@ function eu({ receipt: e }) {
 	}) : t.isFetching ? /* @__PURE__ */ (0, $.jsx)(it, {
 		label: J("settings:indexers.loading"),
 		html: En
-	}) : t.data ? /* @__PURE__ */ (0, $.jsx)(ru, {
+	}) : t.data ? /* @__PURE__ */ (0, $.jsx)(iu, {
 		initial: t.data,
 		receipt: e
 	}) : null;
 }
-function tu(e) {
+function nu(e) {
 	try {
 		return new globalThis.URL(e).host;
 	} catch {
 		return e;
 	}
 }
-function nu({ row: e, index: t }) {
+function ru({ row: e, index: t }) {
 	let n = [
-		e.url ? tu(e.url) : J("settings:indexers.noUrl"),
+		e.url ? nu(e.url) : J("settings:indexers.noUrl"),
 		e.enabled ? J("settings:shared.enabled") : J("settings:shared.disabled"),
 		e.api_key_set && !e.clear_api_key ? J("settings:indexers.apiKeySaved") : e.api_key ? J("settings:indexers.apiKeyUnsaved") : J("settings:indexers.noApiKey")
 	];
@@ -7308,7 +7325,7 @@ function nu({ row: e, index: t }) {
 		})]
 	});
 }
-function ru({ initial: e, receipt: t }) {
+function iu({ initial: e, receipt: t }) {
 	let [n, r] = (0, Z.useState)(e.indexers), [i, a] = (0, Z.useState)({}), o = Oa(), s = Y();
 	(0, Z.useEffect)(() => {
 		$n("indexers", { open: e.indexers.map((e) => !e.url) });
@@ -7317,7 +7334,7 @@ function ru({ initial: e, receipt: t }) {
 		...n,
 		...t
 	} : n)), l = (e, t) => {
-		let n = Ql(e, t), r = e[t] ?? "";
+		let n = $l(e, t), r = e[t] ?? "";
 		return {
 			"data-settings-field": n,
 			value: r,
@@ -7328,7 +7345,7 @@ function ru({ initial: e, receipt: t }) {
 				c(e.key, { [t]: r }), o.update(n);
 			},
 			onBlur: () => {
-				r && o.update(n, $l(t, r));
+				r && o.update(n, eu(t, r));
 			}
 		};
 	};
@@ -7338,11 +7355,11 @@ function ru({ initial: e, receipt: t }) {
 		onSubmit: (e) => {
 			e.preventDefault();
 			let i = {}, c = {};
-			for (let e of n) for (let t of Zl) {
-				let n = $l(t, e[t] ?? "");
-				n && (i[Ql(e, t)] = n, c[e.key] = !0);
+			for (let e of n) for (let t of Ql) {
+				let n = eu(t, e[t] ?? "");
+				n && (i[$l(e, t)] = n, c[e.key] = !0);
 			}
-			o.check(e.currentTarget, i) ? s.run("save", (e) => U(Xl, { indexers: n }, "POST", e), (e) => {
+			o.check(e.currentTarget, i) ? s.run("save", (e) => U(Zl, { indexers: n }, "POST", e), (e) => {
 				r(e.indexers), t(J("settings:indexers.saved"));
 			}) : a((e) => ({
 				...e,
@@ -7369,7 +7386,7 @@ function ru({ initial: e, receipt: t }) {
 						...n,
 						[t.key]: e
 					})),
-					summary: /* @__PURE__ */ (0, $.jsx)(nu, {
+					summary: /* @__PURE__ */ (0, $.jsx)(ru, {
 						row: t,
 						index: n
 					}),
@@ -7451,8 +7468,8 @@ function ru({ initial: e, receipt: t }) {
 	});
 }
 // src/react/settings/scraping-browser-settings.tsx
-var iu = ["window", "headless"], au = (e) => J(e === "headless" ? "settings:scrapingBrowser.headless" : "settings:scrapingBrowser.window");
-function ou({ receipt: e }) {
+var au = ["window", "headless"], ou = (e) => J(e === "headless" ? "settings:scrapingBrowser.headless" : "settings:scrapingBrowser.window");
+function su({ receipt: e }) {
 	let t = X({
 		queryKey: Qe,
 		queryFn: ({ signal: e }) => an(e),
@@ -7481,9 +7498,9 @@ function ou({ receipt: e }) {
 					onSelectionChange: (e) => {
 						e !== null && n.mutate(String(e));
 					},
-					children: iu.map((e) => /* @__PURE__ */ (0, $.jsx)(dt, {
+					children: au.map((e) => /* @__PURE__ */ (0, $.jsx)(dt, {
 						id: e,
-						children: au(e)
+						children: ou(e)
 					}, e))
 				})
 			})
@@ -7494,20 +7511,20 @@ function ou({ receipt: e }) {
 	});
 }
 // src/react/settings/want-search-settings.tsx
-var su = [
+var cu = [
 	1,
 	3,
 	7,
 	14,
 	30
-], cu = [
+], lu = [
 	1,
 	3,
 	5,
 	10,
 	0
-], lu = (e) => e === 1 ? J("settings:wantSearch.daily") : J("settings:wantSearch.everyDays", { count: e }), uu = (e) => e === 0 ? J("settings:wantSearch.never") : J("settings:wantSearch.attempts", { count: e });
-function du({ receipt: e }) {
+], uu = (e) => e === 1 ? J("settings:wantSearch.daily") : J("settings:wantSearch.everyDays", { count: e }), du = (e) => e === 0 ? J("settings:wantSearch.never") : J("settings:wantSearch.attempts", { count: e });
+function fu({ receipt: e }) {
 	let t = X({
 		queryKey: nt,
 		queryFn: ({ signal: e }) => rn(e),
@@ -7528,9 +7545,9 @@ function du({ receipt: e }) {
 					onSelectionChange: (e) => {
 						e !== null && i({ wantStaleSearchDays: Number(e) });
 					},
-					children: su.map((e) => /* @__PURE__ */ (0, $.jsx)(dt, {
+					children: cu.map((e) => /* @__PURE__ */ (0, $.jsx)(dt, {
 						id: String(e),
-						children: lu(e)
+						children: uu(e)
 					}, e))
 				})
 			})
@@ -7547,9 +7564,9 @@ function du({ receipt: e }) {
 					onSelectionChange: (e) => {
 						e !== null && i({ wantStaleAttemptLimit: Number(e) });
 					},
-					children: cu.map((e) => /* @__PURE__ */ (0, $.jsx)(dt, {
+					children: lu.map((e) => /* @__PURE__ */ (0, $.jsx)(dt, {
 						id: String(e),
-						children: uu(e)
+						children: du(e)
 					}, e))
 				})
 			})
@@ -7560,7 +7577,7 @@ function du({ receipt: e }) {
 	});
 }
 // src/react/settings/cover-fallback-settings.tsx
-function fu({ receipt: e }) {
+function pu({ receipt: e }) {
 	let t = X({
 		queryKey: nt,
 		queryFn: ({ signal: e }) => rn(e),
@@ -7584,7 +7601,7 @@ function fu({ receipt: e }) {
 	});
 }
 // src/react/settings/source-settings.tsx
-function pu({ data: e, receipt: t, active: n, issues: r }) {
+function mu({ data: e, receipt: t, active: n, issues: r }) {
 	let i = X({
 		queryKey: _e,
 		queryFn: ({ signal: e }) => en(e),
@@ -7602,7 +7619,7 @@ function pu({ data: e, receipt: t, active: n, issues: r }) {
 					variant: "secondary",
 					children: J("settings:sourceSettings.sourcesLink")
 				})
-			}), i.data ? /* @__PURE__ */ (0, $.jsx)(ql, {
+			}), i.data ? /* @__PURE__ */ (0, $.jsx)(Jl, {
 				data: i.data,
 				readOnly: !!e.ledger_read_only,
 				toast: t,
@@ -7623,17 +7640,17 @@ function pu({ data: e, receipt: t, active: n, issues: r }) {
 		{
 			id: "sources-scraping-browser",
 			label: J("settings:scrapingBrowser.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(ou, { receipt: t })
+			content: /* @__PURE__ */ (0, $.jsx)(su, { receipt: t })
 		},
 		{
 			id: "sources-covers",
 			label: J("settings:coverFallback.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(fu, { receipt: t })
+			content: /* @__PURE__ */ (0, $.jsx)(pu, { receipt: t })
 		},
 		e.entry_links && {
 			id: "sources-entry-links",
 			label: J("settings:entryLinks.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(Yl, {
+			content: /* @__PURE__ */ (0, $.jsx)(Xl, {
 				initial: e.entry_links,
 				receipt: t
 			})
@@ -7641,20 +7658,20 @@ function pu({ data: e, receipt: t, active: n, issues: r }) {
 		{
 			id: "sources-indexers",
 			label: J("settings:indexers.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(eu, { receipt: t })
+			content: /* @__PURE__ */ (0, $.jsx)(tu, { receipt: t })
 		},
 		{
 			id: "sources-want-search",
 			label: J("settings:wantSearch.title"),
-			content: /* @__PURE__ */ (0, $.jsx)(du, { receipt: t })
+			content: /* @__PURE__ */ (0, $.jsx)(fu, { receipt: t })
 		}
 	] })] });
 }
 // src/react/settings/configuration-panel.ts
-var mu = "flex flex-col gap-6";
-function hu(e) {
+var hu = "flex flex-col gap-6";
+function gu(e) {
 	return {
-		className: e.active ? `${mu} ui-board-group-active` : mu,
+		className: e.active ? `${hu} ui-board-group-active` : hu,
 		"data-board-group": String(e.index),
 		id: e.id,
 		role: "tabpanel",
@@ -7662,7 +7679,7 @@ function hu(e) {
 	};
 }
 // src/react/settings/configuration-shape.ts
-function gu(e) {
+function _u(e) {
 	let t = e.downloads;
 	if (!t) return null;
 	let n = t.media_sources ?? [];
@@ -7676,7 +7693,7 @@ function gu(e) {
 		localDownload: !0
 	};
 }
-function _u(e) {
+function vu(e) {
 	let t = e.tunnel;
 	return {
 		port: !!(e.editable && e.port_editable !== !1),
@@ -7691,7 +7708,7 @@ function _u(e) {
 		tunnelNote: !!(t && (!t.available || t.state === "starting" || t.state === "running" && t.url))
 	};
 }
-function vu(e) {
+function yu(e) {
 	let t = e.updates, n = e.update_job?.state ?? "idle", r = !t || t.state === "unchecked" && !t.checked_at && n === "idle", i = +!!t?.package_kind + (r ? 0 : +!!t?.checked_at + (t?.state === "unchecked" ? 0 : 1) + (n === "idle" ? 0 : 1)), a = e.automatic_updates, o = e.storage;
 	return {
 		releaseFacts: t?.package_kind ? 5 : 4,
@@ -7711,12 +7728,12 @@ function vu(e) {
 	};
 }
 // src/react/settings/configuration-page.tsx
-function yu({ receipt: e, reopenTutorial: t, section: n = "", diagnostics: r }) {
+function bu({ receipt: e, reopenTutorial: t, section: n = "", diagnostics: r }) {
 	let i = X({
 		queryKey: v,
 		queryFn: ({ signal: e }) => $t(e)
 	}), a = i.data;
-	return a ? /* @__PURE__ */ (0, $.jsx)(Cu, {
+	return a ? /* @__PURE__ */ (0, $.jsx)(wu, {
 		data: a,
 		receipt: e,
 		reopenTutorial: t,
@@ -7735,7 +7752,7 @@ function yu({ receipt: e, reopenTutorial: t, section: n = "", diagnostics: r }) 
 		})
 	});
 }
-function bu({ data: e, sections: t, reload: n, refreshing: r }) {
+function xu({ data: e, sections: t, reload: n, refreshing: r }) {
 	return /* @__PURE__ */ (0, $.jsx)($.Fragment, { children: t.map((t) => {
 		let i = e.section_errors?.[t];
 		return i ? /* @__PURE__ */ (0, $.jsx)(I, {
@@ -7752,14 +7769,14 @@ function bu({ data: e, sections: t, reload: n, refreshing: r }) {
 		}, t) : null;
 	}) });
 }
-var xu = "(max-width:1100px)", Su = 0;
-function Cu({ data: e, receipt: t, reopenTutorial: n, section: r, diagnostics: i, reload: a, refreshing: o }) {
-	let [s] = (0, Z.useState)(() => `board-tabs-${++Su}`), [l, u] = (0, Z.useState)(r), d = (0, Z.useRef)(null), f = (0, Z.useRef)(null), p = (0, Z.useRef)(l);
+var Su = "(max-width:1100px)", Cu = 0;
+function wu({ data: e, receipt: t, reopenTutorial: n, section: r, diagnostics: i, reload: a, refreshing: o }) {
+	let [s] = (0, Z.useState)(() => `board-tabs-${++Cu}`), [l, u] = (0, Z.useState)(r), d = (0, Z.useRef)(null), f = (0, Z.useRef)(null), p = (0, Z.useRef)(l);
 	(0, Z.useEffect)(() => {
 		u(r);
 	}, [r]), (0, Z.useEffect)(() => {
-		let t = gu(e);
-		t && $n("downloads", t), $n("network", _u(e)), $n("maintenance", vu(e));
+		let t = _u(e);
+		t && $n("downloads", t), $n("network", vu(e)), $n("maintenance", yu(e));
 	}, [e]), (0, Z.useLayoutEffect)(() => {
 		let e = f.current, t = d.current, n = () => t.style.setProperty("--settings-nav-height", `${e.offsetHeight}px`);
 		n();
@@ -7772,7 +7789,7 @@ function Cu({ data: e, receipt: t, reopenTutorial: n, section: r, diagnostics: i
 		if (!e || !t) return;
 		let n = parseFloat(getComputedStyle(e).top);
 		if (!Number.isFinite(n) || e.getBoundingClientRect().top > n + 1) return;
-		let r = matchMedia(xu).matches ? e.getBoundingClientRect().bottom + 8 : n;
+		let r = matchMedia(Su).matches ? e.getBoundingClientRect().bottom + 8 : n;
 		window.scrollTo(0, Math.max(0, window.scrollY + t.getBoundingClientRect().top - r));
 	}, [l]);
 	let m = (e) => {
@@ -7780,15 +7797,15 @@ function Cu({ data: e, receipt: t, reopenTutorial: n, section: r, diagnostics: i
 			replace: !0,
 			state: Un.navigation.location.state
 		});
-	}, [h, g] = (0, Z.useState)(() => matchMedia(xu).matches);
+	}, [h, g] = (0, Z.useState)(() => matchMedia(Su).matches);
 	(0, Z.useEffect)(() => {
-		let e = matchMedia(xu), t = () => g(e.matches);
+		let e = matchMedia(Su), t = () => g(e.matches);
 		return e.addEventListener("change", t), () => e.removeEventListener("change", t);
 	}, []);
 	let _ = {
 		data: e,
 		receipt: t
-	}, v = (t) => /* @__PURE__ */ (0, $.jsx)(bu, {
+	}, v = (t) => /* @__PURE__ */ (0, $.jsx)(xu, {
 		data: e,
 		sections: t,
 		reload: a,
@@ -7812,7 +7829,7 @@ function Cu({ data: e, receipt: t, reopenTutorial: n, section: r, diagnostics: i
 		{
 			id: "sources",
 			title: y.subscriptions,
-			body: (e) => /* @__PURE__ */ (0, $.jsx)(pu, {
+			body: (e) => /* @__PURE__ */ (0, $.jsx)(mu, {
 				..._,
 				active: e,
 				issues: v(["entry_links"])
@@ -7839,7 +7856,7 @@ function Cu({ data: e, receipt: t, reopenTutorial: n, section: r, diagnostics: i
 		...x ? [{
 			id: "network",
 			title: y.network,
-			body: () => /* @__PURE__ */ (0, $.jsx)(Rl, {
+			body: () => /* @__PURE__ */ (0, $.jsx)(zl, {
 				..._,
 				issues: v(b)
 			})
@@ -7898,7 +7915,7 @@ function Cu({ data: e, receipt: t, reopenTutorial: n, section: r, diagnostics: i
 				active: r === w
 			}, a = Wt(e);
 			return /* @__PURE__ */ (0, $.jsxs)("div", {
-				...hu(i),
+				...gu(i),
 				children: [/* @__PURE__ */ (0, $.jsxs)("header", {
 					className: "flex min-w-0 flex-col gap-1",
 					children: [/* @__PURE__ */ (0, $.jsx)("h2", {
@@ -7915,6 +7932,6 @@ function Cu({ data: e, receipt: t, reopenTutorial: n, section: r, diagnostics: i
 		})]
 	});
 }
-export { yu as ConfigurationPage };
+export { bu as ConfigurationPage };
 
-//# debugId=7a70ed3e-d957-4cad-aac8-644d0729b5d4
+//# debugId=f9d8dc48-fd56-4a48-b4f1-ab7a93306ef2

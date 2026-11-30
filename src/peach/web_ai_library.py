@@ -437,12 +437,20 @@ def task_request(state, task, provider=None, *, allow_oauth=True, selection=None
         except (OSError, sqlite3.Error):
             _LOGGER.exception("Could not record library AI usage")
 
-    def request(payload, image, schema, *, instructions):
+    def request(payload, image, schema, *, instructions, image_media_type=None, video_url=None):
         system = ai_prompts.instructions(state, prompt_scope or task, instructions, prompt_language)
         options = {"system": system, "text": payload, "image": image, "effort": effort,
                    "schema": schema, "on_usage": record_usage}
+        if image_media_type is not None:
+            options["image_media_type"] = image_media_type
         if oauth:
+            if video_url is not None:
+                raise UserValueError("api.aiLibrary.videoAttachmentUnsupported")
             return ai_openai_oauth.infer_oauth(state, model=model, **options)
+        if video_url is not None:
+            if protocol != "openai" or not base:
+                raise UserValueError("api.aiLibrary.videoAttachmentUnsupported")
+            options["video_url"] = video_url
         return infer(state.http_transport.client, protocol, model, key, **options, **transport_options)
 
     return provider, request

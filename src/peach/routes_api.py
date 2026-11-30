@@ -27,10 +27,11 @@ from urllib.parse import unquote
 from browserexport.common import BrowserexportError
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, Response
 from fastapi.encoders import jsonable_encoder
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 
 from . import web_ai_custom_tasks, web_ai_library, ai_openai_oauth, ai_prompts, web_ai_search, ai_usage, interface_text, push_discovery, web_contract, web_tasks
-from . import web_ai_help
+from . import web_ai_attachment, web_ai_help
 from .field_owners import RevisionConflict
 from .folder_rules import FolderRuleConflict
 from .interaction import reveal_path
@@ -145,26 +146,58 @@ def ai_configure_fixed_task(request: Request, response: Response, body: Any = Bo
     return web_ai_custom_tasks.configure(request.app.state, _ai_payload(body), allow_oauth=host_ai_client(request))
 
 
-@router.post("/api/ai-library/custom-tasks/run")
-def ai_run_fixed_task(request: Request, response: Response, body: Any = Body(...), _args=Depends(require_auth)):
+_AI_PRIVATE_HEADERS = {"Cache-Control": "no-store"}
+
+
+async def _read_ai_attachment_payload(request: Request) -> dict:
+    body = bytearray()
+    async for part in request.stream():
+        if len(body) + len(part) > web_ai_attachment.MAX_REQUEST_BYTES:
+            raise UserValueError("api.aiLibrary.attachmentTooLarge", status_code=413)
+        body.extend(part)
+    try:
+        payload = json.loads(body)
+    except (ValueError, RecursionError):
+        raise UserValueError("api.aiLibrary.invalid") from None
+    if not isinstance(payload, dict):
+        raise UserValueError("api.aiLibrary.invalid")
+    return payload
+
+
+async def _run_ai_attachment_task(request: Request, task, *, assistant_usage=False):
     _ai_access(request)
-    payload = _ai_payload(body)
-    response.headers["Cache-Control"] = "no-store"
     usage = None
+    totals = {"requests": 0, "measured": 0, "input_tokens": 0, "output_tokens": 0}
+    aggregate = False
 
     def receive_usage(tokens):
         nonlocal usage
-        usage = asdict(tokens) if tokens is not None else None
+        if aggregate:
+            totals["requests"] += 1
+            if tokens is not None:
+                totals["measured"] += 1
+                totals["input_tokens"] += tokens.input_tokens
+                totals["output_tokens"] += tokens.output_tokens
+            usage = totals
+        else:
+            usage = asdict(tokens) if tokens is not None else None
 
     try:
-        result = web_ai_custom_tasks.run(
-            request.app.state, payload, allow_oauth=host_ai_client(request), on_usage=receive_usage,
+        payload = await _read_ai_attachment_payload(request)
+        aggregate = assistant_usage and payload.get("assistant") is True
+        result = await run_in_threadpool(
+            task, request.app.state, payload, allow_oauth=host_ai_client(request), on_usage=receive_usage,
             prompt_language=_ai_language(request, payload.get("prompt_language")),
         )
-        return {**result, "usage": usage}
+        return JSONResponse({**result, "usage": usage}, headers=_AI_PRIVATE_HEADERS)
     except UserFacingError as exc:
         return JSONResponse({**error_fields(exc), "usage": usage}, status_code=response_status(exc),
-                            headers={"Cache-Control": "no-store"})
+                            headers=_AI_PRIVATE_HEADERS)
+
+
+@router.post("/api/ai-library/custom-tasks/run")
+async def ai_run_fixed_task(request: Request, _args=Depends(require_auth)):
+    return await _run_ai_attachment_task(request, web_ai_custom_tasks.run)
 
 
 @router.get("/api/ai-library/usage")
@@ -185,41 +218,33 @@ def ai_account_usage(request: Request, provider: str,
 
 
 @router.post("/api/ai-library/search-plan")
-def ai_search_plan(request: Request, body: dict = Body(...), _args=Depends(require_auth)):
-    _ai_access(request)
-    usage = None
-
-    def receive_usage(tokens):
-        nonlocal usage
-        usage = asdict(tokens) if tokens is not None else None
-
-    try:
-        plan = web_ai_search.plan(request.app.state, body, allow_oauth=host_ai_client(request), on_usage=receive_usage,
-                              prompt_language=_ai_language(request, body.get("prompt_language")))
-        return {**plan, "usage": usage}
-    except UserFacingError as exc:
-        return JSONResponse({**error_fields(exc), "usage": usage}, status_code=response_status(exc))
+async def ai_search_plan(request: Request, _args=Depends(require_auth)):
+    return await _run_ai_attachment_task(request, web_ai_search.plan, assistant_usage=True)
 
 
 @router.post("/api/ai-library/help-search")
-def ai_help_search(request: Request, response: Response, body: Any = Body(...), _args=Depends(require_auth)):
+async def ai_help_search(request: Request, _args=Depends(require_auth)):
     _ai_access(request)
-    payload = _ai_payload(body)
-    response.headers["Cache-Control"] = "no-store"
-    usage = None
+    usage = {"requests": 0, "measured": 0, "input_tokens": 0, "output_tokens": 0}
 
     def receive_usage(tokens):
-        nonlocal usage
-        usage = asdict(tokens) if tokens is not None else None
+        usage["requests"] += 1
+        if tokens is not None:
+            usage["measured"] += 1
+            usage["input_tokens"] += tokens.input_tokens
+            usage["output_tokens"] += tokens.output_tokens
 
     try:
-        result = web_ai_help.search(
+        payload = await _read_ai_attachment_payload(request)
+        result = await run_in_threadpool(
+            web_ai_help.search,
             request.app.state, payload, allow_oauth=host_ai_client(request), on_usage=receive_usage,
             prompt_language=_ai_language(request, payload.get("prompt_language")),
+            public_topic_only=payload.get("public_topic_only") is True,
         )
-        return {**result, "usage": usage}
+        return JSONResponse({**result, "usage": usage if usage["requests"] else None}, headers=_AI_PRIVATE_HEADERS)
     except UserFacingError as exc:
-        return JSONResponse(error_fields(exc), status_code=response_status(exc), headers={"Cache-Control": "no-store"})
+        return JSONResponse(error_fields(exc), status_code=response_status(exc), headers=_AI_PRIVATE_HEADERS)
 
 
 @router.get("/api/ai-library/external-search")

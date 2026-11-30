@@ -1,6 +1,7 @@
 import { emptyStateHtml } from '@peach/legacy/ui';
 import { esc } from '@peach/legacy/core';
 import { t } from './i18n';
+import { CATALOG_ANY_KEYS } from './react/catalog-grid/catalog-state';
 
 type Request = (url: string) => Promise<any>;
 const FILTERS = ['loc', 'creator', 'performer', 'studio', 'series', 'agency', 'tag', 'tag_match', 'len', 'dur_min', 'dur_max', 'orient', 'region', 'year', 'state', 'jav', 'thumb', 'translation_missing'];
@@ -8,7 +9,7 @@ const FILTERS = ['loc', 'creator', 'performer', 'studio', 'series', 'agency', 't
 /** 清除馆藏条件，保留当前页面、视图与本地或在线范围。 */
 export function clearCatalogAddress(address = typeof location === 'undefined' ? '/' : location.href): string {
   const url = new URL(address, 'http://localhost');
-  for (const key of [...FILTERS, 'q', 'category', 'cat']) url.searchParams.delete(key);
+  for (const key of [...FILTERS, ...CATALOG_ANY_KEYS, 'column_filters', 'exclude_vertical', 'q', 'category', 'cat']) url.searchParams.delete(key);
   url.searchParams.set('thumb', '0');
   return url.pathname + (url.search ? url.search : '') + url.hash;
 }
@@ -20,7 +21,7 @@ export function clearCatalogAddress(address = typeof location === 'undefined' ? 
  * 十次不走缓存的全表计数。 */
 export async function catalogSuggestions(state: Record<string, string>, request: Request): Promise<string[]> {
   const params = new URLSearchParams();
-  for (const key of FILTERS) if (state[key]) params.set(key, state[key]);
+  for (const key of [...FILTERS, ...CATALOG_ANY_KEYS, 'column_filters']) if (state[key]) params.set(key, state[key]);
   const [facets, sample] = await Promise.all([
     request('/api/facets?' + params), request('/api/items?' + params + '&limit=5&count=0'),
   ]);

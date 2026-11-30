@@ -70,6 +70,27 @@ class PeachProxyTests(unittest.TestCase):
             peach_proxy.save(root, {"mode": "environment"})
             self.assertEqual(peach_proxy.client_options(root), {"trust_env": True})
 
+    def test_website_proxy_defaults_to_system_and_keeps_its_selection_on_legacy_saves(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            address = "http://127.0.0.1:17890"
+            legacy = {"mode": "proxy", "proxy": address}
+            self.assertEqual(peach_proxy.save(root, legacy)["website_mode"], "environment")
+            self.assertEqual(peach_proxy.website_client_options(root), {"trust_env": True})
+            for mode, expected in (
+                ("direct", {"trust_env": False}),
+                ("peach", {"trust_env": False, "proxy": address}),
+                ("environment", {"trust_env": True}),
+            ):
+                with self.subTest(mode=mode):
+                    self.assertEqual(peach_proxy.save(root, {**legacy, "website_mode": mode})["website_mode"], mode)
+                    self.assertEqual(peach_proxy.save(root, legacy)["website_mode"], mode)
+                    with patch("httpx.Client") as factory:
+                        peach_proxy.website_client(root=root)
+                    self.assertEqual(factory.call_args.kwargs, {**expected, "headers": None})
+            with self.assertRaises(UserValueError):
+                peach_proxy.save(root, {**legacy, "website_mode": "proxy"})
+
     def test_read_url_preserves_script_network_failure_handling_and_exception_chain(self):
         failure = httpx.ConnectError('private proxy address')
         with patch.object(peach_proxy, 'http_client', side_effect=failure):

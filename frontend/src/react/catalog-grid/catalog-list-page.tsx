@@ -24,7 +24,7 @@ import { DataTableFooter, DataTableSort } from '../components/table-controls';
 import { RetryNote } from '../components/grid-reveal';
 import { LibraryCompletionPrompt, meteredPreviewIds, missingPreviewIds } from '../library-processing/library-completion';
 import { completionRowRemembered, rememberCompletionRow } from '../library-processing/completion-row';
-import { catalogListScope, catalogParams } from './catalog-grid';
+import { catalogListScope, catalogParams, mergeCatalogColumns } from './catalog-grid';
 import type { CatalogListPosition } from './catalog-list-position';
 import type { Dispatch, SetStateAction } from 'react';
 import type { CatalogGridProps, MediaItem, MediaPage } from './types';
@@ -77,7 +77,9 @@ export function CatalogListPage(props: CatalogGridProps & {
       const options = { limit: pagination.pageSize, sort: sort?.id, dir: sort ? sort.desc ? 'desc' : 'asc' : undefined, filters };
       if (props.mode === 'entity') return props.fetchPage?.(offset, signal, options) || { items: [], total: 0 };
       const query = new URLSearchParams(params);
-      for (const [key, value] of Object.entries(filters)) query.set(key, value);
+      for (const [key, value] of Object.entries(filters)) {
+        query.set(key, key === 'column_filters' ? mergeCatalogColumns(query.get(key) || undefined, value) : value);
+      }
       query.set('offset', String(offset));
       query.set('limit', String(options.limit));
       query.delete('count');

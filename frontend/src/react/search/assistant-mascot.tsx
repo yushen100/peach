@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, type Ref } from 'react';
+import { DEFAULT_ASSISTANT_AVATAR, type AssistantAvatarStyle } from './assistant-profile';
 import './assistant-mascot.css';
 
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
@@ -65,7 +66,65 @@ const REACTIONS = [
   },
 ];
 
-export function AssistantMascot({ label }: { label: string }) {
+const SHELLS: Record<AssistantAvatarStyle['shape'], string> = {
+  orb: 'M32 6C47 6 58 17 58 32S47 58 32 58 6 47 6 32 17 6 32 6Z',
+  peach: 'M32 17C23 8 9 12 7 25 4 38 15 49 27 56c4 2 6 2 10 0 12-7 23-18 20-31-2-13-16-17-25-8Z',
+  shield: 'M29 9c2-2 4-2 6 0 7 5 14 7 19 8 3 1 4 3 4 7-1 13-3 21-14 28-10 7-13 8-17 5C12 49 7 40 6 26c0-4 1-7 4-8 8-2 13-5 19-9Z',
+  square: 'M22 8c4 0 16-1 21 0 10 1 15 6 15 17v15c0 12-5 16-17 17l-17 1C12 58 7 52 7 41V24C7 14 12 9 22 8Z',
+  cloud: 'M16 53C3 53 2 35 12 31c1-7 6-12 12-12 6-10 19-9 24 1 8 1 12 7 11 13 8 8 3 19-8 20Z',
+  diamond: 'M25 10c4-5 9-6 14 0l15 15c5 5 6 9 0 15L39 55c-5 5-10 4-14 0L10 40c-5-5-5-10 0-15Z',
+  leaf: 'M48 10c6-3 8 0 8 6 0 13-1 26-14 35-10 7-27 7-33-5-6-11 0-22 11-28 8-4 20-4 28-8Z',
+  blob: 'M14 14C25 5 45 6 54 16c8 10 2 19 2 26 0 10-9 15-21 14C21 57 8 50 6 36 4 26 7 20 14 14Z',
+  star: 'M28 10c2-6 6-6 9 0l5 10 11 2c7 1 8 5 3 10l-8 8 2 10c1 6-3 8-8 5l-10-5-11 5c-5 3-8 1-7-5l2-11-8-8c-5-5-3-9 3-10l11-2Z',
+  hexagon: 'M25 9c5-3 9-3 14 0l13 8c5 3 7 7 7 13v7c0 6-2 9-7 12l-13 8c-5 3-9 3-14 0l-13-8c-5-3-7-6-7-12v-8c0-6 3-9 7-12Z',
+  drop: 'M26 11c4-6 9-6 13 1 5 8 18 17 18 31 0 11-11 16-24 16C19 59 8 52 8 41 8 28 20 20 26 11Z',
+  moon: 'M44 9c5 1 7 4 4 8-6 8-7 17-2 25 3 4 6 6 9 8 3 3 0 6-5 7-11 4-26 2-35-6C5 43 4 29 12 19 19 10 33 6 44 9Z',
+};
+const FACES: Record<AssistantAvatarStyle['expression'], string> = {
+  calm: 'M24 29v6m16-6v6',
+  happy: 'M21 34q3-6 6 0m10 0q3-6 6 0',
+  curious: 'M24 29v6m16-5v3m-3-9 6-2',
+  wink: 'M24 29v6m12-2 7-2',
+  focused: 'M24 29v5m16-5v5m-19-9 6 2m10 0 6-2',
+  sleepy: 'M21 34h6m10 0h6',
+  surprised: 'M24 31v1m16-1v1m-10 8q2 3 4 0',
+  cheerful: 'M21 33q3-5 6 0m10 0q3-5 6 0m-14 6q3 4 6 0',
+  puzzled: 'M25 29v6m14-3v2m-4-11 6 1m-11 18h4',
+  relieved: 'M20 31q4 4 8 0m8 0q4 4 8 0m-15 8q3 3 6 0',
+  excited: 'M21 33q3-7 7 0m8 0q4-7 7 0m-13 6v2m4-2v2',
+  worried: 'M24 31v4m16-4v4m-19-11 6-3m10 0 6 3m-14 16q3-3 6 0',
+  relaxed: 'M21 32l6 1m10 0 6-1m-14 7q3 2 6 0',
+  playful: 'M23 27v8m14-4q3-4 7 0m-15 7q4 5 8-1',
+};
+
+export function AssistantAvatar({ look, svgRef, eyes, lids, animated, showExpression = true }: {
+  look: AssistantAvatarStyle; svgRef?: Ref<SVGSVGElement>; eyes?: Ref<SVGGElement>;
+  lids?: Ref<SVGGElement>; animated?: boolean; showExpression?: boolean;
+}) {
+  const palette = useId();
+  const rainbow = look.color === 'rainbow';
+  return <svg ref={svgRef} data-ai-assistant-mascot-body="" data-ai-avatar-color={look.color}
+    viewBox="0 0 64 64" aria-hidden="true">
+    {rainbow ? <defs>
+      <linearGradient id={palette} x2="1" y2="1">
+        <stop stopColor="var(--color-chart-4)" />
+        <stop stopColor="var(--color-chart-5)" offset=".5" />
+        <stop stopColor="var(--color-chart-3)" offset="1" />
+      </linearGradient>
+    </defs> : null}
+    <path data-ai-assistant-mascot-shell="" d={SHELLS[look.shape]}
+      fill={rainbow ? `url(#${palette})` : 'var(--assistant-avatar-fill)'} />
+    {showExpression ? <g ref={eyes} data-ai-assistant-mascot-gaze="">
+      <g ref={lids} data-ai-assistant-mascot-lids="" data-ai-avatar-blink={animated || undefined}>
+        <path d={FACES[look.expression]} fill="none" />
+      </g>
+    </g> : null}
+  </svg>;
+}
+
+export function AssistantMascot({ label, look = DEFAULT_ASSISTANT_AVATAR, large = false }: {
+  label: string; look?: AssistantAvatarStyle; large?: boolean;
+}) {
   const surface = useRef<HTMLButtonElement>(null);
   const body = useRef<SVGSVGElement>(null);
   const eyes = useRef<SVGGElement>(null);
@@ -75,7 +134,6 @@ export function AssistantMascot({ label }: { label: string }) {
   const idle = useRef<Animation | null>(null);
   const nextReaction = useRef(0);
   const lastInteraction = useRef(-Infinity);
-  const shading = useId();
 
   useEffect(() => {
     const button = surface.current;
@@ -161,21 +219,11 @@ export function AssistantMascot({ label }: { label: string }) {
     ], { delay: 130, duration: 390, easing: EASE_OUT });
   }
 
-  return <button ref={surface} type="button" data-ai-assistant-mascot="" aria-label={label} data-copy-interact="" onClick={play}>
+  return <button ref={surface} type="button" data-ai-assistant-mascot="" data-ai-avatar-large={large || undefined}
+    aria-label={label} data-copy-interact="" onClick={play}>
     <svg data-ai-assistant-mascot-ripple="" viewBox="0 0 64 64" aria-hidden="true">
       <circle ref={ripple} cx="32" cy="34" r="25" />
     </svg>
-    <svg ref={body} data-ai-assistant-mascot-body="" viewBox="0 0 64 64" aria-hidden="true">
-      <defs>
-        <radialGradient id={shading} cx="34%" cy="22%" r="77%">
-          <stop data-ai-assistant-mascot-light="" />
-          <stop data-ai-assistant-mascot-shade="" offset="100%" />
-        </radialGradient>
-      </defs>
-      <circle data-ai-assistant-mascot-shell="" cx="32" cy="32" r="25" fill={`url(#${shading})`} />
-      <g ref={eyes} data-ai-assistant-mascot-gaze="">
-        <g ref={lids} data-ai-assistant-mascot-lids=""><path d="M24 29v6m16-6v6" /></g>
-      </g>
-    </svg>
+    <AssistantAvatar look={look} svgRef={body} eyes={eyes} lids={lids} animated />
   </button>;
 }

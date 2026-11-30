@@ -183,6 +183,7 @@
     "viewUpdate": "查看更新"
   },
   "codeBlock": {
+    "label": "代码块",
     "copyAll": "复制完整内容",
     "copyCode": "复制代码",
     "copyFailed": "复制失败，请选中文本复制。"

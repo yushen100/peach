@@ -23,7 +23,7 @@ import { Providers } from '../providers';
 import { PhotoLightbox } from '../photo-lightbox/photo-lightbox-dialog';
 import { loadSwiper, type LightboxSlide, type SwiperConstructor } from '../photo-lightbox/photo-lightbox';
 import {
-  canCaptureFeedbackTab, captureDesktopViewport, captureFeedbackTab, capturePage, desktopCaptureHost, encodeImage, IMAGE_LIMIT,
+  canCaptureFeedbackTab, captureDesktopViewport, captureFeedbackTab, capturePage, desktopCaptureHost, encodeFile, IMAGE_LIMIT,
   prepareImage, warmPageCapture, WrongFeedbackTab,
   type FeedbackImage,
 } from './capture';
@@ -386,7 +386,7 @@ function FeedbackDialog({ session, open, close, exited, startTab }: {
       const githubImages = publishGithub ? images.flatMap((image, index) => image.publicGithub ? [index] : []) : [];
       const payload = { title: issueTitle, fields: { ...issueFields, ...(privateDiagnostics ? undefined : diagnosticFields) },
         category, publishGithub, githubImages, privateDiagnostics,
-        images: await Promise.all(images.map(item => encodeImage(item.blob))) };
+        images: await Promise.all(images.map(item => encodeFile(item.blob))) };
       const receipt = await apiSend<{ id?: string; github?: Publication }>('/api/app-feedback', payload);
       if (!receipt?.id) throw new Error();
       if (publishGithub) {

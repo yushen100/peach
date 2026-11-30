@@ -953,6 +953,16 @@
       "lanSignIn": "请在运行 Peach 的电脑上修改 AI 配置。要在这台设备上使用 AI，请先在那台电脑的「网络与访问」中设置访问密码，再打开 Peach 并输入密码。",
       "searchUnsupported": "缺少可用的查询条件，请补充关键词、艺人、年份或标签。",
       "invalidHelpQuestion": "请输入 1 至 500 个字符的帮助问题。",
+      "invalidHelpImage": "请使用不超过 4 MB 的 PNG、JPEG 或 WebP 静态图片。",
+      "invalidAttachmentText": "附件需要包含可读的 UTF-8 文本，发送内容最多 64 KB。",
+      "attachmentTooLarge": "附件超出请求大小限制。",
+      "helpImageModel": "AI 服务未能处理图片。请确认所选模型支持图片输入后重试。",
+      "invalidVideoAttachment": "请选择可读取且不超过 50 MB 的 MP4、MOV、MPEG 或 WebM 视频文件。",
+      "videoAttachmentUnsupported": "此连接不支持原视频输入。请选择支持视频输入的 OpenAI 兼容连接和模型。",
+      "videoAttachmentRejected": "所选 AI 服务未能处理原视频。请检查模型支持的格式和限制，或选择另一个视频模型。",
+      "videoAttachmentQuestion": "请说明你想让模型分析视频里的什么内容。",
+      "onlyOneAttachment": "每条消息支持一个附件。",
+      "helpImageUnclear": "附件中未找到能辨认的 Peach 设置或报错。请换成更清晰的截图或复制相关报错。",
       "helpUnavailable": "暂时无法连接 Peach 官网搜索。请稍后重试，或直接打开使用帮助。",
       "invalid": "请检查 AI 服务、模型和任务设置。",
       "unconfigured": "请先配置这个 AI 服务的 API Key。",
@@ -1816,6 +1826,7 @@
     },
     "peachProxy": {
       "modeRequired": "请选择 Peach 代理的连接方式",
+      "websiteModeRequired": "请选择 Peach 官网搜索的连接方式",
       "addressInvalid": "请填写带端口的 HTTP 或 SOCKS 代理地址",
       "conflict": "来源代理设置不同，请先在配置页选择 Peach 代理",
       "requestFailed": "外部请求失败（{{kind}}）"
@@ -5135,25 +5146,59 @@
     }
   },
   "helpGuide": {
+    "library": {
+      "excerpt": "先在「Peach 配置 → 媒体库与入库」添加运行 Peach 的设备能读取的目录。Docker 使用容器内路径。然后打开「管理 → 数据管理 → 扫描与采集」同步，新增文件可选「同步新增文件」。"
+    },
+    "settings": {
+      "excerpt": "从管理菜单或设置弹窗打开「Peach 配置」。媒体目录在「媒体库与入库」，采集来源和登录在「来源与订阅」，监听端口和 Peach 代理在「网络与访问」。桌面版配置请在运行 Peach 的电脑上操作。"
+    },
+    "playback": {
+      "excerpt": "先确认运行 Peach 的设备仍能读取视频文件。需要转码时，在「Peach 配置 → 媒体库与入库 → 视频播放」检查转码方式和画质上限。硬件转码失败时可以切到软件转码再试。"
+    },
+    "assistant": {
+      "excerpt": "打开「设置 → AI 接入」，验证并保存服务，再回到 AI 助手选择模型。文字问题可以直接查公开说明。发送截图需要支持图片输入的模型。"
+    },
+    "scraping": {
+      "excerpt": "先在「全部内容」确认文件已入库，再查看识别出的番号和「扫描与采集」的问题清单。需要补文字资料或封面时，可在「更多同步方式」只补资料；九宫格等预览图可单独生成。来源显示超时、拒绝访问或限流时，先检查来源连接和登录状态，再重试未完成项。"
+    },
+    "proxy": {
+      "excerpt": "在「Peach 配置 → 网络与访问 → Peach 代理」选择跟随系统、直接连接或自定义代理，并从运行 Peach 的设备检查连接。来源可单独设为直连，在「来源与订阅」检查该来源的连接方式和登录状态。自定义代理地址必须能从运行 Peach 的设备访问。遇到来源限流，等待冷却后再重试未完成项。"
+    },
     "install": {
-      "terms": "安装|部署|容器|部署方式",
       "excerpt": "在 compose.yaml 同目录配置 .env。把 PEACH_MEDIA_ROOT 指向宿主机的媒体目录。如果要从同一局域网的其它设备访问，把 PEACH_BIND 设为 NAS 的局域网 IP。运行 docker compose up -d，再用浏览器打开宿主机地址的 8900 端口。Peach 默认使用持久卷保存 /data，媒体单独挂到 /media。"
     },
+    "install_overview": {
+      "excerpt": "- **Windows**：从发布页选择 x64 安装包或免安装 ZIP。\n- **macOS**：按芯片选择 Apple Silicon 或 Intel 版 DMG。\n- **NAS 和 VPS**：使用 Docker Compose。"
+    },
+    "install_windows": {
+      "excerpt": "从发布页下载 Windows x64 安装包或免安装 ZIP，并核对 SHA-256。使用免安装 ZIP 时，完整解压后在解压目录内运行 Peach.exe。打开首次设置页后添加媒体目录，再按需扫描。"
+    },
+    "install_macos": {
+      "excerpt": "从发布页按芯片下载 Apple Silicon 或 Intel 版 DMG。核对 SHA-256 后，打开镜像并把 Peach 拖到「应用程序」。首次打开后按引导选择数据目录和媒体目录。"
+    },
     "mobile": {
-      "terms": "手机|局域网|另一台|同一网络",
       "excerpt": "在 Peach 的首次设置或配置中启用局域网访问。在同一网络的手机、平板或电脑上打开设置页显示的地址，并按部署方式设置访问密码。若 .local 地址打不开，使用设置页显示的 IP 地址和端口。"
     },
     "storage": {
-      "terms": "数据|备份|迁移|升级|持久卷",
       "excerpt": "先确认配置页「存储空间」显示的实际数据目录。升级前保留数据目录，迁移时使用应用的迁移入口。Docker 请保留 /data 的持久卷，/media 是单独的媒体挂载。账本备份和完整数据目录备份覆盖的内容不同，换设备或迁移时保留完整数据目录。"
     },
     "cloud": {
-      "terms": "网盘|共享|挂载",
       "excerpt": "把网盘用 CloudDrive2 等工具挂载成 Peach 可访问的目录，再在 Peach 配置媒体来源。NAS 的 SMB 共享也可作为媒体来源。Docker 里填写容器内路径，CloudDrive2 的动态挂载需要宿主 Linux 支持挂载传播。"
     },
     "troubleshoot": {
-      "terms": "报错|失败|排查|打不开|播放",
-      "excerpt": "记下 Peach 版本、部署方式、复现步骤和完整报错。访问失败时先核对网络、地址和监听设置。通过应用的诊断或反馈入口整理资料，公开反馈时遮盖令牌、Cookie、数据库和带签名的私有链接。"
+      "excerpt": "- **安装或启动失败**：先核对安装包是否对应系统和架构，并保存完整报错。使用 Windows 免安装包时，先完整解压，保留整个 Peach 目录，再运行 `Peach.exe`。Docker 容器起不来时，先看容器启动日志。\n- **视频播放失败**：确认运行 Peach 的设备仍能读取原文件，再用一部已知能播放的视频对照。需要转码时，检查 FFmpeg 和「媒体库与入库 → 视频播放」的转码方式。硬件转码失败时，可以切到软件转码再试。"
+    },
+    "feedback": {
+      "excerpt": "用页面右下角的「反馈」提交问题，附上 Peach 版本、部署方式、复现步骤和完整报错。需要进一步排查时，可以导出诊断报告。公开分享前，请遮盖令牌、Cookie、数据库和带签名的私有链接。"
+    },
+    "app_home": {
+      "excerpt": "如果首次设置页空白，先从运行 Peach 的电脑重新打开应用，再访问首次设置页。看到报错时保留报错文字，并记下安装方式。如果打开的是别的设备上的地址，先在运行 Peach 的电脑上完成首次设置。"
+    },
+    "library_home": {
+      "excerpt": "侧栏还在但作品区空白时，先切换到「全部媒体库」并清除筛选。仍没有作品时，在「管理 → 数据管理 → 扫描与采集」查看媒体目录和入库结果。如果侧栏也一起消失，先刷新一次，仍空白时保留截图或报错。"
+    },
+    "site_home": {
+      "excerpt": "如果 peach.video 官网首页空白，可以刷新一次，再用无痕窗口打开同一个网址。如果只有官网打不开，下载和文档也可从 Peach 的 GitHub 仓库进入。仍然空白时，可记录访问网址和浏览器报错。"
     }
   }
 }

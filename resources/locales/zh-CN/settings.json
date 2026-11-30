@@ -1077,7 +1077,10 @@
     "modeHelp": "选择「跟随系统」时，浏览器使用 Peach 所在设备的系统代理，后台采集优先读取进程的代理环境变量。",
     "savedPlaceholder": "已保存，留空保留",
     "title": "Peach 代理",
-    "url": "代理地址"
+    "url": "代理地址",
+    "usePeachProxy": "沿用 Peach 代理",
+    "website": "Peach 官网搜索",
+    "websiteHelp": "适用于应用内的使用说明搜索。浏览器打开的官网链接由浏览器设置决定。"
   },
   "performerNameLanguage": {
     "chinese": "中文化（译名）",

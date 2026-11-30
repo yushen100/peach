@@ -604,7 +604,7 @@ class SetupJsonContractTests(_SetupHttpCase):
         with mock.patch.dict(os.environ, {"PEACH_DISTRIBUTION": "docker"}):
             response = self._send("GET", self.QUESTIONS)
         self.assertEqual(response.json()["peach_proxy"], {
-            "mode": "proxy", "proxy_saved": True, "needs_selection": False})
+            "mode": "proxy", "proxy_saved": True, "website_mode": "environment", "needs_selection": False})
         self.assertTrue(response.json()["docker"])
         self.assertNotIn("private-password", response.text)
         with mock.patch.dict(os.environ, {"PEACH_DISTRIBUTION": "source"}):

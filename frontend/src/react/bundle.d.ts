@@ -113,7 +113,7 @@ export interface StoragePolicy {
   external_cache_max_gib: number;
 }
 
-export interface PeachProxyState { mode: string; proxy_saved: boolean; needs_selection: boolean }
+export interface PeachProxyState { mode: string; website_mode?: string; proxy_saved: boolean; needs_selection: boolean }
 
 /** 一个能换镜像域名的外部入口站点。`host` 为空串就是没换过，走 `default_host`。 */
 export interface EntryLinkSite {

@@ -19,9 +19,11 @@ import { busyProps, useAction } from '../settings/use-action';
 import { AI_ASSET_TASKS } from '../settings/use-ai-models';
 import { MenuChevron } from '../components/menu-chevron';
 import { DUPLICATES_KEY, DUPLICATES_URL, type DuplicatesData } from '../duplicates/duplicates';
+import { AssistantResponse } from './assistant-identity';
+import type { AssistantProfile } from './assistant-profile';
 import { SearchResultSkeleton, SearchWorks, uniqueLibraryWorks, workTitle, type SearchResult, type SearchWork } from './assistant-results';
 import { AssistantSuggestInput } from './assistant-suggest';
-import { assistantCopy as copy } from './assistant-workspace';
+import { ASSISTANT_CHAT_BUBBLE, assistantCopy as copy } from './assistant-workspace';
 
 const WORK_TASKS = [...AI_ASSET_TASKS, 'metadata', 'organize'] as const;
 export type WorkTask = typeof WORK_TASKS[number];
@@ -96,25 +98,26 @@ export function WorkTaskMenu({ choose, chooseFixed, fixedTasks, selected, disabl
   </>;
 }
 
-export function WorkTaskWorkspace({ task, library, children }: {
-  task: WorkTask; library: string; children?: ReactNode;
+export function WorkTaskWorkspace({ task, library, profile, children }: {
+  task: WorkTask; library: string; profile: AssistantProfile; children?: ReactNode;
 }) {
   return <section data-ai-search-current="" className="flex min-w-0 flex-col gap-4">
-    <p className="ml-auto assistant-message-width rounded-2xl rounded-br-md bg-background-primary-default px-4 py-2.5 text-body-regular text-text-primary"
+    <p className={cx(ASSISTANT_CHAT_BUBBLE, 'ml-auto')} data-ai-chat-question=""
       data-copy-key={'catalog.libraryAssistant.workTask.' + task}>{copy('workTask.' + task)}</p>
-    {children ?? <AssistantWorkTask plan={{ kind: task, target: '' }} library={library} />}
+    {children ?? <AssistantWorkTask plan={{ kind: task, target: '' }} library={library} profile={profile} />}
   </section>;
 }
 
 const WORK_RESULTS_KEY = ['assistant-work-results'];
 
-export function AssistantWorkTask({ plan, library }: { plan: WorkTaskPlan; library: string }) {
-  return plan.kind === 'organize' ? <OrganizeLibrary />
-    : <ChooseWork task={plan.kind} library={library} target={plan.target} language={plan.language} metadata={plan.metadata} />;
+export function AssistantWorkTask({ plan, library, profile }: { plan: WorkTaskPlan; library: string; profile: AssistantProfile }) {
+  return plan.kind === 'organize' ? <OrganizeLibrary profile={profile} />
+    : <ChooseWork task={plan.kind} library={library} target={plan.target} language={plan.language} metadata={plan.metadata} profile={profile} />;
 }
 
-function ChooseWork({ task, library, target, language, metadata }: {
+function ChooseWork({ task, library, target, language, metadata, profile }: {
   task: Exclude<WorkTask, 'organize'>; library: string; target: string; language?: TranslationLanguage; metadata?: MetadataSuggestion;
+  profile: AssistantProfile;
 }) {
   const [input, setInput] = useState(target);
   const [query, setQuery] = useState(target);
@@ -147,14 +150,16 @@ function ChooseWork({ task, library, target, language, metadata }: {
     </div>
     {result.isPending && !selected ? <SearchResultSkeleton source="library" /> : null}
     {result.error ? <ErrorText>{errorMessage(result.error)}</ErrorText> : null}
-    {shown ? <SearchWorks result={shown} source="library" actions={work => {
-      const id = work.id;
-      if (!id) return null;
-      return task === 'metadata' ? <MetadataAction id={id} suggestion={metadata} /> :
-        <LibraryAIPanel id={id} code={work.code} cover={work.has_cover ? coverUrl(work, 2) : ''}
-          initialTask={task} initialLanguage={language ?? interfaceLanguage} inlineLabel={t('catalog:aiLibrary.' + task)}
-          onSaved={() => refresh(id)} />;
-    }} /> : null}
+    {shown ? <AssistantResponse profile={profile}>
+      <SearchWorks result={shown} source="library" actions={work => {
+        const id = work.id;
+        if (!id) return null;
+        return task === 'metadata' ? <MetadataAction id={id} suggestion={metadata} /> :
+          <LibraryAIPanel id={id} code={work.code} cover={work.has_cover ? coverUrl(work, 2) : ''}
+            initialTask={task} initialLanguage={language ?? interfaceLanguage} inlineLabel={t('catalog:aiLibrary.' + task)}
+            onSaved={() => refresh(id)} />;
+      }} />
+    </AssistantResponse> : null}
   </>;
 }
 
@@ -174,13 +179,13 @@ function MetadataAction({ id, suggestion }: { id: number; suggestion?: MetadataS
   </div>;
 }
 
-function OrganizeLibrary() {
+function OrganizeLibrary({ profile }: { profile: AssistantProfile }) {
   const duplicates = useQuery({
     queryKey: DUPLICATES_KEY,
     queryFn: ({ signal }) => apiGet<DuplicatesData>(DUPLICATES_URL, signal),
   });
   const groups = duplicates.data?.groups?.slice(0, 3) ?? [];
-  return <div className="flex flex-col gap-2">
+  return <AssistantResponse profile={profile} pending={!duplicates.data}>
     {duplicates.isPending ? <span className="skeleton-sheen h-4 w-40" /> : null}
     {duplicates.error ? <ErrorText>{errorMessage(duplicates.error)}</ErrorText> : null}
     {duplicates.data ? <Help>{t('catalog:libraryAssistant.duplicateCount', { count: duplicates.data.total })}</Help> : null}
@@ -199,5 +204,5 @@ function OrganizeLibrary() {
       <ButtonLink size="small" variant="secondary" href="/data-cleanup/organize">{copy('openOrganization')}</ButtonLink>
       <ButtonLink size="small" variant="secondary" href="/review">{copy('openReview')}</ButtonLink>
     </div>
-  </div>;
+  </AssistantResponse>;
 }

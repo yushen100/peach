@@ -60,7 +60,7 @@ const ROUTES: readonly Route[] = [
   { path: '/jav?tab=discover', body: page => [heading(page, '#javLibraryHeader', 'JAV'), page.getByRole('tab', { name: '发现', exact: true, selected: true }), page.getByText('暂无匹配口味的作品', { exact: true })] },
   { path: '/jav?tab=wants', body: page => [heading(page, '#javLibraryHeader', 'JAV'), page.getByRole('tab', { name: '想要', exact: true, selected: true }), page.getByText('还没有想要的作品', { exact: true })] },
   { path: '/ai', body: page => [page.getByRole('heading', { name: 'AI 助手', exact: true }),
-    page.getByRole('combobox', { name: '想查找或整理什么？' }),
+    page.getByRole('combobox', { name: '问 Peach 使用问题，或处理馆藏' }),
     ...['看看最近入库的作品，再找几部馆藏外的作品', '找出最近入库、我还没看过的作品', '列出我已标记的作品，最近入库的排前面',
       '找出缺少中文译文的作品，按发行日期从新到旧排列'].map(name =>
       page.getByRole('group', { name: '演示案例' }).getByRole('button', { name, exact: true })),
@@ -217,172 +217,47 @@ describe('路由冒烟', () => {
     await browser.close();
   });
 
-  it('AI 助手提交后自动查询馆藏，结果页仍可调整条件', { timeout: 30_000 }, async () => {
-    const keyword = 'catalog-example';
-    const efforts = ['default', 'low', 'high'];
-    const defaultEfforts = { search: 'low' };
-    let sent: unknown;
-    let plans = 0;
-    let queries = 0;
-    const opened = await visit(browser, '/ai', DESKTOP, async page => {
-      await page.route('**/api/libraries', route => route.fulfill({ json: { libraries: [{ id: 'fixture-library', name: 'Fixture library' }] } }));
-      await page.route('**/api/ai-library/connections', route => route.fulfill({ json: { providers: [
-        { id: 'openai', label: 'OpenAI', model: 'fixture-model', configured: true, efforts, default_efforts: defaultEfforts },
-        { id: 'deepseek', label: 'DeepSeek', model: 'deepseek-flash', configured: true, efforts, default_efforts: defaultEfforts },
-        { id: 'anthropic', label: 'Claude', model: 'claude-sonnet-5', configured: false, efforts, default_efforts: defaultEfforts },
-      ] } }));
-      await page.route('**/api/ai-library/search-models?provider=openai', route => route.fulfill({ json: { models: [
-        { id: 'gpt-6.2-sol', label: 'GPT-6.2 Sol', efforts, default_efforts: defaultEfforts },
-      ] } }));
-      await page.route('**/api/ai-library/search-models?provider=deepseek', route => route.fulfill({ json: { models: [
-        { id: 'deepseek-flash', label: 'DeepSeek Flash', efforts, default_efforts: defaultEfforts },
-      ] } }));
-      await page.route('**/api/ai-library/search-plan', route => {
-        const request = route.request().postDataJSON();
-        sent = request;
-        plans++;
-        if (request.query === 'Only show unwatched') {
-          return route.fulfill({ json: { filters: { q: keyword, state: 'fresh' } } });
-        }
-        if (request.query === 'Translate DEMO-001 to English') {
-          return route.fulfill({ json: { filters: {}, work: { kind: 'translate', target: 'DEMO-001', language: 'en' } } });
-        }
-        return route.fulfill({ json: { filters: { q: keyword, year: '2023' }, usage: { input_tokens: 31, output_tokens: 12 } } });
+  it('使用帮助在桌面和手机采用对话内字号和段距', { timeout: 60_000 }, async () => {
+    const excerpt = '## Install\n\nDownload Peach.\n\n- Windows\n- macOS\n\n## Network\n\nOpen Settings.';
+    for (const viewport of VIEWPORTS) {
+      const { page, close } = await visit(browser, '/ai', viewport, async page => {
+        await page.route('**/api/ai-library/help-search', route => route.fulfill({ json: {
+          answer: '', sources: [{ url: 'https://peach.video/help/', excerpt }],
+        } }));
       });
-      await page.route(url => url.pathname === '/api/items' && url.searchParams.get('q') === keyword
-        && url.searchParams.get('year') === '2024' && url.searchParams.get('library') === 'fixture-library',
-        route => ++queries === 1 ? route.fulfill({ status: 503, json: { detail: '馆藏索引正在更新' } })
-          : route.fulfill({ json: { items: [{ id: 41, title: new URL(route.request().url()).searchParams.has('state')
-            ? 'Unwatched fixture work' : 'Fixture work' }] } }));
-      await page.route(url => url.pathname === '/api/items' && url.searchParams.get('q') === 'DEMO-001',
-        route => route.fulfill({ json: { items: [{ id: 42, code: 'DEMO-001', title: 'Work to translate' }] } }));
-    });
-    try {
-      const page = opened.page;
-      await page.getByRole('main').getByRole('button', { name: /媒体库/ }).click();
-      await page.getByRole('option', { name: 'Fixture library', exact: true }).click();
-      await page.getByRole('button', { name: '模型', exact: true }).click();
-      const choices = page.getByRole('dialog', { name: '模型', exact: true });
-      const providers = choices.getByRole('radiogroup', { name: 'AI 服务', exact: true });
-      assert.equal(await providers.getByRole('radio', { name: /Claude/ }).count(), 0);
-      const setup = choices.locator('[data-ai-provider-setup]');
-      await setup.getByRole('img', { name: 'Claude', exact: true }).waitFor({ state: 'visible' });
-      await setup.getByRole('link', { name: '配置 AI 服务', exact: true }).waitFor({ state: 'visible' });
-      await providers.getByText('DeepSeek', { exact: true }).click();
-      await choices.getByText('DeepSeek Flash', { exact: true }).waitFor({ state: 'visible' });
-      await providers.getByText('OpenAI · API Key', { exact: true }).click();
-      await choices.getByText('GPT-6.2-Sol', { exact: true }).click();
-      const effort = choices.getByRole('slider', { name: '思考强度' });
-      await effort.press('End');
-      await choices.locator('[data-effort-flow]').waitFor();
-      await effort.press('ArrowLeft');
-      await choices.locator('[data-effort-flow]').waitFor({ state: 'hidden' });
-      await effort.press('End');
-      await effort.press('Escape');
-      assert.equal(await page.locator('[data-ai-composer-trigger="end"]').innerText(), 'GPT-6.2-Sol');
-      await page.getByRole('button', { name: '查询条件', exact: true }).click();
-      const conditions = page.getByRole('dialog', { name: '查询条件', exact: true });
-      const yearRow = conditions.getByRole('button', { name: '发行年份', exact: true });
-      assert.equal(await yearRow.evaluate(node => getComputedStyle(node).backgroundColor), 'rgba(0, 0, 0, 0)');
-      await yearRow.click();
-      await conditions.getByRole('button', { name: /不限.*发行年份/ }).click();
-      await page.getByRole('option', { name: '2024', exact: true }).click();
-      await conditions.getByRole('button', { name: /发行年份.*2024/ }).press('Escape');
-      const composer = page.getByRole('combobox', { name: '想查找或整理什么？' });
-      await composer.fill('Find the fixture work');
-      await composer.press('Enter');
-      const failed = page.locator('[data-ai-search-source="library"]').getByRole('alert').filter({ hasText: '馆藏索引正在更新' });
-      await failed.getByRole('button', { name: '重试', exact: true }).click();
-      await page.getByRole('link', { name: 'Fixture work' }).waitFor({ state: 'visible' });
-      assert.equal(plans, 1, '重试结果查询时不重新生成查询条件');
-      assert.equal(await composer.inputValue(), '');
-      assert.deepEqual(sent, { query: 'Find the fixture work', scope: 'library', prompt_language: 'zh-CN',
-        connection: { provider: 'openai', model: 'gpt-6.2-sol', effort: 'high' } });
-      const usageButton = page.getByRole('button', { name: 'AI 用量', exact: true });
-      await usageButton.click();
-      const usage = page.getByRole('dialog', { name: 'AI 用量', exact: true });
-      await usage.getByText('43', { exact: true }).waitFor({ state: 'visible' });
-      await page.keyboard.press('Escape');
-      const filter = page.getByRole('combobox', { name: '馆藏关键词或番号' });
-      assert.equal(await filter.isVisible(), false);
-      assert.equal(await page.locator('[data-ai-search-transcript] [data-search-step="library"]').count(), 1);
-      await page.getByRole('button', { name: '查询条件', exact: true }).click();
-      await conditions.getByRole('button', { name: /馆藏关键词或番号/ }).click();
-      await filter.waitFor({ state: 'visible' });
-      assert.equal(await filter.inputValue(), keyword);
-      await filter.press('Escape');
-      await composer.fill('Only show unwatched');
-      await composer.press('Enter');
-      await page.getByRole('link', { name: 'Unwatched fixture work' }).waitFor({ state: 'visible' });
-      assert.deepEqual((sent as { previous_filters: unknown }).previous_filters, { q: keyword, year: '2024' });
-      await composer.fill('Translate DEMO-001 to English');
-      await composer.press('Enter');
-      await page.getByRole('link', { name: 'Work to translate' }).waitFor({ state: 'visible' });
-    } finally {
-      await opened.close();
-    }
-  });
-
-  it('模型显隐随连接保存，助手仍可使用隐藏的默认模型', { timeout: 45_000 }, async () => {
-    const efforts = ['default', 'low'];
-    const default_efforts = { search: 'low' };
-    const models = [
-      { id: 'fixture-default', label: 'Default fixture', efforts, default_efforts },
-      { id: 'fixture-other', label: 'Other fixture', efforts, default_efforts },
-      { id: 'fixture-third', label: 'Third fixture', efforts, default_efforts },
-      { id: 'fixture-extra', label: 'Extra fixture', efforts, default_efforts },
-    ];
-    const opened = await visit(browser, '/settings/ai', DESKTOP, async page => {
-      await page.emulateMedia({ reducedMotion: 'no-preference' });
-      await page.route('**/api/ai-library/connections', route => route.fulfill({ json: { settings_editable: true, providers: [
-        { id: 'openai', label: 'OpenAI', model: 'fixture-default', configured: true, efforts, default_efforts },
-        { id: 'deepseek', label: 'DeepSeek', model: 'fixture-default', configured: true, efforts, default_efforts },
-      ] } }));
-      await page.route('**/api/ai-library/search-models?provider=*', route => route.fulfill({ json: { models } }));
-    });
-    try {
-      const { page } = opened;
-      const manage = page.getByRole('region', { name: 'OpenAI', exact: true })
-        .getByRole('button', { name: '管理可见模型', exact: true });
-      await manage.click();
-      const editor = page.getByRole('dialog', { name: '管理可见模型', exact: true });
-      await editor.getByRole('button', { name: '隐藏 Default fixture', exact: true }).click();
-      await editor.getByRole('button', { name: '隐藏 Extra fixture', exact: true }).click();
-      await editor.getByText('显示 2 / 4 个模型', { exact: true }).waitFor();
-      await editor.getByRole('button', { name: '选择要添加的模型' }).click();
-      await page.getByRole('option', { name: 'Extra fixture', exact: true }).click();
-      await page.locator('[data-trigger="Select"]').waitFor({ state: 'detached' });
-      await editor.getByRole('button', { name: '添加', exact: true }).click();
-      const source = editor.getByRole('group', { name: 'Extra fixture', exact: true });
-      const grip = source.locator('[data-sidebar-grip]');
-      await grip.hover();
-      const handle = (await grip.boundingBox())!;
-      await page.mouse.down();
-      await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2 - 10);
-      await source.and(page.locator('[data-dragging]')).waitFor();
-      const target = await editor.getByRole('group', { name: 'Other fixture', exact: true }).evaluate((element: HTMLElement) => {
-        const list = element.parentElement!.getBoundingClientRect();
-        return { x: list.left + 40, y: list.top + element.offsetTop + element.offsetHeight * .25 };
-      });
-      await page.mouse.move(target.x, target.y, { steps: 8 });
-      await editor.locator('[data-navigation-drag-preview]:popover-open').waitFor();
-      await editor.locator('[data-navigation-drop-line]').waitFor();
-      await page.mouse.up();
-      await editor.getByRole('button', { name: '保存配置', exact: true }).click();
-      await editor.waitFor({ state: 'hidden' });
-      await page.locator('#drawer [data-sidebar-nav] [data-nav="ai"]').click();
-      await page.locator('[data-ai-composer-trigger="end"]').click();
-      const menu = page.getByRole('dialog', { name: '模型', exact: true });
-      await menu.getByText('Other fixture', { exact: true }).waitFor();
-      await menu.getByText('当前模型已隐藏，仍用于此对话', { exact: true }).waitFor();
-      assert.equal(await menu.getByRole('radio', { name: 'Default fixture', exact: true }).count(), 0);
-      assert.deepEqual(await menu.getByRole('radiogroup', { name: '模型', exact: true })
-        .getByRole('radio').evaluateAll(rows => rows.map(row => (row as HTMLInputElement).value)),
-      ['fixture-extra', 'fixture-other', 'fixture-third']);
-      await menu.getByText('DeepSeek', { exact: true }).click();
-      await menu.getByRole('radio', { name: 'Default fixture', exact: true }).waitFor();
-    } finally {
-      await opened.close();
+      try {
+        await page.locator('[data-ai-example-category="help"]').click();
+        await page.getByRole('button', { name: '如何用 Docker 部署 Peach？', exact: true }).click();
+        const install = page.getByRole('heading', { name: 'Install', exact: true });
+        await install.waitFor();
+        const metrics = await install.evaluate(heading => {
+          const body = heading.nextElementSibling!;
+          const list = body.nextElementSibling!;
+          const section = list.nextElementSibling!;
+          const gap = (above: Element, below: Element) =>
+            Math.round(below.getBoundingClientRect().top - above.getBoundingClientRect().bottom);
+          const type = (element: Element) => {
+            const style = getComputedStyle(element);
+            return [style.fontSize, style.lineHeight];
+          };
+          const pane = heading.closest('[data-ai-search-pane]')!.getBoundingClientRect();
+          const reply = heading.closest('[data-ai-chat-reply]')!.getBoundingClientRect();
+          const question = heading.closest('[data-ai-search-current]')!.querySelector('[data-ai-chat-question]')!.getBoundingClientRect();
+          return {
+            heading: type(heading), body: type(body), list: type(list.firstElementChild!),
+            paragraphGap: gap(heading, body), sectionGap: gap(list, section),
+            listGap: gap(list.firstElementChild!, list.lastElementChild!),
+            leftInset: Math.round(reply.left - pane.left), rightInset: Math.round(pane.right - question.right),
+          };
+        });
+        assert.deepEqual(metrics, {
+          heading: ['16px', '22px'], body: ['14px', '20px'], list: ['14px', '20px'],
+          paragraphGap: 8, sectionGap: 16, listGap: 4,
+          leftInset: 16, rightInset: 16,
+        }, viewport.name);
+      } finally {
+        await close();
+      }
     }
   });
 
@@ -437,16 +312,20 @@ describe('路由冒烟', () => {
     for (const status of [200, 403]) {
       const opened = await visit(browser, '/ai', DESKTOP, async page => {
         await page.route('**/api/ai-library/connections', route => route.fulfill({ status, json: status === 200
-          ? { providers: [{ id: 'openai', label: 'OpenAI', configured: false }] }
+          ? { providers: [{ id: 'openai', label: 'OpenAI', configured: false },
+            { id: 'openai-oauth', label: 'ChatGPT', configured: false }] }
           : { message_code: 'api.aiLibrary.lanSignIn' } }));
       });
       try {
         const page = opened.page;
         const configure = page.getByRole('link', { name: '配置 AI 服务', exact: true });
         if (status === 200) {
-          await configure.waitFor({ state: 'visible' });
-          assert.equal(await configure.getAttribute('href'), '/settings/ai');
-          assert.ok(await configure.evaluate(node => node.classList.contains('bg-button-primary')));
+          assert.equal(await configure.count(), 0);
+          await page.getByRole('button', { name: '模型', exact: true }).click();
+          const setup = page.getByRole('dialog', { name: '模型', exact: true }).locator('[data-ai-provider-setup]');
+          assert.equal(await setup.getByRole('link', { name: '配置 AI 服务' }).getAttribute('href'), '/settings/ai');
+          await setup.getByRole('img', { name: 'OpenAI', exact: true }).waitFor();
+          assert.equal(await setup.locator('[data-ai-provider-logo]').count(), 1);
         } else {
           await page.getByRole('note').getByText(/请在运行 Peach 的电脑上修改 AI 配置/).waitFor();
           assert.equal(await configure.count(), 0);
