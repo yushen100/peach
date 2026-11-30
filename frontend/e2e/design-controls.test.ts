@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { Browser } from 'playwright-core';
-import { expectBody, settle } from './harness.ts';
+import { expectBody, settle, visit } from './harness.ts';
 import { ITEM, openItemPage } from './item-fixture.ts';
 import {
   DESKTOP, MOBILE, tokenColor, openAccess, settledRun, openActivity, qualityGoal, openQualityGoals,
@@ -13,6 +13,27 @@ import {
 describe('设计决定：控件、状态与首页顶部', () => {
   let browser: Browser;
   installDesignBrowser((next) => { browser = next; });
+
+  it('客户端更新横幅的刷新和稍后按钮使用常规说明字阶', async () => {
+    const opened = await visit(browser, '/', DESKTOP, async page => {
+      await page.route('**/api/client-updates', route => route.fulfill({ json: {
+        runtime: { version: '99.0.0', build_id: 'updated' },
+        release: { state: 'current' },
+        update_job: { state: 'idle' },
+      } }));
+    });
+    try {
+      const banner = opened.page.locator('[data-client-update="refresh"]');
+      await banner.waitFor();
+      const labels = await banner.getByText(/^(刷新页面|稍后)$/).evaluateAll(nodes => nodes.map(node => {
+        const { fontSize, fontWeight, lineHeight } = getComputedStyle(node);
+        return [fontSize, fontWeight, lineHeight];
+      }));
+      assert.deepEqual(labels, [['12px', '400', '16px'], ['12px', '400', '16px']]);
+    } finally {
+      await opened.close();
+    }
+  });
 
   it('垃圾单项回收单击执行，全部回收在确认弹窗长按执行', { timeout: 60_000 }, async () => {
     for (const viewport of [DESKTOP, MOBILE]) {

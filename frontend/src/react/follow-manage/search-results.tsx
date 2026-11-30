@@ -84,7 +84,7 @@ export function SearchResults({ label, items, onPick }: {
               className={header.id === 'select' ? 'w-12' : header.id === 'provider' ? 'w-36' : header.id === 'address' ? 'w-52' : undefined}>
               {header.id === 'select'
                 ? <TableSelectionHeader table={table} label={t('shell:dataTable.selectAll', { label })} disabled={!hasSelectable} />
-                : <span className="text-body-2-semibold">{flexRender(header.column.columnDef.header, header.getContext())}</span>}
+                : <span className="text-body-2-medium">{flexRender(header.column.columnDef.header, header.getContext())}</span>}
             </TableColumn>
           ))}
         </TableHeader>

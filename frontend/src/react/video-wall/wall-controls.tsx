@@ -41,7 +41,7 @@ export function WallControls({ item, playing, frame, starting, pendingGroup, gro
       <button type="button" {...busyProps(laterBusy)} aria-label={later ? t('catalog:wallControls.removeFromWatchLater') : t('catalog:shared.watchLater')} title={t('catalog:shared.watchLater')} aria-pressed={later} onClick={watchLater}>
         {laterBusy ? <span dangerouslySetInnerHTML={{ __html:spinnerHtml() }} /> : <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bookmark" /></svg>}
       </button>
-      <span data-wall-time="">{transport.time > 0 ? fmtDur(transport.time) : '00:00'} / {duration > 0 ? fmtDur(duration) : '00:00'}</span>
+      <span data-wall-time="" className="text-caption-2-regular">{transport.time > 0 ? fmtDur(transport.time) : '00:00'} / {duration > 0 ? fmtDur(duration) : '00:00'}</span>
       <button type="button" aria-label={t('catalog:shared.details')} title={t('catalog:wallControls.openDetails')} onClick={details}><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info" /></svg></button>
     </div>
     <input data-wall-seek="" type="range" aria-label={t('catalog:wallControls.seek')} min={0} max={duration || 1} step={.1} value={Math.min(transport.time, duration)}

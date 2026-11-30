@@ -1,7 +1,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "713c6429-edd4-4ac7-80b3-a5784403d709", e._sentryDebugIdIdentifier = "sentry-dbid-713c6429-edd4-4ac7-80b3-a5784403d709");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "3058d2b9-ac7b-496b-a326-52e2f457fa1a", e._sentryDebugIdIdentifier = "sentry-dbid-3058d2b9-ac7b-496b-a326-52e2f457fa1a");
 	} catch {}
 })();
 import { $542a13ca2fa5b484$export$5b6b19405a83ff9d as e, $b4f18e3395fe64d7$export$3d96ec278d3efce4 as t, $b4f18e3395fe64d7$export$3e41faf802a29e71 as n, $b4f18e3395fe64d7$export$b2539bed5023c21c as r, ActivePoints as i, AnimatedItems as a, Button as o, ButtonLink as s, CHART_CARD as c, CHART_COLORS as l, CartesianLabelListContextProvider as u, CategoryTick as d, ChartBackground as f, ChartContainer as p, ChartHead as m, ChartLegend as h, ChartLegendContent as g, ChartTip as _, ChartTooltip as v, ChartTooltipContent as y, DataLabelColorsContextProvider as b, DataLabelThemeContextProvider as x, DefaultZIndexes as S, Disclosure as C, Dots as w, E3 as T, EmptyState as E, EvilBarChart as D, FLOW_LABEL_X as O, FLOW_VIEWBOX as k, FillObjectDefinition as ee, Gg as A, ImageWithFallback as te, Input as ne, LEGACY_AVATAR_IMG as re, LabelListFromLabelProp as ie, Layer as j, LoadingIndicator as ae, M6 as oe, MENU_ITEM as se, MENU_ITEM_INTERACTIVE as ce, MENU_POPOVER_SURFACE as le, MenuDialog as ue, Note as M, OV as de, PolarLabelContextProvider as fe, PolarLabelFromLabelProp as pe, Progress as me, RegisterGraphicalItemId as he, Rf as ge, SEGMENT as _e, SEGMENTED_TRACK as ve, STAT_STRIP as ye, SegmentedTabList as be, Select$1 as xe, SelectItem$1 as Se, SetPolarGraphicalItem as Ce, SetPolarLegendPayload as we, SetTooltipEntrySettings as Te, StatCard as Ee, TASTE_REFRESH_KEY as De, TASTE_REFRESH_TASK as Oe, TASTE_WINDOWS as ke, TaskProgress as Ae, Text as je, Wt as Me, Xt as Ne, ZIndexLayer as Pe, _8 as Fe, __toESM as Ie, aB as Le, activityKind as Re, adaptEventsOfChild as ze, addRadiusAxis as Be, arrayTooltipSearcher as Ve, avatarInner as He, busyProps as N, cB as Ue, cardClass as We, categoryAxisWidth as Ge, clsx as P, cn as Ke, codedText as F, configureTasteBrowser as qe, confirmModal as Je, createSelector as I, cx as Ye, defaultPolarRadiusAxisProps as Xe, errorMessage as L, f1 as Ze, fetchTaste as Qe, fetchTasteJob as $e, firstGrapheme as et, fitLabel as tt, flowGraph as nt, flowLabel as rt, fmtSize as it, g4 as at, getAxisTypeBasedOnLayout as ot, getBandSizeOfAxis as st, getClassNameFromUnknown as ct, getColorsCount as lt, getDotSymbol as ut, getFillUrl as dt, getLegendPayloadDot as ft, getPercentValue as pt, getSeriesFillId as mt, getTooltipNameProp as ht, getValueByDataKey as gt, historySpan as _t, identity as vt, importTasteExport as yt, interpolate as bt, isArrayLike as xt, isCategoricalAxis as St, isNullish as Ct, iteratee as wt, jobText as Tt, joinList as Et, keepPreviousData as Dt, mM as Ot, matchAnimationItems as kt, matchByIndex as At, noop as jt, polarToCartesian as R, pv as Mt, queryClient as z, r2 as Nt, radarRows as Pt, rankDetail as Ft, rankShares as It, removeRadiusAxis as Lt, removeTasteSource as Rt, require_jsx_runtime as zt, require_react as Bt, resolveDefaultProps as Vt, selectAngleAxis as Ht, selectAngleAxisRangeWithReversed as Ut, selectChartDataAndAlwaysIgnoreIndexes as Wt, selectChartLayout as Gt, selectPolarViewBox as Kt, selectRadiusAxis as qt, serverLabel as Jt, serverLabelList as Yt, siteMarkUrl as Xt, splitFill as Zt, startTasteRefresh as Qt, statCardClass as $t, svgPropertiesAndEvents as en, svgPropertiesNoEvents as B, svgPropertiesNoEventsFromUnknown as tn, t as V, tasteDate as nn, tasteDimensions as rn, tasteHours as an, tasteKey as H, tasteRefetchInterval as on, tasteTime as sn, tone as cn, topScores as ln, uo as un, useAnimationCallbacks as dn, useAnimationStartSnapshot as fn, useAppDispatch as pn, useAppSelector as U, useBackgroundJob as mn, useBackwardsCompatibleTheme as hn, useEffectiveDataKey as gn, useFillPaint as _n, useGraphicalItemIdentity as vn, useGraphicalItemThemeFill as yn, useIsPanorama as bn, useMutation as xn, usePolarChartLayout as Sn, useQuery as Cn, useRechartsTheme as wn, useSeriesDataLabelColors as Tn, useSeriesLabelThemeResolver as En, useThemeFillObject as Dn, useThemedActiveStyles as On, useUnthemedColors as kn, withFillColor as An } from "./peach-app.js";
@@ -1407,7 +1407,7 @@ function aa({ flows: e }) {
 						className: "min-w-0 wrap-anywhere",
 						children: e.label
 					}), /* @__PURE__ */ (0, X.jsx)("b", {
-						className: "shrink-0 tabular-nums",
+						className: "shrink-0 text-body-2-medium tabular-nums",
 						children: e.value.toLocaleString()
 					})]
 				}, e.key))
@@ -2541,7 +2541,7 @@ function Va({ term: e, value: t, rest: n }) {
 		children: [/* @__PURE__ */ (0, X.jsxs)("p", {
 			className: "flex items-baseline justify-between gap-3 text-body-2-regular text-text-primary",
 			children: [/* @__PURE__ */ (0, X.jsx)("span", { children: e }), /* @__PURE__ */ (0, X.jsxs)("b", {
-				className: "tabular-nums",
+				className: "text-body-2-medium tabular-nums",
 				children: [t.toLocaleString(), /* @__PURE__ */ (0, X.jsx)("span", {
 					className: "ml-1.5 text-caption-1-regular text-text-secondary",
 					children: V("manage:taste.remainingCount", { count: n })
@@ -2561,4 +2561,4 @@ function Va({ term: e, value: t, rest: n }) {
 }
 export { Da as TASTE_GUIDE_KEY, Ba as TastePage };
 
-//# debugId=713c6429-edd4-4ac7-80b3-a5784403d709
+//# debugId=3058d2b9-ac7b-496b-a326-52e2f457fa1a

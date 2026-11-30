@@ -34,7 +34,7 @@
 .peach-react [data-jav-preview-toggle] svg { width: var(--icon-inline); height: var(--icon-inline); stroke: currentColor; fill: none; stroke-width: 2; }
 .peach-react [data-jav-art][data-jav-playing] { flex-direction: column; }
 .peach-react [data-jav-reviews], .peach-react [data-jav-resources] { display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px; }
-.peach-react :is([data-jav-reviews], [data-jav-resources]) summary { min-height: var(--control-h); width: 100%; gap: 8px; font-size: var(--fs-md); font-weight: 600; }
+.peach-react :is([data-jav-reviews], [data-jav-resources]) summary { @apply text-body-medium; min-height: var(--control-h); width: 100%; gap: 8px; }
 .peach-react :is([data-jav-reviews], [data-jav-resources]) summary svg { width: var(--icon-inline); height: var(--icon-inline); flex: none; }
 .peach-react :is([data-jav-reviews], [data-jav-resources]) summary .contents svg { stroke: currentColor; fill: none; stroke-width: 2; }
 .peach-react [data-jav-review] { padding-top: 12px; border-top: 1px solid var(--line-soft); font-size: var(--fs-sm); }

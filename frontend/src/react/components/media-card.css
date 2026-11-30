@@ -1012,9 +1012,7 @@ body[data-density="dense"] .peach-react [data-media-card]:not([data-variant="nex
 .peach-react [data-media-grid] > [data-mix-card] { border-radius: var(--surface-radius); font: var(--board-body); }
 .peach-react [data-media-grid] > [data-mix-card] [data-mix-cover] { content-visibility: auto; }
 .peach-react [data-media-grid] [data-mix-badge] { letter-spacing: normal; line-height: inherit; }
-.peach-react [data-media-grid] [data-mix-title] {
-  font-family: inherit; font-size: var(--fs-md); font-weight: 700; line-height: 1.45; letter-spacing: normal; color: inherit;
-}
+.peach-react [data-media-grid] [data-mix-title] { color: inherit; }
 .peach-react [data-media-grid] [data-mix-caption] {
   margin-top: 2px; font-family: inherit; font-size: var(--fs-xs); line-height: inherit; letter-spacing: normal; color: var(--muted);
 }

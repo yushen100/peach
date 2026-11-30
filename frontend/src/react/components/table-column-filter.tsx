@@ -116,7 +116,9 @@ export function ColumnFilterFields({ id, label, values, options = [], queryKey, 
         onQuery={next => { setSearch(next); setVisible(24) }} />
     </div> : null}
     {load && result.isError ? <Note tone="error" action={<Button size="xs" variant="ghost"
-      onClick={() => void (result.isFetchNextPageError ? result.fetchNextPage() : result.refetch())}>{t('shell:shared.retry')}</Button>}>
+      onClick={() => void (result.isFetchNextPageError ? result.fetchNextPage() : result.refetch())}>
+      <span className="text-caption-1-medium">{t('shell:shared.retry')}</span>
+    </Button>}>
       {errorMessage(result.error)}</Note> : null}
     <FilterMenuScroll key={search} role="group" aria-label={label} data-column-filter-options=""
       className={cx(MENU_ITEMS_CONTAINER, 'pb-3', !searchable && 'pt-3')}

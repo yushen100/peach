@@ -438,8 +438,6 @@
 .peach-react [data-photo-detail-copy] h2 {
   margin: 0;
   overflow: hidden;
-  font-size: var(--fs-sm);
-  font-weight: 700;
   white-space: nowrap;
 }
 .peach-react :is([data-photo-detail-meta], [data-photo-status]) {

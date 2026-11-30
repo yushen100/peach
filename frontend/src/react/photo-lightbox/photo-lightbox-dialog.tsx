@@ -288,7 +288,7 @@ export function PhotoLightbox({ slides, index, Swiper, host: actions, onClose, d
       <section ref={panel} id={detailId} data-photo-detail="" role="dialog" aria-modal="false"
         aria-labelledby={`${detailId}-title`} hidden>
         <div data-photo-detail-copy="">
-          <h2 key={active} id={`${detailId}-title`} data-middle-truncate="" tabIndex={-1}>{photoTitle(slide)}</h2>
+          <h2 key={active} id={`${detailId}-title`} className="text-body-2-medium" data-middle-truncate="" tabIndex={-1}>{photoTitle(slide)}</h2>
           <span data-photo-detail-meta="">{photoMeta(slide, natural[active])}</span>
         </div>
         <button type="button" data-photo-reveal="" hidden={!asset || !actions}

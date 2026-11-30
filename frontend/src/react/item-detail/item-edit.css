@@ -7,7 +7,7 @@
 .ui-geist-modal[data-item-edit-dialog][open] { animation: board-dialog-in var(--board-dialog-motion) backwards; }
 .peach-react [data-item-edit] { display: flex; flex-direction: column; gap: 18px; --edit-line: 36px; }
 .peach-react [data-item-edit] [data-edit-section] { display: flex; flex-direction: column; gap: 10px; }
-.peach-react [data-item-edit] [data-edit-section] h4 { margin: 0; font-size: var(--fs-xs); font-weight: 600; color: var(--muted); }
+.peach-react [data-item-edit] [data-edit-section] h4 { @apply text-caption-1-medium; margin: 0; color: var(--muted); }
 .peach-react [data-item-edit] [data-edit-row] {
   display: grid;
   grid-template-columns: 72px minmax(0, 1fr);
@@ -28,7 +28,7 @@
   color: var(--muted);
   overflow-wrap: anywhere;
 }
-.peach-react [data-item-edit] [data-edit-source][data-owner="user"] { color: var(--ink); font-weight: 600; }
+.peach-react [data-item-edit] [data-edit-source][data-owner="user"] { color: var(--ink); }
 
 /* 身份胶囊与搜索框排在一行里，放不下就折行。胶囊本身与标签胶囊共用 `detail-tags.css` 的规则，
    这里只管它们在一行里的排布；胶囊按首行 36px 居中。资料页「合并重复档案」弹层（`merge-dialog.tsx`）

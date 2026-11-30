@@ -19,9 +19,7 @@
 .peach-react [data-search-group] > h3 {
   margin: 6px 10px;
   color: var(--muted);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  letter-spacing: .14em;
+  @apply text-caption-1-medium;
   display: flex;
   align-items: center;
   justify-content: space-between;

@@ -200,9 +200,13 @@ function EditFields({ item, helpers, initial, update }: {
     const source = sources[key];
     const user = source?.owner === 'user';
     const note = restoring(key) ? <>{t('catalog:itemEdit.restorePending')}
-      <Button variant="ghost" size="xs" data-edit-restore="" onClick={() => toggleRestore(key)}>{t('catalog:itemEdit.undoRestore')}</Button></>
+      <Button variant="ghost" size="xs" data-edit-restore="" onClick={() => toggleRestore(key)}>
+        <span className="text-caption-1-regular">{t('catalog:itemEdit.undoRestore')}</span>
+      </Button></>
       : sourceNote(source) && <>{sourceNote(source)}{user ? <Button variant="ghost" size="xs" data-edit-restore="" title={t('catalog:itemEdit.restoreTip')}
-        onClick={() => toggleRestore(key)}>{t('catalog:itemEdit.restore')}</Button> : null}</>;
+        onClick={() => toggleRestore(key)}>
+        <span className="text-caption-1-regular">{t('catalog:itemEdit.restore')}</span>
+      </Button> : null}</>;
     /* 来源写在控件下面一行，没有来源的字段不占位置：弹层不必为一列多半空着的来源留宽。 */
     return (
       <div data-edit-row={key} key={key}>

@@ -58,6 +58,7 @@ Entries are written for users to scan: one sentence each, saying where something
 ### Fixed / 修复
 
 - **Library**: File Browser can move, rename, trash and restore files on mapped CloudDrive2 115 mounts (#939). / **馆藏**：浏览文件可在已关联 CloudDrive2 的 115 挂载上移动、重命名、移入回收站和还原（#939）。
+- **Interface**: Use regular text for update banner actions and align headings, counts, and secondary labels with the app's type scale. / **界面**：更新横幅按钮使用常规字重，标题、计数和辅助文字统一采用应用字阶。
 
 - **Desktop**: Prevent the Windows tray from crashing during exit if the service becomes ready at the same time. / **桌面**：修复 Windows 托盘退出时恰逢服务就绪而崩溃的问题。
 

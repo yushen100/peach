@@ -48,10 +48,6 @@ const CRUMB_PARENTS: Readonly<Record<string, CrumbParent>> = {
 };
 export const crumbParent = (path: string): CrumbParent => CRUMB_PARENTS[path] ?? CLEANUP_PARENT;
 
-/* 窄屏（≤760px）上标题收一档到 22px 的页面：正文是 812px 窄列的数据管理 hub、来源和凭证与配置页。
-   其余管理页跟全站页面标题走 24px。 */
-const COMPACT_TITLE_PATHS = new Set(['/data-cleanup', '/sources']);
-
 /** 管理条上按下哪一项。子页按上一级（多数是数据管理）；
  *  别的页按自己的管理区，管理条上没有这一项时就没有按下项。 */
 export function pressedManageKey(props: Pick<ManageHeaderProps, 'section' | 'path' | 'menu'>): string {
@@ -66,7 +62,6 @@ export interface ManageHeaderView {
   /** 面包屑当前那一项的名字；空串时不画面包屑。 */
   crumb: string;
   parent: CrumbParent;
-  compact: boolean;
 }
 
 /** 页头这一刻画什么；不在管理区时是 null。 */
@@ -79,7 +74,6 @@ export function manageHeaderView(props: ManageHeaderProps): ManageHeaderView | n
     pressed: pressedManageKey(props),
     crumb,
     parent: crumbParent(props.path),
-    compact: COMPACT_TITLE_PATHS.has(props.path) || props.section === 'configuration',
   };
 }
 
@@ -108,6 +102,6 @@ export function manageHeaderSkeletonHtml(props: ManageHeaderProps, hrefFor?: (ke
     : `<button type="button" disabled data-navigation-menu="" aria-label="${escape(t('shell:navigationOrder.menuLabel', { group: t('manage:manageHeader.menuOrderLabel') }))}" aria-haspopup="dialog" aria-expanded="false">${glyph('ellipsis')}</button>`;
   return `<nav data-manage-bar="" aria-label="${escape(t('manage:manageHeader.barLabel'))}"><div data-manage-menu="" data-pill-nav="" role="group">${menu}</div>${reset}<span data-manage-order-status="" role="status" aria-live="polite"></span></nav>`
     + crumb
-    + `<h2 data-manage-title=""${view.compact ? ' data-compact=""' : ''}>${escape(view.title)}</h2>`;
+    + `<h2 data-manage-title="">${escape(view.title)}</h2>`;
 }
 

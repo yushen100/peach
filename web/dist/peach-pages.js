@@ -2,7 +2,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "e8392766-38a1-4f9d-9177-8e409236fb02", e._sentryDebugIdIdentifier = "sentry-dbid-e8392766-38a1-4f9d-9177-8e409236fb02");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "b6e4594b-d83e-42ac-89f6-244b9592acc4", e._sentryDebugIdIdentifier = "sentry-dbid-b6e4594b-d83e-42ac-89f6-244b9592acc4");
 	} catch {}
 })();
 var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescriptor, r = Object.getOwnPropertyNames, i = Object.getPrototypeOf, a = Object.prototype.hasOwnProperty, o = (e, t, n) => () => {
@@ -47017,6 +47017,7 @@ function u8({ slides: e, index: t, Swiper: n, host: r, onClose: i, devicePixels:
 						"data-photo-detail-copy": "",
 						children: [/* @__PURE__ */ (0, K.jsx)("h2", {
 							id: `${l}-title`,
+							className: "text-body-2-medium",
 							"data-middle-truncate": "",
 							tabIndex: -1,
 							children: n8(I)
@@ -60234,7 +60235,10 @@ function yF({ session: e, open: t, close: n, exited: r, startTab: i }) {
 											onClick: () => {
 												xe.current = !0, A("ready");
 											},
-											children: fF("skipCapture")
+											children: /* @__PURE__ */ (0, K.jsx)("span", {
+												className: "text-caption-1-regular",
+												children: fF("skipCapture")
+											})
 										})]
 									}),
 									F && /* @__PURE__ */ (0, K.jsx)("p", {
@@ -60475,4 +60479,4 @@ Lt(), SF();
 var wF = document.getElementById("peach-page"), TF = wF ? CF[wF.dataset.page ?? ""] : void 0;
 wF && TF && (0, Kt.createRoot)(wF).render(/* @__PURE__ */ (0, K.jsx)(S3, { children: /* @__PURE__ */ (0, K.jsx)(TF, { data: { ...wF.dataset } }) }));
 
-//# debugId=e8392766-38a1-4f9d-9177-8e409236fb02
+//# debugId=b6e4594b-d83e-42ac-89f6-244b9592acc4

@@ -363,7 +363,7 @@ function Queue({ queue, itemId, helpers, actions }: {
                   onClick={remove}><Glyph name="x" /></button>
               </span>
             ) : null}>
-            <span data-queue-head="">{edition}<b data-middle-truncate="">{helpers.displayName(row)}</b></span>
+            <span data-queue-head="">{edition}<b className="text-body-medium" data-middle-truncate="">{helpers.displayName(row)}</b></span>
             <span data-truncate-end="">{gone ? t('catalog:detailQueue.gone')
               : queue.kind === 'parts' || (queue.kind === 'editions' && row.part_label)
                 ? partLabel(row) : mixLabel(row, helpers.tagLabel)}</span>

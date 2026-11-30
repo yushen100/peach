@@ -2,7 +2,7 @@
  * 先占位后落读数，同一页重画时读数那一格原地换字，以及它作为常驻组件（`RESIDENT_ROUTES['manage-header']`）在
  * 路由树里的行为：宿主就是 `[data-manage-header]`、骨架在首帧的同一个任务里换掉、句柄同步画完、抛错只卸组件。
  *
- * 指示线的滑动、标题居中与窄屏收档要量布局，由 e2e 在浏览器里走（`e2e/management-layout.test.ts`）。 */
+ * 指示线、标题居中与窄屏字阶在浏览器回归中检查。 */
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -218,7 +218,6 @@ describe('换手', () => {
     expect(root.childElementCount).toBe(0);
     render(props('cleanup', '/data-cleanup'));
     expect(title(root)).toBe('数据管理');
-    expect(root.querySelector('[data-manage-title]')!.hasAttribute('data-compact')).toBe(true);
     expect(root.querySelector('[data-manage-crumb]')).toBeNull();
   });
 });

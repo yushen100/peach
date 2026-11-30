@@ -165,7 +165,7 @@ export function MixCard({
           ? <span data-mix-glyph="" aria-hidden><PLAY /></span>
           : <Avatars faces={faces} fallback={firstGrapheme(name)} onOpenEntity={onOpenEntity} />}
         <div className="flex min-w-0 flex-1 flex-col">
-          <b data-mix-title="" className="truncate text-body-bold text-text-primary">{name}</b>
+          <span data-mix-title="" className="truncate text-body-medium text-text-primary">{name}</span>
           <span data-mix-caption="" className="mt-0.5 truncate text-caption-1-regular text-text-secondary">{caption}</span>
         </div>
         {menu}
