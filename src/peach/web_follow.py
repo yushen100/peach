@@ -1957,7 +1957,7 @@ def _cached_ranked_groups(contract, source_id, statuses, order):
     return contract.cached_until_changed(key, build, tables=FOLLOW_GROUP_TABLES)
 
 
-def _page_groups(contract, everything, counted, by_author, *, source_id, statuses, order, window, summary, cached):
+def _page_groups(contract, everything, counted, by_author, *, source_id, statuses, order, window, summary, args):
     """这一次要回的作品组，以及后面还有没有。管理页的摘要请求不分组。
 
     无条目筛选且非随机排序时，整批排好的组按账本版本缓存。带作者、来源、标签等筛选的子集与随机排序现算。
@@ -1967,6 +1967,7 @@ def _page_groups(contract, everything, counted, by_author, *, source_id, statuse
     # 分页在筛选与分组之后：SQL 先分页、前端再筛的话，选个冷门作者会看到一页里
     # 只剩两三条，得反复点「加载更多」才凑出一屏；按条目切页再分组的话，同一作品
     # 的几份上传落在相邻两页，页面上就是两张卡。所以整批分组，`limit` 数的是组。
+    cached = order[0] != "rand" and not any(args.get(key) for key in FOLLOW_FILTER_ARGS)
     ranked = (_cached_ranked_groups(contract, source_id, statuses, order) if cached
               else _rank_groups(everything, counted, by_author, statuses, order))
     offset, limit = window
@@ -2107,8 +2108,7 @@ def q_follow(contract, args) -> dict:
             tuple(item for item in everything if _matches(item)), sort, direction, seed)
         ranked, has_more = _page_groups(
             contract, everything, counted, by_author, source_id=source_id, statuses=statuses,
-            order=(sort, direction, seed), window=(offset, limit), summary=summary,
-            cached=sort != "rand" and not any(args.get(key) for key in FOLLOW_FILTER_ARGS))
+            order=(sort, direction, seed), window=(offset, limit), summary=summary, args=args)
         groups = [payload(group) for group in ranked]
         facet_args = _page_facets(contract, args, (source_id, summary), offset)
         # counts 与列表同源，两边都从 `counted` 出发：筛选怎么变，数字就怎么变，

@@ -417,6 +417,7 @@ function DirectoryBrowser({ initial, revision }: { initial: string; revision: nu
     }
   };
   const openEntry = (item: FileEntry) => {
+    if (!rootId) return;
     if (item.directory) browse(rootId, [...parts, item.name].join('/'));
     else if (item.asset_id != null) openAsset(item.asset_id, entryKey(item));
   };
