@@ -250,6 +250,17 @@ class MediaDirectoryTests(unittest.TestCase):
         self.assertTrue((self.folder / 'movie.mp4').is_file())
         self.assertFalse((self.folder / 'renamed.mp4').exists())
 
+    @unittest.skipUnless(sys.platform.startswith('linux'), 'Linux renameat2')
+    def test_cloudfs_missing_exclusive_syscall_does_not_fall_back_to_clouddrive(self):
+        with patch.object(file_browser_io, '_same_cloudfs', return_value=True), patch.object(
+                file_browser_io.ctypes, 'CDLL', return_value=object()):
+            with self.assertRaises(OSError) as error:
+                file_browser_io.change_directory(self.media, True, 'move', ('series', 'movie.mp4'),
+                                                 ('series', 'renamed.mp4'), False, True)
+        self.assertEqual(error.exception.errno, errno.ENOTSUP)
+        self.assertTrue((self.folder / 'movie.mp4').is_file())
+        self.assertFalse((self.folder / 'renamed.mp4').exists())
+
     def cloudfs_writer(self):
         self.libraries[0]['roots'][0]['location'] = '115'
         with self.contract.write_transaction() as connection:

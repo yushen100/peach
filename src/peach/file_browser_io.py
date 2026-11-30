@@ -47,7 +47,7 @@ def change_directory(root, cloud, action, source, destination, directory, cloudd
         try:
             _atomic_rename(rename, (-100, os.fsencode(current), -100, os.fsencode(target), 1), target)
         except OSError as error:
-            if (clouddrive_fallback and error.errno in (errno.EINVAL, errno.ENOSYS, errno.ENOTSUP)
+            if (clouddrive_fallback and error.errno == errno.EINVAL
                     and _same_cloudfs(boundary, current, target_parent)):
                 return 'clouddrive'
             raise
