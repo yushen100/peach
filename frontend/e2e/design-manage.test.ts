@@ -277,7 +277,7 @@ describe('设计决定：数据管理、索引页与资料页头', () => {
     }
   });
 
-  it('索引页名册格用遗留卡面那一套：格底 --ground、头像框占位底 --media-placeholder、首字与读数 --muted 配 Bahnschrift，悬停掺 6% 主文字色；页头过滤框与版式切换同为 36px 高，切换两枚共 66px 宽', { timeout: 60_000 }, async () => {
+  it('索引页名册格保留卡面配色，过滤框与三档版式切换等高', { timeout: 60_000 }, async () => {
     const opened = await openIndexPage(browser, '/performers');
     try {
       const page = opened.page;
@@ -321,10 +321,11 @@ describe('设计决定：数据管理、索引页与资料页头', () => {
         const input = document.querySelector('#index [data-index-search] input')!;
         const shell = input.closest('[data-rac]:not(input)')!;
         const toggle = document.querySelector('#index [data-index-layout]')!;
+        const options = toggle.querySelectorAll('input[type="radio"]');
         return { search: getComputedStyle(shell).height, toggle: getComputedStyle(toggle).height,
-          width: getComputedStyle(toggle).width };
+          width: getComputedStyle(toggle).width, options: options.length };
       });
-      assert.deepEqual(head, { search: '36px', toggle: '36px', width: '66px' });
+      assert.deepEqual(head, { search: '36px', toggle: '36px', width: '96px', options: 3 });
       // 人脸放大把 img 撑得比框还宽再负偏移；Preflight 的 `max-width:100%` 会把它压回框宽。
       const photo = page.locator('#index [data-person-ring] img').first();
       await photo.waitFor({ state: 'attached', timeout: 5_000 });
