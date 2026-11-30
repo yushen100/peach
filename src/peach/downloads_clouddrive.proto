@@ -33,6 +33,7 @@ message CloudDriveSystemInfo {
   bool IsLogin = 1;
   string UserName = 2;
   bool SystemReady = 3;
+  bool supportsTwoWayBackup = 8;
 }
 
 message SystemSettings { optional string fileBufferDiskCacheLocation = 24; }

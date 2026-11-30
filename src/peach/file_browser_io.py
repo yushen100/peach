@@ -4,6 +4,7 @@ from __future__ import annotations
 import ctypes
 import errno
 import os
+from pathlib import Path
 import stat
 import sys
 
@@ -22,7 +23,7 @@ def _checked(boundary, parts):
     return path
 
 
-def change_directory(root, cloud, action, source, destination, directory):
+def change_directory(root, cloud, action, source, destination, directory, clouddrive_fallback=False):
     boundary, _ = resolve_directory(root, [root], cloud)
     target_parent = _checked(boundary, destination[:-1])
     if not target_parent.is_dir():
@@ -43,12 +44,36 @@ def change_directory(root, cloud, action, source, destination, directory):
             raise FileNotFoundError(str(current))
     elif sys.platform.startswith('linux'):
         rename = getattr(ctypes.CDLL(None, use_errno=True), 'renameat2', None)
-        _atomic_rename(rename, (-100, os.fsencode(current), -100, os.fsencode(target), 1), target)
+        try:
+            _atomic_rename(rename, (-100, os.fsencode(current), -100, os.fsencode(target), 1), target)
+        except OSError as error:
+            if (clouddrive_fallback and error.errno == errno.EINVAL
+                    and _same_cloudfs(boundary, current, target_parent)):
+                return 'clouddrive'
+            raise
     elif sys.platform == 'darwin':
         rename = getattr(ctypes.CDLL(None, use_errno=True), 'renamex_np', None)
         _atomic_rename(rename, (os.fsencode(current), os.fsencode(target), 4), target)
     else:
         raise OSError(errno.ENOTSUP, 'exclusive rename is unavailable', str(target))
+
+
+def _same_cloudfs(boundary, current, parent):
+    device = boundary.stat().st_dev
+    if device != current.stat().st_dev or device != parent.stat().st_dev:
+        return False
+    device_number = f'{os.major(device)}:{os.minor(device)}'
+    try:
+        lines = Path('/proc/self/mountinfo').read_text(encoding='utf-8', errors='surrogateescape').splitlines()
+    except OSError:
+        return False
+    for line in lines:
+        mount, separator, filesystem = line.partition(' - ')
+        fields = mount.split()
+        if separator and len(fields) > 2 and fields[2] == device_number:
+            if filesystem.split()[:2] in (['fuse', 'CloudFS'], ['fuse.CloudFS', 'CloudFS']):
+                return True
+    return False
 
 
 def _atomic_rename(rename, args, target):

@@ -57,6 +57,8 @@ Entries are written for users to scan: one sentence each, saying where something
 
 ### Fixed / 修复
 
+- **Library**: File Browser can move, rename, trash and restore files on mapped CloudDrive2 115 mounts (#939). / **馆藏**：浏览文件可在已关联 CloudDrive2 的 115 挂载上移动、重命名、移入回收站和还原（#939）。
+
 - **Desktop**: Prevent the Windows tray from crashing during exit if the service becomes ready at the same time. / **桌面**：修复 Windows 托盘退出时恰逢服务就绪而崩溃的问题。
 
 - **Library**: The Trash shows files from all storage sources by default, including other mounted drives (#933). / **馆藏**：回收站默认显示所有来源的条目，包括其他已挂载网盘（#933）。

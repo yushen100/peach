@@ -669,7 +669,6 @@ def _fallback_samples(mapping):
 
 def _move_remote(cloud, source, target, mapping):
     """官方同来源移动保持原名，显式跳过冲突并关闭跨云及递归合并。"""
-    from . import downloads_clouddrive_pb2 as pb
     old, new = PureWindowsPath(source), PureWindowsPath(target)
     old_remote, new_remote = mapping.cloud_path(source), mapping.cloud_path(target)
     if (old.name != new.name or old.parent == new.parent
@@ -678,10 +677,8 @@ def _move_remote(cloud, source, target, mapping):
     request = MoveRequest(theFilePaths=[old_remote],
                           destPath=str(PurePosixPath(new_remote).parent),
                           conflictPolicy=2, moveAcrossClouds=False, handleConflictRecursively=False)
-    stub = cloud.channel.unary_unary(SERVICE + 'MoveFile', request_serializer=MoveRequest.SerializeToString,
-                                    response_deserializer=pb.FileOperationResult.FromString)
     try:
-        reply = stub(request, timeout=15, metadata=(('authorization', 'Bearer ' + cloud.token),))
+        reply = submit_cloud_change(cloud, 'MoveFile', request)
         return ACCEPTED if reply.success else REJECTED
     except grpc.RpcError as error:
         return _submission_status(error)
@@ -689,20 +686,24 @@ def _move_remote(cloud, source, target, mapping):
 
 def _rename_remote(cloud, source, target, mapping):
     """官方同父改名；`success=true` 只是提交结果，生效与否由调用方读官方目录确认。"""
-    from . import downloads_clouddrive_pb2 as pb
     old, new = PureWindowsPath(source), PureWindowsPath(target)
     old_remote = mapping.cloud_path(source)
     mapping.relative(target)
     if old.parent != new.parent or PureWindowsPath(mapping.root) in (old, new):
         raise UserValueError('errors.organizeClouddrive.renameOutsideParent')
-    stub = cloud.channel.unary_unary(SERVICE + 'RenameFile',
-        request_serializer=RenameRequest.SerializeToString, response_deserializer=pb.FileOperationResult.FromString)
     try:
-        reply = stub(RenameRequest(path=old_remote, newName=new.name), timeout=15,
-                     metadata=(('authorization', 'Bearer ' + cloud.token),))
+        reply = submit_cloud_change(cloud, 'RenameFile', RenameRequest(path=old_remote, newName=new.name))
         return ACCEPTED if reply.success else REJECTED
     except grpc.RpcError as error:
         return _submission_status(error)
+
+
+def submit_cloud_change(cloud, method, request):
+    from . import downloads_clouddrive_pb2 as pb
+
+    stub = cloud.channel.unary_unary(SERVICE + method, request_serializer=type(request).SerializeToString,
+                                    response_deserializer=pb.FileOperationResult.FromString)
+    return stub(request, timeout=15, metadata=(('authorization', 'Bearer ' + cloud.token),))
 
 
 def _expire_directory(cloud, path, mapping):

@@ -1,19 +1,86 @@
 """网页文件浏览的授权根、只读边界、文件定位和离线状态。"""
+from contextlib import nullcontext
+import errno
 import json
 import os
+import sys
 import unittest
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from stat import FILE_ATTRIBUTE_REPARSE_POINT
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from peach import nas_directories, web_file_browser, web_media_directory
+from peach import file_browser_io, nas_directories, web_file_browser, web_media_directory
+from peach.downloads_clouddrive_pb2 import CloudAPI, CloudDriveFile, CloudDriveSystemInfo, FileOperationResult, TokenInfo
 from peach.migrations import upgrade
+from peach.organize_clouddrive import MoveRequest
 from peach.user_messages import UserValueError
 from peach.web_state import WebContract
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+class _CloudDriveFixture:
+    """以临时目录提供 CloudDrive 官方改名和移动响应。"""
+
+    remote_root = PurePosixPath('/115/library')
+    token = 'test'
+
+    def __init__(self, directory):
+        self.directory = directory
+        self.channel = self
+        self.submissions = []
+        self.conflict = False
+        self.modern = True
+
+    def call(self, method, request, action):
+        assert method == 'GetSystemInfo'
+        return CloudDriveSystemInfo(supportsTwoWayBackup=self.modern)
+
+    def token_info(self):
+        return TokenInfo()
+
+    def remote(self, full_path):
+        return '/' + '/'.join(PurePosixPath(full_path).relative_to(self.remote_root).parts)
+
+    def find(self, full_path):
+        path = self._physical(self.remote(full_path))
+        if path.exists():
+            return CloudDriveFile(id=str(path.stat().st_ino), name=PurePosixPath(full_path).name,
+                                  isDirectory=path.is_dir(), CloudAPI=CloudAPI(name='115'))
+        return None
+
+    def refresh_directory(self, full_path):
+        assert self._physical(self.remote(full_path)).is_dir()
+
+    def _physical(self, token_path):
+        return self.directory.joinpath(*PurePosixPath(token_path).parts[1:])
+
+    def unary_unary(self, method, *, request_serializer, response_deserializer):
+        name = method.rsplit('/', 1)[-1]
+
+        def submit(request, *, timeout, metadata):
+            self.submissions.append(name)
+            if name == 'RenameFile':
+                original = self._physical(request.path)
+                target = original.with_name(request.newName)
+            else:
+                assert name == 'MoveFile'
+                assert request.conflictPolicy == MoveRequest.Skip
+                assert request.HasField('moveAcrossClouds') and request.HasField('handleConflictRecursively')
+                assert not request.moveAcrossClouds and not request.handleConflictRecursively
+                original = self._physical(request.theFilePaths[0])
+                target = self._physical(request.destPath) / original.name
+            if self.conflict:
+                target.write_bytes(b'other writer')
+                self.conflict = False
+            if target.exists():
+                return FileOperationResult()
+            original.rename(target)
+            return FileOperationResult(success=True)
+
+        return submit
 
 
 class MediaDirectoryTests(unittest.TestCase):
@@ -120,6 +187,104 @@ class MediaDirectoryTests(unittest.TestCase):
                 web_file_browser.w_file_browser(self.contract, {**request, 'name': name})
         with self.assertRaises(UserValueError):
             web_file_browser.w_file_browser(self.contract, {**request, 'operation': 'move', 'destination': '../outside'})
+
+    def test_115_cloudfs_moves_renames_trashes_and_restores_through_clouddrive(self):
+        cloud = self.cloudfs_writer()
+        write = self.cloudfs_write
+        entry = {'name': 'movie.mp4', 'directory': False}
+        renamed = {**entry, 'name': 'renamed.mp4'}
+        directory = {'name': 'child', 'directory': True}
+        self.assertTrue(write('mkdir', name='destination')['ok'])
+        self.assertTrue(write('rename', entries=[entry], name=renamed['name'])['ok'])
+        self.assertTrue(write('move', entries=[renamed], destination='series/destination')['ok'])
+        self.assertTrue(write('move', entries=[directory], destination='series/destination')['ok'])
+        trashed = write('trash', entries=[{'name': 'destination', 'directory': True}])
+        self.assertTrue(trashed['ok'])
+        with self.contract.read_connection() as connection:
+            moved = connection.execute('SELECT path,disposal FROM asset WHERE id=1').fetchone()
+        self.assertIn('\\.peach-file-trash\\', moved[0])
+        self.assertEqual(moved[1], 'trash')
+        self.assertTrue(write('restore', ids=[trashed['id']])['ok'])
+        self.assertEqual((self.folder / 'destination' / 'renamed.mp4').read_bytes(), b'not read')
+        self.assertTrue((self.folder / 'destination' / 'child').is_dir())
+        with self.contract.read_connection() as connection:
+            entry = connection.execute('SELECT path,disposal FROM asset WHERE id=1').fetchone()
+        self.assertEqual(tuple(entry), ('R:\\Media\\series\\destination\\renamed.mp4', None))
+        self.assertEqual(cloud.submissions, ['RenameFile', 'MoveFile', 'MoveFile', 'MoveFile', 'MoveFile'])
+
+    def test_115_cloudfs_preserves_existing_and_concurrently_created_files(self):
+        cloud = self.cloudfs_writer()
+        entry = {'name': 'movie.mp4', 'directory': False}
+        existing = self.cloudfs_write('rename', entries=[entry], name='unindexed.mp4')
+        self.assertEqual(existing['message_code'], 'api.fileBrowser.targetExists')
+        self.assertEqual(cloud.submissions, [])
+        for operation, params in (
+                ('rename', {'name': 'race.mp4'}),
+                ('move', {'destination': 'series/child'})):
+            with self.subTest(operation=operation):
+                cloud.conflict = True
+                result = self.cloudfs_write(operation, entries=[entry], **params)
+                self.assertEqual(result['message_code'], 'api.fileBrowser.targetExists')
+                self.assertEqual((self.folder / 'movie.mp4').read_bytes(), b'not read')
+        self.assertEqual((self.folder / 'race.mp4').read_bytes(), b'other writer')
+        self.assertEqual((self.folder / 'child' / 'movie.mp4').read_bytes(), b'other writer')
+        with self.contract.read_connection() as connection:
+            self.assertEqual(connection.execute('SELECT path FROM asset WHERE id=1').fetchone()[0],
+                             'R:\\Media\\series\\movie.mp4')
+
+    def test_115_cloudfs_rejects_a_legacy_service_before_submitting_writes(self):
+        cloud = self.cloudfs_writer()
+        cloud.modern = False
+        result = self.cloudfs_write('rename', entries=[{'name': 'movie.mp4', 'directory': False}], name='other.mp4')
+        self.assertFalse(result['ok'])
+        self.assertEqual(cloud.submissions, [])
+        self.assertFalse((self.folder / 'other.mp4').exists())
+
+    @unittest.skipUnless(sys.platform.startswith('linux'), 'Linux renameat2')
+    def test_local_linux_einval_does_not_fall_back_to_clouddrive(self):
+        with patch.object(file_browser_io, '_atomic_rename', side_effect=OSError(errno.EINVAL, 'invalid')):
+            with self.assertRaises(OSError) as error:
+                file_browser_io.change_directory(self.media, True, 'move', ('series', 'movie.mp4'),
+                                                 ('series', 'renamed.mp4'), False, True)
+        self.assertEqual(error.exception.errno, errno.EINVAL)
+        self.assertTrue((self.folder / 'movie.mp4').is_file())
+        self.assertFalse((self.folder / 'renamed.mp4').exists())
+
+    @unittest.skipUnless(sys.platform.startswith('linux'), 'Linux renameat2')
+    def test_cloudfs_missing_exclusive_syscall_does_not_fall_back_to_clouddrive(self):
+        with patch.object(file_browser_io, '_same_cloudfs', return_value=True), patch.object(
+                file_browser_io.ctypes, 'CDLL', return_value=object()):
+            with self.assertRaises(OSError) as error:
+                file_browser_io.change_directory(self.media, True, 'move', ('series', 'movie.mp4'),
+                                                 ('series', 'renamed.mp4'), False, True)
+        self.assertEqual(error.exception.errno, errno.ENOTSUP)
+        self.assertTrue((self.folder / 'movie.mp4').is_file())
+        self.assertFalse((self.folder / 'renamed.mp4').exists())
+
+    def cloudfs_writer(self):
+        self.libraries[0]['roots'][0]['location'] = '115'
+        with self.contract.write_transaction() as connection:
+            connection.execute("UPDATE asset SET location='115' WHERE location='local'")
+        self.enterContext(patch('peach.file_browser_clouddrive.settings_file.active', return_value=SimpleNamespace(
+            directory=lambda _: self.root, locations={'115': ('R:\\Media',)})))
+        self.enterContext(patch('peach.file_browser_clouddrive.PushDiscoverySettings')).return_value.load.return_value = (
+            SimpleNamespace(prefixes=(SimpleNamespace(root='R:\\Media', prefix='/115/library'),)))
+        cloud = _CloudDriveFixture(self.media)
+        self.enterContext(patch('peach.file_browser_clouddrive.client_for', return_value=nullcontext(cloud)))
+
+        def mount_call(_operation, root, mounted, action, source, target, directory, fallback, *, timeout):
+            self.assertTrue(mounted and fallback)
+            if action == 'mkdir':
+                return file_browser_io.change_directory(root, mounted, action, source, target, directory)
+            return 'clouddrive'
+
+        self.enterContext(patch.object(web_file_browser.media_io.MountWorker, 'call', side_effect=mount_call))
+        return cloud
+
+    def cloudfs_write(self, operation, **params):
+        return web_file_browser.w_file_browser(self.contract, {
+            'root': 'local', 'relative': 'series', 'operation': operation, **params,
+        })['items'][0]
 
     def test_roots_are_returned_without_touching_any_mount(self):
         result = self.read()
