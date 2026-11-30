@@ -263,6 +263,11 @@ React 子树读到 BoardUI 的 token 原值、持久警示是状态色块、一�
 
 `npm --prefix frontend run lint` 检查 `src/`、`test/`、`e2e/` 的 correctness 规则、严格相等比较和累积展开；`== null` 保留同时匹配 null 与 undefined 的语义。设计系统规则只作用于 `src/react/`，排除 BoardUI 与 EvilCharts 的上游副本。`web` 域与 CI 都跑。`no-restyle` 报在
 BoardUI 组件上的间距或外观，处理办法是在组件外面套一层普通元素，不给规则加例外。
+`outtrue` 的六条 `design-system/*` 规则检查 shadcn 规则不读的写法：`no-rebuilt-primitives` 报裸 `<button>`、`<input>`、`<textarea>`，BoardUI 已有对应组件；
+`no-reach-in-selectors` 报 `[&_svg]:size-4` 这类从外面改组件内部的类名；`no-important` 报 `!`；`semantic-tokens-only` 报原始色板类名，经常量表下标取到的也报；
+`no-theme-overrides` 报调用处的 `dark:` 颜色；`prefer-shorthand` 报成对的 `w-*`、`h-*`。接入时的存量按「规则、文件、条数」记在 `frontend/lint-baseline.json`，
+由 `frontend/oxlint.config.ts` 接到规则上：每个文件的违规数必须等于基线，多一条或少一条都报错，所以基线只缩小。修掉存量后跑
+`npm --prefix frontend run lint:baseline` 重写基线，与修复同一个提交。确需保留的写法在那一行写 `oxlint-disable-next-line` 和原因，不给基线加数。
 `src/react/boardui/` 只加不改，`UPSTREAM.sha256` 记着复制时每个文件的哈希，由 `tests/test_frontend_build.py` 比对。
 
 ## 界面标注
@@ -514,7 +519,7 @@ vendor 到 `web/vendor/` 的四个包（video.js、swiper、lucide-static、heal
 | `vitest` | 前端测试运行器。与 Vite 共用同一份配置解析，不必再维护第二套转译 |
 | `happy-dom` | vitest 的 DOM 环境。断言的是真实 DOM 结构，比 jsdom 轻且启动快 |
 | `playwright-core` | `frontend/e2e/` 的浏览器驱动，只驱动本机 Chrome、不下载浏览器。happy-dom 没有布局，横向溢出、等待态卡住这类事实只有真浏览器测得出；不用 `@playwright/test`，用例跑在 `node:test` 上，与 docu.md（`markdown-viewer/markdown-viewer-extension` 的 `test/helpers/browser-render-harness.ts`）同一做法 |
-| `oxlint`、`@shadcn/lint` | `npm run lint`：Oxlint 原生规则覆盖源码与测试，六条 shadcn 设计规则检查自有 React 源码。使用 TypeScript 与 Oxc 插件；规则集见 `.oxlintrc.json`。`eslint` 作为 `@shadcn/lint` 的 peer 安装，不作为检查入口 |
+| `oxlint`、`@shadcn/lint`、`outtrue` | `npm run lint`：Oxlint 原生规则覆盖源码与测试，六条 shadcn 设计规则与六条 outtrue 规则检查自有 React 源码。使用 TypeScript 与 Oxc 插件；规则集见 `.oxlintrc.json`，入口 `oxlint.config.ts` 只接基线。`outtrue` 发布不满一个月、规则仍在调整，升级后重写基线并核对条数变化。`eslint` 作为 `@shadcn/lint` 的 peer 安装，不作为检查入口 |
 | `react`、`react-dom` | 前端唯一的渲染层。BoardUI 源码是 React 组件，交互建在 React Aria 上；不经兼容层运行它（ADR-0031）。`react-dom` 的 `flushSync` 还负责配置页那一帧：壳挂完紧接着按 `#peachProxy` 滚过去 |
 | `react-aria-components` | BoardUI 输入框、勾选框、开关、下拉与弹出面板的交互和无障碍语义：标签关联、键盘操作、焦点进出、`aria-invalid` |
 | `react-aria` | 只用 `UNSAFE_PortalProvider`：把 Popover 与下拉列表挂进 `body` 末尾同样带 `.peach-react` 的容器，弹层读到与页面内一致的 token 与 Preflight |
