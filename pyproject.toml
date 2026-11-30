@@ -53,7 +53,7 @@ dependencies = [
   "qrcode==8.2",
   "pydantic==2.14.4",
   "resvg-py==0.5.0",
-  "sentry-sdk==3.0.1",
+  "sentry-sdk==3.0.2",
   "socksio==1.0.0",
   "starlette==1.10.0",
   "torznab==0.2.1",

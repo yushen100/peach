@@ -1,7 +1,7 @@
-# Lucide static 1.83.0
+# Lucide static 1.84.0
 
-- npm 包：`lucide-static@1.83.0`
-- npm lock integrity：`sha512-GOJktV2eBckh8MAHAOajiW+DErsADmQrGHNoyT57Un6F/Xrq2MP3IwIhgIUHaekyCtKNawJjSCXMI5ND3yRxbQ==`
+- npm 包：`lucide-static@1.84.0`
+- npm lock integrity：`sha512-nr7xSL04HGusrhcIsFeUrPN0uGQ0ZJFx3oTBZStMBSjszS0xOtI/sl1YrRH3iQ1MDPo+yrJZlAmk2u+4P3WvIQ==`
 - 许可证：ISC；原文见 `lucide-LICENSE.txt`
 - 消费者：`web/index.html` 内联的 128 个 symbol
 
