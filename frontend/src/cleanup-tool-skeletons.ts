@@ -67,7 +67,7 @@ const resourceSync = () => `<section class="flex scroll-mt-20 flex-col gap-4">
 </section>`;
 
 /** 链接管理那张卡：四格读数（总数与三类链接）和三个主要站点等数据，键名同样画头一次的那一版。 */
-const linkStat = (label: string, note = false) => `<div class="flex min-w-0 flex-col gap-0.5"><span class="text-caption-1-regular leading-5 text-text-secondary">${label}</span><b class="text-title-2-semibold font-bold leading-5 tabular-nums text-text-primary">${text('3em')}</b>${note ? `<small class="text-caption-1-regular leading-5 text-text-secondary">${text('14em')}</small>` : ''}</div>`;
+const linkStat = (label: string, note = false) => `<div class="flex min-w-0 flex-col gap-0.5"><span class="text-caption-1-regular text-text-secondary">${label}</span><b class="text-title-2-medium tabular-nums text-text-primary">${text('3em')}</b>${note ? `<small class="text-caption-1-regular text-text-secondary">${text('14em')}</small>` : ''}</div>`;
 const links = () => `<section class="flex scroll-mt-20 flex-col gap-4">
   <section class="${fieldsetClass('stack')}"><div class="${FIELDSET_BODY.stack}">${title(t('cleanup:tools.links'), 'mb-2')}
     <div class="link-stat-grid mt-4 gap-x-8 gap-y-3">${linkStat(t('cleanup:links.totalLinks'), true)}${[0, 1, 2].map(() => linkStat(text('5em'))).join('')}</div>

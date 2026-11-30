@@ -631,7 +631,7 @@ function CoverageMetric({ term, value, rest }: { term: string; value: number; re
     <div className="flex flex-col gap-1.5 border-b border-separator-border py-3 last:border-b-0">
       <p className="flex items-baseline justify-between gap-3 text-body-2-regular text-text-primary">
         <span>{term}</span>
-        <b className="tabular-nums">
+        <b className="text-body-2-medium tabular-nums">
           {value.toLocaleString()}
           <span className="ml-1.5 text-caption-1-regular text-text-secondary">{t('manage:taste.remainingCount', { count: rest })}</span>
         </b>

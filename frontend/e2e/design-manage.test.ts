@@ -223,7 +223,7 @@ describe('设计决定：数据管理、索引页与资料页头', () => {
     });
   }
 
-  it('工具页标题采用 medium，链接读数使用既定字号与行高', { timeout: 60_000 }, async () => {
+  it('工具页标题和链接读数采用 Medium，说明采用 Caption 1 Regular', { timeout: 60_000 }, async () => {
     const opened = await visit(browser, '/data-cleanup/links', DESKTOP);
     try {
       const page = opened.page;
@@ -244,9 +244,9 @@ describe('设计决定：数据管理、索引页与资料页头', () => {
           const styles = await page.locator('#link-manager .link-stat-grid').evaluate(node => {
             const label = getComputedStyle(node.querySelector('span')!);
             const figure = getComputedStyle(node.querySelector('b')!);
-            return [label.fontSize, label.lineHeight, figure.fontSize, figure.fontWeight, figure.lineHeight];
+            return [label.fontSize, label.fontWeight, label.lineHeight, figure.fontSize, figure.fontWeight, figure.lineHeight];
           });
-          assert.deepEqual(styles, ['12px', '20px', '20px', '700', '20px']);
+          assert.deepEqual(styles, ['12px', '400', '16px', '20px', '500', '26px']);
         }
       }
       assert.deepEqual(opened.problems, []);

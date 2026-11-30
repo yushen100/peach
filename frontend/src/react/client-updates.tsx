@@ -250,18 +250,21 @@ export function ClientUpdateBanner({ navigate }: { navigate(path: string): void 
           {(kind === 'ready' || kind === 'available') && version ? <span data-copy-ignore=""> Peach {version}</span> : null}</p></div>
       <div className="flex-wrap">
         {kind === 'migrating' ? null : kind === 'refresh'
-          ? <Button variant="secondary" size="xs" onClick={() => window.location.reload()}
-            data-copy-key="clientUpdates.refresh.action">{t('shell:clientUpdate.refreshPage')}</Button>
-          : <ButtonLink variant="secondary" size="xs" href={RELEASE_UPDATES_PATH} onClick={openUpdates}
-            data-copy-key={`clientUpdates.${kind}.action`}>{kind === 'preparing' ? t('shell:clientUpdate.viewProgress') : t('shell:clientUpdate.viewUpdate')}</ButtonLink>}
+          ? <Button variant="secondary" size="xs" onClick={() => window.location.reload()} data-copy-key="clientUpdates.refresh.action">
+            <span className="text-caption-1-regular">{t('shell:clientUpdate.refreshPage')}</span>
+          </Button>
+          : <ButtonLink variant="secondary" size="xs" href={RELEASE_UPDATES_PATH} onClick={openUpdates} data-copy-key={`clientUpdates.${kind}.action`}>
+            <span className="text-caption-1-regular">{kind === 'preparing' ? t('shell:clientUpdate.viewProgress') : t('shell:clientUpdate.viewUpdate')}</span>
+          </ButtonLink>}
         {/* 迁移、更新进行中是几秒到几分钟的过程，横幅在解释页面为什么暂时不正常，不给收起；
             其余状态是用户可以晚点再处理的事。 */}
         {kind === 'migrating' || kind === 'preparing' ? null
           : <Button variant="secondary" size="xs" onClick={() => {
             setDismissed(identity);
             try { localStorage.setItem(DISMISSED_KEY, identity) } catch { /* 存不下就只管这一页。 */ }
-          }}
-            data-copy-key={`clientUpdates.${kind}.later`}>{t('shell:clientUpdate.later')}</Button>}
+          }} data-copy-key={`clientUpdates.${kind}.later`}>
+            <span className="text-caption-1-regular">{t('shell:clientUpdate.later')}</span>
+          </Button>}
       </div>
     </aside>, host,
   );

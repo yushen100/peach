@@ -558,7 +558,7 @@ function FeedbackDialog({ session, open, close, exited, startTab }: {
               {capture === 'pending' && <Button type="button" variant="ghost" size="xs" onClick={() => {
                 captureSkipped.current = true;
                 setCapture('ready');
-              }}>{copy('skipCapture')}</Button>}
+              }}><span className="text-caption-1-regular">{copy('skipCapture')}</span></Button>}
             </div>}
             {capturingTab && <p role="status" className="flex items-center gap-2 text-caption-1-regular text-text-secondary">
               {copy(capturingTab === 'permission' ? 'tabWaitingPermission' : 'tabCapturing')}

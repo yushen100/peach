@@ -1,7 +1,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "8dfce145-bbb6-437f-80c2-7f9aac9b0a77", e._sentryDebugIdIdentifier = "sentry-dbid-8dfce145-bbb6-437f-80c2-7f9aac9b0a77");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "67ae79f7-55e7-4943-a8ef-a791c7d33e22", e._sentryDebugIdIdentifier = "sentry-dbid-67ae79f7-55e7-4943-a8ef-a791c7d33e22");
 	} catch {}
 })();
 import { $b4f18e3395fe64d7$export$3d96ec278d3efce4 as e, $b4f18e3395fe64d7$export$3e41faf802a29e71 as t, $b4f18e3395fe64d7$export$b2539bed5023c21c as n, $b4f18e3395fe64d7$export$e51a686c67fdaa2d as r, AnimatedItems as i, ButtonLink as a, CHART_CARD as o, CHART_COLORS as s, Cell as c, ChartBackground as l, ChartContainer as u, ChartEmpty as d, ChartLegend as f, ChartLegendContent as p, ChartTip as m, ChartTooltip as h, ChartTooltipContent as g, DataLabelColorsContextProvider as _, DataLabelThemeContextProvider as v, DefaultZIndexes as y, EmptyState as b, EntryFillDefinitions as x, FillObjectDefinition as S, LOC as C, LabelListFromLabelProp as w, Layer as T, LoadingIndicator as E, MEDIA_SOURCE_ICONS as D, NR as ee, PolarLabelListContextProvider as O, Progress as k, QueryErrorNote as A, RegisterGraphicalItemId as j, SEGMENT as M, SEGMENTED_TRACK as te, STATS_KEY as ne, STAT_STRIP as re, Sector as N, SegmentedTabList as ie, SetPolarGraphicalItem as ae, SetPolarLegendPayload as oe, SetTooltipEntrySettings as se, Shape as ce, SourceMark as le, StatCard as ue, StatusLabel as de, Xc as fe, Xt as pe, ZIndexLayer as me, _8 as he, __toESM as ge, adaptEventsOfChild as _e, arrayTooltipSearcher as ve, bandRows as ye, cardClass as be, clsx as xe, codedText as Se, combineAllBarPositions as Ce, combineBarPosition as we, combineBarSizeList as Te, combineStackedData as Ee, createSelector as P, fetchStats as De, findAllByType as Oe, fmtCount as F, fmtSize as I, getActiveStyleOverrides as ke, getBandSizeOfAxis as L, getBaseValueOfBar as Ae, getCateCoordinateOfBar as je, getColorsCount as Me, getEntryColor as Ne, getEntryFillId as Pe, getEntryFillObject as Fe, getEntryShapeColors as Ie, getEntryStyleOverrides as Le, getFillUrl as Re, getNormalizedStackId as ze, getSeriesFillId as Be, getTooltipNameProp as Ve, getValueByDataKey as He, getZIndexFromUnknown as Ue, hasEntryFillObjects as We, interpolate as Ge, isCategoricalAxis as Ke, isNullish as qe, known as Je, lengthRows as Ye, mM as R, matchAppend as Xe, mathSign as Ze, mediumRows as Qe, noop as $e, omit as et, omitEntrySvgProps as tt, percentText as nt, playedFor as rt, playedItemUrl as it, radialArc as at, radialBarSize as ot, radialCeiling as st, radialSlices as ct, reachedShare as lt, readEntryFill as ut, replayRows as dt, require_jsx_runtime as ft, require_react as pt, resolveDefaultProps as mt, selectActiveTooltipIndex as ht, selectAngleAxis as gt, selectBarCategoryGap as _t, selectBarGap as vt, selectChartDataAndAlwaysIgnoreIndexes as yt, selectChartDataWithIndexes as bt, selectChartLayout as z, selectPolarViewBox as xt, selectRadiusAxis as St, selectRootBarSize as Ct, selectRootMaxBarSize as wt, settingsPath as Tt, sliceConfig as Et, sliceKey as Dt, splitFill as Ot, statCardClass as kt, statsSkeleton as At, svgPropertiesNoEvents as jt, svgPropertiesNoEventsFromUnknown as Mt, t as B, truncateByDomain as Nt, uo as Pt, useAnimationCallbacks as Ft, useAppSelector as It, useBackwardsCompatibleTheme as Lt, useEffectiveDataKey as Rt, useGraphicalItemIdentity as zt, useGraphicalItemThemeFill as Bt, useMouseClickItemDispatch as Vt, useMouseEnterItemDispatch as Ht, useMouseLeaveItemDispatch as Ut, usePolarChartLayout as Wt, useQuery as Gt, useSeriesLabelThemeResolver as Kt, useThemedActiveStyles as qt, useUnthemedColors as Jt, watchNote as Yt, watchedShare as Xt, withEntryFillColor as Zt } from "./peach-app.js";
@@ -968,7 +968,7 @@ function Q({ term: e, value: t, total: n }) {
 		children: [/* @__PURE__ */ (0, Y.jsxs)("p", {
 			className: "flex items-baseline justify-between gap-3 text-body-2-regular text-text-primary",
 			children: [/* @__PURE__ */ (0, Y.jsx)("span", { children: e }), /* @__PURE__ */ (0, Y.jsxs)("b", {
-				className: "tabular-nums",
+				className: "text-body-2-medium tabular-nums",
 				children: [F(t), Je(t) ? /* @__PURE__ */ (0, Y.jsx)("span", {
 					className: "ml-1.5 text-caption-1-regular text-text-secondary",
 					children: nt(t, n)
@@ -1545,4 +1545,4 @@ function si(i) {
 }
 export { si as StatsPage };
 
-//# debugId=8dfce145-bbb6-437f-80c2-7f9aac9b0a77
+//# debugId=67ae79f7-55e7-4943-a8ef-a791c7d33e22

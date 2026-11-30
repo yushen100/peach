@@ -61,9 +61,9 @@ const count = (value: number | undefined) => Number(value || 0).toLocaleString()
 function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
-      <span className="text-caption-1-regular leading-5 text-text-secondary">{label}</span>
-      <b className="text-title-2-semibold font-bold leading-5 tabular-nums text-text-primary">{value}</b>
-      {note ? <small className="text-caption-1-regular leading-5 text-text-secondary">{note}</small> : null}
+      <span className="text-caption-1-regular text-text-secondary">{label}</span>
+      <b className="text-title-2-medium tabular-nums text-text-primary">{value}</b>
+      {note ? <small className="text-caption-1-regular text-text-secondary">{note}</small> : null}
     </div>
   );
 }

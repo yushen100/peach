@@ -48,7 +48,9 @@ export function NetworkBanner() {
     <aside className="ui-project-banner ui-project-banner-warning" role="status" data-network-offline="">
       <div><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-alert" /></svg><p>{NETWORK_OFFLINE_TEXT}</p></div>
       <a href="/settings/network#peachProxy">{t('shell:networkBanner.checkProxy')}</a>
-      <Button variant="secondary" size="xs" onClick={() => setDismissed(true)}>{t('shell:networkBanner.dismiss')}</Button>
+      <Button variant="secondary" size="xs" onClick={() => setDismissed(true)}>
+        <span className="text-caption-1-regular">{t('shell:networkBanner.dismiss')}</span>
+      </Button>
     </aside>,
     host,
   );

@@ -92,7 +92,7 @@ function Coverage({ term, value, total }: { term: string; value: Count; total: n
     <div className="flex flex-col gap-1.5 border-b border-separator-border py-3 last:border-b-0">
       <p className="flex items-baseline justify-between gap-3 text-body-2-regular text-text-primary">
         <span>{term}</span>
-        <b className="tabular-nums">
+        <b className="text-body-2-medium tabular-nums">
           {fmtCount(value)}
           {known(value)
             ? <span className="ml-1.5 text-caption-1-regular text-text-secondary">{percentText(value, total)}</span>

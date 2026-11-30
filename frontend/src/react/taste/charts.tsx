@@ -138,7 +138,7 @@ export function CreatorSankey({ flows }: { flows: CreatorFlow[] | undefined }) {
           <li key={link.key}
             className="flex items-baseline justify-between gap-3 border-b border-separator-border py-2 text-body-2-regular text-text-primary last:border-b-0">
             <span className="min-w-0 wrap-anywhere">{link.label}</span>
-            <b className="shrink-0 tabular-nums">{link.value.toLocaleString()}</b>
+            <b className="shrink-0 text-body-2-medium tabular-nums">{link.value.toLocaleString()}</b>
           </li>
         ))}
       </ol>

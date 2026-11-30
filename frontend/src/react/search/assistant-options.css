@@ -499,7 +499,7 @@ body:has([data-ai-agent-settings]) [data-feedback-launcher] { visibility: hidden
 }
 [data-ai-button="footer"]:hover { color: var(--color-text-primary); }
 [data-ai-button="footer"] > span {
-  @apply text-caption-1-medium;
+  @apply text-caption-1-regular;
 }
 [data-ai-library-picker] button[aria-haspopup="listbox"] {
   @apply text-caption-1-medium;

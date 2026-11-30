@@ -15,7 +15,7 @@ export function WallQueue({ items, activeId, kind, label, choose, close }: {
       {items.map(item => <MixQueueRow key={item.id} current={item.id === activeId} data-wall-source={item.id}
         aria-label={[editionLabel(item), partLabel(item), label(item)].filter(Boolean).join(' · ')}
         onClick={() => choose(item)} pic={<ArtSlot artwork={cardArtwork(item, 'small', true, 'cover')} />}>
-        <b>{label(item)}</b><span>{[editionLabel(item), partLabel(item), fmtDur(item.duration)].filter(Boolean).join(' · ')}</span>
+        <b className="text-body-2-medium">{label(item)}</b><span>{[editionLabel(item), partLabel(item), fmtDur(item.duration)].filter(Boolean).join(' · ')}</span>
       </MixQueueRow>)}
     </MixQueue>
   </div>;
