@@ -55,7 +55,7 @@ export function NotificationArtwork({ item, thumbnail, featured, title, link }: 
       <ArtSlot artwork={{ kind: 'cover', html: frontMarkup }}
         relayout={root => relayoutCovers(root, 'big')} onFailed={() => setFailedCover(cover)} />
     </span> : <ImageWithFallback src={chosen || ''} fallbacks={[cover, preview].filter(src => src && src !== chosen)}
-      className="absolute inset-0 h-full w-full bg-background-secondary-default object-contain"
+      className="absolute inset-0 size-full bg-background-secondary-default object-contain"
       alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" />}
   </a>;
 }

@@ -98,7 +98,7 @@ function MediaThumbnail({ item, selected, onSelect, render }: {
   }, [visible]);
   return <button ref={node} type="button" data-media-thumbnail={item.index} aria-current={selected ? 'true' : 'false'}
     aria-label={item.label ? t('shell:mediaCarousel.switchToNamed', { name: item.label }) : t('shell:mediaCarousel.switchToPosition', { index: item.index + 1 })} onClick={() => onSelect(item.index)}>
-    {visible ? render(item) : <span className="block h-full w-full skeleton-sheen" />}
+    {visible ? render(item) : <span className="block size-full skeleton-sheen" />}
     {item.video ? <span data-media-thumbnail-play="" aria-hidden dangerouslySetInnerHTML={{ __html: icon('play') }} /> : null}
   </button>;
 }
