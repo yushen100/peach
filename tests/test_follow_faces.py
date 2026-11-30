@@ -16,6 +16,7 @@ from peach.follow_faces import (
     Signature,
     annotate_group,
     face_clusters,
+    media_clusters,
     same_face,
 )
 from peach.follow_stream import FollowMediaResolver
@@ -88,6 +89,15 @@ class SameFaceTests(unittest.TestCase):
         faces = [Face("a", "1", None, self.pose), Face("a", "2", None, self.other_scene),
                  Face("b", "3", None, self.pose)]
         self.assertEqual(face_clusters(faces), [0, 1, 0])
+
+    def test_exact_clusters_keep_the_earliest_match_without_merging_conflicting_hashes(self):
+        faces = [Face("a", "1", None, None, "x", ("post", 0)),
+                 Face("a", "2", None, None, "y", ("post", 0)),
+                 Face("a", "2", None, None, None, ("post", 0)),
+                 Face("a", "3", None, None, "z", ("post", 0)),
+                 Face("a", "4", None, None, "y", ("post", 0))]
+        self.assertEqual(face_clusters(faces), [0, 1, 0, 0, 0])
+        self.assertEqual(media_clusters(faces), [0, 1, 0, 0, 0])
 
 
 class AnnotateGroupTests(unittest.TestCase):

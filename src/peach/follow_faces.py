@@ -197,6 +197,41 @@ def _exact(one: Face, other: Face) -> bool:
     return same_file(one, other) or same_upload(one, other) or bool(one.url and one.url == other.url)
 
 
+def _exact_clusters(faces: list[Face], *, by_url: bool) -> list[int]:
+    """用确切身份查找最早匹配的簇，保留逐簇匹配的顺序。"""
+    contents: dict[str, int] = {}
+    urls: dict[str, int] = {}
+    uploads: dict[tuple[str, tuple[str, int | None]], int] = {}
+    upload_contents: dict[tuple[str, tuple[str, int | None], str | None], int] = {}
+    count = 0
+    assigned = []
+    for face in faces:
+        cluster = count
+        if face.content is not None:
+            cluster = min(cluster, contents.get(face.content, count))
+        if by_url and face.url:
+            cluster = min(cluster, urls.get(face.url, count))
+        if face.origin is not None:
+            upload = (face.provider, face.origin)
+            if face.content is None:
+                cluster = min(cluster, uploads.get(upload, count))
+            else:
+                cluster = min(cluster, upload_contents.get((*upload, None), count),
+                              upload_contents.get((*upload, face.content), count))
+            # 后来的条目可能通过另一身份进到更早的簇，同一索引要保留最小簇号。
+            uploads[upload] = min(cluster, uploads.get(upload, count))
+            key = (*upload, face.content)
+            upload_contents[key] = min(cluster, upload_contents.get(key, count))
+        if face.content is not None:
+            contents[face.content] = cluster
+        if by_url and face.url:
+            urls[face.url] = cluster
+        assigned.append(cluster)
+        if cluster == count:
+            count += 1
+    return assigned
+
+
 def face_clusters(faces: list[Face]) -> list[int]:
     """每张缩略图归到哪一簇，否则自成一簇。
 
@@ -204,6 +239,8 @@ def face_clusters(faces: list[Face]) -> list[int]:
     一张接一张串下去。帖子自身那份的哈希取的是视频，缩略图却是帖里那张图：别的站上同一张图
     只能凭哈希认到帖里那一份，只比簇首就会把同一张图翻两次。
     """
+    if not any(face.signature is not None for face in faces):
+        return _exact_clusters(faces, by_url=True)
     clusters: list[list[Face]] = []
     assigned: list[int] = []
     for face in faces:
@@ -236,6 +273,8 @@ def media_clusters(faces: list[Face]) -> list[int]:
     一簇里每个站至多一份：同站画面相近的可能是差分或另一个分辨率的文件，借着跨站那一份
     把同站的两条串成一簇，计数就把它们吞掉了。
     """
+    if faces and all(face.provider == faces[0].provider for face in faces):
+        return _exact_clusters(faces, by_url=False)
     clusters: list[list[Face]] = []
     assigned: list[int] = []
     for face in faces:
