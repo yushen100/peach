@@ -1025,3 +1025,11 @@ class WebContract:
                     "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='asset_search'"
                 ).fetchone() is not None
         return self._fts_available
+
+    def user_entity_image(self, kind: str, entity_id: int) -> bool:
+        path = self.avatar_root / f"{entity_image_key(kind, entity_id)}.img.provenance.json"
+        try:
+            record = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return False
+        return isinstance(record, dict) and record.get("user_selected") is True

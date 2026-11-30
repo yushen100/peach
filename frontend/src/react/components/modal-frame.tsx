@@ -7,7 +7,7 @@
  * 宽度按用途取一档：换头像一排四张候选、裁剪封面放得下整张封套、填一份表同
  * `ui-kit/modal.css` 里 `.ui-geist-modal` 的同档宽度。 */
 import type { ComponentProps } from 'react';
-import { useCallback, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useFocusVisible } from 'react-aria';
 import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
 import { RiCloseLine } from '@remixicon/react';
@@ -22,6 +22,17 @@ const WIDTH = {
   collections: 'max-w-4xl',
   tutorial: 'max-w-2xl',
 } as const;
+
+/** 调用方在退场完成后卸载正文，输入与滚动位置保留到最后一帧。 */
+export function useModalExit(onClose: () => void) {
+  const [isOpen, setOpen] = useState(true);
+  const afterExit = useRef<(() => void) | undefined>(undefined);
+  return {
+    isOpen,
+    dismiss: (after?: () => void) => { afterExit.current = after; setOpen(false) },
+    exited: () => { const after = afterExit.current; afterExit.current = undefined; onClose(); after?.() },
+  };
+}
 
 export function ModalFrame({ isOpen, onOpenChange, width, label, children, surfaceClassName = '', surfaceData, portalContainer, shouldCloseOnInteractOutside,
   fullScreen = false, fitVisualViewport = false, onExited, side, role }: {

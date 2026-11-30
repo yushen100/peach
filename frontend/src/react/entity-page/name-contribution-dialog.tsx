@@ -25,7 +25,7 @@ export function NameContributionDialog({ entityId, close, saved }: {
   useEffect(() => {
     let draft: Draft | null = null;
     const dialog = formModal({ title: t('catalog:seedName.title'), confirmLabel: t('catalog:seedName.save'),
-      backdropCloses: false, confirmDisabled: true,
+      backdropCloses: false, confirmDisabled: true, deferShow: true,
       body: '<div class="peach-react" data-name-contribution-fields></div>',
       onConfirm: () => apiSend('/api/configuration/seed-sharing/name', { entity_id: entityId, ...draft }),
     });
@@ -46,6 +46,7 @@ export function NameContributionDialog({ entityId, close, saved }: {
       dialog.close();
     };
   }, [entityId]);
+  useEffect(() => { modal?.show() }, [modal]);
   const host = modal?.dialog.querySelector('[data-name-contribution-fields]');
   return modal && host ? createPortal(<UNSAFE_PortalProvider getContainer={() => overlayHost(modal.dialog)}>
     <Fields entityId={entityId} submit={submit} confirmButton={modal.confirmButton} />

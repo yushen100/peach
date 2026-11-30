@@ -589,7 +589,7 @@ export interface CoverCropProps {
   /** 封面原图的地址（`/cover?code=`）。框量的是这张图的像素。 */
   coverUrl: string;
   /** 当前生效的取景框，没有就是 null。形状同接口的 `poster_box`。 */
-  box: { x0: number; y0: number; x1: number; y1: number; px: number[] } | null;
+  box: { x0: number; y0: number; x1: number; y1: number; px: number[]; method?: string } | null;
   /** 存好之后让宿主重画封面，`box` 是写端点回的新框（形状同 `box`）：作品详情重取这一条，
    *  背后网格里同一番号的卡就地换上它。 */
   onSaved(box: CoverCropProps['box']): void;

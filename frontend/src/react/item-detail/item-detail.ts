@@ -64,7 +64,7 @@ export interface DetailItem extends Omit<CardFields, 'tags'> {
   better_version_reason?: string;
   has_studio_logo?: boolean;
   studio_logo_version?: string;
-  poster_box?: { x0: number; y0: number; x1: number; y1: number; px: number[] } | null;
+  poster_box?: { x0: number; y0: number; x1: number; y1: number; px: number[]; method?: string } | null;
   part_label?: string;
   part_label_code?: string;
   part_label_params?: Record<string, unknown>;

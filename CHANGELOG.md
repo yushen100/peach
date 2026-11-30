@@ -18,6 +18,9 @@ Entries are written for users to scan: one sentence each, saying where something
 
 ### Added / 新增
 
+- **Library**: Create performers, studios, series, agencies, and tags, and assign videos by search or folder (#549). / **馆藏**：可新建艺人、厂牌、系列、事务所和标签，通过搜索或选择文件夹归类视频（#549）。
+- **Library**: Edit names, aliases, descriptions, and artwork in one profile window, and switch catalog indexes to a sortable table. / **馆藏**：从同一个资料窗口编辑名称、别名、简介和档案图片，索引页可切换至可排序的表格。
+
 - **Library**: Organize PikPak files by template and roll back the batch after verifying moves in CloudDrive (#928). / **馆藏**：可按模板整理 PikPak 文件，并在 CloudDrive 核对文件位置后回滚上一批（#928）。
 
 - **Interface**: Search official setup and troubleshooting guides from the AI Assistant and open the source pages. / **界面**：AI 助手可查询官方安装与排障说明，并打开原文。
@@ -56,6 +59,8 @@ Entries are written for users to scan: one sentence each, saying where something
 - **Interface**: Switch JAV Discover between cards and list, use shared controls in Online Catalog, and open performer profiles directly from the new releases row (#891). / **界面**：JAV 发现支持卡片和列表，在线目录复用列表控件，新作横排的署名可直接打开艺人资料页（#891）。
 
 ### Fixed / 修复
+
+- **Library**: Show cropped covers, performer portraits, and studio marks when editing a work, with direct access to cover cropping. / **馆藏**：编辑作品时显示裁切封面、艺人头像和厂牌标识，并可直接调整封面裁切。
 
 - **Library**: Open the File Browser action menu with a right-click or long press and drag to select several rows. / **馆藏**：浏览文件支持右键或长按调出操作菜单，也可拖动框选多行。
 - **Interface**: Keep drag selection responsive in the library grid and shared lists. / **界面**：改善馆藏网格和共用列表的框选拖动响应。

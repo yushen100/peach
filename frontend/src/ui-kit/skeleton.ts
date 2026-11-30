@@ -1,7 +1,7 @@
 /* 骨架：整块占位、索引占位、配置页占位，落进 DOM 后按实际尺寸补齐，过了显示门槛才露面，
    到货时把占位换成真内容。由共享源码直接引用，随 `peach-app.js` 发出。 */
 import { esc } from '../core';
-import { tagSkeletonHtml } from '../tag-skeleton';
+import { indexListSkeletonHtml, tagSkeletonHtml } from '../tag-skeleton';
 import { t } from '../i18n';
 
 /**
@@ -70,12 +70,16 @@ export function skeletonHtml(label=t('shell:loadingSkeleton.content'),{className
 
 /** 索引占位复用最终网格、头像和词表的尺寸。 */
 /** 索引页的占位：名册网格、字母表或标签云，尺寸取最终那一副。首屏和页内换档共用这一份。 */
-export function indexSkeletonHtml({kind,layout='big',mode='alphabet'}:{kind?:string;layout?:string;mode?:string}={}):string{
-  if(kind==='tags')return tagSkeletonHtml({ mode });
+export function indexSkeletonHtml({kind,layout='big',mode='alphabet',selecting=false}:{kind?:string;layout?:string;mode?:string;selecting?:boolean}={}):string{
+  if(kind==='tags')return tagSkeletonHtml({ mode, selecting });
+  const label=t('shell:loadingSkeleton.index');
+  if(layout==='list') {
+    return `<div class="skeletonpanel" data-skeleton="index/${esc(kind)}/list/${esc(mode)}" role="status" aria-label="${label}">
+      <span class="sr-only">${label}</span><section aria-hidden="true">${indexListSkeletonHtml({count:12, actions:selecting, selecting})}</section></div>`;
+  }
   const company=kind==='studios'||kind==='agencies'||kind==='series';
   const cell='<span class="icell"><span class="ring skeleton"></span><span class="nm skeleton">&nbsp;</span><span class="n skeleton">&nbsp;</span></span>';
   const body=`<div class="igrid" data-cells="${company?'company':'people'}" data-layout="${esc(layout)}">${cell.repeat(12)}</div>`;
-  const label=t('shell:loadingSkeleton.index');
   return `<div class="skeletonpanel index-skeleton" data-skeleton="index/${esc(kind)}/${esc(layout)}/${esc(mode)}" data-fill=""
     role="status" aria-label="${label}"><span class="sr-only">${label}</span><section aria-hidden="true">${body}</section></div>`;
 }

@@ -10,6 +10,7 @@ import type { PendingWorkItem } from '../components/pending-work';
 import { t } from '../../i18n';
 import { isPersonEntity } from '../../core/entity-links';
 import { linkLabel } from '../../core/stored-values';
+import type { ProfileEditValues } from './profile-editor-details';
 
 /** 一条外链，形状同 `/api/entity` 的 `links[]`。 */
 export interface HeroLink {
@@ -81,10 +82,11 @@ export interface HeroFollow {
 
 /** `/api/entity` 里资料卡读到的那些字段。 */
 export interface EntityHeroData {
+  profile_edit?: ProfileEditValues;
   favorite?: boolean;
   /** 这位名下还在排队或正在跑的资料补全。 */
   pending_work?: PendingWorkItem[];
-  company_profile?: Partial<Record<'legal_name' | 'founded' | 'launched' | 'country' | 'location' | 'operator' | 'parent' | 'group' | 'distributor', { value: string; source_url: string; evidence?: string }>>;
+  company_profile?: Partial<Record<'legal_name' | 'founded' | 'launched' | 'country' | 'location' | 'operator' | 'parent' | 'group' | 'distributor', { value: string; source_url?: string; evidence?: string }>>;
   identity_labels?: string[];
   /** 与 `identity_labels` 一一对应的分类 id，按它取译文。 */
   identity_categories?: string[];
@@ -104,7 +106,7 @@ export interface EntityHeroData {
   labels?: unknown[];
   maker?: { name: string; id?: number } | null;
   agency?: { canonical_name: string; id?: number } | null;
-  metadata?: { agency?: { name?: string } | null } | null;
+  metadata?: { agency?: { name?: string } | null; user_profile_description?: string } | null;
   links?: HeroLink[];
   entry_links?: HeroEntryLink[];
   related_performers?: HeroCostar[];
@@ -118,12 +120,9 @@ export interface EntityHeroData {
 export interface EntityHeroActions {
   /** 站内跳转，走遗留路由的同一个入口。 */
   openEntity(kind: string, name: string): void;
-  /** 把这个名字换成统称：确认、写回、回执与重进这一页都在壳里。 */
-  chooseName(name: string): void;
-  /** 打开「添加别名」弹层。 */
-  addAlias(): void;
+  /** 打开贡献中文名的表单。 */
   contributeName?: () => void;
-  /** 打开「合并重复档案」弹层；这一类不能合并时不给（菜单里就没有这一项）。 */
+  /** 打开「合并重复档案」弹层。 */
   mergeDuplicate?: () => void;
   /** 确认后删除当前档案并返回名册。 */
   deleteProfile?: () => void;
@@ -203,15 +202,31 @@ export function performerLinkName(link: HeroLink, agency: string): string {
 }
 
 /** 链接前那枚圆标：常见社媒走雪碧图里的品牌字形，其余取服务端合成的站点圆标，取不到露出地球。 */
-export type LinkMark = { brand: string } | { site: string } | { globe: true };
+type BundledLinkMark = { brand: string } | { site: string };
+export type LinkMark = BundledLinkMark | { globe: true };
+
+const PROFILE_SITE_ICONS = [
+  ['minnano-av', ['minnano-av.com']],
+  ['javdb', ['javdb.com']],
+  ['missav', ['missav.com', 'missav.ws']],
+  ['github', ['github.com']],
+] as const;
+
+export function bundledProfileLinkMark(url: string): BundledLinkMark | null {
+  if (!/^https?:\/\//i.test(url) || !URL.canParse(url)) return null;
+  const brand = brandIcon(url);
+  if (brand) return { brand };
+  const hostname = new URL(url).hostname.replace(/\.$/, '');
+  const source = PROFILE_SITE_ICONS.find(([, domains]) =>
+    domains.some(domain => hostname === domain || hostname.endsWith('.' + domain)))?.[0];
+  return source ? { site: `/site-icon/${source}.png` } : null;
+}
 
 export type LinkView =
   | { type: 'icon'; url: string; title: string; mark: LinkMark }
   | { type: 'gone'; title: string }
   | { type: 'private'; label: string; sources?: string[] }
   | { type: 'url'; url: string; title: string; text: string; mark: LinkMark };
-
-const siteMark = (link: HeroLink): LinkMark => ({ site: linkMarkUrl(link) });
 
 /** 外链那一排：外部入口里的 `pill` 排最前，其后是数据库里的链接。
  *
@@ -229,14 +244,14 @@ export function heroLinks(entity: EntityHeroData, kind: string): LinkView[] {
     }
     const url = x.url || '';
     if (!(x.clickable && /^https?:\/\//i.test(url))) return { type: 'private', label: linkLabel(x.label) || x.hostname || t('catalog:entityFacts.onFile') };
+    const mark: LinkMark = bundledProfileLinkMark(url) ?? (x.link_id ? { site: linkMarkUrl(x) } : { globe: true });
     if (isPersonEntity(kind) && x.link_kind !== 'social') {
-      return { type: 'icon', url, title: performerLinkName(x, agency), mark: siteMark(x) };
+      return { type: 'icon', url, title: performerLinkName(x, agency), mark };
     }
     if (x.link_kind === 'social') {
-      const brand = brandIcon(url);
-      return { type: 'icon', url, title: linkLabel(x.label), mark: brand ? { brand } : siteMark(x) };
+      return { type: 'icon', url, title: linkLabel(x.label), mark };
     }
-    return { type: 'url', url, title: linkLabel(x.label), text: officialLinkText(x, kind, names), mark: siteMark(x) };
+    return { type: 'url', url, title: linkLabel(x.label), text: officialLinkText(x, kind, names), mark };
   });
   return [...pills, ...foldPrivate(links)];
 }

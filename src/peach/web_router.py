@@ -45,6 +45,7 @@ from .web_catalog import (
     w_item_tag,
 )
 from .web_item_edit import w_item_edit
+from .web_catalog_membership import q_catalog_assignment_videos, w_catalog_membership, w_catalog_membership_preview
 from .web_entity import (
     FEED_SHAPE_TABLES,
     SUGGEST_GROUP_LIMIT,
@@ -164,6 +165,7 @@ def _get_index(contract, args):
         min(max(int(args.get("limit", "180")), 1), 600),
         max(int(args.get("offset", "0")), 0),
         args.get("category", ""),
+        args.get("sort", ""),
     )
 
 
@@ -440,6 +442,7 @@ GET_HANDLERS = {
     "/api/organize": q_organize,
     "/api/organize/example": q_organize_example,
     "/api/items": q_items,
+    "/api/catalog-membership/videos": q_catalog_assignment_videos,
     "/api/item": _get_item,
     "/api/parts": q_parts,
     "/api/editions": q_editions,
@@ -526,6 +529,8 @@ POST_HANDLERS = {
     "/api/wants": w_wants,
     "/api/item-tag": w_item_tag,
     "/api/item-edit": w_item_edit,
+    "/api/catalog-membership": w_catalog_membership,
+    "/api/catalog-membership/preview": w_catalog_membership_preview,
     "/api/batch": w_batch,
     "/api/media-directory": w_file_browser,
     "/api/ads/dispose-all": w_ads_dispose_all,
@@ -563,6 +568,7 @@ POST_HANDLERS = {
 #: 不该拦它们——「查找」只联网、「存凭据」只写本机 secrets 文件，都不碰账本。
 #: 追更的「查找」在只读端被拦成 409 是实测踩到的。
 READ_ONLY_POST_ROUTES = frozenset({
+    "/api/catalog-membership/preview",
     "/api/tag-management/preview",
     "/api/media-processing",
     "/api/folders/preview",

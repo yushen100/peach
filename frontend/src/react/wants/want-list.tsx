@@ -315,17 +315,19 @@ export function WantList({ readOnly, toast, query = '', clearQuery }: WantListPr
       <CloudDownloadDialog prefill={download} close={() => setDownload(null)} receipt={toast} provider={selected} />
       <SelectionDock visible={selecting} label={t('catalog:wants.dockLabel')} count={t('catalog:javSelection.selectedCount', { count: chosen.length })}
         actions={[
-          { action: removeMany, items: chosen, host, disabled: readOnly, done: () => setPicked(new Set()) },
           { action: resetMany, items: chosen.filter((want) => want.phase === 'given_up'), host, disabled: readOnly, done: () => setPicked(new Set()) },
+          { action: removeMany, items: chosen, host, disabled: readOnly, done: () => setPicked(new Set()) },
         ]}
-        leading={<Button size="small" variant="secondary" disabled={!items.length}
-          onClick={() => setPicked(allPicked ? new Set() : new Set(items.map((want) => want.id)))}>
-          {allPicked ? t('catalog:javSelection.deselectPage') : t('catalog:wants.selectAll')}</Button>}>
-        <Button size="small" variant="secondary" disabled={!searchable.length}
-          onClick={() => setResources(searchable.map(({ id, code, title, cover, performers, studio, release_date }) => ({
-            id, code: code!, title: title || '', cover, performers, studio, release_date,
-          })))}>
-          {t('catalog:shared.searchTorrents')}</Button>
+        leading={<>
+          <Button size="small" variant="secondary" disabled={!items.length}
+            onClick={() => setPicked(allPicked ? new Set() : new Set(items.map((want) => want.id)))}>
+            {allPicked ? t('catalog:javSelection.deselectPage') : t('catalog:wants.selectAll')}</Button>
+          <Button size="small" variant="secondary" disabled={!searchable.length}
+            onClick={() => setResources(searchable.map(({ id, code, title, cover, performers, studio, release_date }) => ({
+              id, code: code!, title: title || '', cover, performers, studio, release_date,
+            })))}>
+            {t('catalog:shared.searchTorrents')}</Button>
+        </>}>
         <Button size="small" variant="ghost" onClick={() => selection?.close()}>{t('catalog:javSelection.exit')}</Button>
       </SelectionDock>
       <JavBatchResources items={resources} close={() => setResources(null)} readOnly={readOnly} receipt={toast} />

@@ -169,6 +169,7 @@ const handDrawnIcons = new Set([
   "shuffle", // 两条带 pathLength 的动画路径由 Peach 维护。
   "stop", "skip-forward", "repeat-one", // 播完之后的状态，与设置共用。
   "alert", "pics", "jav", "bot-orb", "theater-enter", "theater-exit",
+  "video-add", "user-add", "file-add", // 名册的新建实体和添加视频入口。
   // 外部入口那两个站的标记：图标集里没有，抠自站点自己的标识文件，来源与取回日期写在
   // index.html 各自那段注释里。MISSAV 没有图形标识，它那枚是按站点 CSS 排的字，不进雪碧图。
   "brand-minnano", "mark-javdb",

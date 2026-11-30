@@ -10,7 +10,6 @@ import { appSettingsStore } from '@peach/appearance';
 import { createPortal } from 'react-dom';
 import { api } from '@peach/legacy/core';
 import { tagLabel } from '@peach/legacy/tags';
-import { confirmModal } from '@peach/legacy/ui';
 
 import { Button, ButtonLink } from '@/components/base/buttons/button';
 import { EntityFolderWorkspace } from '../catalog-folders/catalog-folders-page';
@@ -37,7 +36,7 @@ import { queryClient } from '../query';
 import { pageNavigationReady, rememberPageState } from '../../history/page-navigation';
 import {
   EMPTY_MEDIA, codeSetsOf, entityKey, entityOptions, entityPhotosKey, fetchItems, itemsOptions,
-  mergeSides, photosOptions, tagList, tagPressed, type EntityAliasWriteResult, type EntityMergeResult,
+  photosOptions, tagList, tagPressed, type EntityMergeResult,
   type EntityPageData, type EntityPageProps, type PhotoPage,
 } from './entity-page';
 import { MergeDialog } from './merge-dialog';
@@ -241,22 +240,6 @@ function EntityLoaded(props: EntityPageProps & { entity: EntityPageData }) {
     await queryClient.invalidateQueries({ queryKey: entityKey(kind, name) });
     await queryClient.invalidateQueries({ queryKey: ['entity-items', kind, name] });
   }, [kind, name]);
-  const alias = useMutation({
-    mutationFn: (payload: { alias: string; remove?: boolean }) => api('/api/entity-alias',
-      { method: 'POST', body: JSON.stringify({ kind, name: entity.canonical_name, ...payload }) }) as Promise<EntityAliasWriteResult>,
-    onSuccess: () => refreshEntity(),
-  });
-  const merge = useMutation({
-    mutationFn: ({ target_id, source_id }: { target_id: number; source_id: number }) => api('/api/entity-merge',
-      { method: 'POST', body: JSON.stringify({ kind, target_id, source_id }) }) as Promise<EntityMergeResult>,
-    onSuccess: () => refreshEntity(),
-  });
-  const rename = useMutation({
-    mutationFn: ({ from, to }: { from: string; to: string }) => api('/api/entity-name',
-      { method: 'POST', body: JSON.stringify({ kind, name: from, canonical: to }) }) as Promise<{
-        changed?: boolean; canonical_name?: string; previous_name?: string }>,
-    onSuccess: () => refreshEntity(),
-  });
   const follow = useMutation({
     mutationFn: (on: boolean) => api('/api/feeds/source',
       { method: 'POST', body: JSON.stringify({ action: 'follow', entity_id: entityId, enabled: on }) }),
@@ -280,49 +263,6 @@ function EntityLoaded(props: EntityPageProps & { entity: EntityPageData }) {
   const heroActions = useMemo<EntityHeroActions>(() => ({
     openEntity: actions.openEntity,
     ...(kind === 'performer' ? { contributeName: () => setContributingName(true) } : {}),
-    /* 换统称要重写整条实体的扁平投影，先把代价说清再问。确认键、标题和成功回执共用「更改统称」这一个
-       动词；写入失败时弹层留在原地，原因写在正文下方等重试。地址换成新名字，由壳重进这一页。 */
-    chooseName: (chosen) => {
-      const current = entity.canonical_name;
-      if (chosen === current) return;
-      void confirmModal({
-        title: t('catalog:entityPage.changePrimaryName'),
-        body: t('catalog:entityPage.changePrimaryNameBody', { chosen, current }),
-        confirmLabel: t('catalog:entityPage.changePrimaryName'),
-        onConfirm: () => rename.mutateAsync({ from: current, to: chosen }),
-      }).then(({ confirmed, result }) => {
-        const done = result as { changed?: boolean; canonical_name?: string; previous_name?: string } | undefined;
-        if (!confirmed || !done?.changed) return;
-        helpers.receipt(t('catalog:entityPage.primaryNameChanged', { name: done.canonical_name }), { undo: async () => {
-          await rename.mutateAsync({ from: done.canonical_name || '', to: done.previous_name || '' });
-          actions.openEntity(kind, done.previous_name || '');
-        } });
-        actions.openEntity(kind, done.canonical_name || '');
-      });
-    },
-    addAlias: () => {
-      void (async () => {
-        const outcome = await helpers.aliasForm(
-          entity.user_aliases || [], (payload) => alias.mutateAsync(payload));
-        const conflict = outcome?.conflict;
-        if (!conflict) return;
-        /* 撞上另一份同类档案：撞的是对方的名字时别名没写，撞的是对方的别名时已经写了（`shared`），
-           两种都问要不要合并。保留哪一份按 `mergeSides`。 */
-        const { keep, absorb } = mergeSides(conflict);
-        void confirmModal({
-          title: t('shell:entityMerge.title'),
-          body: t(conflict.shared ? 'shell:entityMerge.bodyShared' : 'shell:entityMerge.bodyTaken', {
-            alias: conflict.alias, other: conflict.other.canonical_name, keep: keep.canonical_name, keepWorks: keep.works,
-            absorb: absorb.canonical_name, absorbWorks: absorb.works,
-          }),
-          confirmLabel: t('shell:entityMerge.confirm'),
-          danger: true,
-          onConfirm: () => merge.mutateAsync({ target_id: keep.id, source_id: absorb.id }),
-        }).then(({ confirmed, result }) => {
-          if (confirmed && result) merged(result as EntityMergeResult);
-        });
-      })();
-    },
     ...(MERGE_KINDS.has(kind) && entityId ? { mergeDuplicate: () => setMerging(true) } : {}),
     ...(MERGE_KINDS.has(kind) && entityId ? { deleteProfile: () => {
       const action = deleteProfilesAction(async result => {
@@ -380,7 +320,7 @@ function EntityLoaded(props: EntityPageProps & { entity: EntityPageData }) {
       helpers.receipt(t('catalog:entityPage.followedCreatorLinked', { author, name: entity.canonical_name }));
       await refreshEntity();
     },
-  }), [actions, alias, bindFollow, entity, entityId, filters, follow, followKey, helpers, kind, merge, merged, name, refreshEntity, rename]);
+  }), [actions, bindFollow, entity, entityId, filters, follow, followKey, helpers, kind, name, refreshEntity]);
   const heroHelpers = useMemo<EntityHeroHelpers>(() => ({
     portraitImg: () => helpers.portraitImg(kind, entity),
     wireScroller: helpers.wireDrag,

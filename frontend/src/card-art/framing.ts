@@ -80,6 +80,7 @@ export function coverAnchor(img: HTMLImageElement, ratio?: number): void {
   img.closest<HTMLElement>('.pic,[data-media-pic]')?.style.removeProperty('--cover-blur');
   if (!r) return;
   img.classList.remove('panel');
+  if (img.dataset.coverFill === 'panel') img.dataset.coverFill = '';
   ['--panel-aspect', '--panel-clip', '--panel-left', '--panel-top', '--panel-height', '--cover-x', '--cover-y']
     .forEach(name => img.style.removeProperty(name));
   const code = img.dataset.coverCode || new URL(img.currentSrc || img.src, location.href).searchParams.get('code') || '';
@@ -107,14 +108,14 @@ export function coverAnchor(img: HTMLImageElement, ratio?: number): void {
   center('--cover-y', coverFace(img, 'cy'), r / car);
   posterPanel(img, car);
   // 传统封面的整图与竖版正封保持完整，比例不同处用同图补底；整幅大封保持纯色底。
-  if (img.dataset.frame !== 'still' && (img.classList.contains('whole') || img.dataset.frame === 'front')
+  if (!img.hasAttribute('data-cover-fill') && img.dataset.frame !== 'still' && (img.classList.contains('whole') || img.dataset.frame === 'front')
     && Math.abs(r / car - 1) > .02) coverBackdrop(img);
 }
 
 /* 只把折痕右边那块正封摆进卡片，封底一个像素都不露。折痕位置在 `data-posterbox` 里，
    换算要的容器比例只有页面知道，两边在这里才凑齐。 */
 export function posterPanel(img: HTMLImageElement, ratio: number): void {
-  if (img.dataset.frame === 'front' || img.dataset.coverLayout === 'still') return;
+  if (!img.hasAttribute('data-poster-manual') && (img.dataset.frame === 'front' || img.dataset.coverLayout === 'still')) return;
   let [x0 = NaN, imgW = NaN, imgH = NaN, y0 = NaN, x1 = NaN, y1 = NaN] = String(img.dataset.posterbox || '').split(' ').map(Number);
   /* 没有框的双页封套按先验从右缘量回去，与服务端折痕找不到时的比例框一致。 */
   if (!img.dataset.posterbox && img.dataset.frame === 'sleeve') {
@@ -130,16 +131,19 @@ export function posterPanel(img: HTMLImageElement, ratio: number): void {
   const sourceAspect = imgW / imgH;
   const widePanel = sourceAspect >= WIDE_SLEEVE_RATIO_MIN && sourceAspect < WIDE_SLEEVE_RATIO_MAX
     && Math.abs(panelAspect - WIDE_PANEL_ASPECT) <= .02;
-  const frame = panelFrame({ x0, y0, x1, y1, px: [imgW, imgH] }, ratio, wideSleeve(img) || widePanel);
+  const fill = img.hasAttribute('data-cover-fill');
+  const frame = panelFrame({ x0, y0, x1, y1, px: [imgW, imgH] }, ratio, wideSleeve(img) || widePanel,
+    fill ? { x: coverFace(img, 'cx'), y: coverFace(img, 'cy') } : undefined);
   if (!frame) return;
   img.style.setProperty('--panel-aspect', `${img.naturalWidth} / ${img.naturalHeight}`);
   img.classList.add('panel');
+  if (fill) img.dataset.coverFill = 'panel';
   img.style.setProperty('--panel-clip',
     `${frame.clip.top}% ${frame.clip.right}% ${frame.clip.bottom}% ${frame.clip.left}%`);
   img.style.setProperty('--panel-left', `${frame.left}%`);
   img.style.setProperty('--panel-top', `${frame.top}%`);
   img.style.setProperty('--panel-height', `${frame.height}%`);
-  if (img.dataset.frame !== 'still' && img.classList.contains('front')
+  if (!fill && img.dataset.frame !== 'still' && img.classList.contains('front')
     && Math.abs(panelAspect / ratio - 1) > .02) coverBackdrop(img);
 }
 
@@ -188,6 +192,7 @@ export function upgradeCover(img: HTMLImageElement): void {
    而 `getComputedStyle` 赶上刚插进来的一批卡片会先把整棵样式树重算一遍。框上没写的（比例
    写在更外层的网格上）才读计算样式。 */
 export function coverRatio(img: HTMLImageElement): number {
+  if (img.hasAttribute('data-cover-fill')) return 1;
   const inline = img.closest<HTMLElement>('.pic,[data-media-pic]')?.style.getPropertyValue('--card-ratio').trim();
   const parts = (inline || getComputedStyle(img).getPropertyValue('--card-ratio').trim()).split('/').map(Number);
   const r = parts.length === 2 ? Number(parts[0]) / Number(parts[1]) : Number(parts[0]);

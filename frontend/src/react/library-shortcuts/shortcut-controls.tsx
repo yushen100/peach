@@ -23,6 +23,7 @@ import { ShellActionsContext } from '../router/router';
 import { favoriteHref, isFavorite, useShortcuts, useShortcutWrite, type Favorite, type SavedFilter } from './library-shortcuts';
 import { t } from '../../i18n';
 import { codedText } from '../../core/server-text';
+import { DetailEditControl } from '../components/detail-title';
 import './shortcuts.css';
 
 const Star = spriteGlyph('star');
@@ -37,6 +38,11 @@ const SCOPES = [['all', t('settings:shared.all')], ...Object.entries(LABELS), ['
 /** 实体行内的图标动作，共用收藏按钮的尺寸、悬停与焦点反馈。 */
 export function EntityActionButton({ label, children, ...props }: ComponentProps<'button'> & { label: string }) {
   return <button type="button" {...props} data-entity-action="" aria-label={label} title={props.title || label}>{children}</button>;
+}
+
+export function ProfileEditButton({ label = t('catalog:profileEditor.title'), ...props }:
+  Omit<ComponentProps<typeof DetailEditControl>, 'children' | 'label'> & { label?: string | undefined }) {
+  return <DetailEditControl {...props} data-profile-edit-open="" label={label} />;
 }
 
 export function FavoriteButton({ item }: { item: Favorite }) {

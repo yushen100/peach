@@ -7,6 +7,7 @@ import { Button } from '@/components/base/buttons/button';
 import { SelectionDock } from '../components/selection-dock';
 import { toastHost } from './tag-operations';
 import { rosterActions, type RosterKind } from './roster-actions';
+import { CatalogAssignment, type MembershipKind, type MembershipTarget } from './catalog-membership';
 import type { IndexPerson } from './index-data';
 import { t } from '../../i18n';
 
@@ -34,22 +35,43 @@ export function useRosterSelection(selectMode: boolean, items: readonly IndexPer
   return { picks, chosen, rectangle, clear: () => setPicked(new Set()), setAll: (on: boolean) => setPicked(new Set(on ? items.map(personId) : [])) };
 }
 
-export function RosterDock({ kind, hiddenView, selection, total, visible, exit }: {
+export function RosterDock({ kind, hiddenView, selection, total, visible, exit, membershipKind }: {
   kind: RosterKind; hiddenView: boolean; selection: ReturnType<typeof useRosterSelection>; total: number;
   visible: boolean;
   /** 「退出」键；资料页没有，退出走右上角的多选开关。 */
   exit?(): void;
+  membershipKind?: Exclude<MembershipKind, 'tag'>;
 }) {
   const { chosen, clear, setAll } = selection;
+  const [assignment, setAssignment] = useState<MembershipTarget[] | null>(null);
+  const targets = chosen.filter(item => item.entity_kind == null || item.entity_kind === membershipKind)
+    .map(item => ({ id: personId(item), name: item.k })).filter(item => item.id);
+  const canAssign = targets.length > 0 && targets.length === chosen.length && (membershipKind === 'performer' || targets.length === 1);
   const all = total > 0 && chosen.length === total;
   const actions = useMemo(() => rosterActions(kind, hiddenView), [kind, hiddenView]);
-  return (
+  const dockActions = actions.flatMap(action => {
+    const isFollow = action.key === 'follow' || action.key === 'unfollow';
+    const items = isFollow ? chosen.filter(item => !!item.following === (action.key === 'unfollow')) : chosen;
+    if (isFollow && !items.length) return [];
+    const label = isFollow && chosen.length !== items.length
+      ? t(action.key === 'follow' ? 'catalog:membership.followRemaining' : 'catalog:membership.unfollowMatching', { count: items.length })
+      : action.label;
+    return [{ action: { ...action, label }, items, host: toastHost, done: clear }];
+  });
+  return <>
     <SelectionDock visible={visible} label={t('catalog:rosterActions.dockLabel')}
       count={t('catalog:rosterActions.selectedCount', { count: chosen.length })}
-      actions={actions.map((action) => ({ action, items: chosen, host: toastHost, done: clear }))}
-      leading={<Button size="small" variant="secondary" disabled={!total} onClick={() => setAll(!all)}>
-        {all ? t('catalog:rosterActions.deselectAll') : t('catalog:rosterActions.selectAll')}</Button>}>
+      actions={dockActions}
+      leading={<><Button size="small" variant="secondary" disabled={!total} onClick={() => setAll(!all)}>
+        {all ? t('catalog:rosterActions.deselectAll') : t('catalog:rosterActions.selectAll')}</Button>
+      {membershipKind && !hiddenView ? <Button size="small" variant="secondary" disabled={!canAssign}
+        onClick={() => setAssignment(targets)}>
+        <span data-copy-key="catalog.membership.addVideos">{t('catalog:membership.addVideos')}</span>
+      </Button> : null}
+      </>}>
       {exit ? <Button size="small" variant="ghost" onClick={exit}>{t('catalog:rosterActions.exit')}</Button> : null}
     </SelectionDock>
-  );
+    {assignment && membershipKind ? <CatalogAssignment kind={membershipKind} targets={assignment}
+      close={() => setAssignment(null)} onAdded={clear} /> : null}
+  </>;
 }

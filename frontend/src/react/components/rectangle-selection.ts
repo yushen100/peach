@@ -7,7 +7,7 @@ export type RectangleCommit = (keys: string[], add: boolean) => void;
 
 const enterSelection = () => window.dispatchEvent(new Event(ENTER_SELECTION_EVENT));
 const itemKey = (item: HTMLElement) => item.dataset.rectangleKey ?? item.dataset.key ?? item.dataset.id;
-const editable = 'input,select,textarea,[contenteditable]:not([contenteditable="false"]),[data-work-context-menu],.react-aria-ColumnResizer';
+const editable = 'input,select,textarea,[contenteditable]:not([contenteditable="false"]),[data-work-context-menu],[data-rectangle-ignore],.react-aria-ColumnResizer';
 
 type Point = Pick<PointerEvent, 'clientX' | 'clientY'>;
 type PositionedItem = { item: HTMLElement; rect: DOMRect };

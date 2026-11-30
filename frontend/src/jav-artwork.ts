@@ -54,7 +54,8 @@ export interface PosterBox {
  *  横向：框占卡片宽的 `框宽 / 框高 / 容器比例`。装得下就居中，两侧各留一条交给模糊
  *  背景；装不下就让框的右缘贴住卡片右缘再从左边切，因为标题、女优名和角标都压在
  *  正封右侧。 */
-export function panelFrame(box: Partial<PosterBox> | null | undefined, ratio: number, contain = false): {
+export function panelFrame(box: Partial<PosterBox> | null | undefined, ratio: number, contain = false,
+  fillFocus?: { x: number | null; y: number | null }): {
   clip: { top: number; right: number; bottom: number; left: number };
   left: number; top: number; height: number;
 } | null {
@@ -75,8 +76,13 @@ export function panelFrame(box: Partial<PosterBox> | null | undefined, ratio: nu
   if (!(boxWidth > 0 && boxHeight > 0)) return null;
   const visible = boxWidth / boxHeight / ratio;
   if (!(visible > 0)) return null;
-  const scale = contain ? Math.min(1, 1 / visible) : 1;
-  const offset = contain ? (1 - visible * scale) / 2 - left0 / boxHeight / ratio * scale : visible <= 1
+  const scale = fillFocus ? Math.max(1, 1 / visible) : contain ? Math.min(1, 1 / visible) : 1;
+  const anchor = (length: number, center: number) => Math.max(1 - length, Math.min(0, .5 - center * length));
+  const point = (face: number | null, extent: number, start: number, length: number) =>
+    face == null || face * extent < start || face * extent > start + length ? .5 : (face * extent - start) / length;
+  const offset = fillFocus
+    ? anchor(visible * scale, point(fillFocus.x, width, left0, boxWidth)) - left0 / boxHeight / ratio * scale
+    : contain ? (1 - visible * scale) / 2 - left0 / boxHeight / ratio * scale : visible <= 1
     ? (1 - visible) / 2 - left0 / boxHeight / ratio
     : 1 - right / boxHeight / ratio;
   // `|| 0` 是为了把 -0 收成 0：写进 CSS 两者一样，读出来比对时不一样。
@@ -87,7 +93,7 @@ export function panelFrame(box: Partial<PosterBox> | null | undefined, ratio: nu
       bottom: percent(1 - bottom / height), left: percent(left0 / width),
     },
     left: percent(offset),
-    top: percent((1 - scale) / 2 - top0 / boxHeight * scale),
+    top: percent((fillFocus ? anchor(scale, point(fillFocus.y, height, top0, boxHeight)) : (1 - scale) / 2) - top0 / boxHeight * scale),
     height: percent(height / boxHeight * scale),
   };
 }

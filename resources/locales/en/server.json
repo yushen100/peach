@@ -2247,6 +2247,17 @@
       "tooSmall": "The image is too small, at least 200 × 200",
       "nothingToRestore": "This video doesn't use a cover you set, so there's nothing to restore"
     },
+    "catalogMembership": {
+      "profileDetailsInvalid": "Check the profile values and enter complete HTTP or HTTPS links.",
+      "profileChanged": "This profile changed. Refresh it and open the editor again.",
+      "profileNameUnavailable": "Choose an existing name or add an alias first. Another profile may already use that name.",
+      "aliasesInvalid": "Enter up to 20 aliases, with no more than 200 characters in each.",
+      "descriptionInvalid": "Enter a description of at most 2,000 characters.",
+      "aliasTaken": "“{{alias}}” is the name of another profile of this type. Choose another alias.",
+      "selectionInvalid": "Select valid profiles and library videos. Choose one studio or series at a time.",
+      "videoMissing": "Some videos are no longer in the library. Select the videos again.",
+      "planChanged": "The library or assignments changed. Review the assignment again."
+    },
     "itemEdit": {
       "assetMissing": "This video is no longer in the library",
       "malformed": "The submitted edit is malformed",

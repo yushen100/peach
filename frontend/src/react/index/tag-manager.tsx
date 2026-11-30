@@ -1,6 +1,7 @@
 /* 标签管理：预览影响范围，确认后提交；来源证据与隐藏决定由服务端保存。 */
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import type { SortingState } from '@tanstack/react-table';
 import { Button } from '@/components/base/buttons/button';
 import { apiGet } from '../../api';
 import { tagSkeletonHtml, TAG_PAGE_SIZES } from '../../tag-skeleton';
@@ -11,10 +12,11 @@ import { Note } from '../components/note';
 import { enterPageSelection, exitPageSelection, usePageSelection } from '../components/page-selection';
 import { SelectionDock } from '../components/selection-dock';
 import { useAction } from '../settings/use-action';
-import { ONLINE_TAG_CATEGORIES, TAG_CATEGORIES, tagGroups, type TagView } from './index-data';
-import { TagAlphabet, TagCloud, TagFilters } from './index-tags';
+import { ONLINE_TAG_CATEGORIES, TAG_CATEGORIES, indexOrder, tagGroups, type TagView } from './index-data';
+import { TagAlphabet, TagCloud, TagFilters, TagList } from './index-tags';
 import { TagEditor, useTagStatusCounts, confirmTagOperation, managedTagId, previewTagOperation, toastHost, tagBlockScopeLabel, tagOperation, type Command, type EditorOperation, type ManagedTag, type TagId, type TagScope } from './tag-operations';
 import { contentTrashAction } from './roster-actions';
+import { CatalogAssignment, type MembershipTarget } from './catalog-membership';
 import { t } from '../../i18n';
 
 export type { ManagedTag } from './tag-operations';
@@ -31,14 +33,18 @@ export function TagManager({ search, onSearch, category = 'all', view = 'cloud',
   const [localView, setLocalView] = useState(view);
   const activeCategory = onCategory ? category : localCategory;
   const activeView = onView ? view : localView;
+  const [listSort, setListSort] = useState<SortingState>([]);
+  const sort = activeView === 'list' ? indexOrder(listSort) : undefined;
   const query = search ?? localSearch;
   const [hidden, setHidden] = useState(state === 'hidden');
   const [blocked, setBlocked] = useState(state === 'blocked');
   const counts = useTagStatusCounts(scope);
-  const filter = JSON.stringify([scope, query, activeCategory, activeView, hidden, blocked]);
-  const { pagination, onChange: changePage } = useTagPagination(filter);
+  const inventoryOrder = activeView === 'alphabet' ? 'alphabet' : 'cloud';
+  const filter = JSON.stringify([scope, query, activeCategory, inventoryOrder, hidden, blocked]);
+  const { pagination, onChange: changePage } = useTagPagination(JSON.stringify([filter, sort]));
   const params = new URLSearchParams({ limit:String(pagination.pageSize), offset:String(pagination.pageIndex * pagination.pageSize),
-    q:query, category:activeCategory, view:activeView, state:blocked ? 'blocked' : hidden ? 'hidden' : 'active', scope });
+    q:query, category:activeCategory, view:inventoryOrder, state:blocked ? 'blocked' : hidden ? 'hidden' : 'active', scope });
+  if (sort) params.set('sort', sort);
   const inventory = useQuery({ queryKey:['tag-management', scope, 'page', params.toString()],
     queryFn:({ signal }) => apiGet<TagInventory>(`/api/tag-management?${params}`, signal) });
   useTagPageBounds(inventory.data?.total, pagination, changePage);
@@ -49,6 +55,7 @@ export function TagManager({ search, onSearch, category = 'all', view = 'cloud',
   useEffect(() => { if (selection.size) enterPageSelection() }, [selection]);
   const picked = new Set(selection.keys());
   const [editing, setEditing] = useState<EditorOperation | null>(null);
+  const [assignment, setAssignment] = useState<MembershipTarget[] | null>(null);
   const action = useAction();
   const rows = inventory.data?.items || [];
   const visible = rows;
@@ -62,8 +69,11 @@ export function TagManager({ search, onSearch, category = 'all', view = 'cloud',
     return confirmTagOperation(scoped, plan, signal);
   }, changed => { if (changed) setPicked(new Map()) }) };
   const ids = selected.map(managedTagId);
-  const actions = { online, favorites: online, picked, selecting,
-    edit: (key: string) => { const row = rows.find(row => row.k === key); if (row) { setPicked(new Map([[key, row]])); setEditing('rename') } },
+  const actions = { online, favorites: online, picked, selecting, editProfile: !online,
+    ...(online ? { edit: (key: string) => {
+      const row = rows.find(row => row.k === key);
+      if (row) { setPicked(new Map([[key, row]])); setEditing('rename') }
+    } } : {}),
     rectangle: (keys: string[], add: boolean) => setPicked(current => {
       const hits = new Set(keys);
       return new Map([...(add ? current : []), ...visible.filter(row => hits.has(row.k)).map(row => [row.k, row] as const)]);
@@ -88,9 +98,11 @@ export function TagManager({ search, onSearch, category = 'all', view = 'cloud',
         {inventory.isPending || visible.length ? <FilterActionButton busy={!visible.length} onPress={() => setPicked(current => new Map([...current, ...visible.map(row => [row.k, row] as const)]))}>{t('catalog:tagManager.selectPage')}</FilterActionButton> : null}
         {picked.size ? <FilterActionButton onPress={exitPageSelection}>{t('catalog:tagManager.clearSelection')}</FilterActionButton> : null}
       </>} />
-    {inventory.isPending ? <div dangerouslySetInnerHTML={{ __html:tagSkeletonHtml({ mode:activeView, pageSize:pagination.pageSize }) }} />
+    {inventory.isPending ? <div dangerouslySetInnerHTML={{ __html:tagSkeletonHtml({ mode:activeView, pageSize:pagination.pageSize, selecting }) }} />
       : inventory.isError ? <Note tone="error" action={<Button variant="secondary" onClick={() => void inventory.refetch()}>{t('catalog:shared.retryNow')}</Button>}>{t('catalog:tagManager.loadFailed')}</Note>
-        : visible.length ? (activeView === 'alphabet' ? <TagAlphabet groups={groups} actions={actions} /> : <TagCloud tags={tags} actions={actions} />)
+        : visible.length ? (activeView === 'alphabet' ? <TagAlphabet groups={groups} actions={actions} />
+          : activeView === 'list' ? <TagList tags={tags} actions={actions} managed sorting={{ value: listSort, onChange: setListSort }} />
+            : <TagCloud tags={tags} actions={actions} />)
           : <Note tone="neutral">{t('catalog:tagManager.noMatches')}</Note>}
     {inventory.data ? <div className="mt-5"><DataTableFooter label={t('catalog:tagManager.label')} total={inventory.data.total} pagination={pagination}
       onChange={changePage} unit={t('catalog:peopleIndex.footerUnit')} pageUnit={t('catalog:peopleIndex.footerPageUnit')} pageSizes={TAG_PAGE_SIZES} /></div> : null}
@@ -113,11 +125,16 @@ export function TagManager({ search, onSearch, category = 'all', view = 'cloud',
           items: ids, host: toastHost, done: () => setPicked(new Map()) }] : []),
         /* 本地标签的两种删除分开：删标签本身（关联去掉、作品留着，撤不回），删标签下的作品（进回收站，能撤销）。 */
         ...(online ? [] : [
-          { action: { ...tagOperation({ operation: 'delete' }), danger: true }, items: ids, host: toastHost, done: () => setPicked(new Map()) },
           { action: contentTrashAction<TagId>(t('catalog:tagManager.deleteContent'), Number,
             (count, assets) => t('catalog:rosterActions.tagTrashConfirm', { count, assets })), items: ids, host: toastHost, done: () => setPicked(new Map()) },
+          { action: { ...tagOperation({ operation: 'delete' }), danger: true }, items: ids, host: toastHost, done: () => setPicked(new Map()) },
         ]),
-      ]}>
+      ]} leading={<>
+      {!online && !hidden && selected.length ? <Button variant="secondary" size="small" onClick={() => setAssignment(
+        selected.flatMap(row => row.entity_id ? [{ id: row.entity_id, name: row.k }] : []),
+      )}>
+        <span data-copy-key="catalog.membership.addVideos">{t('catalog:membership.addVideos')}</span>
+      </Button> : null}
       {online ? <Button variant="secondary" size="small" disabled={!selected.length || (blocked && selected.length !== 1)}
         onClick={() => setEditing(blocked ? 'editBlock' : 'rule')}>
         <span data-copy-key={blocked ? 'catalog.tagManager.editBlockScopes' : 'catalog.tagManager.setRule'}>
@@ -125,8 +142,12 @@ export function TagManager({ search, onSearch, category = 'all', view = 'cloud',
       </Button> : null}
       <Button variant="secondary" size="small" disabled={selected.length !== 1} onClick={() => setEditing('rename')}>{t('catalog:shared.rename')}</Button>
       <Button variant="secondary" size="small" disabled={selected.length < 2 || (online && new Set(selected.map(row => row.cat)).size > 1)} onClick={() => setEditing('merge')}>{t('catalog:shared.merge')}</Button>
+    </>}>
+      <Button variant="ghost" size="small" onClick={exitPageSelection}>{t('catalog:tagManager.clearSelection')}</Button>
     </SelectionDock>
     {editing ? <TagEditor key={editing} operation={editing} selected={selected} scope={scope}
       close={() => setEditing(null)} done={() => setPicked(new Map())} /> : null}
+    {assignment?.length ? <CatalogAssignment kind="tag" targets={assignment}
+      close={() => setAssignment(null)} onAdded={() => setPicked(new Map())} /> : null}
   </section>;
 }

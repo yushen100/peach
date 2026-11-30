@@ -317,7 +317,7 @@ const indexRoute: ManagedRoute<IndexOpenProps> = {
   prefetch: (open, signal) => prefetchIndex(open, signal),
   page: (open, actions) => (
     <IndexPage {...open} route={actions.routeIndex} savePreference={actions.savePeopleLayout}
-      exitSelectMode={actions.exitSelectMode} personAvatar={actions.personAvatar} authorAvatar={actions.authorAvatar}
+      exitSelectMode={actions.exitSelectMode} enterSelectMode={actions.enterSelectMode} personAvatar={actions.personAvatar} authorAvatar={actions.authorAvatar}
       tagLabel={tagLabel} openEntity={actions.openEntity} showTags={actions.showIndexTags}
       openFollowAuthor={actions.openFollowAuthor} openFollowTag={actions.openFollowTag} />
   ),

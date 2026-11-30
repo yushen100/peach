@@ -7,11 +7,13 @@
  * 索引页自己不调 `/api/items`：点一个标签或按所选标签显示结果，是回目录按它筛选，那一次
  * 取数归遗留壳的目录网格。 */
 import type { InfiniteData, QueryKey } from '@tanstack/react-query';
+import type { SortingState } from '@tanstack/react-table';
 
 import { firstGrapheme } from '@peach/legacy/core';
 
 import { apiGet } from '../../api';
 import { TAG_PAGE_SIZE } from '../../tag-skeleton';
+import type { PeopleLayout, TagView } from '../../index-skeleton';
 import { IDENTITY_CATEGORIES } from '../../identity-filter';
 import {
   fetchOnlineAuthors, fetchOnlineTags, onlineAuthorsKey, onlineTagsKey,
@@ -22,8 +24,7 @@ import { t } from '../../i18n';
 
 export type IndexKind = 'performers' | 'creators' | 'studios' | 'agencies' | 'series' | 'tags';
 export type IndexScope = 'local' | 'online';
-export type TagView = 'alphabet' | 'cloud';
-export type PeopleLayout = 'big' | 'compact';
+export type { PeopleLayout, TagView } from '../../index-skeleton';
 
 export const INDEX_URL = '/api/index';
 
@@ -133,6 +134,7 @@ export interface IndexProps extends IndexRoute {
   selectMode: boolean;
   /** 页面自己要退出选择模式的两处：按所选标签显示结果，和艺人页切到在线名册。 */
   exitSelectMode(): void;
+  enterSelectMode?(): void;
   /** 本地名册一格的头像（`card-art` 的 `avatarInner` 那条回落链）。 */
   personAvatar(item: IndexPerson, entityKind: string, big: boolean): PersonAvatar;
   /** 在线创作者一格的头像：主页头像优先、归档兜底，都取不到落回首字母。 */
@@ -182,11 +184,17 @@ export function indexSource(route: Pick<IndexRoute, 'kind' | 'q' | 'scope' | 'ca
 export const indexKey = (kind: IndexKind, q: string, category = 'all') =>
   ['index', kind, q, ...(kind === 'tags' || category !== 'all' ? [category] : [])] as const;
 
-export function indexUrl(kind: IndexKind, q: string, category: string, limit: number, offset: number): string {
+export function indexUrl(kind: IndexKind, q: string, category: string, limit: number, offset: number, sort?: string): string {
   const params = new URLSearchParams({ kind, limit: String(limit), offset: String(offset) });
   if (q) params.set('q', q);
   if (category !== 'all') params.set('category', category);
+  if (sort) params.set('sort', sort);
   return `${INDEX_URL}?${params}`;
+}
+
+export function indexOrder(sorting: SortingState): string | undefined {
+  const sort = sorting[0];
+  if (sort?.id === 'name' || sort?.id === 'count') return `${sort.id}-${sort.desc ? 'desc' : 'asc'}`;
 }
 
 type AnyItem = IndexPerson | IndexTag | OnlineAuthor | OnlineTag;
@@ -199,24 +207,25 @@ export interface IndexQuery {
 }
 
 /** 四份数据共用一副分页：下一页的 offset 就是已经取到的条数。 */
-export function indexQuery(source: IndexSource, pageSize: number = PAGE_SIZE.tags): IndexQuery {
+export function indexQuery(source: IndexSource, pageSize: number = PAGE_SIZE.tags, sort?: string): IndexQuery {
   const limit = source.what === 'people' || source.what === 'online-authors' ? PAGE_SIZE.people : pageSize;
   const next = (last: IndexPage<AnyItem>, pages: IndexPage<AnyItem>[]) =>
     last.has_more ? pages.reduce((sum, page) => sum + page.items.length, 0) : undefined;
   const base = { initialPageParam: 0, getNextPageParam: next };
+  const key = (queryKey: QueryKey) => sort ? [...queryKey, 'sort', sort] : queryKey;
   switch (source.what) {
     case 'people':
-      return { ...base, queryKey: indexKey(source.kind, source.q, source.category || 'all'),
-        queryFn: ({ pageParam, signal }) => apiGet(indexUrl(source.kind, source.q, source.category || 'all', limit, pageParam), signal) };
+      return { ...base, queryKey: key(indexKey(source.kind, source.q, source.category || 'all')),
+        queryFn: ({ pageParam, signal }) => apiGet(indexUrl(source.kind, source.q, source.category || 'all', limit, pageParam, sort), signal) };
     case 'tags':
-      return { ...base, queryKey: indexKey('tags', source.q, source.category),
-        queryFn: ({ pageParam, signal }) => apiGet(indexUrl('tags', source.q, source.category, limit, pageParam), signal) };
+      return { ...base, queryKey: key(indexKey('tags', source.q, source.category)),
+        queryFn: ({ pageParam, signal }) => apiGet(indexUrl('tags', source.q, source.category, limit, pageParam, sort), signal) };
     case 'online-authors':
-      return { ...base, queryKey: onlineAuthorsKey(source.q),
-        queryFn: ({ pageParam, signal }) => fetchOnlineAuthors(source.q, limit, pageParam, signal) };
+      return { ...base, queryKey: key(onlineAuthorsKey(source.q)),
+        queryFn: ({ pageParam, signal }) => fetchOnlineAuthors(source.q, limit, pageParam, signal, sort) };
     case 'online-tags':
-      return { ...base, queryKey: onlineTagsKey(source.q, source.category),
-        queryFn: ({ pageParam, signal }) => fetchOnlineTags(source.q, source.category, limit, pageParam, signal) };
+      return { ...base, queryKey: key(onlineTagsKey(source.q, source.category)),
+        queryFn: ({ pageParam, signal }) => fetchOnlineTags(source.q, source.category, limit, pageParam, signal, sort) };
   }
 }
 

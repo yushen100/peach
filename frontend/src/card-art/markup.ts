@@ -24,6 +24,9 @@ export interface FaceFocus {
 export interface FaceRef {
   id?: number | null; has_image?: boolean; image_version?: string; logo_version?: string; avatar_focus?: unknown;
   avatar_stand_in?: boolean;
+  user_image?: boolean | undefined;
+  representative_cover?: CoverItem | undefined;
+  fill_cover?: boolean | undefined;
   rep?: number | null;
   has_avatar?: boolean;
   identity_categories?: string[];
@@ -108,13 +111,16 @@ export function performerLabel(item: { is_jav?: boolean } | null | undefined): s
 export function entityFaceImg({
   kind = 'performer', id = null, hasImage = false, version = '', rep = null, mark = null, logo = '',
   logoVersion = '', logoVariant = 'logo', alt = '', lazy = true, style = '', dropStyle = false, focus = null, thumb = true,
-  standIn = false,
+  standIn = false, preferImage = false, cover, fillCover = false,
 }: {
   kind?: string; id?: number | null | undefined; hasImage?: boolean | undefined; version?: string | null | undefined;
   rep?: number | null | undefined; mark?: number | null | undefined; logo?: string;
   logoVersion?: string | null | undefined; logoVariant?: string; alt?: string;
   lazy?: boolean; style?: string; dropStyle?: boolean; focus?: unknown; thumb?: boolean;
   standIn?: boolean | undefined;
+  preferImage?: boolean;
+  cover?: CoverItem | undefined;
+  fillCover?: boolean;
 } = {}): string {
   const useEntity = !!(id && hasImage);
   const entitySrc = useEntity ? withVersion(`/entity-image?kind=${kind}&id=${id}${thumb ? '&thumb=1' : ''}`, version) : '';
@@ -123,14 +129,15 @@ export function entityFaceImg({
   /* 公司的门面是它自己的标识，不是作品截图——那是某部片的画面，说的是别人的事。
      厂牌走 `/logo`：`logo` 只在调用方问过 `has_logo` 时才有值。变体跟着位置走，
      大位要字标、小位要方形图标。事务所没有标识文件，走官网那条链接的站点圆标 `mark`。 */
-  const useLogo = !!logo;
-  const src = useLogo ? logoUrl(logo, logoVariant, logoVersion)
-    : (entitySrc || avatarSrc || (mark ? `/link-mark?id=${mark}` : ''));
+  const logoSrc = logo ? logoUrl(logo, logoVariant, logoVersion) : '';
+  const coverSrc = cover ? (cover.cover_frame?.front
+    ? coverUrl(cover, thumb ? 2 : 1).replace('/cover?', '/cover?front=1&') : coverUrl(cover, thumb ? 2 : 1)) : '';
+  const first = preferImage ? [entitySrc, logoSrc] : [logoSrc, entitySrc];
+  const [src, ...fallbacks] = [...first, coverSrc, avatarSrc, mark ? `/link-mark?id=${mark}` : ''].filter(Boolean);
   if (!src) return '';
-  const fallbacks = useLogo ? [entitySrc, avatarSrc].filter(Boolean)
-    : (useEntity && avatarSrc ? [avatarSrc] : []);
+  if (src === coverSrc && cover && fillCover) return coverImage(cover, 'big', !lazy, { fill: true, fallbacks });
   // 人脸取景是按实体图算出来的，回落图是另一张照片，脸不在同一位置：只贴给第一环。
-  const framed = useEntity && !useLogo;
+  const framed = useEntity && src === entitySrc;
   const faceBox = framed ? faceBoxAttrs(focus) : '';
   /* 挪和放大是同一份 sidecar 的两半，这里替调用点把挪那一半补上：给了 `focus` 却
      没给 `style` 的，按同一个换算自己算。分开传时漏掉 `style` 不会报错也看不出来
@@ -175,7 +182,8 @@ export function avatarInner(name: string, ref: FaceRef | null | undefined, repId
       kind, id: ref && ref.id, hasImage: !!(ref && ref.has_image), version: ref && ref.image_version,
       rep: ref?.has_avatar && ref.rep ? ref.rep : repId, mark: markId,
       logo: logoName, logoVersion: ref && ref.logo_version, logoVariant, focus: hint, thumb,
-      standIn: !!(ref && ref.avatar_stand_in),
+      standIn: !!(ref && ref.avatar_stand_in), preferImage: !!ref?.user_image, cover: ref?.representative_cover,
+      fillCover: !!ref?.fill_cover,
     }));
 }
 
@@ -239,10 +247,11 @@ export interface CoverItem {
 /* 官方封面那张 `<img>`。人脸位置原样交给页面，锚点由 `coverAnchor` 在加载后算：哪个轴被裁、
    要推多远，只有同时拿到图片和容器的比例才知道。人物在画面里的位置差别很大，写死的锚点会
    把一部分作品裁掉下巴或整个切出画外；取不到人脸就退回固定取景。 */
-export function coverImage(item: CoverItem, layout: 'big' | 'small', eager = false): string {
+export function coverImage(item: CoverItem, layout: 'big' | 'small', eager = false,
+  options: { fill?: boolean; fallbacks?: string[] } = {}): string {
   /* 装了 DMM 竖版正封的，大图位直接用它，小图位仍看整张横图；两张地址都挂在元素上，
      大图／小图原地切换时换图不换元素（`relayoutJavImages`）。 */
-  const front = item.cover_frame?.front && item.poster_box?.method !== 'manual' ? cardFrontUrl(item) : '';
+  const front = !options.fill && item.cover_frame?.front && item.poster_box?.method !== 'manual' ? cardFrontUrl(item) : '';
   const whole = cardCoverUrl(item);
   const src = front && layout === 'big' ? front : whole;
   const pair = front ? ` data-cover-front="${esc(front)}" data-cover-whole="${esc(whole)}"` : '';
@@ -258,9 +267,10 @@ export function coverImage(item: CoverItem, layout: 'big' | 'small', eager = fal
      百分比。`map(Number)` 既是校验也是转义：进到属性里的一定是数字。 */
   const pb = item.poster_box;
   const box = pb ? ` data-posterbox="${[pb.x0, (pb.px || [])[0], (pb.px || [])[1], pb.y0, pb.x1, pb.y1].map(Number).join(' ')}"` : '';
+  const manual = pb?.method === 'manual' ? ' data-poster-manual' : '';
   // 小图看整张（含剧照拼贴），大图只取右侧正封。
   return `<img class="poster cover ${layout === 'small' ? 'whole' : 'front'}" src="${src}"
-    width="640" height="360" alt="" loading="${eager ? 'eager' : 'lazy'}" decoding="async" data-cover-code="${esc(item.code || '')}"${wide ? ' data-wide-sleeve="1"' : ''}${still ? ' data-cover-layout="still"' : ''}${face}${box}${pair} data-drop="self">`;
+    width="640" height="360" alt="" loading="${eager ? 'eager' : 'lazy'}" decoding="async" data-cover-code="${esc(item.code || '')}"${wide ? ' data-wide-sleeve="1"' : ''}${still ? ' data-cover-layout="still"' : ''}${face}${box}${manual}${pair}${options.fill ? ' data-cover-fill' : ''} ${imageFallbackAttrs({ fallbacks: options.fallbacks || [] })}>`;
 }
 
 /** 封面格的两种图：官方封套（取景链接管）或预览图。空串是这一条没有可用的图。 */

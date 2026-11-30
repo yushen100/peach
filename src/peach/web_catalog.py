@@ -646,9 +646,9 @@ def _catalog_order(args):
     return order
 
 
-def q_items(contract: WebContract, args, *, playback_queue=False):
+def q_items(contract: WebContract, args, *, playback_queue=False, assignment=False):
     where, par = catalog_filter(contract, args)
-    if playback_queue:
+    if playback_queue or assignment:
         where.append("a.medium='video' AND a.disposal IS NULL AND a.location<>'online'")
     if args.get('summary_only') == '1':
         count, size, works = _catalog_totals(contract, where, par, args)
@@ -687,7 +687,9 @@ def q_items(contract: WebContract, args, *, playback_queue=False):
         attach_jav_display_fields(r, r.get("tags", ()), r.pop("_entity_kinds", ()),
                                   sources.get(r["id"], ()))
         r.pop("snapshot_path", None)
-        r.pop("path", None)                     # 路径不外发，串流走 id
+        path = r.pop("path", None)
+        if assignment and path:
+            r["file_path"] = path
     attach_saved_follow_cards(contract, rows)
     shown = orientation_member(args)
     attach_multipart_groups(contract, rows, shown)

@@ -135,8 +135,9 @@ function FolderChildren({ nodes, go }: { nodes: MediaFolder[]; go(id: string): v
   </div>;
 }
 
-function FolderTree({ scope, selected, current, go, reportedError }: {
-  scope: FolderScope; selected: string; current: FolderPage | undefined; go(id: string): void; reportedError: unknown;
+export function FolderTree({ scope, selected, current, go, reportedError, showVideoCount }: {
+  scope: FolderScope; selected: string; current?: FolderPage; go(id: string, node: MediaFolder): void;
+  reportedError?: unknown; showVideoCount?: boolean;
 }) {
   const roots = useQuery(folderQuery(scope));
   const [expanded, setExpanded] = useState<Set<Key>>(new Set());
@@ -155,13 +156,18 @@ function FolderTree({ scope, selected, current, go, reportedError }: {
   const render = (node: MediaFolder) => {
     const loaded = childMap.get(node.id);
     return <TreeViewItem key={node.id} id={node.id} label={node.name} icon={RiFolder3Line} expandedIcon={RiFolderOpenLine}
-      iconClassName="size-(--icon-inline)" trailingContent={node.parent ? undefined : node.location === 'local' ? t('catalog:shared.localLabel') : node.location}>
+      iconClassName="size-(--icon-inline)" trailingContent={showVideoCount
+        ? t('catalog:membership.folderCount', { count: node.videos })
+        : node.parent ? undefined : node.location === 'local' ? t('catalog:shared.localLabel') : node.location}>
       {node.has_children ? loaded ? loaded.map(render)
         : <TreeViewItem id={`${node.id}:loading`} label={t('catalog:catalogFolders.loading')} isDisabled /> : null}
     </TreeViewItem>;
   };
   const choose = (selection: Selection) => {
-    if (selection !== 'all') { const id = selection.values().next().value; if (id && !String(id).endsWith(':loading')) go(String(id)); }
+    if (selection === 'all') return;
+    const id = selection.values().next().value;
+    const node = roots.data?.roots.find(row => row.id === id) ?? [...childMap.values()].flat().find(row => row.id === id);
+    if (node) go(node.id, node);
   };
   const failed = [roots.error, ...branches.map(branch => branch.error)].find(error => error && error !== reportedError);
   return <section aria-label={t('catalog:catalogFolders.navigation')} className="catalog-folder-navigation flex min-h-0 min-w-0 flex-col gap-3">
@@ -173,7 +179,7 @@ function FolderTree({ scope, selected, current, go, reportedError }: {
         : deferredSearch ? <div className="flex flex-col gap-1">{searchQuery.isPending ? <div data-skeleton="" aria-busy="true" className="h-8 skeleton-sheen" aria-label={t('catalog:catalogFolders.searching')} />
           : searchQuery.error ? <QueryErrorNote titleKey="catalog:catalogFolders.searchFailed" query={searchQuery} />
           : searchQuery.data?.matches.length ? searchQuery.data.matches.map(node => <Button key={node.id} variant="secondary" size="small" leadingIcon={RiFolder3Line}
-            onClick={() => { setSearch(''); go(node.id) }}>{node.name}</Button>) : <EmptyState size="compact" icon={RiSearchLine} title={t('catalog:catalogFolders.noMatches')}
+            onClick={() => { setSearch(''); go(node.id, node) }}>{node.name}</Button>) : <EmptyState size="compact" icon={RiSearchLine} title={t('catalog:catalogFolders.noMatches')}
               actions={<Button size="small" onClick={() => setSearch('')}>{t('catalog:shared.clearSearch')}</Button>}>{t('catalog:catalogFolders.tryAnotherName')}</EmptyState>}</div>
         : !roots.data?.roots.length ? <EmptyState size="compact" icon={RiFolder3Line} title={t('catalog:catalogFolders.noDirectories')}
           actions={<ButtonLink size="small" href="/settings/library">{t('catalog:shared.addMedia')}</ButtonLink>}>{t('catalog:catalogFolders.addInSettings')}</EmptyState>

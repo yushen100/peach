@@ -19,6 +19,7 @@
 | fc2cmadb.png | `https://fc2cmadb.com/favicon.ico` | 官方站点的 favicon |
 | javarchive.png | `https://javarchive.com/favicon.ico` | 首页声明的 favicon |
 | javdb.png | `https://javdb.com/favicon-32x32.png` | 首页声明的 favicon |
+| missav.png | 现有 MISSAV 站标缓存，原图为 `https://missav.ws/img/favicon.png`，经 `link_marks` 渲染为 128×128 PNG，SHA-256 `1129383EC97B79C66FEDD33D092E5B3C9DEA50059920137A52CB71E239748A9B` | 资料外链在没有缓存时仍可显示已核对的站标 |
 | javbus.png | `https://www.javbus.com/favicon.ico` | 官方站点的 favicon |
 | avbase.png | `https://www.avbase.net/favicon.ico` | 首页需验证，公开 favicon 可读取 |
 | r18dev.png | 已有 `https://r18.dev/` 站标缓存 | 复用 dev 字标；官方 favicon 核对为同一标识 |
@@ -28,4 +29,4 @@
 | stashdb.png | [Stash v0.31.0 的 favicon](https://github.com/stashapp/stash/blob/v0.31.0/ui/v2.5/public/favicon.png)，SHA-256 `AFE9625B620E048BDEE395C5308FF1DAA1EC5E597E3B0DE77D933C3AA4FE3BAE`，2026-11-21 | 按用户选择，StashDB 使用 Stash 应用的原色标志 |
 | iwara.png | `https://www.iwara.tv/logo.png`（首页唯一声明的 icon，540×540，25,990 B，SHA-256 `00E00534BCD49920E030536DD83652A7B74E3DAE3C5F8C88CB298CB0F9539F05`），经 `link_marks.render_mark` 合成 | 官方 logo、manifest 的 192/512 图标与 Google 图标缓存都是透明底纯白字形，原样显示在浅色主题下看不见；按外链圆标的单色字形规则换成中性深灰圆底白字，与 `/link-mark` 的 Iwara 圆标一致 |
 
-取证：javten、fc2ppvdb、avwikidb、github 为 2026-09-30，minnano-av 为 2026-10-01，iwara 为 2026-11-07，其余为 2026-10-19。五个既有静态入口经 `/site-icon/{name}.png` 提供；`/site-mark?source=…` 优先提供本目录中对应的已核对资源。浏览器不向外部图标服务发请求。
+取证：javten、fc2ppvdb、avwikidb、github 为 2026-09-30，minnano-av 为 2026-10-01，iwara 为 2026-11-07，MISSAV 为 2026-11-30，其余为 2026-10-19。已登记的静态入口经 `/site-icon/{name}.png` 提供；`/site-mark?source=…` 优先提供本目录中对应的已核对资源。浏览器不向外部图标服务发请求。

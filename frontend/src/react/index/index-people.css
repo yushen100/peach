@@ -1,10 +1,10 @@
 /* 名册格（索引页与资料页名册同一格）：格底 `--ground`，头像框取占位底 `--media-placeholder`，
  * 首字与读数 `--muted`，首字用 Bahnschrift。头像框是半透明的一层，压在格底和悬停底上都深（浅色）
  * 或亮（暗色）一档，没有头像时圆框照样看得出来。悬停时主文字色掺 6% 进格底。 */
-.peach-react [data-index-grid] [data-index-cell] {
+.peach-react [data-index-grid]:not([data-layout="list"]) [data-index-cell] {
   background: var(--ground);
 }
-.peach-react [data-index-grid] [data-index-cell]:hover {
+.peach-react [data-index-grid]:not([data-layout="list"]) [data-index-cell]:hover {
   background: color-mix(in srgb, var(--ink) 6%, var(--ground));
 }
 /* 字体写在头像框上、首字继承：首字那枚 span 的类名由 `card-art` 的 `avatarInner` 给，React 产物不点名旧类。 */
@@ -17,10 +17,33 @@
 .peach-react [data-index-grid] [data-person-ring][data-native-clamp="true"] img {
   object-fit: cover;
 }
+.peach-react [data-person-ring] img[data-cover-fill] {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--cover-x, 50%) var(--cover-y, 50%);
+}
+.peach-react [data-person-ring] img[data-cover-fill="panel"] {
+  inset: var(--panel-top) auto auto var(--panel-left);
+  width: auto;
+  height: var(--panel-height);
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  aspect-ratio: var(--panel-aspect);
+  object-fit: fill;
+  clip-path: inset(var(--panel-clip));
+}
 .peach-react [data-index-grid] [data-index-readout] {
   color: var(--muted);
 }
-.peach-react .index-feed-mark>span{color:var(--feed-mark);background:color-mix(in srgb,var(--feed-mark) 16%,var(--ground))}
+.peach-react [data-index-feed] {
+  width: 1.15em;
+  height: 1.15em;
+  color: var(--feed-mark);
+  background: color-mix(in srgb, var(--feed-mark) 16%, var(--ground));
+}
+.peach-react [data-index-feed] svg { width: .8em; height: .8em; }
 /* 勾放在左上角，右上角留给订阅标记。描边与勾选填色跟随主题前景。 */
 .peach-react [data-index-grid] [data-index-cell] [data-media-check] { right: auto; left: 10px; }
 .peach-react [data-index-grid][data-select-mode] [data-index-cell] [data-media-check] { display: grid; }
@@ -29,4 +52,34 @@
   border-color: var(--ink);
   background: var(--ink);
   color: var(--ground);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ground) 68%, transparent), 0 3px 12px #0008;
+}
+
+/* 同一行的版式、收藏、表单和筛选入口共用默认控件高度。 */
+[data-index-head] :is([data-index-actions] > button, [data-index-layout]) {
+  height: var(--control-h);
+  min-height: var(--control-h);
+}
+[data-index-head] [data-index-search] { min-width: 4rem; }
+@media (width < 761px) {
+  [data-index-head]:has([data-index-actions]) :is([data-index-count], #indexCount) { flex-basis: auto; }
+  [data-index-head] [data-index-actions] { margin-inline-start: auto; }
+}
+
+/* 首屏骨架保留独立表格，接管后的列宽由公共 DataTable 保存。 */
+[data-index-list]:not([data-rac]) { table-layout: fixed; }
+[data-index-list]:not([data-rac]) [data-table-space] { width: 0; padding: 0; }
+[data-index-list-skeleton] [data-index-skeleton-sort] { position: relative; }
+[data-index-list-skeleton] [data-index-skeleton-sort]::after {
+  content: "";
+  position: absolute;
+  inset: 20% 0 20% auto;
+  border-right: 1px solid var(--line);
+}
+@media (width < 500px) {
+  [data-index-list-skeleton] col[data-index-list-actions] { width: 76px !important; }
+  [data-index-list-skeleton] col[data-index-list-summary] { width: 96px !important; }
+}
+.peach-react :is([data-index-grid][data-layout="list"], [data-tag-index-list]) [data-rectangle-hit] td {
+  background: var(--color-background-secondary-hover);
 }

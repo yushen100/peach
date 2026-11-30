@@ -25,6 +25,29 @@ describe('本地与在线艺人共用名册布局', () => {
   let browser: Browser;
   before(async () => { browser = await launch() });
   after(async () => { await browser?.close() });
+  it('在名册列表拖动框选后保留全部命中行', { timeout: 60_000 }, async () => {
+    const opened = await visit(browser, '/performers', VIEWPORTS[0]);
+    try {
+      const page = opened.page;
+      await page.route('**/api/index?**', route => route.fulfill({ json: {
+        items: [1, 2, 3].map(id => ({ k: `档案 ${id}`, n: 4 - id, entity_id: 900 + id })),
+        has_more: false,
+      } }));
+      await page.reload();
+      await page.getByRole('radio', { name: '列表', exact: true }).press('Space');
+      const table = page.locator('table[data-index-list][role="grid"]');
+      const rows = table.locator('tbody tr');
+      const start = (await rows.first().boundingBox())!;
+      const end = (await rows.nth(2).boundingBox())!;
+      await page.mouse.move(start.x + start.width / 2, start.y + 8);
+      await page.mouse.down();
+      await page.mouse.move(end.x + end.width - 24, end.y + end.height - 4, { steps: 12 });
+      await table.locator('[data-rectangle-hit]').nth(2).waitFor();
+      await page.mouse.up();
+      await table.locator('[data-board-selected]').nth(2).waitFor();
+      assert.equal(await table.locator('[data-board-selected]').count(), 3);
+    } finally { await opened.close() }
+  });
   for (const path of ['/tags', '/tags?scope=online', '/performers', '/performers?scope=online', '/creators', '/studios', '/agencies', '/series']) {
     it(`索引标题和操作同排，搜索框按可用空间收缩（${path}）`, { timeout: 60_000 }, async () => {
       const opened = await visit(browser, path, VIEWPORTS[0]);
@@ -39,9 +62,11 @@ describe('本地与在线艺人共用名册布局', () => {
             const title = head.querySelector('h2')!.getBoundingClientRect();
             const search = head.querySelector('[data-index-search]')?.getBoundingClientRect();
             const controls = [...head.querySelectorAll('[data-shortcuts-trigger],[data-tag-mode],[data-index-layout]')];
+            const actions = [...head.querySelectorAll('[data-index-actions] > button')];
             return {
               searchWidth: search?.width ?? null,
               centers: [...(search ? [search] : []), ...controls.map(node => node.getBoundingClientRect())].map(box => (box.top + box.bottom - title.top - title.bottom) / 2),
+              heights: [...(search ? [search.height] : []), ...[...controls, ...actions].map(node => node.getBoundingClientRect().height)],
               contained: controls.every(node => { const box = node.getBoundingClientRect(); return box.left >= 0 && box.right <= innerWidth }),
               overflow: document.documentElement.scrollWidth > innerWidth,
             };
@@ -51,6 +76,7 @@ describe('本地与在线艺人共用名册布局', () => {
             await settle(page);
             const shown = await read();
             assert.ok(shown.centers.every(delta => Math.abs(delta) < 1), `${width}px 操作或搜索框没有和标题同排：${JSON.stringify(shown)}`);
+            assert.ok(shown.heights.every(height => Math.abs(height - shown.heights[0]!) < 1), `${width}px 控件高度不同：${shown.heights}`);
             // 标签页的查找在筛选浮层里，页头没有搜索框。
             if (path.startsWith('/tags')) assert.equal(shown.searchWidth, null);
             else assert.ok(shown.searchWidth !== null && shown.searchWidth >= 64 && shown.searchWidth <= 320, `${width}px 搜索框没有保持可输入宽度：${shown.searchWidth}`);
@@ -63,7 +89,7 @@ describe('本地与在线艺人共用名册布局', () => {
     });
   }
   for (const viewport of VIEWPORTS) {
-    it(`订阅标记在两种名册版式中可见（${viewport.name}）`, { timeout: 60_000 }, async () => {
+    it(`订阅标记在各名册版式中可见（${viewport.name}）`, { timeout: 60_000 }, async () => {
       const opened = await visit(browser, '/performers', viewport);
       try {
         const page = opened.page;
@@ -80,8 +106,9 @@ describe('本地与在线艺人共用名册布局', () => {
           body: '<svg xmlns="http://www.w3.org/2000/svg" width="180" height="190"><rect width="180" height="190" fill="#888"/></svg>',
         }));
         await page.reload({ waitUntil: 'load' });
-        for (const label of ['紧凑 · 圆形头像', '大图 · 竖幅头像']) {
+        for (const [label, layout] of [['紧凑 · 圆形头像', 'compact'], ['大图 · 竖幅头像', 'big'], ['列表', 'list']]) {
           await page.getByRole('radio', { name: label, exact: true }).press('Space');
+          await page.locator(`#index [data-index-grid][data-layout="${layout}"]`).waitFor();
           const marker = page.locator('#index [data-k="已订阅人物"]').getByRole('img', { name: '已订阅新作', exact: true });
           await marker.waitFor({ timeout: 5_000 });
           await page.waitForFunction(() => {
@@ -95,7 +122,7 @@ describe('本地与在线艺人共用名册布局', () => {
               document.documentElement.classList.toggle('dark', dark);
             }, dark);
             const tone = await marker.evaluate(node => {
-              const badge = node.firstElementChild!;
+              const badge = node;
               const probe = document.createElement('span');
               probe.style.color = 'var(--feed-mark)'; node.append(probe);
               const orange = getComputedStyle(probe).color; probe.remove();
@@ -106,7 +133,8 @@ describe('本地与在线艺人共用名册布局', () => {
           }
           assert.equal(await marker.evaluate(node => {
             const a = node.getBoundingClientRect(), b = node.closest('[data-index-cell]')!.getBoundingClientRect();
-            return a.width >= 16 && a.height >= 16 && a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom;
+            return a.width >= 14 && Math.abs(a.width - a.height) < 0.5
+              && a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom;
           }), true);
           assert.equal(await marker.evaluate(node => {
             const box = node.getBoundingClientRect();
@@ -114,10 +142,10 @@ describe('本地与在线艺人共用名册布局', () => {
               const hit = document.elementFromPoint((box.left + box.right) / 2, y);
               return hit === node || (hit !== null && node.contains(hit));
             });
-          }), true, 'RSS 标记应完整显示在头像上方');
+          }), true, 'RSS 标记应完整可见');
           assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
           await page.locator('#index [data-index-grid]').screenshot({
-            path: `../build/continuation-rss/rss-${viewport.name}-${label.startsWith('紧凑') ? 'compact' : 'big'}.png`,
+            path: `../build/continuation-rss/rss-${viewport.name}-${layout}.png`,
           });
         }
         following = false;

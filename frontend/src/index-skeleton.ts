@@ -14,13 +14,19 @@ import { islandButton, islandShortcutsEntry, islandSearchInput } from './island-
 import { t } from './i18n';
 
 export type IndexPageKind = 'performers' | 'creators' | 'studios' | 'agencies' | 'series' | 'tags';
+export type PeopleLayout = 'big' | 'compact' | 'list';
+export type TagView = 'alphabet' | 'cloud' | 'list';
+
+export const INDEX_PROFILE_KINDS: Partial<Record<IndexPageKind, 'performer' | 'studio' | 'agency' | 'series' | 'tag'>> = {
+  performers: 'performer', studios: 'studio', agencies: 'agency', series: 'series', tags: 'tag',
+};
 
 /** 地址栏上的那几项。 */
 export interface IndexParams {
   kind: IndexPageKind;
   q: string;
   scope: 'local' | 'online';
-  view: 'alphabet' | 'cloud';
+  view: TagView;
   category: string;
 }
 
@@ -43,17 +49,24 @@ const SERIES_LAYOUTS = [['big', t('catalog:peopleIndex.layoutLargeSeries'), 'max
 const MAKER_INDEX_KINDS = [['studios', t('catalog:shared.studios'), 'clapperboard'], ['series', t('catalog:shared.series'), 'file-stack'], ['agencies', t('catalog:shared.agencies'), 'briefcase']] as const;
 const INDEX_SCOPES = [['local', t('catalog:shared.localLabel'), 'hard-drive'], ['online', t('catalog:shared.online'), 'rss']] as const;
 const PEOPLE_INDEX_TABS = [['performers', t('catalog:shared.performers'), 'user-round'], ['creators', t('catalog:shared.sellers'), 'user-round'], ['online', t('catalog:shared.online'), 'rss']] as const;
-const TAG_VIEWS = [['cloud', t('catalog:peopleIndex.tagCloud'), 'tags'], ['alphabet', t('catalog:peopleIndex.alphabetical'), 'text-aa']] as const;
+const LIST_LAYOUT = ['list', t('catalog:catalogList.viewList'), 'table'] as const;
+export const TAG_VIEWS = [['cloud', t('catalog:peopleIndex.tagCloud'), 'tags'], ['alphabet', t('catalog:peopleIndex.alphabetical'), 'text-aa'], LIST_LAYOUT] as const;
+
+export const peopleLayouts = (kind: IndexPageKind) => [
+  ...(kind === 'series' ? SERIES_LAYOUTS : kind === 'studios' || kind === 'agencies' ? COMPANY_LAYOUTS : PEOPLE_LAYOUTS),
+  LIST_LAYOUT,
+] as const;
 
 /** 存着的版式偏好，认不出的回到大图。 */
-export const peopleLayoutOf = (saved: unknown): 'big' | 'compact' => (saved === 'compact' ? 'compact' : 'big');
+export const peopleLayoutOf = (saved: unknown): PeopleLayout => saved === 'compact' || saved === 'list' ? saved : 'big';
 
-/** 地址栏上的那几项。范围与视图只认两个值；类型由页面按这一套词表核对，认不出的回到全部。 */
+/** 地址栏上的版式与类型，未知类型由页面按当前词表回退。 */
 export function indexParams(kind: IndexPageKind, search: string): IndexParams {
   const params = new URLSearchParams(search);
+  const view = params.get('view');
   return {
     kind, q: params.get('q') || '', scope: params.get('scope') === 'online' ? 'online' : 'local',
-    view: params.get('view') === 'cloud' ? 'cloud' : 'alphabet', category: params.get('category') || 'all',
+    view: view === 'cloud' || view === 'list' ? view : 'alphabet', category: params.get('category') || 'all',
   };
 }
 
@@ -75,16 +88,23 @@ const tagFilterSkeletonHtml = (view: string, online: boolean, q: string) => `<di
         <span data-entity-sep aria-hidden="true"></span><span data-filter-fields>${filterDropdownSkeletonHtml('index-tag-category', t('catalog:tagFilters.tagType'))}</span>
       </span></div></div></div>`;
 
-export function indexPlaceholderHtml({ kind, q, scope, view, category }: IndexParams, layout: 'big' | 'compact'): string {
+export function indexPlaceholderHtml({ kind, q, scope, view, category }: IndexParams, layout: PeopleLayout): string {
   const title = INDEX_TITLES[kind] || t('catalog:shared.tags'), people = kind !== 'tags', company = kind === 'studios' || kind === 'agencies' || kind === 'series';
   const noun = INDEX_NOUNS[kind] || t('catalog:peopleIndex.nounTags');
   const switcher = people
-    ? iconSwitchHtml('people-layout', t('catalog:peopleIndex.layout', { title: noun }), kind === 'series' ? SERIES_LAYOUTS : company ? COMPANY_LAYOUTS : PEOPLE_LAYOUTS, layout) : '';
+    ? iconSwitchHtml('people-layout', t('catalog:peopleIndex.layout', { title: noun }), peopleLayouts(kind), layout) : '';
+  const profile = scope === 'local' ? INDEX_PROFILE_KINDS[kind] : undefined;
+  const disabled = 'data-skeleton-action disabled tabindex="-1"';
+  const actions = profile ? `<div data-index-actions class="flex flex-none items-center gap-2 max-board-narrow:order-1">
+      ${islandButton({ variant: 'secondary', glyph: profile === 'performer' ? 'user-add' : 'file-add', label: t('catalog:membership.create.' + profile), attrs: disabled })}
+      ${profile === 'tag' ? '' : islandButton({ variant: 'ghost', glyph: 'pencil', label: t('catalog:membership.manage'), attrs: disabled })}
+    </div>` : '';
   return `<div class="ihead peach-react" data-index-head>
       <h2 class="disp indexheading">${title}</h2>
       ${people ? '<span class="mono" id="indexCount"><span class="countskeleton"></span></span>' : ''}${switcher}
       ${islandShortcutsEntry('default')}
       ${kind === 'tags' ? islandButton({variant: 'ghost', glyph: 'pencil', attrs: `data-tag-mode data-skeleton-action disabled tabindex="-1" aria-label="${t('catalog:peopleIndex.manageTags')}"` }) : ''}
+      ${actions}
       ${people ? `<div data-index-search class="ml-auto min-w-0 max-w-80 flex-1">${islandSearchInput('', q, t('catalog:peopleIndex.filterTitle', { title: noun }))}</div>` : ''}
     </div>
     ${kind === 'tags' ? tabs(INDEX_SCOPES, scope, t('catalog:peopleIndex.tagScope')) : kind === 'performers' || kind === 'creators'
@@ -99,7 +119,7 @@ const skeletonKeyOf = (html: string) => html.match(/data-skeleton="([^"]*)"/)?.[
 
 /** 把这一页的骨架铺进容器。屏幕上已经是同一张骨架就别重画：深链冷启动时首屏骨架先铺过一遍，innerHTML 换
  *  新节点会把 shimmer 从头放一遍。 */
-export function paintIndexSkeleton(container: HTMLElement, params: IndexParams, layout: 'big' | 'compact'): void {
+export function paintIndexSkeleton(container: HTMLElement, params: IndexParams, layout: PeopleLayout): void {
   const placeholder = indexPlaceholderHtml(params, layout);
   if (container.querySelector<HTMLElement>('[data-skeleton]')?.dataset.skeleton !== skeletonKeyOf(placeholder)) {
     container.innerHTML = placeholder;

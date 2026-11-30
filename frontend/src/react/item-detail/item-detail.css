@@ -145,7 +145,7 @@
    显式设置 stroke/fill，保持图标轮廓。 */
 .peach-react :is([data-item-detail], [data-follow-detail]) [data-title-tools] { display: flex; align-items: center; gap: 6px; margin: 6px 0 0; flex-wrap: nowrap; }
 .peach-react :is([data-item-detail], [data-follow-detail]) [data-title-tools]:not(:has(:is(button, [data-title-tool-link]):not([hidden]))) { display: none; }
-.peach-react :is([data-item-detail], [data-follow-detail]) [data-title-tools] :is(button, a:where([data-title-tool-link])) {
+.peach-react :is([data-detail-edit-control]:where(:not([data-media-overlay-action])), :is([data-item-detail], [data-follow-detail]) [data-title-tools] :is(button, a:where([data-title-tool-link]))) {
   width: var(--control-h-inline);
   height: var(--control-h-inline);
   display: inline-grid;
@@ -163,16 +163,16 @@
 /* 取景键包在一层 24px 行高的块级宿主里，按钮按 inline-grid 落在行框基线上，这一排高 26.5px，
    同排的键居中后下移 0.25px，侧栏下方各块的纵向位置都以这一排为准。 */
 .peach-react [data-item-detail] [data-title-tools] [data-cover-crop-host] { display: contents; }
-.peach-react :is([data-item-detail], [data-follow-detail]) [data-title-tools] :is(button, a:where([data-title-tool-link])) svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; }
-.peach-react :is([data-item-detail], [data-follow-detail]) [data-title-tools] :is(button, a:where([data-title-tool-link])) > svg {
+.peach-react :is([data-detail-edit-control]:where(:not([data-media-overlay-action])), :is([data-item-detail], [data-follow-detail]) [data-title-tools] :is(button, a:where([data-title-tool-link]))) svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; }
+.peach-react :is([data-detail-edit-control]:where(:not([data-media-overlay-action])), :is([data-item-detail], [data-follow-detail]) [data-title-tools] :is(button, a:where([data-title-tool-link]))) > svg {
   display: block;
   margin: 0;
   flex-shrink: 0;
   align-self: center;
   justify-self: center;
 }
-.peach-react :is([data-item-detail], [data-follow-detail]) [data-title-tools] :is(button, a:where([data-title-tool-link])):hover { background: var(--hover); color: var(--ink); }
-.peach-react :is([data-item-detail], [data-follow-detail]) [data-title-tools] button:disabled {
+.peach-react :is([data-detail-edit-control]:where(:not([data-media-overlay-action])), :is([data-item-detail], [data-follow-detail]) [data-title-tools] :is(button, a:where([data-title-tool-link]))):hover { background: var(--hover); color: var(--ink); }
+.peach-react :is([data-detail-edit-control]:where(:not([data-media-overlay-action])), :is([data-item-detail], [data-follow-detail]) [data-title-tools] button):disabled {
   background: var(--sunk);
   border-color: var(--line-soft);
   color: var(--muted);

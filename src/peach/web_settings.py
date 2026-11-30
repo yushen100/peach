@@ -40,6 +40,7 @@ _SIDEBAR_ORDER_BEFORE_AI = (
 #: 可以加进侧栏、但默认不在的入口。播放列表和沉浸模式都是从一条作品或一个索引里
 #: 发起的动作，常驻一格换来的是每次都要跳过它，所以归到这里等人自己加。
 OPTIONAL_SIDEBAR_KEYS = (
+    "series", "agencies",
     "playlists", "immerse",
     "stats", "review", "data-cleanup", "trash", "follow-manage", "quality",
 )

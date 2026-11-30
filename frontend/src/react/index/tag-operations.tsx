@@ -190,7 +190,7 @@ export function TagEditor({ operation, selected, close, done, scope = 'local' }:
     const title = given.operation === 'rule' ? t(named ? 'catalog:tagManager.addRule' : 'catalog:tagManager.setRule')
       : given.operation === 'editBlock' ? t('catalog:tagManager.editBlockScopes') : TAG_ACTION_LABELS[given.operation];
     const dialog = formModal({ title,
-      confirmLabel: t('catalog:tagOperations.previewImpact'), confirmDisabled: true,
+      confirmLabel: t('catalog:tagOperations.previewImpact'), confirmDisabled: true, deferShow: true,
       body: '<div class="peach-react" data-tag-editor-fields></div>',
       onConfirm: async () => {
         const { name, target_id, scopes, hide, block } = draft.current;
@@ -218,7 +218,8 @@ export function TagEditor({ operation, selected, close, done, scope = 'local' }:
     });
     return () => { controller.abort(); dialog.close() };
   }, []);
-  /* 「保留哪一个」的下拉挂进这个弹层自己的 dialog：落在 body 或详情舞台上会被后开的模态框盖住，看起来是空下拉。 */
+  useEffect(() => { view?.dialog.show() }, [view]);
+  /* 「保留哪一个」的下拉挂进这个弹层自己的 dialog。 */
   return view ? createPortal(<UNSAFE_PortalProvider getContainer={() => overlayHost(view.dialog.dialog)}>
     <TagFields operation={initial.current.operation} selected={initial.current.selected} dialog={view.dialog}
       initialDraft={draft.current}

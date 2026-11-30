@@ -1,4 +1,4 @@
-.peach-react :is([data-namepick-toggle], [data-entity-action]) {
+.peach-react [data-entity-action] {
   display: grid;
   flex: none;
   place-items: center;
@@ -11,9 +11,23 @@
   color: var(--muted);
   cursor: pointer;
 }
-.peach-react :is([data-namepick-toggle], [data-entity-action]):is(:hover, [data-hovered]) { background: var(--hover); color: var(--ink); }
-.peach-react :is([data-namepick-toggle], [data-entity-action]):focus-visible { outline: 2px solid var(--tungsten); outline-offset: 2px; }
-.peach-react :is([data-namepick-toggle], [data-entity-action]) svg { width: 16px; height: 16px; fill: none; stroke: currentColor; }
+.peach-react [data-entity-action]:is(:hover, [data-hovered]) { background: var(--hover); color: var(--ink); }
+.peach-react [data-entity-action]:focus-visible { outline: 2px solid var(--tungsten); outline-offset: 2px; }
+.peach-react [data-entity-action] svg { width: 16px; height: 16px; fill: none; stroke: currentColor; }
+.peach-react [data-catalog-add-videos][data-entity-action] {
+  display: inline-flex;
+  width: auto;
+  gap: 6px;
+  padding-inline: 9px;
+}
+.peach-react [data-entity-title] { --control-h-inline: 32px; }
+.peach-react [data-entity-title] [data-entity-action] {
+  border-color: var(--line);
+  background: var(--surface);
+}
+.peach-react [data-entity-title] [data-entity-action]:is(:hover, [data-hovered]) {
+  background: var(--hover);
+}
 .peach-react [data-favorite][aria-pressed="true"] { color: var(--color-yellow-500); }
 .peach-react [data-favorite][aria-pressed="true"] svg { fill: currentColor; }
 .peach-react [data-favorite][aria-busy="true"] { color: var(--muted); cursor: wait; }

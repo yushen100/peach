@@ -1,4 +1,4 @@
-/* 实体资料页的资料卡（`entity-hero-page.tsx`、`hero-pop.tsx`、`name-picker.tsx`）。
+/* 实体资料页的资料卡（`entity-hero-page.tsx`、`hero-pop.tsx`、`profile-editor.tsx`）。
  *
  * 取值同这块迁到 React 之前壳里那一版：`web/css/07-entity.css` 的资料卡一族加 Board 覆盖层
  * （`web/board.css` 的 `.entityhero` 那几条与首页头像格那套共享规则），以及
@@ -126,9 +126,9 @@
 
 /* ── 身份 ── */
 .peach-react [data-entity-identity] { min-width: 0; max-width: 100%; }
-/* 统称选择器贴着标题：它改的就是标题上那个名字，隔开就看不出改的是哪一个。 */
 .peach-react [data-entity-title] {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   min-width: 0;
@@ -144,20 +144,6 @@
   letter-spacing: 0;
   overflow-wrap: anywhere;
 }
-.peach-react [data-namepick-toggle] svg,
-.peach-react [data-namepick-menu] svg {
-  width: 16px;
-  height: 16px;
-  flex: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-/* 菜单项的字形与名字同行。 */
-.peach-react [data-namepick-menu] svg { width: var(--icon-inline); height: var(--icon-inline); }
-
 /* 名字下面那一行。分类在最左侧，各项带图标；装不下就整项换行。 */
 .peach-react [data-entity-alias] {
   margin-bottom: 0;
@@ -585,50 +571,6 @@
   text-overflow: ellipsis;
 }
 
-/* ── 名字与别名菜单 ──
- * 面板本身是 BoardUI 的菜单面；菜单项同旧锚定菜单那一行：36px 高、10px 圆角、次级字色，悬停
- * 抬一档底色。勾只给当前统称，未选中那几行也占着同样宽度的位置，切换时整列文字不横跳。 */
-.peach-react [data-namepick-menu] {
-  width: min(260px, calc(100vw - 16px));
-  font: var(--board-body);
-  letter-spacing: 0;
-}
-.peach-react [data-namepick-list],
-.peach-react [data-namepick-list] > section { display: grid; gap: 2px; outline: none; }
-.peach-react [data-namepick-menu] [role^="menuitem"] {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 8px;
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 36px;
-  padding: 8px;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--muted);
-  text-align: left;
-  overflow-wrap: anywhere;
-  outline: none;
-  cursor: pointer;
-}
-.peach-react [data-namepick-menu] [role^="menuitem"]:is([data-hovered], [data-focus-visible]) {
-  background: var(--hover);
-  color: var(--ink);
-}
-.peach-react [data-namepick-menu] [role="menuitemradio"] svg { visibility: hidden; }
-.peach-react [data-namepick-menu] [aria-checked="true"] {
-  background: color-mix(in srgb, var(--ink) 10%, var(--surface));
-  color: var(--ink);
-}
-.peach-react [data-namepick-menu] [aria-checked="true"] svg { visibility: visible; }
-.peach-react [data-namepick-menu] [data-namepick-delete] { color: var(--color-text-error-primary); }
-.peach-react [data-namepick-menu] [data-namepick-delete]:is([data-hovered], [data-focus-visible]) {
-  background: var(--gradient-button-danger-default);
-  color: var(--color-text-white);
-}
-.peach-react [data-namepick-rule] { height: 0; margin: 4px 1px; border: 0; border-top: 1px solid var(--border-10); }
-
 /* ── 窄屏 ──
  * 单列居中，头像在名字上方（参考 beeg 的资料页）。 */
 @media (max-width: 760px) {
@@ -639,16 +581,14 @@
     padding: 16px;
     text-align: center;
   }
-  /* 单列时没有「右边那列有多高」可跟，尺寸钉住 96px；写在外层自己身上才压得过按行数给的那一档，
-   * 换头像加号的宿主跟着同一个变量叠在圆框上。 */
   .peach-react [data-entity-portrait-wrap] { --portrait-size: 96px; }
   .peach-react [data-entity-portrait] { width: 96px; }
   .peach-react [data-entity-identity] { width: 100%; }
   .peach-react [data-entity-foot] { padding: 10px 16px; }
   .peach-react :is([data-entity-title], [data-entity-identity] > [data-pending-work]) { justify-content: center; }
   /* 这枚开关紧挨着名字，画的仍是 32px，命中区由一层伸出去、不着墨的方块补到 44px。 */
-  .peach-react [data-namepick-toggle] { position: relative; }
-  .peach-react [data-namepick-toggle]::after {
+  .peach-react [data-entity-title] [data-profile-edit-open] { position: relative; }
+  .peach-react [data-entity-title] [data-profile-edit-open]::after {
     position: absolute;
     top: 50%;
     left: 50%;
@@ -657,7 +597,6 @@
     content: "";
     transform: translate(-50%, -50%);
   }
-  .peach-react [data-namepick-menu] [role^="menuitem"] { min-height: 44px; }
   .peach-react [data-entity-alias] { margin-bottom: 10px; }
   .peach-react :is([data-entity-alias="meta"], [data-meta-item="names"]) { justify-content: center; }
   /* 外链窄屏下横滚，不换行。居中写 `safe center`：装不下时贴左，溢出的那几条才滑得到。滚动的
@@ -680,4 +619,7 @@
   .peach-react [data-entity-links]::-webkit-scrollbar { display: none; }
   .peach-react [data-entity-card] [data-entity-links] > * { flex: none; }
   .peach-react [data-entry-marks] { justify-content: center; }
+}
+@media (width >= 40rem) {
+  .peach-react [data-profile-source-field] { flex-basis: calc((100% - var(--spacing) * 3) / 2); }
 }

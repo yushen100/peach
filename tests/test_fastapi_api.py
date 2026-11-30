@@ -1520,7 +1520,7 @@ class FastApiContractTests(unittest.IsolatedAsyncioTestCase):
     async def test_bundled_site_icons_require_auth_and_validate_names(self):
         from peach.config import PROJECT_ROOT
         self.assertEqual((await self.client.get('/site-icon/github.png')).status_code, 401)
-        for name in ('javten', 'fc2ppvdb', 'avwikidb', 'minnano-av', 'github'):
+        for name in ('javten', 'fc2ppvdb', 'avwikidb', 'minnano-av', 'github', 'javdb', 'missav'):
             response = await self.client.get(f'/site-icon/{name}.png?t=secret')
             self.assertEqual(response.status_code, 200)
             self.assertEqual(response.headers['content-type'], 'image/png')
@@ -2407,6 +2407,138 @@ class FastApiContractTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([ref["user_created"] for ref in item["entity_refs"]["performer"] if ref["name"] == "自建艺人"], [True])
         stale = await self.client.post("/api/item-edit?t=secret", json={**body, "expected_revision": -1})
         self.assertEqual(stale.status_code, 409)
+
+    async def test_catalog_assignment_search_displays_file_path_only_for_assignment(self):
+        catalog = (await self.client.get("/api/items?t=secret&limit=1")).json()["items"][0]
+        params = {"q": catalog["name"], "limit": 10, "t": "secret"}
+        denied = await self.client.get("/api/catalog-membership/videos", params={"q": catalog["name"]})
+        self.assertEqual(denied.status_code, 401)
+        assignment = await self.client.get("/api/catalog-membership/videos", params=params)
+        self.assertEqual(assignment.status_code, 200, assignment.text)
+        item = next(item for item in assignment.json()["items"] if item["id"] == catalog["id"])
+        self.assertIn(item["name"], item["file_path"])
+        self.assertNotIn("file_path", catalog)
+        self.assertNotIn("path", catalog)
+
+    async def test_catalog_membership_creates_empty_profiles_and_applies_only_the_confirmed_video_plan(self):
+        endpoint = "/api/catalog-membership"
+        create = {"operation": "create", "kind": "performer", "name": "手动档案",
+                  "aliases": ["手动别名"], "description": "手动填写的简介"}
+        denied = await self.client.post(endpoint, json=create)
+        self.assertEqual(denied.status_code, 401)
+        created = await self.client.post(endpoint + "?t=secret", json=create)
+        self.assertEqual(created.status_code, 200, created.text)
+        entity_id = created.json()["id"]
+        profile = (await self.client.get(f"/api/entity?t=secret&kind=performer&id={entity_id}")).json()
+        self.assertEqual(profile["user_aliases"], ["手动别名"])
+        self.assertEqual(profile["metadata"]["user_profile_description"], create["description"])
+        directory = await self.client.get("/api/index", params={"t": "secret", "kind": "performers", "q": create["name"]})
+        self.assertEqual(directory.status_code, 200, directory.text)
+        self.assertEqual([(row["entity_id"], row["n"]) for row in directory.json()["items"]], [(entity_id, 0)])
+
+        selection = {"kind": "performer", "entity_ids": [entity_id], "asset_ids": [1]}
+        preview = await self.client.post(endpoint + "/preview?t=secret", json=selection)
+        self.assertEqual(preview.status_code, 200, preview.text)
+        plan = preview.json()
+        self.assertEqual((plan["changed"], plan["conflicts"]), (1, 0))
+        edited = await self.client.post("/api/item-edit?t=secret", json={"id": 1, "fields": {"title": "新标题"}})
+        self.assertEqual(edited.status_code, 200, edited.text)
+        stale = await self.client.post(endpoint + "?t=secret", json={**selection, "operation": "add", "token": plan["token"]})
+        self.assertEqual(stale.status_code, 409, stale.text)
+        fresh = (await self.client.post(endpoint + "/preview?t=secret", json=selection)).json()
+        saved = await self.client.post(endpoint + "?t=secret", json={**selection, "operation": "add", "token": fresh["token"]})
+        self.assertEqual(saved.status_code, 200, saved.text)
+        detail = (await self.client.get("/api/item?t=secret&id=1")).json()
+        self.assertIn(entity_id, [ref["id"] for ref in detail["entity_refs"]["performer"]])
+        repeated = (await self.client.post(endpoint + "/preview?t=secret", json=selection)).json()
+        self.assertEqual((repeated["changed"], repeated["unchanged"]), (0, 1))
+
+    async def test_catalog_profile_edit_applies_fields_together_and_preserves_the_old_name(self):
+        endpoint = "/api/catalog-membership?t=secret"
+        created = await self.client.post(endpoint, json={
+            "operation": "create", "kind": "performer", "name": "初始名称",
+            "aliases": ["初始别名"], "description": "初始简介",
+        })
+        self.assertEqual(created.status_code, 200, created.text)
+        entity_id = created.json()["id"]
+        edit = {
+            "operation": "edit-profile", "kind": "performer", "id": entity_id,
+            "expected": {"name": "初始名称", "aliases": ["初始别名"], "description": "初始简介"},
+            "name": "正式名称", "aliases": ["正式名称", "另一写法"], "description": "新简介",
+            "details": {
+                "revision": "", "fields": {"birth_date": "1990-01-01", "height_cm": "165"},
+                "links": {"user:dc87aac8-ec2b-4dd9-979e-27e1e3723f57":
+                          {"label": "官网", "url": "https://example.com/profile"}},
+            },
+        }
+        saved = await self.client.post(endpoint, json=edit)
+        self.assertEqual(saved.status_code, 200, saved.text)
+        stale = await self.client.post(endpoint, json={**edit, "description": "过期简介"})
+        self.assertEqual(stale.status_code, 409, stale.text)
+        profile = (await self.client.get(f"/api/entity?t=secret&kind=performer&id={entity_id}")).json()
+        self.assertEqual(profile["canonical_name"], "正式名称")
+        self.assertIn("初始名称", profile["aliases"])
+        self.assertNotIn("初始别名", profile["aliases"])
+        self.assertEqual(profile["metadata"]["user_profile_description"], "新简介")
+        self.assertEqual(profile["profile"]["height"], 165)
+        self.assertEqual(profile["profile"]["birth_date"], "1990-01-01")
+        self.assertEqual(profile["links"][0]["url"], "https://example.com/profile")
+
+    async def test_catalog_membership_skips_an_existing_studio_and_assigns_multiple_tags(self):
+        endpoint = "/api/catalog-membership"
+        await self.client.post("/api/item-edit?t=secret", json={"id": 1, "fields": {"studio": {"name": "原厂牌"}}})
+        studio = (await self.client.post(endpoint + "?t=secret", json={
+            "operation": "create", "kind": "studio", "name": "其他厂牌",
+        })).json()
+        checked = await self.client.post(endpoint + "/preview?t=secret", json={
+            "kind": "studio", "entity_ids": [studio["id"]], "asset_ids": [1],
+        })
+        self.assertEqual(checked.status_code, 200, checked.text)
+        self.assertEqual((checked.json()["changed"], checked.json()["conflicts"]), (0, 1))
+        tags = []
+        for name in ("批量标签甲", "批量标签乙"):
+            created = await self.client.post(endpoint + "?t=secret", json={"operation": "create", "kind": "tag", "name": name})
+            self.assertEqual(created.status_code, 200, created.text)
+            tags.append(created.json()["id"])
+        selection = {"kind": "tag", "entity_ids": tags, "asset_ids": [1]}
+        plan = (await self.client.post(endpoint + "/preview?t=secret", json=selection)).json()
+        saved = await self.client.post(endpoint + "?t=secret", json={**selection, "operation": "add", "token": plan["token"]})
+        self.assertEqual(saved.status_code, 200, saved.text)
+        item = (await self.client.get("/api/item?t=secret&id=1")).json()
+        self.assertEqual(item["studio"], "原厂牌")
+        self.assertTrue({"批量标签甲", "批量标签乙"}.issubset({tag["k"] for tag in item["tags"]}))
+
+    async def test_catalog_membership_adds_only_the_selected_folder_and_its_requested_subfolders(self):
+        from dataclasses import replace
+        from peach import media_folders, settings_file
+        with closing(sqlite3.connect(self.db)) as connection, connection:
+            connection.execute("UPDATE asset SET path=? WHERE id=1", (r"R:\Shelf\Titles\one.mp4",))
+            connection.executemany(
+                "INSERT INTO asset(id,location,path,name,medium,first_seen) VALUES(?, 'local', ?, ?, 'video', '2026-08-14')",
+                [(2, r"R:\Shelf\Titles\Sub\two.mp4", "two.mp4"),
+                 (3, r"R:\Shelf\Titles-old\three.mp4", "three.mp4")])
+        config = replace(settings_file.active(), present=True, data_root=self.root,
+                         directories={"database": "."}, locations={"local": (r"R:\Shelf",)})
+        endpoint = "/api/catalog-membership"
+        created = await self.client.post(endpoint + "?t=secret", json={
+            "operation": "create", "kind": "series", "name": "测试系列",
+        })
+        self.assertEqual(created.status_code, 200, created.text)
+        selection = {"kind": "series", "entity_ids": [created.json()["id"]],
+                     "folder": media_folders.folder_id("local", r"R:\Shelf\Titles")}
+        with patch.object(settings_file, "active", return_value=config):
+            direct = await self.client.post(endpoint + "/preview?t=secret", json={**selection, "recursive": False})
+            self.assertEqual(direct.status_code, 200, direct.text)
+            self.assertEqual(direct.json()["changed"], 1)
+            nested = await self.client.post(endpoint + "/preview?t=secret", json=selection)
+            self.assertEqual(nested.status_code, 200, nested.text)
+            self.assertEqual(nested.json()["changed"], 2)
+            saved = await self.client.post(endpoint + "?t=secret", json={
+                **selection, "operation": "add", "token": nested.json()["token"],
+            })
+            self.assertEqual(saved.status_code, 200, saved.text)
+        with closing(sqlite3.connect(self.db)) as connection:
+            self.assertEqual(connection.execute("SELECT id FROM asset WHERE series='测试系列' ORDER BY id").fetchall(), [(1,), (2,)])
 
     async def test_item_cover_upload_and_restore_are_authenticated(self):
         from io import BytesIO

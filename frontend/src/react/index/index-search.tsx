@@ -13,6 +13,7 @@ const SUGGEST_AFTER_MS = 300;
 
 export interface IndexSearchProps {
   label: string; value: string; onQuery(q: string): void; placeholder?: string;
+  fullWidth?: boolean;
   /** 敲字时给候选：给了就在框下开一张建议下拉，上下键选、回车或点一下填进框并立刻筛。`key` 分开各处的缓存。 */
   suggest?: { key: string; kind?: SuggestKind; load(term: string, signal: AbortSignal): Promise<SuggestOption[]> };
 }
@@ -22,10 +23,10 @@ export function IndexSearch(props: IndexSearchProps) {
   return props.suggest ? <SuggestingSearch {...props} suggest={props.suggest} /> : <PlainSearch {...props} />;
 }
 
-function PlainSearch({ label, value, onQuery, placeholder }: IndexSearchProps) {
+function PlainSearch({ label, value, onQuery, placeholder, fullWidth }: IndexSearchProps) {
   const search = useSearchText(value, onQuery);
   return (
-    <div data-index-search="" className="ml-auto min-w-0 max-w-80 flex-1" {...search.composition}>
+    <div data-index-search="" className={fullWidth ? 'w-full min-w-0' : 'ml-auto min-w-0 max-w-80 flex-1'} {...search.composition}>
       <TextField aria-label={label} value={search.text} onChange={search.change}>
         <InputBase type="search" leadingIcon={SearchGlyph} spellCheck={false} autoComplete="off" enterKeyHint="search"
           placeholder={placeholder}
