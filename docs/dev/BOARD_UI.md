@@ -2,7 +2,7 @@
 
 ## 模态框动效复核
 
-2026-11-25 的 [Modal 文档](https://www.boardui.com/zh-hans/components/modal)和[锁定注册表](reference-snapshots/upstream/boardui-modal.json)给出同一行为。遮罩独立淡入淡出，面板以 300ms 在不透明、原尺寸、清晰与透明、0.85 倍、4px 模糊之间过渡。上游减少动态效果时保留淡入淡出。Peach 共用 `ModalFrame` 使用常规参数和语义遮罩色，沿用 Portal、键盘瞬时过渡和站内减少动态效果规则。
+2026-11-25 的 [Modal 文档](https://www.boardui.com/zh-hans/components/modal)和[锁定注册表](../reference-snapshots/upstream/boardui-modal.json)给出同一行为。遮罩独立淡入淡出，面板以 300ms 在不透明、原尺寸、清晰与透明、0.85 倍、4px 模糊之间过渡。上游减少动态效果时保留淡入淡出。Peach 共用 `ModalFrame` 使用常规参数和语义遮罩色，沿用 Portal、键盘瞬时过渡和站内减少动态效果规则。
 
 源码复核发现，收藏窗口曾按 `data-modal-kind="collections"` 覆盖所有宽弹窗的动效。该覆盖同时影响浏览文件和批量资源弹窗，已移除。浏览文件保留内容到 React Aria 完成退场后再卸载。
 
@@ -24,7 +24,7 @@
 
 设置弹层的外观选项、光晕配色、自定义颜色与导航顺序各有独立卡片。设置行保留 BoardUI 的左侧 12px 内缩、右侧通栏分隔线；配置页的相邻行组由共享样式补齐边界。
 
-JAV 与索引页、顶部管理导航、关注管理、复核分类、配置分区和搜索补全类别共享上游 `PillTabList` 的选中层，同时保留 Peach 的路由、tab 语义和方向键。React Aria 的装饰层通过 Portal 挂在集合宿主内，普通按钮直接使用同一组件。减少动态效果时关闭选中层过渡。当前源码、适配差异、实时几何与注册表核对结果见[设置与页签取证](reference-snapshots/boardui-settings-tabs.md)。
+JAV 与索引页、顶部管理导航、关注管理、复核分类、配置分区和搜索补全类别共享上游 `PillTabList` 的选中层，同时保留 Peach 的路由、tab 语义和方向键。React Aria 的装饰层通过 Portal 挂在集合宿主内，普通按钮直接使用同一组件。减少动态效果时关闭选中层过渡。当前源码、适配差异、实时几何与注册表核对结果见[设置与页签取证](../reference-snapshots/boardui-settings-tabs.md)。
 
 任务问题列表默认收起，展开后使用与 CodeBlock 同色的限高容器及共享覆盖式滚动条。来源列表的单条错误保留原位文本展开；详情动作用常规字重。光晕颜色行使用中性行状悬停面，色板复用同一份覆盖式滚动条。
 
@@ -36,7 +36,7 @@ JAV 与索引页、顶部管理导航、关注管理、复核分类、配置分�
 
 2026-10-17 取得公开 [Tree View](https://www.boardui.com/components/tree-view)、[Breadcrumb](https://www.boardui.com/components/breadcrumb) 与 Direction 注册表源码。三个条目的 SHA-256 与逐文件校验登记在 `frontend/src/react/boardui/ORIGIN.md` 和 `UPSTREAM.sha256`；原始 JSON 保存在本次工作树 `build/boardui-registry/`。来源为 MIT，无新增运行依赖。
 
-Tree View 直接使用上游的目录图标、层级线、32px 紧凑行、键盘导航及受控展开；Breadcrumb 使用上游的祖先按钮与当前项。Peach 保留首页顶部人物与厂牌、玻璃筛选、排序、卡片和详情，在正文左侧放置 224px 目录栏；1100px 以下收为按需打开的目录弹层。面包屑、子文件夹入口及用途设置位于作品区上方。用途表单使用已有 Select、Input、Checkbox、ModalFrame 与共用确认框；移除确认期间卸载用途弹层，取消后恢复表单，避免两套焦点管理重叠。目录浏览采用最近一层明确规则及来源撤回，范围见[目录浏览](DIRECTORY_BROWSING.md)。
+Tree View 直接使用上游的目录图标、层级线、32px 紧凑行、键盘导航及受控展开；Breadcrumb 使用上游的祖先按钮与当前项。Peach 保留首页顶部人物与厂牌、玻璃筛选、排序、卡片和详情，在正文左侧放置 224px 目录栏；1100px 以下收为按需打开的目录弹层。面包屑、子文件夹入口及用途设置位于作品区上方。用途表单使用已有 Select、Input、Checkbox、ModalFrame 与共用确认框；移除确认期间卸载用途弹层，取消后恢复表单，避免两套焦点管理重叠。目录浏览采用最近一层明确规则及来源撤回，范围见[目录浏览](../guide/DIRECTORY_BROWSING.md)。
 
 官方组件文档与注册表源码已取得；官方实时浏览器示例打开超时，交互视觉实测未取得。Peach 的桌面和手机行为使用临时合成馆藏验收。
 
@@ -78,7 +78,7 @@ JAV 新作、想要清单和人工复核使用同一完整分页栏。每页数�
 
 同次核对 `tabs`（`7b89651220b86041aa0db74cf6be6b9b77de24045344bd7fc9627e62f1d98857`）、`carousel`（`5a8506c353b8ace96bf51171168cf1617ca775c45e22362de07dba990e79a1a9`）与 `tree-view`（`72b06e3187ae7738bd1eabd46bc15ebe1d2d49be768e44306b266d91206eeb9c`）。收藏使用类型筛选，已有媒体轮播包含视频、缩略图与圆点；不引入页面 Tabs、树形层级或替换媒体轮播。以上组件均免费，没有 Pro 消费者；官方 Pro 源码未取得。原始 JSON 与生产封面响应证据保存在 `<私有验证记录>`。
 
-这份文档登记 Peach 界面对齐 BoardUI 的做法：每个控件取了上游哪份公开证据（注册表 SHA-256、取证日期），Peach 照抄了什么、主动偏离了什么、为什么。代码注释写「登记在 docs/BOARD_UI.md」的，证据都在这里。拿不到的证据写「未取得」，不拿猜测顶替。
+这份文档登记 Peach 界面对齐 BoardUI 的做法：每个控件取了上游哪份公开证据（注册表 SHA-256、取证日期），Peach 照抄了什么、主动偏离了什么、为什么。代码注释写「登记在 docs/dev/BOARD_UI.md」的，证据都在这里。拿不到的证据写「未取得」，不拿猜测顶替。
 
 ## 空状态操作入口
 
@@ -134,13 +134,13 @@ Peach 使用现有 313ms 玻璃弹簧（stiffness 1700、damping 46、mass 1）�
 模型选择器复用 BoardUI 浮层和单选控件，左边切换供应商，右边搜索和选择模型。
 助手设置侧栏可调整头像、资料和回复偏好，保存在当前浏览器。任务模板与默认模型由 AI 接入页维护，
 模型选择器的选择作用于当前对话。
-样式和信息层级参考 [Multi-agent Chat](reference-snapshots/boardui-multi-agent-chat.md)。
+样式和信息层级参考 [Multi-agent Chat](../reference-snapshots/boardui-multi-agent-chat.md)。
 
 助手首屏的问题入口参考 [Chat Starter](https://www.boardui.com/templates/chat-starter) 的圆角按钮，常见问题和可重播演示保留各自的入口。
 [Questionnaire](https://www.boardui.com/components/questionnaire#single-select) 的公开页面示例提供编号选项。Peach 的选项来自当轮模型响应，数字键只在推荐回复区域内生效。
 [Web Search](https://www.boardui.com/components/web-search) 的来源行用于帮助回复。来源直接排在回复中，使用行距和分隔线分组。展开后可见引用原文，链接保留原文的章节锚点。Markdown 表格由 remark-gfm 解析并沿用 BoardUI 的表头和行分隔，围栏代码使用 Peach 共享代码块的嵌入样式。
 查询过程参考 [Agent Progress](https://www.boardui.com/components/agent-progress) 的 32px 步骤行和 [Task List](https://www.boardui.com/components/task-list) 的运行提示。保留现有查询轨迹，读数按实际请求状态变化。
-输入框内的 [Composer Attachments](reference-snapshots/boardui-composer-attachments.md) 样式由现有的附件卡、Button 和文件读取进度组成。
+输入框内的 [Composer Attachments](../reference-snapshots/boardui-composer-attachments.md) 样式由现有的附件卡、Button 和文件读取进度组成。
 
 ## 数据整理子页
 
@@ -413,7 +413,7 @@ Radio card 沿用 2026-09-08 取得的 `r/checkbox-card.json`（`checkbox-card.t
 
 资料字段使用独立的 BoardUI Select，不要求先按字段分组。来源依据为中性 secondary Button 与 CollapseRegion，不使用带悬停下划线的 LinkButton。文本差异使用 mark，并复用黄色背景及文字语义 token；共同文字保持原样，来源选择与写入值不受高亮影响。
 
-复核候选已改用官方 `RadioCard` 与 `RadioGroup`，替代前述基于 CheckboxCard 的早期组合。源码摘要、复用与差异见[复核卡片取证](reference-snapshots/boardui-review-cards.md)。外层使用管理页填充卡，字段徽章保持中性；当前值、来源选择及可展开依据共用一个正文滚动区。底部复用 Fieldset 操作带，忽略为中性文字键，通过保留蓝色主动作。来源依据的展开独立于单选和资料提交。
+复核候选已改用官方 `RadioCard` 与 `RadioGroup`，替代前述基于 CheckboxCard 的早期组合。源码摘要、复用与差异见[复核卡片取证](../reference-snapshots/boardui-review-cards.md)。外层使用管理页填充卡，字段徽章保持中性；当前值、来源选择及可展开依据共用一个正文滚动区。底部复用 Fieldset 操作带，忽略为中性文字键，通过保留蓝色主动作。来源依据的展开独立于单选和资料提交。
 
 ### 艺人／厂牌资料页与关注页（2026-09-12）
 
@@ -515,7 +515,7 @@ Announcement 的图标标题动作结构和 RareUI Task List 的 24px 圆形状�
 切换页面时保留现有浮窗并静默刷新任务状态，状态未变化时不重建卡片；
 任务链接与「跳过」各自拥有独立悬停区；链接悬停时即时切换背景并隐藏上下两条内收直线分隔，
 不做跨行淡变，分隔线使用暗色主题下仍可辨识的按钮边框色，右侧箭头使用次级文字色。固定 revision、SHA 与差异见
-[安装后教程取证](reference-snapshots/rareui-boardui-post-setup-tutorial.md)。
+[安装后教程取证](../reference-snapshots/rareui-boardui-post-setup-tutorial.md)。
 
 取证方法：上游 primary 有悬停态，只是挂在伪元素上（2026-09-12 取到规则原文）。下面三种读法都读不到它，盲点是同一个：
 

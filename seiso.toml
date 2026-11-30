@@ -11,7 +11,7 @@ exclude = [
 ]
 preview = false
 
-# 文档职责见 docs/WRITING.md。更具体的映射放在后面。
+# 文档职责见 docs/dev/WRITING.md。更具体的映射放在后面。
 
 [[kinds]]
 path = "README*.md"
@@ -30,8 +30,12 @@ path = "docs/adr/**"
 kind = "adr"
 
 [[kinds]]
-path = "CONTRIBUTING.md"
+path = "CONTRIBUTING*.md"
 kind = "howto"
+
+[[kinds]]
+path = "THIRD_PARTY_NOTICES.md"
+kind = "reference"
 
 [[kinds]]
 path = "AGENTS.md"
@@ -50,7 +54,19 @@ path = "docs/*.md"
 kind = "reference"
 
 [[kinds]]
-path = "docs/{OPERATIONS,CLOUDDRIVE,FRONTEND,TESTING,TESTING_DESKTOP,README_MAINTENANCE}.md"
+path = "docs/README.md"
+kind = "readme"
+
+[[kinds]]
+path = "docs/{guide,deploy,maintain}/**"
+kind = "howto"
+
+[[kinds]]
+path = "docs/dev/**"
+kind = "reference"
+
+[[kinds]]
+path = "docs/dev/{FRONTEND,TESTING}.md"
 kind = "howto"
 
 [[kinds]]
@@ -62,5 +78,5 @@ path = "**/*ORIGIN.md"
 kind = "reference"
 
 [[kinds]]
-path = "SECURITY.md"
+path = "SECURITY*.md"
 kind = "howto"

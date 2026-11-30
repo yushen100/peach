@@ -29,7 +29,7 @@ r"""同一个人被记成两条实体的去重（跨 kind 与同 kind 两类）�
   performer。那是发行元数据，creator 侧只是
   网盘目录名恰好等于艺名，正是 ADR-0013 要防的那种误投影。
 - 否则保留 creator。剩下的 performer 断言全部来自 Stash 的扁平 performer 模型——
-  `docs/STASH.md` 已把它判为已知缺陷（把上传者、合集和演员塞进同一个平面）——而
+  `docs/dev/STASH.md` 已把它判为已知缺陷（把上传者、合集和演员塞进同一个平面）——而
   creator 侧往往对应一个真实的本地目录。
 
 按数量投票会翻车：`小桃` 的 performer 侧有 151 条、creator 侧只有 15 条，但它是

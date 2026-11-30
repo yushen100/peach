@@ -85,7 +85,7 @@ class PeachSettings:
     page_path: Path = PROJECT_ROOT / "web" / "index.html"
     vendor_path: Path = PROJECT_ROOT / "web" / "vendor"
     #: 界面标注工具的本机构建产物，由 `/dev/agentation.js` 提供。落在 `build/` 而不是 `web/`：
-    #: 打包带走整个 `web/`，这份第三方工具不能跟着进独立包（docs/FRONTEND.md「界面标注」）。
+    #: 打包带走整个 `web/`，这份第三方工具不能跟着进独立包（docs/dev/FRONTEND.md「界面标注」）。
     agentation_path: Path = PROJECT_ROOT / "build" / "agentation" / "peach-agentation.js"
     token: str = ""
     #: 口令取自口令文件时是那份文件；被 `--token`、`PEACH_TOKEN` 覆盖或没有口令时是 None，

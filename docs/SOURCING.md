@@ -256,7 +256,7 @@ Vixen 搜索和详情必须返回完整的作品身份字段。缺字段、无�
 
 有些站不是 Peach 自己的解析器，由 amane 经 `tools/amane-bridge/` 的子进程回答（ADR-0043）。桥的 venv 在
 「来源和凭证」页那张卡上重建，钉住的版本只由人改。venv 里读到 amane 的包元数据才算已安装，重建中途失败留下的
-半截环境照旧显示未安装。Docker 部署见 [Docker 部署](DOCKER.md#amane-刮削站点)。
+半截环境照旧显示未安装。Docker 部署见 [Docker 部署](deploy/DOCKER.md#amane-刮削站点)。
 
 桥的标准输出与错误输出固定为 UTF-8，源码运行和独立制品使用相同协议。主程序严格解码；编码不符时记录 `bridge_stdio_decode`、番号、来源、运行方式、字节位置与 SHA-256，不把替换字符当成正常资料。来源快照中的 `collection_diagnostics` 随诊断包与刮削记录导出，包含编码和采集器版本，不包含代理凭据或响应正文。
 
@@ -563,7 +563,7 @@ GUI 与 `scripts/fetch_jav_covers.py` 共用 `peach.jav_cover_fetch`。不需要
 这套连接配置覆盖封面 HTTP 与 FC2 CLI。amane 桥子进程、其他采集脚本与 curl_cffi 连接器各用自己的配置。
 Instagram 的独立用户登录会话未取得，自动适配器不进正式依赖。
 
-测试步骤见 [Windows 测试版](TESTING_DESKTOP.md)，架构要求见 [ADR-0024](adr/0024-mark-manifest-not-bundled-bytes.md)。
+测试步骤见 [Windows 测试版](deploy/INSTALL_WINDOWS.md)，架构要求见 [ADR-0024](adr/0024-mark-manifest-not-bundled-bytes.md)。
 
 ## 无番号视频的联网识别
 
@@ -787,7 +787,7 @@ Instagram 的独立用户登录会话未取得，自动适配器不进正式依�
 - 候选按实测像素判定（`peach.images.classify`）：短边 < 128 拒绝；头像另按长边 ≥ 500、短边 ≥ 300 判，竖构图
   人像套用方图门槛会拒掉最好的来源。只有 URL、没有实测尺寸的不算候选。
 - **「长边 ≥ 500」是源头门槛，不是显示门槛。** 它拦的是缩略图级来源。拿它当显示门槛，会把一张脸宽 208px 的
-  382×382 挡在门外，让在位那张脸只有 55px 的封面裁片继续占着位子。显示侧的尺寸约定见 [docs/FRONTEND.md](FRONTEND.md)。
+  382×382 挡在门外，让在位那张脸只有 55px 的封面裁片继续占着位子。显示侧的尺寸约定见 [docs/dev/FRONTEND.md](dev/FRONTEND.md)。
 - 可用来源：r18.dev、av-wiki.net、Gfriends。javlibrary、missav、xslist 被 Cloudflare 拦，njav 有验证墙，jav321 没有
   独立的女优字段。被 Cloudflare 拦的站一律放弃，不绕过机器人检测。javdb.com 抓得到，但按出口 IP 限速，见
   「javdb、AVBase 与 JavBus 的限流与封禁」。
@@ -1274,7 +1274,7 @@ AV 厂牌 Logo 的来源是厂牌自己的社交账号头像：社交头像天�
 
 - 厂牌标识按位置分 icon／logo 两份，但只在真的有两份时才分岔：`<safe>.icon.img`、`<safe>.logo.img` 都回落到 `<safe>.img`。
   绝大多数厂牌两个位置拿到的是同一张。
-- 存盘后缀说明不了清晰度：有的厂牌 `icon` 只有几十像素，裸文件却有几百像素。取图位与 `variant` 参数的页面约定见 [docs/FRONTEND.md](FRONTEND.md)。
+- 存盘后缀说明不了清晰度：有的厂牌 `icon` 只有几十像素，裸文件却有几百像素。取图位与 `variant` 参数的页面约定见 [docs/dev/FRONTEND.md](dev/FRONTEND.md)。
 
 ### 来源顺序（`studio_icons.icon_row`）
 

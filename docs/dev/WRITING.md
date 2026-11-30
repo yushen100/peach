@@ -4,16 +4,16 @@ Peach 使用 [seiso](https://github.com/scarletkc/seiso) 检查 Markdown 的职�
 
 ## 文档职责
 
-文件分类由 [seiso.toml](../seiso.toml) 维护。新增文档须选择一种职责；已有路径映射不符合内容时，在 frontmatter 声明 `kind`。
+文件分类由 [seiso.toml](../../seiso.toml) 维护。新增文档须选择一种职责；已有路径映射不符合内容时，在 frontmatter 声明 `kind`。
 
 | 内容 | 归属 | kind |
 | --- | --- | --- |
-| 产品用途、安装入口、文档导航 | [README](../README.md)，英文版同步维护 | `readme` |
-| 安装、配置、测试与维护步骤 | [运行与配置](OPERATIONS.md)、[测试与依赖](TESTING.md) 等操作文档 | `howto` |
-| 架构、术语、接口约束、复用依据 | [总体架构](ARCHITECTURE.md)、[开发约定](../AGENTS.md)、[复用清单](REUSE.md) | `reference` |
+| 产品用途、安装入口、文档导航 | [README](../../README.md)，英文版同步维护 | `readme` |
+| 安装、配置、测试与维护步骤 | [运行与配置](../deploy/OPERATIONS.md)、[测试与依赖](TESTING.md) 等操作文档 | `howto` |
+| 架构、术语、接口约束、复用依据 | [总体架构](ARCHITECTURE.md)、[开发约定](../../AGENTS.md)、[复用清单](../REUSE.md) | `reference` |
 | 决策背景、选择与代价 | `adr/` 下按编号命名的决策文件 | `adr` |
 | 尚未完成的工作 | [公开路线图](https://github.com/orgs/peach-mitao/projects/7) | `plan` |
-| 面向使用者的发布记录 | [变更日志](../CHANGELOG.md) | `changelog` |
+| 面向使用者的发布记录 | [变更日志](../../CHANGELOG.md) | `changelog` |
 
 同一事实只维护一处，其他页面链接到文件或章节。版本、文件数量、部署状态优先指向清单、代码或查询入口；保留观察值时写明核验日期。代码版本不能用来推断服务已更新。
 
@@ -36,9 +36,9 @@ README 保留开始使用所需的信息。字段定义放参考文档，操作�
 - 界面面向使用者说明行为。数据库列、内部状态码、实现细节放开发文档；配置所需的路径、域名和字段保持准确。
 - 中文使用中文标点，数字与单位、中文与英文间按语义留空格。代码标识、API 字段、URL、站点原名、引用及第三方许可原文不作文字替换。
 
-共享请求错误由 [requestErrorMessage](../frontend/src/core/index.ts) 提供，React 的 [API 封装](../frontend/src/api.ts) 复用它；页面在错误标题中补充操作对象。文案编辑不改变字段值、路由、任务状态或数据写入条件。
+共享请求错误由 [requestErrorMessage](../../frontend/src/core/index.ts) 提供，React 的 [API 封装](../../frontend/src/api.ts) 复用它；页面在错误标题中补充操作对象。文案编辑不改变字段值、路由、任务状态或数据写入条件。
 
-配置页外部入口说明由 [configuration-copy.ts](../frontend/src/configuration-copy.ts) 维护，首屏骨架和正式表单共用。修改说明时，两处的换行和高度也须一致，由浏览器几何用例验证。
+配置页外部入口说明由 [configuration-copy.ts](../../frontend/src/configuration-copy.ts) 维护，首屏骨架和正式表单共用。修改说明时，两处的换行和高度也须一致，由浏览器几何用例验证。
 
 ## 检查与复核
 
@@ -60,7 +60,7 @@ uv run --locked --extra dev seiso check --preview --output-format concise
 uv run --locked --extra dev seiso policy
 ```
 
-正式测试入口的文案检查执行 seiso 稳定规则，并保留 [最终状态检查器](../scripts/check_copy_final_state.py)。预览规则仅供人工复核，不作为 CI 门槛；语言风格、内容真伪和界面适配也不能由 seiso 的通过结果证明。
+正式测试入口的文案检查执行 seiso 稳定规则，并保留 [最终状态检查器](../../scripts/check_copy_final_state.py)。预览规则仅供人工复核，不作为 CI 门槛；语言风格、内容真伪和界面适配也不能由 seiso 的通过结果证明。
 
 最终状态检查共用 `scripts/copy-rules.json`。明确叙述实现变更、测试名称描述变更过程时拒绝通过；可能属于条件说明的词语只提示人工核对。合法条件说明不需要添加豁免标记。明确需要保留的事故原文仍用 `copy-lint-disable-line` 逐行说明例外。
 

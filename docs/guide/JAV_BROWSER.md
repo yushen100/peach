@@ -10,7 +10,7 @@
 
 CloudDrive2 分别返回提交云下载和管理离线任务的能力。支持管理的网盘通过任务列表跟踪进度；仅支持提交的网盘等待目标目录中的文件落地，取消操作在网盘中完成。Peach 隐藏不可用的远端取消按钮。媒体库与云端路径的关联也用于下载完成后的入库。
 
-脚本由 [peach-mitao/peach-userscript](https://github.com/peach-mitao/peach-userscript) 独立维护，覆盖在线播放、数据库与资料、发行销售平台、片商官网、无码发行站和资源索引。各站的域名与识别方式见[完整站点清单](JAV_BROWSER_SITES.md)。镜像域名单独登记，不根据相似名称自动认作同一站。面向使用者的安装、配对和站点说明集中在 [Sleazy 发布页文案](JAV_USERSCRIPT_SLEAZY.md)，Peach 配置页只保留安装与配对操作。
+脚本由 [peach-mitao/peach-userscript](https://github.com/peach-mitao/peach-userscript) 独立维护，覆盖在线播放、数据库与资料、发行销售平台、片商官网、无码发行站和资源索引。各站的域名与识别方式见[完整站点清单](../JAV_BROWSER_SITES.md)。镜像域名单独登记，不根据相似名称自动认作同一站。面向使用者的安装、配对和站点说明集中在 [Sleazy 发布页文案](../JAV_USERSCRIPT_SLEAZY.md)，Peach 配置页只保留安装与配对操作。
 
 自动识别使用作品详情页的主标题与明确番号字段；DMM、MGS 的详情地址与页面「メーカー品番」「品番」由 Peach 按来源联合校验。DMM 商品目录前缀与 MGS 发行前缀分别解释，商品番号的尾字母保留。字段缺失时可选中完整番号；字段冲突时停止自动添加并提示核对。标记为「选中番号」的站点需要先选中一个完整番号，再从脚本菜单选择「选中番号加入 Peach」，最后点击浮出的添加按钮。
 
@@ -48,7 +48,7 @@ Peach 配置页通过同源桥接页检测脚本版本和是否已为当前地�
 
 只有每个直连来源（manko.fun、JavDB、sukebei）都答复了、仍没有可下载的磁力，才记为无资源；来源上没有这个番号也算答复。有直连来源没查成（要求登录、冷却中、连接失败）且没有可用候选时，即使后备索引器答复了，也按来源冷却与 1 分钟、5 分钟、30 分钟的间隔自动重试，状态说明点名没查成的来源；三次用完记为失败，不记无资源，也不加入想要。资源搜索接口用 `unfetched_sources` 列出这些来源。升级前记下的无资源会在队列空闲时逐条按这个判据重查一次。
 
-没搜到可下载的磁力时，若「下载 → 浏览器添加」里的「没找到资源时加入想要」开着（默认开启），番号会登记进 JAV 的「想要」，这次搜索记作一次查找，想要的定时查找从这次起算间隔；已在库的跳过，已登记的只记这次查找。`POST /api/jav-browser/want` 接收 `{"code": "..."}`，从脚本直接登记想要，返回状态接口同一结构并带 `want: {phase, created}`。单条状态与 `identify` 带 `want`：未登记为 `null`，否则为清单上的那一段（`searching` 待找、`unreleased` 未发售、`given_up` 暂时放弃、`acquired` 已入库）。决策见 [ADR-0161](adr/0161-browser-add-registers-wants.md)。
+没搜到可下载的磁力时，若「下载 → 浏览器添加」里的「没找到资源时加入想要」开着（默认开启），番号会登记进 JAV 的「想要」，这次搜索记作一次查找，想要的定时查找从这次起算间隔；已在库的跳过，已登记的只记这次查找。`POST /api/jav-browser/want` 接收 `{"code": "..."}`，从脚本直接登记想要，返回状态接口同一结构并带 `want: {phase, created}`。单条状态与 `identify` 带 `want`：未登记为 `null`，否则为清单上的那一段（`searching` 待找、`unreleased` 未发售、`given_up` 暂时放弃、`acquired` 已入库）。决策见 [ADR-0161](../adr/0161-browser-add-registers-wants.md)。
 
 `POST /api/jav-browser/postprocess` 接收 `{"code": "..."}`，重试这个番号入库后失败的整理，与任务中心的「重试整理」同一入口，返回状态接口同一结构；没有失败的整理时返回 400。
 
@@ -56,7 +56,7 @@ Peach 配置页通过同源桥接页检测脚本版本和是否已为当前地�
 
 等待期间状态响应带 `retry_at`（ISO-8601 UTC）、`retry_attempt` 和 `retry_limit`，任务仍属于进行中；用户脚本显示「待自动重试」，进度页说明时间与次数。重试耗尽带 `retry_exhausted: true`，保留失败与手动入口。手动重试会开启一轮新的有限后处理重试。
 
-女优页的「订阅新作」走 `GET /api/jav-browser/performer?source_url=…&names=…` 与 `POST /api/jav-browser/performer`（正文 `{"source_url": "…", "names": [...], "enabled": true}`），两者都回 `{name, entity_id, following, avatar?}`。支持 JavDB 演员页 `/actors/<id>`、DMM 女优片单 `?actress=<编号>` 与旧版 `article=actress/id=<编号>`、MISSAV 女优页 `/actresses/<名字>`；`names` 是页面上的女优名，JavDB 标题栏的几种写法与 MISSAV 的「现名（旧名）」都会拆开。认人先看页面编号的持有者，再按名字认正名或唯一别名；编号没人持有时新建她并绑上编号，DMM 页没给名字时向 DMM 问。只有名字的页面，库里有编号的直接订，否则到 JavDB 搜，名字对得上又确认是同一个人才登记，同名不止一位、搜不到或 JavDB 冷却时返回 400 与原因。取舍见 [ADR-0143](adr/0143-userscript-performer-pages-subscribe.md)。
+女优页的「订阅新作」走 `GET /api/jav-browser/performer?source_url=…&names=…` 与 `POST /api/jav-browser/performer`（正文 `{"source_url": "…", "names": [...], "enabled": true}`），两者都回 `{name, entity_id, following, avatar?}`。支持 JavDB 演员页 `/actors/<id>`、DMM 女优片单 `?actress=<编号>` 与旧版 `article=actress/id=<编号>`、MISSAV 女优页 `/actresses/<名字>`；`names` 是页面上的女优名，JavDB 标题栏的几种写法与 MISSAV 的「现名（旧名）」都会拆开。认人先看页面编号的持有者，再按名字认正名或唯一别名；编号没人持有时新建她并绑上编号，DMM 页没给名字时向 DMM 问。只有名字的页面，库里有编号的直接订，否则到 JavDB 搜，名字对得上又确认是同一个人才登记，同名不止一位、搜不到或 JavDB 冷却时返回 400 与原因。取舍见 [ADR-0143](../adr/0143-userscript-performer-pages-subscribe.md)。
 
 脚本通过专用令牌向 `POST /api/jav-browser/errors` 写入请求超时、连接失败、HTTP 拒绝和无效响应记录。记录只含发生时间、事件标识、脚本版本、站点标识、番号、操作类型、耗时和 HTTP 状态，不含令牌、账号、完整来源地址、页面正文或原始异常。每批最多 10 条、16 KiB，服务端每分钟最多接收 20 条并按事件标识去重；仅写本机 `errors-*.log`，随导出诊断包提供。脚本管理器暂存最多 20 条、保留 7 天，后续请求成功时按一分钟限频向原 Peach 地址补报；记录失败不重试添加，也不递归生成错误。
 

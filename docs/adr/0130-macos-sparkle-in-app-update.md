@@ -99,7 +99,7 @@ Sparkle 由 `Autoupdate` 经 LaunchServices 重开应用，不带 LaunchAgent �
 | `release_updates.check`、`distribution.in_app_update()` | 不改：前者继续供设置页与接入前的客户端使用，后者继续只管 Windows 的 `standalone_update` |
 | `automatic_updates` | 不改：服务进程照常定期检查并刷新设置页状态，不发通知；菜单栏把同一份偏好映射给 Sparkle |
 | `scripts/MACOS_DOWNLOADS.md` | 启用前不改。启用后改为移除隔离标记的命令只在首次安装时需要 |
-| `docs/OPERATIONS.md`、`docs/REUSE.md` | 登记随包框架、启用步骤与选用理由 |
+| `docs/deploy/OPERATIONS.md`、`docs/REUSE.md` | 登记随包框架、启用步骤与选用理由 |
 
 ### 八、旧客户端兼容门槛
 

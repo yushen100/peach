@@ -1,6 +1,6 @@
 # 界面组件契约
 
-本文件维护组件选择与交互约束；执行流程见 [界面技能](../.claude/skills/peach-web-ui/SKILL.md)，层级与布局原则见 [设计准则](DESIGN_GUIDELINES.md)。按当前任务读取对应章节。
+本文件维护组件选择与交互约束；执行流程见 [界面技能](../../.claude/skills/peach-web-ui/SKILL.md)，层级与布局原则见 [设计准则](DESIGN_GUIDELINES.md)。按当前任务读取对应章节。
 
 ## 适用组件体系
 
@@ -43,7 +43,7 @@ React 与 BoardUI 的组件、颜色和尺寸采用 [BoardUI 适配](BOARD_UI.md
 - React 页面优先扩展现有 BoardUI 组合件；遗留 DOM 页面复用 `frontend/src/ui-kit/`，不为同一语义复制一次性 class 与模板。
 - 需要全集排序、分页、跨页选择与批量操作的数据表复用 TanStack Table、BoardUI Table、`DataTableFrame` 与 `SelectionDock`；少量静态关系沿用现有简单表格，不强加分页与选择。默认页大小与选择范围以实际页面契约为准。
 - 管理页单面板分区的标题放在面板内，不在框外重复；多卡片分组可用框外标题。同级分区标题用 `text-title-2-medium`，加载态与内容态共用 500 字重、20px 字号和 26px 行高。
-- 控件高度只取 `--control-h-inline`／`-compact`／`--control-h`／`-large` 四档，同一行的同类控件同档；与文字同行的图标用 `--icon-inline`，单独图标按控件档取固定值；下拉不点开也要看得出在选什么（上方标签、触发键前缀或格子选择器的弹层标题三选一）。判据与坏例见 `docs/DESIGN_GUIDELINES.md` 第 2、10、11 节。
+- 控件高度只取 `--control-h-inline`／`-compact`／`--control-h`／`-large` 四档，同一行的同类控件同档；与文字同行的图标用 `--icon-inline`，单独图标按控件档取固定值；下拉不点开也要看得出在选什么（上方标签、触发键前缀或格子选择器的弹层标题三选一）。判据与坏例见 `docs/dev/DESIGN_GUIDELINES.md` 第 2、10、11 节。
 - React 使用 BoardUI 语义 token，遗留样式使用对应 `:root` token；新增 token 须说明现有词汇无法表达的语义。
 - 无图头像、首字母与默认人像复用 [BoardUI 无图头像规范](BOARD_UI.md#无图头像与浮卡子页)，同时核对承载面的深浅主题、悬停和选中态；不能把数据未取得当作动作禁用而降低前景对比度。表格、表单与浮卡使用完整字阶和对应间距，复用快照须包含 Peach 已登记的暗色例外。
 - 字重只有 400／500／600 三档，标题按既定层级选择 medium 或 semibold；圆角只用 `--badge-radius`／`--control-radius`／`--surface-radius`／`--floating-radius`／`--pill-radius` 加 `50%` 与 `0`，带边框容器里的头尾条用 `calc(… - 1px)` 保持同心。两者的字面值由 `tests/test_web_ui.py` 拒绝，归属判据见 `:root` 注释。
@@ -51,11 +51,11 @@ React 与 BoardUI 的组件、颜色和尺寸采用 [BoardUI 适配](BOARD_UI.md
 - 选中态只有填充：一律 `--hover` 底 `--ink` 字，不加边框、不加 `inset` 一圈线、不加字重（Geist Switch／Tabs 的类名里三样都没有）。填充既然专属选中，**同一排横向**互斥选项的未选中项悬停就只提文字色到 `--ink`；没有选中态的按钮和没有并排邻居的孤立开关悬停照旧抬填充。侧栏导航（`.edge`／`.dnav`）分工相反：实测 Geist 左栏是悬停抬填充、当前项握着文字与图标色，别把横排那条推广过去。清单见同一份快照的「选中态与它的悬停」和「侧栏导航是例外」。
 - 按钮悬停只抬填充：次级到 `color-mix(in srgb,var(--ink) 8%,var(--ground))`（Geist gray-200 那一档，全站同一个值），主动作到 `color-mix(in srgb,var(--ink) 88%,var(--ground))`，边框与文字色都不动。主动作那条悬停规则要自己写上 `color:var(--ground)`，否则同组更宽的通用 hover 里那句 `color:var(--ink)` 无人竞争，浅色实底上落成白字白底。禁用走 `--surface` 底、`--border-15` 边、`--muted` 字，不用 `opacity`；按下不加 `scale`。三条都有 Geist Button 源规则佐证。
 - `outline:0`／`outline:none` 只允许出现在同一规则给出替代焦点样式的地方（`box-shadow` 或子元素 outline），或输入框由带 `:focus-within` 的容器接管焦点时；reduced motion 由全局 `@media (prefers-reduced-motion:reduce)` 统一关闭，不逐处补。
-- 单个文件移入回收站使用普通单击，成功后提供撤销。批量移入回收站在范围确认弹窗中长按执行。永久删除、整份资料、完整来源及大范围清理的执行键使用共用长按控件，按住时红色填充显示两秒进度。提前松开用 200ms 复位，完整按满两秒才提交。取消想要、移除列表成员、单条搜索历史、作品标签、别名、已选项、保存的筛选与未保存的设置行使用普通单击。参考见 [长按删除取证](reference-snapshots/emil-hold-to-delete.md)。
+- 单个文件移入回收站使用普通单击，成功后提供撤销。批量移入回收站在范围确认弹窗中长按执行。永久删除、整份资料、完整来源及大范围清理的执行键使用共用长按控件，按住时红色填充显示两秒进度。提前松开用 200ms 复位，完整按满两秒才提交。取消想要、移除列表成员、单条搜索历史、作品标签、别名、已选项、保存的筛选与未保存的设置行使用普通单击。参考见 [长按删除取证](../reference-snapshots/emil-hold-to-delete.md)。
 - 按钮的前置图标只在图标指向对象（来源站点、当前选中项、平台）或形态方向（触发器右侧的 `chevron-down`）时出现；文字已经把动词说完的不加，`+ 添加`、`↻ 刷新`、`✓ 保存` 这枚多余字形会把同一行主次动作的视觉重量拉平。图标键必须给 `aria-label`，名称点出动作和对象、不描述图标形状。判据与 Geist Button 文档正文见 `docs/reference-snapshots/vercel-geist-button-icons.md`；官方 Geist 图标 SVG 没有可直取的入口，同一份快照记了原因。
 - 同一行里的输入框和按钮共用 `--control-h`，不各写一个像素数：两个控件差 3px 就不是一行了，而差值往往来自窄屏那条防放大规则只抬其中一个。
 - 一枚字形只代表一个意思，同一个意思也只有一枚字形。取字形先问它指的是哪个名词或哪个方向：文件类型取 `file-*`，本地取 `hard-drive`、订阅源取 `rss`，往下接一页取 `chevron-down`，原地换一批取 `shuffle`，`refresh-cw` 只归「去问一遍来源有没有更新」；筛不出结果和一次比对没有发现是两个空态，不能共用一枚。图标语义结合控件的可访问名称与实际操作复核。没有使用者的 symbol 从 `scripts/vendor_web_dependencies.ts` 的名单和雪碧图里一起删，用户点名留的备用件在名单旁说明用途。
-- 没有直接证据不得新增动效。菜单开合的证据是 boardui `menu-styles.ts`（`docs/BOARD_UI.md`），已落在 board.css 的共用规则里；旧版 Geist 层仍无动画。
+- 没有直接证据不得新增动效。菜单开合的证据是 boardui `menu-styles.ts`（`docs/dev/BOARD_UI.md`），已落在 board.css 的共用规则里；旧版 Geist 层仍无动画。
 - 界面优先显示读数、当前状态与可执行动作，省略无助于决策的实现细节。费用、估算限制、隐私上传同意与不可逆操作的范围必须保留；单位跟随数字，必要口径放适当帮助入口。
 
 ## 等待与回执

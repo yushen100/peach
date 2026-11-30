@@ -2,7 +2,7 @@
 
 站点、镜像域名和识别方式在 [peach-mitao/peach-userscript 的完整站点表](https://github.com/peach-mitao/peach-userscript/blob/main/docs/SITES.md)维护。机器可读的唯一源是该仓库的 [`jav-sites.json`](https://github.com/peach-mitao/peach-userscript/blob/main/jav-sites.json)。
 
-Peach 使用 `web/integrations/jav-sites.json` 发布快照校验来源地址；配套脚本和版本、上游提交、SHA256 记录一同发布。同步流程见[用户脚本](JAV_BROWSER.md#制品同步)。
+Peach 使用 `web/integrations/jav-sites.json` 发布快照校验来源地址；配套脚本和版本、上游提交、SHA256 记录一同发布。同步流程见[用户脚本](guide/JAV_BROWSER.md#制品同步)。
 
 ## 接入方式
 

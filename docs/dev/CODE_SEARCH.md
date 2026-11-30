@@ -45,7 +45,7 @@ rg -n '取消|暂停|task_control' docs src/peach/task_control.py tests/test_tas
 ```
 
 搜索未命中时，换用页面文字、API 路径、领域同义词或配置键；再查
-[复用清单](REUSE.md)中的继任关系。确实需要历史证据时，用文件或符号限定范围：
+[复用清单](../REUSE.md)中的继任关系。确实需要历史证据时，用文件或符号限定范围：
 
 ```powershell
 git log -5 --oneline -- src/peach/task_control.py
@@ -54,8 +54,8 @@ git log -5 --oneline -S 'READ_ONLY_POST_ROUTES' -- src/peach/web_router.py
 
 ## 从改动定位测试
 
-测试归属查 [scope_registry.toml](../scripts/scope_registry.toml)，
-选测逻辑查 [change_impact.py](../scripts/change_impact.py)和[test_runner.py](../scripts/test_runner.py)。
+测试归属查 [scope_registry.toml](../../scripts/scope_registry.toml)，
+选测逻辑查 [change_impact.py](../../scripts/change_impact.py)和[test_runner.py](../../scripts/test_runner.py)。
 导航页列出的测试只是阅读起点；正式覆盖由当前登记、改动范围和测试入口决定。
 
 ```powershell

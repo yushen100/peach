@@ -6,7 +6,7 @@
 2. 新增 React 页面：按 [迁移下一个页面](#迁移下一个页面) 接入路由树。
 3. 查询模块职责：看 [目录与产物](#目录与产物) 和 [挂载契约](#挂载契约)。
 
-Peach 按 [ADR-0031](adr/0031-frontend-react-boardui-tailwind.md) 接入 React + Tailwind + BoardUI。主界面由 `frontend/src/react/bootstrap.tsx` 启动 `Application`，应用域控制器负责骨架、容器和页面助手，React 路由树负责客户端导航、页面与详情内容。主界面的入口是 `peach-app.js` 与 `peach-app.css`，低频页面按路由拆成带内容哈希的 chunk（[ADR-0118](adr/0118-main-bundle-route-chunks.md)），控制器与组件引用同一源码图。
+Peach 按 [ADR-0031](../adr/0031-frontend-react-boardui-tailwind.md) 接入 React + Tailwind + BoardUI。主界面由 `frontend/src/react/bootstrap.tsx` 启动 `Application`，应用域控制器负责骨架、容器和页面助手，React 路由树负责客户端导航、页面与详情内容。主界面的入口是 `peach-app.js` 与 `peach-app.css`，低频页面按路由拆成带内容哈希的 chunk（[ADR-0118](../adr/0118-main-bundle-route-chunks.md)），控制器与组件引用同一源码图。
 
 只有一条不可变的约束：**运行时没有 Node**。Python 服务、PyInstaller 包和 macOS 上的
 检出都直接读 `web/`，所以构建产物提交进 Git，不用任何 CDN。
@@ -46,7 +46,7 @@ Peach 按 [ADR-0031](adr/0031-frontend-react-boardui-tailwind.md) 接入 React +
 `/dist/peach-pages.js` 用 BoardUI 画出，所以三页都离不开脚本：禁用脚本时只剩空白页。
 
 - 首启页的题目取自 `GET /api/setup/questions`，提交走 `POST /api/setup`，形态见
-  `docs/OPERATIONS.md`「首次设置的内部流程」。
+  `docs/deploy/OPERATIONS.md`「首次设置的内部流程」。
   首启与配置页共用媒体目录行，只展示运行 Peach 的设备能读取的目录；Docker 填容器内目录。页面不展示内部路径输入。请求可省略 `root`，服务端补齐数据库路径；已有行仍携带原 `root`，修改媒体目录时保留对应关系。
 - 登录页是原生 `<form method="post" action="/login">`，字段 `token`、`next`、勾选时
   `days=30`。`POST /login` 拒收时（口令错、429、400），HTML 请求回登录页并原位报错，状态码
@@ -244,7 +244,7 @@ CI（`GITHUB_ACTIONS=true`）里缺这些就判失败，由工作流负责装齐
 **改了 `frontend/src` 就必须重新构建并把 `web/dist/` 一起提交**，否则 CI 会红。
 
 同一个域里还有真浏览器冒烟 `tests/test_web_e2e.py`：它在临时 Peach 数据目录上生成 12 条合成演示库、
-起回环 `peach serve --no-auth`，再按批调起 `node --test` 跑 `frontend/e2e` 下全部用例（调度见 [docs/TESTING.md](TESTING.md)）。冒烟用例在
+起回环 `peach serve --no-auth`，再按批调起 `node --test` 跑 `frontend/e2e` 下全部用例（调度见 [docs/dev/TESTING.md](TESTING.md)）。冒烟用例在
 `frontend/e2e/smoke.test.ts`，每条主路由在桌面与 390×844 下先等到目标页面主体出现（路由自己的标题，
 加上内容区、索引条目或明确的空态），再断言：无页面异常与 `console.error`、无同源 4xx/5xx 与失败请求、
 `aria-busy` 与 `data-skeleton` 会消失、无横向溢出、无越出视口的元素。主体一项不能省：页面完全没渲染时，

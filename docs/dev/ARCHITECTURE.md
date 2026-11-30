@@ -6,7 +6,7 @@
 
 Peach 是一个 FastAPI 模块化单体：逻辑上前后端分离，部署时仍是一个进程。默认单用户、本地自托管；在线追更、外部元数据和可插拔 AI 都是正式能力。
 
-应用端口不直接暴露到公网。远程访问与认证边界见 [安全说明](../SECURITY.md)，VPN 和 Cloudflare Tunnel 的配置见 [运行与配置](OPERATIONS.md)。
+应用端口不直接暴露到公网。远程访问与认证边界见 [安全说明](../../SECURITY.md)，VPN 和 Cloudflare Tunnel 的配置见 [运行与配置](../deploy/OPERATIONS.md)。
 
 ## 核心边界
 
@@ -36,10 +36,10 @@ AI/外部元数据 -> 经复核的候选 -> ledger
 
 - 微服务、消息总线、PostgreSQL
 - 一次性整站重写前端（只按 ADR-0031 逐页迁移）
-- 从 ChatGPT、Codex 或 Claude 的现有会话提取 OAuth 凭据。Peach 自己发起的 ChatGPT 订阅授权见 [ADR-0180](adr/0180-ai-library-tasks-and-official-connections.md)。
+- 从 ChatGPT、Codex 或 Claude 的现有会话提取 OAuth 凭据。Peach 自己发起的 ChatGPT 订阅授权见 [ADR-0180](../adr/0180-ai-library-tasks-and-official-connections.md)。
 - 把 Stash 私有目录或 GPL 构建当作 Peach 的稳定打包依赖
 
-Stash 遗留的数据缺陷与许可证边界见 [docs/STASH.md](STASH.md)；复用与自研的边界、旧脚本的继任关系见 [docs/REUSE.md](REUSE.md)。
+Stash 遗留的数据缺陷与许可证边界见 [docs/dev/STASH.md](STASH.md)；复用与自研的边界、旧脚本的继任关系见 [docs/REUSE.md](../REUSE.md)。
 
 ## 运行数据目录
 
@@ -65,4 +65,4 @@ Windows 与 macOS 各自在内置盘持有代码、`peach-data`、`.venv` 和 wo
 - `inbox/`：等待处理的临时导入
 - `tools/`：FFmpeg 等本机托管运行时；二进制和许可证不进入 Git
 
-这是约定的分层。各机实际路径、符号链接和挂载状态在操作前核对，运行记录见 [运行与配置](OPERATIONS.md)。
+这是约定的分层。各机实际路径、符号链接和挂载状态在操作前核对，运行记录见 [运行与配置](../deploy/OPERATIONS.md)。

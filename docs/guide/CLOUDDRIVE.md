@@ -17,14 +17,14 @@ Linux 上的 115 挂载若拒绝「浏览文件」的排他改名，Peach 会通
 3. 填写路径：
    - Windows：直接填挂载出来的盘符路径，例如 `B:\`。
    - macOS、Linux：只需填 Peach 实际读取的目录，例如 `/Volumes/CloudDrive/115`。Peach 自动保存数据库所需的路径配置；已有目录改位置时，修改这一行的媒体目录即可。
-   - Docker：只需填容器内目录，例如 `/media/115`，不能填容器无法访问的宿主机路径。还需要在 Compose 中把实际目录挂进容器，见 [Docker 部署](DOCKER.md#配置文件与路径)。
+   - Docker：只需填容器内目录，例如 `/media/115`，不能填容器无法访问的宿主机路径。还需要在 Compose 中把实际目录挂进容器，见 [Docker 部署](../deploy/DOCKER.md#配置文件与路径)。
 4. 为新增网盘目录选择「媒体读取策略」：正常读取，或代理流量保护。PikPak 也由用户选择；实际走哪条代理需在挂载工具中配置。
 5. 点「保存配置」，Peach 会重新读取设置。每个文件夹行右侧标着它在线还是离线，刷新页面重新读取。
 6. 勾选扫描再保存，Peach 会依次扫描所有在线的文件夹，离线的跳过。网盘重新挂上以后，再勾选一次扫描并保存即可。
 
 Windows 上，Peach 和 CloudDrive2 要在同一个普通用户下运行。用「以管理员身份运行」启动的程序，可能看不到普通用户挂载的盘。
 
-复用另一台 Peach 的数据库时，才需要在配置文件中对应数据库里的影片路径和本机媒体目录。已有部署保留自身的对应关系；只搬动媒体目录时修改配置页中这一行的目录。手动编辑配置的字段含义见[运行与配置](OPERATIONS.md#在-macos-上对应-windows-路径mediamounts)。
+复用另一台 Peach 的数据库时，才需要在配置文件中对应数据库里的影片路径和本机媒体目录。已有部署保留自身的对应关系；只搬动媒体目录时修改配置页中这一行的目录。手动编辑配置的字段含义见[运行与配置](../deploy/OPERATIONS.md#在-macos-上对应-windows-路径mediamounts)。
 
 选择网盘来源时，首次设置页和配置页会检查这台电脑有没有装 CloudDrive2 和它需要的挂载驱动（Windows 是 WinFsp，macOS 是 macFUSE），没装会给出下载入口。便携版 CloudDrive2 放在 PATH 里也能被识别。「装了没有」和「挂上了没有」是分开显示的。
 
@@ -106,7 +106,7 @@ CloudDrive2 有三种缓存，各自单独设置，改了一个不会影响另�
 
 Peach 不实时监视网盘目录，因为每列一次目录都是一次网络请求。如果希望网盘里新存进去的文件立刻出现在 Peach，需要让 CloudDrive2 主动通知 Peach。目录与来源取自媒体库配置，不要求固定盘符。
 
-这个通知（webhook）是 CloudDrive2 的会员功能。不配置也不影响其他功能，网盘里的新文件在界面上点「同步新增文件」登记（[ADR-0155](adr/0155-push-discovery-backstop-is-manual-sync.md)）。设计说明见 [ADR-0041](adr/0041-new-files-are-pushed-in-scanning-is-the-backstop.md)。
+这个通知（webhook）是 CloudDrive2 的会员功能。不配置也不影响其他功能，网盘里的新文件在界面上点「同步新增文件」登记（[ADR-0155](../adr/0155-push-discovery-backstop-is-manual-sync.md)）。设计说明见 [ADR-0041](../adr/0041-new-files-are-pushed-in-scanning-is-the-backstop.md)。
 
 1. 在 Peach 配置页「媒体」分组里，打开「发现新文件后自动入库」和「接收 CloudDrive2 通知」。
 2. 在「云端路径前缀」里，把 CloudDrive2 里看到的目录和媒体目录对应起来，例如 `/115` 对应 `B:\`。

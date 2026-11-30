@@ -73,4 +73,4 @@ kind: howto
 
 在线管理支持 `block`／`unblock` 操作，返回的标签包含 `blocked` 状态。`POST /api/follow/tag` 接受 `id`、`operation=add|remove|restore` 和 `tag`，返回当前条目及其作品组；`remove` 保存单条隐藏选择，`restore` 用于撤销来源标签的隐藏。接口沿用登录、同源和 ledger 写入角色门槛。标签名为 1 至 80 个字符，不含逗号或控制字符；每条内容最多 100 个手动标签。普通内容响应包含 `custom_tags` 和 `blocked_tags`，来源 metadata 保持原词。
 
-维护脚本 `scripts/repair_duplicate_tags.py` 默认生成复核 CSV；真实写入须同时提供 `--apply` 与 `--backup`。脚本与页面复用同一套判据和写入逻辑。备份与真实库操作约定见[运行与配置](OPERATIONS.md)。
+维护脚本 `scripts/repair_duplicate_tags.py` 默认生成复核 CSV；真实写入须同时提供 `--apply` 与 `--backup`。脚本与页面复用同一套判据和写入逻辑。备份与真实库操作约定见[运行与配置](../deploy/OPERATIONS.md)。

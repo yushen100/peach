@@ -7,7 +7,7 @@
 1. 先判断本次改动是否影响 README 的核心介绍；需要修改时，再按下表核对事实。
 2. 修改需要调整的中英文说明，保留使用入口和安全说明。
 3. 用 documd 提供当前稿的可视化预览，取得用户明确确认后才能推送 README；继续修改时确认对应的新稿。
-4. 按 [文档与界面文案](WRITING.md#检查与复核) 检查，再运行 [正式测试入口](TESTING.md#正式入口)。
+4. 按 [文档与界面文案](../dev/WRITING.md#检查与复核) 检查，再运行 [正式测试入口](../dev/TESTING.md#正式入口)。
 
 README 面向初次访问项目的人，依次讲它是什么、界面导览与截图、能做什么、怎么装、常见问题、
 问题反馈和文档入口。用使用者的话写：说能做什么、会不会动文件，不写账本、候选、实体这类内部
@@ -17,10 +17,10 @@ README 面向初次访问项目的人，依次讲它是什么、界面导览与�
 | 内容 | 核验入口 |
 | --- | --- |
 | Python 与桌面命令 | `pyproject.toml`、`src/peach/cli.py`、`src/peach/tray.py` |
-| 前端工具与产物 | `frontend/package.json`、[docs/FRONTEND.md](FRONTEND.md) |
-| 桌面包与平台范围 | [docs/TESTING_DESKTOP.md](TESTING_DESKTOP.md)、`.github/workflows/release.yml` |
-| 当前行为与已部署范围 | 实现与测试、[运行与配置](OPERATIONS.md)、[公开路线图](https://github.com/orgs/peach-mitao/projects/7) |
-| 来源、配置与数据边界 | [docs/SOURCING.md](SOURCING.md)、[docs/OPERATIONS.md](OPERATIONS.md)、[docs/CLOUDDRIVE.md](CLOUDDRIVE.md) |
+| 前端工具与产物 | `frontend/package.json`、[docs/dev/FRONTEND.md](../dev/FRONTEND.md) |
+| 桌面包与平台范围 | [docs/deploy/INSTALL_WINDOWS.md](../deploy/INSTALL_WINDOWS.md)、`.github/workflows/release.yml` |
+| 当前行为与已部署范围 | 实现与测试、[运行与配置](../deploy/OPERATIONS.md)、[公开路线图](https://github.com/orgs/peach-mitao/projects/7) |
+| 来源、配置与数据边界 | [docs/SOURCING.md](../SOURCING.md)、[docs/deploy/OPERATIONS.md](../deploy/OPERATIONS.md)、[docs/guide/CLOUDDRIVE.md](../guide/CLOUDDRIVE.md) |
 
 README 改动沿用项目工作树、PR 与验证流程。修改内容时核对中英文的项目定位、核心能力和安装事实，需要修正的部分随改动更新。README 的 Python 下限、语言入口、链接和文案由现有检查验证。
 
@@ -31,7 +31,7 @@ README 改动沿用项目工作树、PR 与验证流程。修改内容时核对�
 README、教程与网站的截图默认取自演示库。用分类模型从真实馆藏里筛「看起来无害」的帧不算
 替代方案：筛出来的多是黑场与标题卡，卡片上的番号、姓名与厂牌照样泄露来源。
 
-公开 README 复用官网已发布的电影演示库截图，展示馆藏、人物、关注、统计与播放器；界面导览链接到官网 `#live`，仅嵌入已核对内容、来源和许可的视频。截图与文案明确区分演示数据、实际功能和影片访问权，保留来源的年龄、地区和访问限制，不把外部来源的访问权说成 Peach 提供的能力。展示素材的来源、署名与许可链接到官网[素材来源与许可](https://peach.video/credits/)，软件许可不替代第三方素材许可。项目定位与公开附件边界见[文档规范](WRITING.md#公开与私有记录)。
+公开 README 复用官网已发布的电影演示库截图，展示馆藏、人物、关注、统计与播放器；界面导览链接到官网 `#live`，仅嵌入已核对内容、来源和许可的视频。截图与文案明确区分演示数据、实际功能和影片访问权，保留来源的年龄、地区和访问限制，不把外部来源的访问权说成 Peach 提供的能力。展示素材的来源、署名与许可链接到官网[素材来源与许可](https://peach.video/credits/)，软件许可不替代第三方素材许可。项目定位与公开附件边界见[文档规范](../dev/WRITING.md#公开与私有记录)。
 
 公开画面不得出现访问凭据、局域网地址、隧道地址、文件系统完整路径或个人馆藏。截图由官网静态资源提供 WebP 展示图与无损 PNG 原图，README 的图片链接指向 PNG，避免 Release 附件的下载响应。WebP 展示图须小于 4 MB，并核验 GitHub 图片代理返回图片且浏览器完整解码；原图保持 3840×2160。更新链接时核对官网实际发布范围，不能只因本地文件存在就认为线上可用。截图不进仓库：`resources/` 会被整个打进安装包。仓库里确需
 留存的少量演示媒体放 `docs/assets/`，单个文件压到 8 MB 以内（`tests/test_repo_hygiene.py`）。
@@ -63,7 +63,7 @@ SHA-256 对不上是硬错误，不降级放行。
 **清单只能人工逐张看过后更新，不许按图库顺序自动取。** 图库把目录前缀当来源优先级排序，
 排第一的答的是「先试哪一张」，不是「哪一张能放进公开文档」：实测排在前面的大图多是片商
 宣传素材，内衣、泳装乃至露点都在里面，`8-GRAPHIS` 这种看着像写真机构的档位同样混着
-半裸。清单须人工复核，公开图片不得露点。2026-09-16 的复核覆盖 42 位；实际名单见 [人像清单](../scripts/demo-portraits.json)。
+半裸。清单须人工复核，公开图片不得露点。2026-09-16 的复核覆盖 42 位；实际名单见 [人像清单](../../scripts/demo-portraits.json)。
 
 换图或加人时：取回候选、拼联系表一次看完、剔掉出界的，再按名字对应的**文件名**（不是
 索引里的键名，那可能是别名或简称）与字节哈希写进清单，最后按内容哈希去重，因为一个人在
@@ -93,4 +93,4 @@ SHA-256 对不上是硬错误，不降级放行。
 - **演示素材**：README 里任何截图或视频都按上面「演示数据集」一节的边界取图，换素材时重新核对
   那几条边界。
 - **篇幅取舍（2026-10-27）**：参考 amane 的一行一功能与安装入口，以及 SakuraMedia 的主图与折叠截图。README 保留六条特色、安装表、文档导航和必要限制；参数、缓存、任务恢复、诊断与升级细节由专题文档承载。当前原文版本见 `docs/reference-sources.json`，不复制外部文案或使用条款。
-- **截图与 Star 历史（2026-10-27）**：五张电影演示库截图保留，首页主图直接展示，其余四张折叠；WebP 均链接 PNG 原图。Star History 由 `scripts/render_star_history.py` 按逐日记录生成，横轴从第一个 Star 开始，采用蜜桃色霓虹描边、线性绝对值坐标和深浅主题（2026-10-28 起取代 Star Chart 的周粒度图）。独立 GitHub Actions 每日生成 SVG，仅写入 `star-history` 分支，README 不承诺即时刷新；取数与取舍见 [复用记录](REUSE.md)。
+- **截图与 Star 历史（2026-10-27）**：五张电影演示库截图保留，首页主图直接展示，其余四张折叠；WebP 均链接 PNG 原图。Star History 由 `scripts/render_star_history.py` 按逐日记录生成，横轴从第一个 Star 开始，采用蜜桃色霓虹描边、线性绝对值坐标和深浅主题（2026-10-28 起取代 Star Chart 的周粒度图）。独立 GitHub Actions 每日生成 SVG，仅写入 `star-history` 分支，README 不承诺即时刷新；取数与取舍见 [复用记录](../REUSE.md)。

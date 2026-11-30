@@ -14,7 +14,7 @@
 
 名册资料删除复用 `entity-batch`、名称菜单和批量确认契约，同一弹窗提供仅删资料、馆藏进回收站、永久删除全部三个范围。`web_entity_deletion` 绑定身份、作品范围和媒体路径生成计划，复用 SQLite 备份、字段归属写入与复核历史表，显式清理实体引用。永久删除复用 `stage_purge`、`commit_purge` 和清理回执，未删完的档案保留。头像按批次归档，事务失败时恢复。
 
-媒体、整份资料、完整来源及大范围清理的删除执行键共用 `attachHoldToConfirm`，React 通过 `HoldButton` 或 `HoldActionButton` 组合既有按钮。按满两秒才提交一次，提前松开、移出、失焦或进入忙态时取消。范围说明沿用确认弹窗，多个删除范围使用 `confirmModal.choices`。取消想要、成员与单条记录移除、表单已选项及未保存行使用普通按钮，已有确认与撤销沿用原实现；具体范围见 [界面组件契约](UI_COMPONENT_CONTRACTS.md)。填充与复位参考见 [长按删除取证](reference-snapshots/emil-hold-to-delete.md)。
+媒体、整份资料、完整来源及大范围清理的删除执行键共用 `attachHoldToConfirm`，React 通过 `HoldButton` 或 `HoldActionButton` 组合既有按钮。按满两秒才提交一次，提前松开、移出、失焦或进入忙态时取消。范围说明沿用确认弹窗，多个删除范围使用 `confirmModal.choices`。取消想要、成员与单条记录移除、表单已选项及未保存行使用普通按钮，已有确认与撤销沿用原实现；具体范围见 [界面组件契约](dev/UI_COMPONENT_CONTRACTS.md)。填充与复位参考见 [长按删除取证](reference-snapshots/emil-hold-to-delete.md)。
 
 资产删除与个人记录归入复用 `purge_assets()`、`record_rehome.move()` 和既有快照撤回机制，显式维护 `follow_item.asset_id`，不依赖运行连接的外键开关。稍后看沿用偏好写入的事务内资产存在性检查。关闭外键的迁移在提交前检查引用，数据、结构和版本登记一同回滚；备份恢复在暂存升级后及写回后补验外键。
 
@@ -46,7 +46,7 @@ Linux GPU 读取 [DRM fdinfo 标准](https://docs.kernel.org/gpu/drm-usage-stats
 
 ## 教程中心与界面导览
 
-复用 [Driver.js](https://driverjs.com/) `1.10.2`（MIT）的遮罩、箭头和边缘避让，正文与操作复用 Peach 的 React、BoardUI 和弹层组件。步骤绑定组件锚点，布局变化调用 `refresh()`；设置路由复用当前路由定义。教程状态复用账本 `profile.settings_json` 和现有读写事务，通过 `/api/tutorial-progress` 按动作更新，所有设备共用。入口、提示版本与维护边界见 [教程中心](ONBOARDING.md)。
+复用 [Driver.js](https://driverjs.com/) `1.10.2`（MIT）的遮罩、箭头和边缘避让，正文与操作复用 Peach 的 React、BoardUI 和弹层组件。步骤绑定组件锚点，布局变化调用 `refresh()`；设置路由复用当前路由定义。教程状态复用账本 `profile.settings_json` 和现有读写事务，通过 `/api/tutorial-progress` 按动作更新，所有设备共用。入口、提示版本与维护边界见 [教程中心](dev/ONBOARDING.md)。
 
 ## 首页筛选聚合与缓存
 
@@ -144,7 +144,7 @@ SAN 读取使用两种工具均支持的 `x509 -text`；POSIX 设置脚本允许
 
 ## 测试规划与阶段计时
 
-`scripts/test_resume.py` 的 `ImpactPlan` 在一次恢复规划内缓存域集合、测试导入图与路径影响；调用方用当前快照创建计划，检查点输入改变时重新计算。`scripts/test_runner.py` 的 `local_batches` 统一快速检查、普通分片和内部并行容器的执行顺序，`scripts/test_run_progress.py` 的 `phase` 将阶段墙钟写入正式测试记录。沿用标准库与现有单项证明协议，不改变证明有效期、环境身份或完整批次要求。使用范围与计时口径见 [测试与 CI](TESTING.md)。
+`scripts/test_resume.py` 的 `ImpactPlan` 在一次恢复规划内缓存域集合、测试导入图与路径影响；调用方用当前快照创建计划，检查点输入改变时重新计算。`scripts/test_runner.py` 的 `local_batches` 统一快速检查、普通分片和内部并行容器的执行顺序，`scripts/test_run_progress.py` 的 `phase` 将阶段墙钟写入正式测试记录。沿用标准库与现有单项证明协议，不改变证明有效期、环境身份或完整批次要求。使用范围与计时口径见 [测试与 CI](dev/TESTING.md)。
 
 ## 首次设置分步框架
 
@@ -166,7 +166,7 @@ React 与应用层的 GET 入口共用 `frontend/src/core/library-scope.ts`：�
 
 本地补修复用 `catalog_rules` 的用户识别规则、`field_owners.write_owned_fields`、r18 文字修复与复合别名拆分判据。两个维护脚本调用同一领域模块。结构迁移、SQLite 备份、文件锁和原子回执继续使用项目现有入口；后台复用 `TaskRunStore`、`FollowupRunner`、`Attempts`、来源冷却和影片处理检查点，未新增运行依赖。
 
-派生图复用现有生成锁与原子替换，按规则、来源身份及文件代际记录签名。版本快照复用已有发行版检查与独立包安装状态；页面提示使用 BoardUI 和项目 Banner，文案编辑使用现有源码保存入口。脚本在独立维护源构建后经正式导出器同步，其元数据检查复用脚本管理器 API 和可信发布入口。运行方式与故障恢复见[升级后的自动处理](OPERATIONS.md#升级后的自动处理)，决策见 [ADR-0126](adr/0126-upgrade-effective-repairs.md)。
+派生图复用现有生成锁与原子替换，按规则、来源身份及文件代际记录签名。版本快照复用已有发行版检查与独立包安装状态；页面提示使用 BoardUI 和项目 Banner，文案编辑使用现有源码保存入口。脚本在独立维护源构建后经正式导出器同步，其元数据检查复用脚本管理器 API 和可信发布入口。运行方式与故障恢复见[升级后的自动处理](deploy/OPERATIONS.md#升级后的自动处理)，决策见 [ADR-0126](adr/0126-upgrade-effective-repairs.md)。
 
 ## 正式测试记录与中断恢复
 
@@ -230,7 +230,7 @@ npm 安装沿用 Node.js 24 LTS 附带的官方 [`npm ci`](https://docs.npmjs.co
 
 ## 真实样本界面预览
 
-用户验收预览复用项目记忆登记的真实账本小样本和已有缓存。启动入口强制调用 `scripts/check_ui_preview.py`，使用标准库 SQLite 的只读连接核对作品、实体、关联和来源清单，产出样本内容摘要；通用契约见 `docs/UI_PREVIEW.md`。核验与图像查看分别记录，隔离自动化测试夹具保留在测试范围内。没有新增依赖或生产数据写入。
+用户验收预览复用项目记忆登记的真实账本小样本和已有缓存。启动入口强制调用 `scripts/check_ui_preview.py`，使用标准库 SQLite 的只读连接核对作品、实体、关联和来源清单，产出样本内容摘要；通用契约见 `docs/dev/UI_PREVIEW.md`。核验与图像查看分别记录，隔离自动化测试夹具保留在测试范围内。没有新增依赖或生产数据写入。
 
 ## 采集磁盘预估
 
@@ -283,7 +283,7 @@ macOS 菜单栏复用 AppKit 的运行循环，并和 Windows 共用调用系统
 
 反馈附件参考 [BoardUI Composer Attachments 的公开示例](reference-snapshots/boardui-composer-attachments.md)，使用 Peach 已有的 BoardUI Button 和 ModalFrame 实现缩略图条、移除按钮与大图预览。
 
-回归使用真实 Vite 构建与官方 CLI 本地解析 source map，验证源码文件和行号；相同输入两次构建的文件字节一致，Debug ID 与 map 对应，映射源只使用相对路径。构建体积由 Vite 输出，source maps 只增加私有构建产物，不增加页面分发体积。字段与发布配置见[诊断核验](DIAGNOSTICS.md#可选远程诊断)；真实接收端符号化独立验收。
+回归使用真实 Vite 构建与官方 CLI 本地解析 source map，验证源码文件和行号；相同输入两次构建的文件字节一致，Debug ID 与 map 对应，映射源只使用相对路径。构建体积由 Vite 输出，source maps 只增加私有构建产物，不增加页面分发体积。字段与发布配置见[诊断核验](guide/DIAGNOSTICS.md#可选远程诊断)；真实接收端符号化独立验收。
 ## 索引标题栏
 
 标签、艺人、卖家、厂牌与事务所共用 `IndexPage`、现有 BoardUI Input／Button、收藏入口和版式分段器。标题与操作保留固定宽度，搜索框使用原生 Flex 的剩余空间；窄屏名册计数独占次行。首屏占位复用 `islandSearchInput`、`islandButton` 与相同布局规则，标签管理入口也预留真实尺寸。浏览器几何回归覆盖 320px 至桌面、断点两侧，以及本地／在线和管理模式。没有新增依赖、API 或 ledger 写入。
@@ -436,11 +436,11 @@ Actions 工作流静态检查复用 actionlint 1.7.12（MIT，`rhysd/actionlint:
 
 界面逐字采用 MIT 许可的 BoardUI Tree View、Breadcrumb 与 Direction，固定源码 SHA-256 见 `frontend/src/react/boardui/ORIGIN.md`；复用现有 React 19.3.0、React Aria Components 1.22.1、Motion 14.1.0 与 Remix Icon 4.9.0，无新增依赖。Peach 的原生链接适配上游 `next/link` 槽，领域逻辑仅承担目录归属、冲突保留、范围确认和来源撤回。能力检索覆盖当前媒体库分组、目录否定、字段归属和 `media_libraries.py` 的 Git 历史；物理目录整理继续使用既有入口。验证只使用临时账本与合成馆藏。
 
-Linux Docker 容器复用 Docker 官方 Python `3.14.8-slim-trixie`、uv `0.13.1`（MIT/Apache-2.0），以及 Docker 官方 Buildx、login-action 和 build-push-action 的「先验收再发布」流程。Python 镜像许可证随上游组件保留，FFmpeg 使用 Debian 包及其许可证。Peach 差异仅为配置重载、资料处理请求与持久化路径；不引入新 Python 依赖，不改写真实 ledger。CloudDrive2 使用其官方独立服务，不复制其代码或打包进 Peach。部署与证据范围见 [Docker 部署](DOCKER.md)。
+Linux Docker 容器复用 Docker 官方 Python `3.14.8-slim-trixie`、uv `0.13.1`（MIT/Apache-2.0），以及 Docker 官方 Buildx、login-action 和 build-push-action 的「先验收再发布」流程。Python 镜像许可证随上游组件保留，FFmpeg 使用 Debian 包及其许可证。Peach 差异仅为配置重载、资料处理请求与持久化路径；不引入新 Python 依赖，不改写真实 ledger。CloudDrive2 使用其官方独立服务，不复制其代码或打包进 Peach。部署与证据范围见 [Docker 部署](deploy/DOCKER.md)。
 
 Docker 一键更新复用 [nicholas-fedor/watchtower](https://github.com/nicholas-fedor/watchtower) 1.24.1（Apache-2.0，`nickfedor/watchtower:1.24.1`，2026-11-18 发布；原 `containrrr/watchtower` 已于 2025-12 归档）完成拉取与重建，作为 compose 的可选 profile 独立运行，版本由 Dependabot 的 docker-compose 生态更新。2026-11-14 对照 v1.23.2 与 v1.24.0 源码：`POST /v1/update?async=true` 立即回 202，更新处理器只改了内部包名；令牌经 `getSecretFromFile` 从文件读取，停容器时按容器自己的 `StopTimeout`。Peach 只保留开放条件、本机令牌与触发请求，传输复用 HTTPX。镜像仓库核对复用共享 `HttpxTransport`（跨源跳转时丢掉 `Authorization`），按 [Docker Registry HTTP API](https://distribution.github.io/distribution/spec/api/) 匿名 `HEAD` manifest 比较摘要，做法参照 [JavBoss `internal/update/container.go`](https://github.com/Solr159/JavBoss)（GPL-3.0，只参照协议用法，未复制代码）。拒绝给 Peach 容器挂 Docker socket 与自写更新容器的理由见 [ADR-0140](adr/0140-docker-one-click-update-via-watchtower.md)；无新增 Python 或前端依赖。
 
-收藏窗口复用 React Aria 外壳、Peach 设置弹层布局及共用关闭控件 `SettingsDialogClose`。入口为中性星形按钮；实体分类和保存的筛选分别显示，已标记与稍后看位于导航底部。收藏图像复用实体引用、厂牌标识、本地代表作与已绑定在线来源的本地头像代理，通过全站图片回退链逐项尝试，不写入偏好。原始 BoardUI 源码哈希见 `docs/BOARD_UI.md`。Rule34 视频封面使用来源缩略图，图片保留原文件扩展名；失败图片在关注数据刷新时重新尝试。无新增运行时依赖或真实 ledger 写入。
+收藏窗口复用 React Aria 外壳、Peach 设置弹层布局及共用关闭控件 `SettingsDialogClose`。入口为中性星形按钮；实体分类和保存的筛选分别显示，已标记与稍后看位于导航底部。收藏图像复用实体引用、厂牌标识、本地代表作与已绑定在线来源的本地头像代理，通过全站图片回退链逐项尝试，不写入偏好。原始 BoardUI 源码哈希见 `docs/dev/BOARD_UI.md`。Rule34 视频封面使用来源缩略图，图片保留原文件扩展名；失败图片在关注数据刷新时重新尝试。无新增运行时依赖或真实 ledger 写入。
 
 关注封面代理复用来源登记的媒体主机白名单；第三方图片地址及重定向继续执行公网 DNS 校验。
 
@@ -450,7 +450,7 @@ Docker 一键更新复用 [nicholas-fedor/watchtower](https://github.com/nichola
 
 ## 设计准则参考
 
-Open Claude UI（MIT）只用于[设计准则](DESIGN_GUIDELINES.md)与[源码取舍](reference-snapshots/open-claude-ui.md)，原文锁定在 `reference-sources.json`。采用减少重复外框、语义排版、容器适配、输入法保护、保持阅读位置、可恢复手势、锚点缩放与真实反馈等原则；组件复用现有 BoardUI、React Aria、Motion、Swiper 和滚动入口。示例任务终态、全局样式、宿主、语音与专有协议不进入运行时。源码审阅完成，浏览器 POC 未取得；无新增依赖、生产设置或 ledger 写入。
+Open Claude UI（MIT）只用于[设计准则](dev/DESIGN_GUIDELINES.md)与[源码取舍](reference-snapshots/open-claude-ui.md)，原文锁定在 `reference-sources.json`。采用减少重复外框、语义排版、容器适配、输入法保护、保持阅读位置、可恢复手势、锚点缩放与真实反馈等原则；组件复用现有 BoardUI、React Aria、Motion、Swiper 和滚动入口。示例任务终态、全局样式、宿主、语音与专有协议不进入运行时。源码审阅完成，浏览器 POC 未取得；无新增依赖、生产设置或 ledger 写入。
 
 ## 加载态语义动画
 
@@ -473,9 +473,9 @@ TanStack Query、规范实体、来源结算与复核队列，不引入上游应
 amane 的所有正式来源可选逐站直连或公共代理，桥保持一次子进程和 60 秒总时限。
 比较图片在点击后请求，30 秒内未取得即可重试；不新增任意 URL 图片代理。
 
-[自定义来源](CUSTOM_SOURCES.md)参考 OpenAver `502278a3e09c7520838ffb00b2ff080323a4cdcb`
+[自定义来源](guide/CUSTOM_SOURCES.md)参考 OpenAver `502278a3e09c7520838ffb00b2ff080323a4cdcb`
 （MIT）的声明式配置、番号身份核对和公网目标守卫，使用已固定的 curl_cffi、filelock、
-SiteRecord 与候选结算；[外部播放](EXTERNAL_PLAYERS.md)复用既有媒体根检查、HTTP Range、
+SiteRecord 与候选结算；[外部播放](guide/EXTERNAL_PLAYERS.md)复用既有媒体根检查、HTTP Range、
 标准 M3U 与客户端协议，无新增依赖。Python 主程序和独立桥均使用 3.14，独立锁仍隔离依赖树。
 
 ## 二维播放墙
@@ -546,13 +546,13 @@ FC2 卖家名册复用 `sources/fc2.py` 的 `label`、`seller_url` 来源契约�
 
 关注页的创作者行与卡片头像、署名复用 `FollowAuthorLink` 和来源的唯一实体绑定，进入创作者资料页；卡片按实际发布者取身份。未建档作者沿用关注筛选。创作者行横滚访问全部作者。筛选条件与卡片悬停面留 16px；首页、关注页和资料页共用交集条。`useViewGlide` 复用 `ResizeObserver` 监听显隐与相邻控件尺寸，`moveGlidePane` 在重新落位时取消位移和形变动画，无新增依赖。
 
-JAV 发现卡复用馆藏的 `data-media-card` 网格与悬停面、`coverImage` 封面取景、`cardRatio` 大小图比例和 `feedIdentity` 身份头像；筛选复用 `FilterGlassRows`、`FilterPill`、`Segments` 与 `SortKeys`。出演者引用由 `web_catalog.entity_ref` 提供图片版本与取景；标题保留两行，操作区贴底。发现查询复用口味汇总与 `related.rank_related` 的 IDF/MMR，输出相关度和实际选择分，支持口味、发行日期、来源评分、时长、番号排序。来源资料复用 `PublicAPI`、`BackgroundJob(runs=None)`、`fsutil.atomic_write_text` 与标准库 `ContextVar`；固定至多 100 部，真实 HTTP 预算 202 次、16 MiB、900 秒，0.5 秒串行间隔。资料边车有效期 6 小时、最多 2,048 条、失败冷却 15 分钟，完成或停止后由显式刷新续跑。`WantMagnets` 以 `queryUrl` 共用作品详情和想要清单的资源布局，按资源区容器宽度排列操作，缓存按来源分开，容量复用 `fmtSize`。JAV 与名册的静态搜索框复用 `islandSearchInput`。资料扩展见 [JAV 发现](JAV_DISCOVERY.md)，无新增依赖。
+JAV 发现卡复用馆藏的 `data-media-card` 网格与悬停面、`coverImage` 封面取景、`cardRatio` 大小图比例和 `feedIdentity` 身份头像；筛选复用 `FilterGlassRows`、`FilterPill`、`Segments` 与 `SortKeys`。出演者引用由 `web_catalog.entity_ref` 提供图片版本与取景；标题保留两行，操作区贴底。发现查询复用口味汇总与 `related.rank_related` 的 IDF/MMR，输出相关度和实际选择分，支持口味、发行日期、来源评分、时长、番号排序。来源资料复用 `PublicAPI`、`BackgroundJob(runs=None)`、`fsutil.atomic_write_text` 与标准库 `ContextVar`；固定至多 100 部，真实 HTTP 预算 202 次、16 MiB、900 秒，0.5 秒串行间隔。资料边车有效期 6 小时、最多 2,048 条、失败冷却 15 分钟，完成或停止后由显式刷新续跑。`WantMagnets` 以 `queryUrl` 共用作品详情和想要清单的资源布局，按资源区容器宽度排列操作，缓存按来源分开，容量复用 `fmtSize`。JAV 与名册的静态搜索框复用 `islandSearchInput`。资料扩展见 [JAV 发现](guide/JAV_DISCOVERY.md)，无新增依赖。
 
 JAV 作品详情与馆藏视频共用 `IdentityCell` 的头像、标识和首字回退，标题折叠复用 `useFoldedTitle`。厂牌大小写唯一匹配与 `sources.javdb.maker_writing` 的日英组合解析只用于来源身份投影，标识按规范名读取。评论、资源复用 `Disclosure` 和 `setCollapseOpen`；来源与评论评分共用按小数裁切填充的星星。桌面右栏以 `contain:size` 排除正文的固有高度贡献，媒体区决定框体高度，正文在右栏内滚动。写操作取 `/healthz` 的账本只读状态，与运行配置权限分别处理。图片切换由 `MediaCarousel` 同时服务关注、库外 JAV 与馆藏详情，提供环形翻页、横向缩略图和位置圆点。缩略图与圆点复用浏览器原生 `overflow-x:auto`、`wireHorizontalScroller`，选中项在切图、循环和容器缩窄时保持可见。缩略图使用 `IntersectionObserver` 按可见范围挂载，馆藏经 `/sample-thumb`，来源图片共享查询缓存，关注优先取附件小图；Swiper 14.5.0 留给灯箱。馆藏样张复用 `sample_images.detail_refs` 和 `/sample-image`，`/api/item` 只读本地序号、最多 30 项；查看图片暂停正片，返回保留位置。推荐分标签复用 BoardUI `Chip` 与共享 Tooltip。视频预览的 `mountPreviewPlayer` 复用已固定的 Video.js 10.7.0（Apache-2.0）、官方 HLS 媒体组件、`mountPlayerQualityControl`、`mountPlayerSeekPreview` 和 `mountPlayerSpinner`，安装共用控制条、设置、时间、音量与窄宽度折叠。来源给定的 HLS 直接由播放器请求；片源代理、馆藏 ID 和观看上报沿用各自入口。播放器生命周期由当前详情管理，异步加载完成前离开会取消挂载，切换与关闭会停止并销毁实例。
 
 卡片多选由 `MediaCard`、`FollowCard` 的 `selectMode` 统一控制：保留选择入口，单项保存、已看、忽略、稍后看、预览跳转和回收站操作不挂载；退出多选恢复单项操作。首页、实体页、关注与回收站沿用同一组组件。
 
-配置页中的来源凭据复用 `Section`、`Stack` 与 `SettingsSectionLabel`；独立凭据页面保留自己的面板层级。自定义来源表单和卸载开关只使用一层正文间距，列表与表单操作区复用 `Footer`；空来源列表的添加入口放在 `Stack` 正文中。PikPak 直接显示账号表单，两种登录动作同排。在线、离线等连接状态复用 BoardUI `StatusDot`；权限、任务和凭据结果复用 `Chip`。作品资料站点标识经 `/site-mark` 读取本地缓存，资源搜索帮助直达 [详细配置说明](RESOURCE_SEARCH.md)。不新增运行时依赖，不修改凭据内容或 ledger。
+配置页中的来源凭据复用 `Section`、`Stack` 与 `SettingsSectionLabel`；独立凭据页面保留自己的面板层级。自定义来源表单和卸载开关只使用一层正文间距，列表与表单操作区复用 `Footer`；空来源列表的添加入口放在 `Stack` 正文中。PikPak 直接显示账号表单，两种登录动作同排。在线、离线等连接状态复用 BoardUI `StatusDot`；权限、任务和凭据结果复用 `Chip`。作品资料站点标识经 `/site-mark` 读取本地缓存，资源搜索帮助直达 [详细配置说明](guide/RESOURCE_SEARCH.md)。不新增运行时依赖，不修改凭据内容或 ledger。
 
 账号归属复用 `review_decision`、`creator_collection_base`、`write_owned_fields` 和全库归属审计。明确拒绝的资产与账号组合在自动摄取时跳过；用户写入保留复核入口。网黄博主只命中可信个人、内容创作者或发布账号断言，未分类账号保留全部名册入口。`attach_avatar_availability` 集中处理资料页、索引、搜索与统计的作品头像：发布账号缺少本人或出演职业证据时照常用作品帧代替，另标 `avatar_stand_in`，已安装图片独立保留。个人博主的补头像复用 `avatar_cover_face.face_square`、`readable_cut` 与 ADR-0074 的 `agreeing` 两部互证，画面取自接触印相九格（ADR-0099）。来源核查清单、逐关系回执和备份存于 `peach-data/review/`。
 
@@ -582,7 +582,7 @@ JAV 作品详情与馆藏视频共用 `IdentityCell` 的头像、标识和首字
 
 清晰度控件复用 Video.js 10.7.0 官方 `@videojs/hlsjs-video` 的 hls.js 引擎。多档播放从实际轨道读取分辨率，自动码率和固定轨道通过引擎选择；单档 HLS 缺少尺寸时读取原生视频元素的实际尺寸，并响应 `loadedmetadata`、`resize`。尺寸未取得时显示「当前画质」，轨道 ID 不作界面名称。来源各自独立的 MP4 档位由 Peach 保留播放位置后切换片源。
 
-画面旋转复用浏览器 CSS `transform` 与 `ResizeObserver`；Peach 仅计算保持比例的显示尺寸、设置菜单及会话释放。采用现有 Video.js 10.7.0，不增加依赖；依赖旧版组件接口的旋转插件不进入运行时。本地播放器复用 Python 标准库 `os.startfile`、`subprocess` 和 macOS `/usr/bin/open`，保留固定播放器名单、媒体根授权、本机直连与 Docker 边界。本机请求判断由 `web_local_access` 供配置与媒体路由共用。媒体路径复用 `media.normalized_path`，Windows 保留可直接读取的挂载盘盘符，不向虚拟文件系统请求最终路径。系统能力随 Python／操作系统发布，无额外许可证或包体积；真实桌面应用唤起与浏览器协议支持分别验收，不能由进程请求成功推断解码成功。用法与上游依据见[外部播放器](EXTERNAL_PLAYERS.md)。
+画面旋转复用浏览器 CSS `transform` 与 `ResizeObserver`；Peach 仅计算保持比例的显示尺寸、设置菜单及会话释放。采用现有 Video.js 10.7.0，不增加依赖；依赖旧版组件接口的旋转插件不进入运行时。本地播放器复用 Python 标准库 `os.startfile`、`subprocess` 和 macOS `/usr/bin/open`，保留固定播放器名单、媒体根授权、本机直连与 Docker 边界。本机请求判断由 `web_local_access` 供配置与媒体路由共用。媒体路径复用 `media.normalized_path`，Windows 保留可直接读取的挂载盘盘符，不向虚拟文件系统请求最终路径。系统能力随 Python／操作系统发布，无额外许可证或包体积；真实桌面应用唤起与浏览器协议支持分别验收，不能由进程请求成功推断解码成功。用法与上游依据见[外部播放器](guide/EXTERNAL_PLAYERS.md)。
 
 播放器按 [Video.js 10 官方迁移指南](https://videojs.org/docs/framework/html/guides/migrate-from-video-js-8) 和 [10.1.0 源码](https://github.com/videojs/video.js/tree/919ad955a9baf2433c68aba8151654dde0e58b5d/packages)接入 `video-player`、`media-container`、官方按钮／滑条与 HLS／DASH 媒体组件。`@videojs/cdn` 10.1.0（Apache-2.0）提供固定 ESM 模块，构建脚本按静态与字面量动态导入闭包分发并登记哈希；浏览器支持沿用项目目标。Peach 保留片源授权、时长口径、统计、字幕菜单和舞台生命周期，原生视频经 `media` 插槽携带字幕与观看上报。`video.js` 10.1.0 包的旧入口只有带错误码的 shim，不作为运行依赖；v8 的组件和 VHS 不进入产物。真实短片回归覆盖 MP4、HLS 和 DASH 解码，质量档位选择按 HLS 引擎验证，DASH 不声明手动档位能力。生产切换与 ledger 不属于依赖接管工作树。
 
@@ -600,11 +600,11 @@ Peach 播放器皮肤直接装饰 Video.js 10 的 light DOM：右侧控制组用
 
 可选远程诊断复用官方 [sentry-sdk 3.0.0](https://github.com/getsentry/sentry-python/tree/3.0.0)（MIT，维护中，支持 Python 3.14）；固定版源码通过 `opensrc path pypi:sentry-sdk` 核对。SDK 负责后台 HTTP、TLS、Sentry 信封和服务端限流；Peach 负责本机选择、技术字段投影、同类错误聚合与每机每日上限。版本统计与错误诊断共用默认勾选的开关，关闭时不构造 SDK；SDK 自动集成、追踪与会话关闭，并显式关闭用户、请求、源文件上下文及局部变量采集；版本统计与计数日志、会话汇总由 Peach 用 SDK 的 `Envelope`、`Item` 与 `PayloadRef` 组装，经同一传输发送（ADR-0132）。`HttpTransport._send_envelope` 的窄覆盖在真正发送前复查本机选择版本并移除本机传输元数据；它是固定版本的内部接口，升级必须通过真实 SDK 信封回归。无真实外发的内存接收端检查最终字节、停用后队列失效与断网不影响本机取证。新增依赖仅 `sentry-sdk`，复用已声明的 urllib3 / certifi；体积以发行构建为准。未采用自写 Sentry 协议或 Workers 收集后台，避免另行维护传输、去重和查看界面。没有真实 ledger 写入。
 
-故障频率复用已固定的 `filelock`、`fsutil.atomic_write_text` 和 SDK 事件标签，保留 Peach 的同意版本、技术投影、跨进程计数与每日批次策略。`diagnostic_frequency` 保存有界技术样本及待提交增量；每个诊断键只上传一次错误事件，之后的次数每 6 小时、跨日或正常退出时合并成带整数 `occurrence_count` 的计数日志，接收端日志查询可直接求和；关闭会清除聚合。`reporting_transport` 复用官方 `HttpTransport` 的 `_handle_response`、`_handle_request_error` 与队列丢弃回调，取得 HTTP 状态且不重复实现请求、TLS 或重试；固定内部接口以真实 SDK 和模拟 HTTP 回归。`reporting_delivery` 只保存本机有限回执；SDK 入队、HTTP 接收与接收端留存分别解释。用途、环境与公开构建号复用 Sentry 原生字段，测试在同一传输边界拦截外发。未开启 SDK metrics 或新增收集服务；计数改走日志而不是指标，是因为日志条目能带上与错误事件相同的诊断键和白名单标签。计数只覆盖已筛选技术故障，发送及保留限制见 [诊断核验](DIAGNOSTICS.md)。没有新增 Python 依赖或真实 ledger 写入。
+故障频率复用已固定的 `filelock`、`fsutil.atomic_write_text` 和 SDK 事件标签，保留 Peach 的同意版本、技术投影、跨进程计数与每日批次策略。`diagnostic_frequency` 保存有界技术样本及待提交增量；每个诊断键只上传一次错误事件，之后的次数每 6 小时、跨日或正常退出时合并成带整数 `occurrence_count` 的计数日志，接收端日志查询可直接求和；关闭会清除聚合。`reporting_transport` 复用官方 `HttpTransport` 的 `_handle_response`、`_handle_request_error` 与队列丢弃回调，取得 HTTP 状态且不重复实现请求、TLS 或重试；固定内部接口以真实 SDK 和模拟 HTTP 回归。`reporting_delivery` 只保存本机有限回执；SDK 入队、HTTP 接收与接收端留存分别解释。用途、环境与公开构建号复用 Sentry 原生字段，测试在同一传输边界拦截外发。未开启 SDK metrics 或新增收集服务；计数改走日志而不是指标，是因为日志条目能带上与错误事件相同的诊断键和白名单标签。计数只覆盖已筛选技术故障，发送及保留限制见 [诊断核验](guide/DIAGNOSTICS.md)。没有新增 Python 依赖或真实 ledger 写入。
 
-Windows 连接清理复用 [CPython 3.14.7 的 Proactor 对象协议](https://github.com/python/cpython/blob/v3.14.7/Lib/asyncio/proactor_events.py)（PSF 许可，无新增依赖）。精确识别纯标准库清理回调中的 `WinError 10054`，只补完 socket 关闭、服务端解除登记和关闭状态，不重复通知协议，不全局修改标准库类或替换事件循环。它使用 `_sock`、`_server._detach` 与 `_called_connection_lost` 私有接口，升级 Python 时须核验。真实 socket 和 `asyncio.Server` 配合合成故障验证资源释放；收尾自身失败保留原始异常链并上报。33 次回环实验未复现原始竞争时序，不据此认定客户端来源。协议类别只写本机日志；来源、任务、媒体和浏览器的远程筛选复用现有领域状态，见 [诊断核验](DIAGNOSTICS.md#远程错误筛选核验)。
+Windows 连接清理复用 [CPython 3.14.7 的 Proactor 对象协议](https://github.com/python/cpython/blob/v3.14.7/Lib/asyncio/proactor_events.py)（PSF 许可，无新增依赖）。精确识别纯标准库清理回调中的 `WinError 10054`，只补完 socket 关闭、服务端解除登记和关闭状态，不重复通知协议，不全局修改标准库类或替换事件循环。它使用 `_sock`、`_server._detach` 与 `_called_connection_lost` 私有接口，升级 Python 时须核验。真实 socket 和 `asyncio.Server` 配合合成故障验证资源释放；收尾自身失败保留原始异常链并上报。33 次回环实验未复现原始竞争时序，不据此认定客户端来源。协议类别只写本机日志；来源、任务、媒体和浏览器的远程筛选复用现有领域状态，见 [诊断核验](guide/DIAGNOSTICS.md#远程错误筛选核验)。
 
-馆藏与口味群体研究复用 `LedgerDatabase.read_connection`、规范编号、`entities.male_performer_ids`、`taste_evidence.era/length_band`、实体收藏快照、`error_reporting.redact` 与固定版 Sentry 内存附件 API。`library_research` 负责本机去重、用户信号、手动标签和分组评分直方图，这是 Peach 的领域投影；不读取浏览历史或写入偏好缓存。JSON 使用 Python 3.14 标准库 `gzip`（PSF，无新增依赖），固定文件名，gzip 头不含源文件名或生成时间。万条作品投影逐字节还原，真实 SDK 的内存传输验证最终附件、白名单与同意门槛。Sentry 附件接收复用官方 SDK（MIT）；没有引入匿名中继或独立聚合服务，本契约保留逐份投影并披露关联风险。字段、体积上限和验收见[馆藏与口味群体研究](DIAGNOSTICS.md#馆藏与口味群体研究)。
+馆藏与口味群体研究复用 `LedgerDatabase.read_connection`、规范编号、`entities.male_performer_ids`、`taste_evidence.era/length_band`、实体收藏快照、`error_reporting.redact` 与固定版 Sentry 内存附件 API。`library_research` 负责本机去重、用户信号、手动标签和分组评分直方图，这是 Peach 的领域投影；不读取浏览历史或写入偏好缓存。JSON 使用 Python 3.14 标准库 `gzip`（PSF，无新增依赖），固定文件名，gzip 头不含源文件名或生成时间。万条作品投影逐字节还原，真实 SDK 的内存传输验证最终附件、白名单与同意门槛。Sentry 附件接收复用官方 SDK（MIT）；没有引入匿名中继或独立聚合服务，本契约保留逐份投影并披露关联风险。字段、体积上限和验收见[馆藏与口味群体研究](guide/DIAGNOSTICS.md#馆藏与口味群体研究)。
 
 代码展示统一复用 `frontend/src/react/components/code-block.tsx`：BoardUI 已固定版本的 Button、语义颜色、排版与圆角，加现有覆盖式滚动条；包含语言标识、完整原文复制、可聚焦滚动区、剪贴板失败反馈与可选的屏幕截断。用于馆藏上传 JSON、CloudDrive2 TOML 和自定义来源 JSON。2026-10-19 核对 [BoardUI 官方目录](https://www.boardui.com/components) 与 `boardui list`，公开注册表没有独立 Code Block，故以现有原语组合 Peach 包装件；无需引入只为只读文本服务的语法解析依赖，也不复制 Pro 模板。组件测试覆盖原文复制与 HTML 文本安全，布局通过桌面和窄屏浏览器验证。无新增依赖，vendored 上游源文件保持原样。
 
@@ -658,7 +658,7 @@ OneJAV、Free JAV Torrent 只给种子链接。这类条目经索引器同源的
 
 已有实现与历史 `57c42c05`、`91f2c5f0` 提供尺寸占位与学习接口。CSS 多列的 [列平衡](https://www.w3.org/TR/css-multicol-1/#filling-columns) 不满足固定列归属。外部候选 [Masonry 4.2.2](https://github.com/desandro/masonry/blob/v4.2.2/package.json)（MIT、浏览器 DOM 库，依赖 `get-size`、`outlayer`）要求维护另一套定位与图片加载后的 [layout 调用](https://masonry.desandro.com/layout)，不采用。Peach 只维护列归属和测量，定位交给原生 Grid；桌面与 390×844 用例覆盖无尺寸、只读回写拒绝、延迟长图与续页。
 
-页面控件与交互由哪些共用件承担；组件映射、Board 上游证据与许可证见 [BoardUI 适配](BOARD_UI.md)。
+页面控件与交互由哪些共用件承担；组件映射、Board 上游证据与许可证见 [BoardUI 适配](dev/BOARD_UI.md)。
 
 - 页面分区复用 `BoardTabs` 与遗留导航的中性填充选中态；显示方式开关使用 `Segmented`。标题位于内容左上角、导航与筛选之前。JAV 馆藏复用目录，推荐和想要的骨架由 `jav-skeleton.ts` 与页面共享容器、列数和封面比例。网盘标识复用 `SourceMark`、`MEDIA_SOURCE_ICONS` 与 `SourceLabel`，不增加图标依赖。
 - JAV 推荐通过 `/api/feeds/discoveries` 的 `performer_refs` 匹配口味中的实体身份与规范姓名；引用只来自现有 `entities.resolve_entity`，撞名时不选取身份、不改写来源原文，不在前端维护姓名对照表。
@@ -696,7 +696,7 @@ OneJAV、Free JAV Torrent 只给种子链接。这类条目经索引器同源的
 - 后台任务用 `watchJob` 跟进状态；进度提示全站一套 `TaskProgress`（说明 + 横条或语义动画 + 失败时 `Note`），关注页的 `followJobProgress` 只给出要画的内容，由页面用同一组件画；业务保留启动、终态回执和结果面板，不新增轮询循环。任务本体是 `jobs.BackgroundJob`，不加队列或调度依赖；浏览器由 `frontend/src/jobs.ts` 跟进，刷新后经读接口恢复。可恢复的采集任务由本机恢复记录重放，其他任务只保留终态；`BackgroundJob.update(job_id)` 报阶段与计数，查询不重新执行任务。
 - 遗留层反馈控件 `noteHtml`、`activityStatusHtml` 与 `wireContextCard` 集中在共享 UI 模块；信息卡片用原生 Popover 与现有锚定菜单定位，不加浮层依赖。证据见 `reference-snapshots/vercel-geist-note-progress-switch-analytics.md`。
 - 资源核对复用 `web_resource_sync` 的目录枚举、离线跳过、写前逐条复验与 BackgroundJob，覆盖 local、115、PikPak；失效记录的永久删除复用 `web_batch.purge_assets`，文件仍在盘上的行进 `blocked`。确认弹层复用 Fieldset、Note、Toast 与 confirmModal：失败留在弹层，危险动作初始聚焦取消，忙态阻止重入与关闭；不引入另一套对话框库。
-- React 选择字段统一复用 [BoardUI Select](BOARD_UI.md)。覆盖式滚动条 `attachOverlayScrollbar`、Collapse 的 `wireCollapse`／`setCollapseOpen`、来源站标 `MEDIA_SOURCE_ICONS`、骨架与确认框等共用控件在 `frontend/src/ui-kit/` 维护。Application 与 React 页面共享源码，随 `/dist/peach-app.js` 发出一份。独立页面包只引入用到的控件。覆盖式滚动条与提供两端渐隐的 `.ui-geist-scroller` 可叠加。整页异步重绘复用导航代际隔离。
+- React 选择字段统一复用 [BoardUI Select](dev/BOARD_UI.md)。覆盖式滚动条 `attachOverlayScrollbar`、Collapse 的 `wireCollapse`／`setCollapseOpen`、来源站标 `MEDIA_SOURCE_ICONS`、骨架与确认框等共用控件在 `frontend/src/ui-kit/` 维护。Application 与 React 页面共享源码，随 `/dist/peach-app.js` 发出一份。独立页面包只引入用到的控件。覆盖式滚动条与提供两端渐隐的 `.ui-geist-scroller` 可叠加。整页异步重绘复用导航代际隔离。
 - 表格工具条复用 React Aria `useToolbar`，文本输入保留光标方向键，展开的弹层处理自己的按键。共享提示允许指针从触发器移入提示。馆藏卡片、馆藏列表、通用数据表和队列表在普通模式下通过触屏长按打开现有作品菜单。目录树浮层复用 React Aria 的可见视口尺寸。诊断已加载内容和任务详情交给原生 `details` 参与浏览器查找。交互参考 [Base UI 文档](https://base-ui.com/react/overview/quick-start)。
 - 局部等待复用 `skeleton-sheen`：绝对定位的微光由占位元素自己的 `relative` 或 `absolute` 定位，并在该元素内裁切。JAV 评论占位在折叠正文内预留结构，首次展开按占位高度测量；请求仍按展开触发，收起时不标记等待态。
 - 图标按钮统一清除浏览器内边距并居中 SVG，不覆盖业务显隐。Remix Icon 由 `vendor_web_dependencies.ts` 生成设置导航 symbol；随机按钮保留原有双路径动画。
@@ -715,7 +715,7 @@ OneJAV、Free JAV Torrent 只给种子链接。这类条目经索引器同源的
 - 独立包卸载用正常托盘退出和 Windows PowerShell 助手；计划限于程序标记、数据直属目录、媒体不重叠，助手拒绝目录链接，会退出仍从程序目录运行的进程并重试删除。完全卸载只把 `config.toml.<说明>-<日期>-<时刻>` 当 Peach 写的设置备份，手工的 `config.toml.bak` 保留；混入被占用文件、数据、媒体与无关文件的真实输入验证只删计划内容与整个解压目录。源码树只给手动卸载说明。
 - 扫描与采集统一挂在数据管理；常驻任务卡跳转同一入口。默认排序与方向使用浏览偏好，显式 URL 优先。
 
-目录页进度横幅、缺预览提示与数据管理卡片共读 `LIBRARY_PROCESSING_KEY`（[共享状态](FRONTEND.md#共享状态怎么写)）；启动只提交一次，状态查询接续托盘首次处理。首页进度在完成后收起，失败跳转数据管理；数据管理持续读取阶段与真实计数。Geist Banner 取证与 Peach 差异见 [docs/reference-snapshots/vercel-geist-library-banner.md](reference-snapshots/vercel-geist-library-banner.md)。
+目录页进度横幅、缺预览提示与数据管理卡片共读 `LIBRARY_PROCESSING_KEY`（[共享状态](dev/FRONTEND.md#共享状态怎么写)）；启动只提交一次，状态查询接续托盘首次处理。首页进度在完成后收起，失败跳转数据管理；数据管理持续读取阶段与真实计数。Geist Banner 取证与 Peach 差异见 [docs/reference-snapshots/vercel-geist-library-banner.md](reference-snapshots/vercel-geist-library-banner.md)。
 
 缺预览提示复用 `cardArtwork` 的可用性判据，目录、实体作品区与详情共用 `LibraryCompletionPrompt` 和 `ProcessingActions`。`/api/library-processing` 的 `collect` 阶段补资料与本地预览，`previews` 仅生成本地九宫格，`metadata` 仅采集资料；可选 `asset_ids` 限定已存在影片，空数组拒绝，全库扫描不用于定向处理。九宫格复用 `frame_capture`、FFmpegResolver 和 `/poster`，本地阶段先于外部查询执行，沿用任务日志和失败重试；不增加依赖。浏览器回归使用临时演示库和拦截响应验证默认动作、下拉、焦点归还及完成后的卡面更新。
 
@@ -806,11 +806,11 @@ SFW 开关键可在偏好设置的「内容显示」里改。主键按 `Keyboard
   女优页头（ADR-0069）由 `performer_header` 出五项与别名分组，別名栏注记由 `minnano_av.name_entries` 拆，
   拆名字用 `sources.seesaa.split_names`。
 
-文档检查用 seiso（MIT，开发依赖），[文案门槛](../tests/test_copy_final_state.py) 调用其稳定规则；文件分类与第三方原文边界见 [seiso 配置](../seiso.toml)，表达与人工复核见 [文档与界面文案](WRITING.md)。不自建 Markdown 文档职责解析器。
+文档检查用 seiso（MIT，开发依赖），[文案门槛](../tests/test_copy_final_state.py) 调用其稳定规则；文件分类与第三方原文边界见 [seiso 配置](../seiso.toml)，表达与人工复核见 [文档与界面文案](dev/WRITING.md)。不自建 Markdown 文档职责解析器。
 
 测试与集成用 `test_runner.py`、`agent_worktree.py`，进程互斥用开发依赖 `filelock` 的 [`FileLock`](https://py-filelock.readthedocs.io/en/stable/tutorials.html)。全量验证与集成共用一把锁、最多等待 30 分钟；验证持锁至记录写入完成。临时 Git 仓库回归覆盖互斥、等待和释放；代码、环境和范围记录属于 Peach 的集成约束。记录失效返回 `4`，Windows 托盘据此最多重试三轮，用例失败返回 `1`。两端测试入口通过 `test_environment.py` 复用现有 `find_uv` 与主检出 `Dependencies.check`；隔离工作树使用 uv 官方锁文件同步，不新增包管理实现或运行依赖。同步失败停止测试，主检出只读检查；策略与行为回归见 `test_test_environment.py`。
 
-定向调试复用标准库 unittest 的按名字加载与现有浏览器夹具，记录复用沿用文件清单、影响域和 FileLock，不新增测试框架或缓存服务。局部成功记录保留未受影响域的原验证时间，失败域不能从历史基线恢复；浏览器失败即停。回归覆盖过期、环境差异、未知与共享文件、失败后再次验证、路径越界及不签调试证明，详见 [测试](TESTING.md#定向调试与局部记录)。
+定向调试复用标准库 unittest 的按名字加载与现有浏览器夹具，记录复用沿用文件清单、影响域和 FileLock，不新增测试框架或缓存服务。局部成功记录保留未受影响域的原验证时间，失败域不能从历史基线恢复；浏览器失败即停。回归覆盖过期、环境差异、未知与共享文件、失败后再次验证、路径越界及不签调试证明，详见 [测试](dev/TESTING.md#定向调试与局部记录)。
 
 提交消息复用 Git 的 [`interpret-trailers --parse`](https://git-scm.com/docs/git-interpret-trailers)，`co_author.py` 校验署名，`check_commit_message.py` 接到仓库 `commit-msg` 钩子。Git 自身处理注释与多行 trailer，Peach 检查署名字段形态和分段。临时仓库回归覆盖拒绝无署名提交、保留暂存、人类与智能体共同署名、amend 和合并消息；复用现有依赖。
 
@@ -840,7 +840,7 @@ SFW 开关键可在偏好设置的「内容显示」里改。主键按 `Keyboard
 - 磁力优先链复用同一套 `SourceTransport`、`HostLimitedTransport`、`downloads.parse_magnet` 与 Torznab 后备，不引入新的抓取运行时。manko.fun 的页面请求实际落到 `healertanker.com/swx`，响应 `data` 是 basE91 包装的 JSON；实现只移植该公开响应形态与编号精确匹配，不复用会话脚本。Sukebei 直接读搜索表格；JavBus、16mag、OneJAV、Free JAV Torrent 由现有自配 Prowlarr／Jackett 索引器续接。Akiba Online 与 Reddit 只作线索，不自动取磁力。候选按分辨率、做种、推广附件数量与正片体积排序；总文件数不再是一票否决，manko.fun 候选绕过水印门槛，其他来源只能标为待到盘检查。
 - 云下载后处理复用 `task_run` 后继串行、`process_library(retry_ids=...)`、`junk.isolate`、`organize.build_plan(asset_ids=...)`、SQLite backup 与整理批次日志。没有另造第二套刮削、垃圾词库或移动器。
 - 搜索与入库后处理的有限重试复用下载对账的 `next_check_at`、持久浏览器队列与既有错误分类；后处理独立保存重试次数，来源冷却和 `Retry-After` 继续生效。移动失败把可恢复类别带回批次结果，采集阶段沿用结构化来源诊断；不从错误文字猜测权限或暂时故障，不新增任务线程或依赖。
-- `junk.scored_candidates` 统一复核与自动隔离的证据；`junk.isolate` 要求显式资产或来源目录，保护人工决定、个人记录、字幕与正片身份，写前重查证据，仅写可撤销的回收站状态。扫描、推送、媒体探测、资料处理、云下载与维护脚本共用该入口；页面只补展示成本与缩略图字段。复用当前树的词库、目录关系、`record_holders`、`LedgerDatabase` 与历史评分回归，使用 Python 标准库和现有 SQLite JSON 支持，无新增依赖、协议或媒体读取。流程顺序见[垃圾文件](OPERATIONS.md#垃圾文件)。
+- `junk.scored_candidates` 统一复核与自动隔离的证据；`junk.isolate` 要求显式资产或来源目录，保护人工决定、个人记录、字幕与正片身份，写前重查证据，仅写可撤销的回收站状态。扫描、推送、媒体探测、资料处理、云下载与维护脚本共用该入口；页面只补展示成本与缩略图字段。复用当前树的词库、目录关系、`record_holders`、`LedgerDatabase` 与历史评分回归，使用 Python 标准库和现有 SQLite JSON 支持，无新增依赖、协议或媒体读取。流程顺序见[垃圾文件](deploy/OPERATIONS.md#垃圾文件)。
 - 抓取入口的复用缺口见 [来源采集](SOURCING.md) ；跨用户安装、来源网络、Cookie GUI、最高可得画质与图像清单按 [ADR-0024](adr/0024-mark-manifest-not-bundled-bytes.md)。私有后缀判断用 tldextract 5.4.0（BSD-3-Clause），随包 PSL、`suffix_list_urls=()`、`cache_dir=None`、`include_psl_private_domains=True`；Instaloader 4.15.3 与 browser_cookie3 不进正式依赖。HTTPX（BSD-3-Clause）、curl_cffi（MIT）、Pillow、amane 桥与现有候选缓存是正式基础，请求节拍用 `scripting.RateLimiter`／`HostLimiter`。
 - 采集 GUI 用 React island、CredentialStore、HTTPX、Pillow 与 BackgroundJob，`jav_cover_fetch` 同时服务界面与 CLI；Peach 保留域内凭据、来源路由、预算、冷却、番号身份与高清替换策略。Cookie 文本用标准库 SimpleCookie／MozillaCookieJar 解析，不导入 pickle。
 - 删除失效链接与资源同步的执行阶段用 `BackgroundJob.start_result` 存终态回执；刷新只查状态，写入不自动重放，确认与检查结果过期门槛照旧有效。
@@ -924,7 +924,7 @@ A 盘垃圾隔离使用短名称 `peach-purge-<32 位 UUID>.peach-quarantine`，
 ## 已定型的产品行为
 
 每条是一次验收留下的判据，一条一句。改这些行为是产品决定，照着再实现一遍是
-重复劳动，动手前先确认这里没有写过。README、[开发约定](../AGENTS.md)、[docs/OPERATIONS.md](OPERATIONS.md)
+重复劳动，动手前先确认这里没有写过。README、[开发约定](../AGENTS.md)、[docs/deploy/OPERATIONS.md](deploy/OPERATIONS.md)
 和 ADR 已经写下的不在这里重复，出处用 `git log -S` 查。
 
 - 本地浏览器直放 MP4/WebM/Ogg，其余容器由 `TranscodeService` 按六秒片段缓存成 H.264/AAC MP4，不改写原媒体；ffprobe 判定可复制的流不重编码，其余在 Windows 走 CUDA/NVDEC。
@@ -956,7 +956,7 @@ A 盘垃圾隔离使用短名称 `peach-purge-<32 位 UUID>.peach-quarantine`，
 - 图片灯箱在本地照片、番号样张和关注在线图片间复用同一套 Swiper，样张与在线图片只显示来源、合集序号和浏览器实际解析结果；照片标签进入分页图片墙，点开才按原图比例呈现。番号集卡复用播放列表卡的叠层纸边、`mixbadge` 张数与 `mixcopy` 两行字，封面走视频卡同一份 `coverImage`（ADR-0068）。
 - 资料页照片与关注在线图片两处图片墙共用大小（顶部按钮）与固定比例／瀑布流（筛选浮层）设置；关注图片的「仅显示图片」独立保存，隐藏卡片文字与角标。瀑布流用 CSS 多栏、`break-inside:avoid` 与图片 `aspect-ratio:auto 1`，懒加载前留非零高度（[MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/aspect-ratio)）；`alt` 留给读屏，字色透明。
 - 缓存型资产路由先问缓存，不先解析源文件：`media_engine.file_for()` 的存在性检查落在 CloudDrive 网盘上一次 137–402 毫秒。`/photo-thumb` 先问 `photo_service.cached()`，`/sample-thumb` 先问 `SampleCache.cached()`，缓存根从 `photo_root` 推出。
-- 远程媒体持久缓存复用 HTTPX 0.28.1 的流式响应、Starlette 1.7.0 的文件 Range、filelock 4.0.12 和 `fsutil.atomic_path`；缓存身份、失败保留与按需取得由 Peach 管理。HLS 清单解析用 [m3u8 6.0.0](https://pypi.org/project/m3u8/)（MIT，Python ≥3.7，纯 Python、24.1 KB wheel、无传递依赖），已读取固定版 `model.py` 并验证嵌套清单、密钥、初始化段和字节范围。Hishel 1.4.0（BSD-3-Clause）已读取 `_sync_cache.py` 与 Range 判据，通用 HTTP 缓存按来源 URL、缓存头和重新验证工作；此处需按稳定条目身份避开签名 URL 更新、永久保留成功媒体，因此复用现有持久文件路径。规则及验收见 [媒体缓存](MEDIA_CACHE.md)。
+- 远程媒体持久缓存复用 HTTPX 0.28.1 的流式响应、Starlette 1.7.0 的文件 Range、filelock 4.0.12 和 `fsutil.atomic_path`；缓存身份、失败保留与按需取得由 Peach 管理。HLS 清单解析用 [m3u8 6.0.0](https://pypi.org/project/m3u8/)（MIT，Python ≥3.7，纯 Python、24.1 KB wheel、无传递依赖），已读取固定版 `model.py` 并验证嵌套清单、密钥、初始化段和字节范围。Hishel 1.4.0（BSD-3-Clause）已读取 `_sync_cache.py` 与 Range 判据，通用 HTTP 缓存按来源 URL、缓存头和重新验证工作；此处需按稳定条目身份避开签名 URL 更新、永久保留成功媒体，因此复用现有持久文件路径。规则及验收见 [媒体缓存](dev/MEDIA_CACHE.md)。
 - 账本路径在 Windows 只做 `abspath`，不 `resolve()`：PikPak 的 A: 是 WinFsp 网络驱动器，`resolve()` 得到 UNC 形态，之后每个经 `file_for()` 的播放请求都慢几个数量级；115 的 B: 不受影响。
 - 要转换的 MP4、M4V、MKV 先看浏览器能不能直接放：视频解得了（H.264 8 位，或浏览器报了能力的 HEVC）、音轨是 AAC／MP3／Opus／FLAC／Vorbis、时间戳没错乱，起播计划就附带 `original=1` 的原文件地址。AC-3、DTS 这类音轨浏览器静音照放、解不了的视频常只出声音或黑屏，都不报错，所以不给原文件地址。播放器按原文件 → 保留视频码流的 HLS → 视频重编码的 HLS 逐级退：原文件报解码（3）或格式（4）错误、或时间在走却一帧没解出来（`watchDecoding`）时换下一条；分片地址的致命网络错误多半是服务端切不出来，也退一级；按能力直放的片子链走到头时记下这台浏览器解不了，换一份不报能力的计划。同一地址只试一次，详情与沉浸格保留切换位置。H.264 8 位视频的 HLS 按关键帧切、码流原样复制（MKV 读 Cues，MP4 读 `stss`），AAC／MP3 音轨同时复制，其余音轨单独转 AAC；HEVC、其他编码或读不到关键帧时按 6 秒片重编码。账本没记时长或为负时用 ffprobe 的时长切，探测也拿不到时先试原文件（条件同上），否则回 Range 整片转换。分片与整片共享硬件后端探测及回退链，见[硬件转码后端](#硬件转码后端)，同一分片只起一个 FFmpeg。Range 响应按 1 MiB 读文件，`BufferedFileResponse` 自己盯 `http.disconnect`（uvicorn 断开后 `send()` 静默返回，Starlette `FileResponse` 不监听），否则拖一次进度条就留下一个把整部片拉完的幽灵读者。
 - 编辑列表的半帧舍入判据采用 peach-patcher 的 [PR #175](https://github.com/peach-mitao/peach/pull/175)（`4106d30cc740863cd1d44a207f80c5f75291141f`），按最短正帧间距判断已有补偿，保留真实裁切、空编辑和段速率。新版边车标识为 `PEACHMP4` 第 2 版；第 1 版在读取时按偏移游程的加权均值还原整体平移，仅修正重复补偿，不读原片、不展开整片时间轴、不重写边车或媒体。已有无效边车可在所选媒体库的修复任务中重建，其旧失败结论不再遮蔽这项修复；正常边车、正常扫描结论和无产物的既有解码失败继续复用。临时旧边车、批处理和 Range 拼接均有回归；未新增依赖。
@@ -1026,10 +1026,10 @@ A 盘垃圾隔离使用短名称 `peach-purge-<32 位 UUID>.peach-quarantine`，
 - macOS Ledger 同步在共享根判为 `offline` 时先经 NetFS 挂载 `peach-sync` 再重判，挂载失败才保留离线结果，不弹阻塞认证框。
 - 浏览历史增量采集使用 SQLite backup API 与 `browserexport`，也接受 Google Takeout ZIP；原始 URL 与标题只留本机私有目录，聚合候选不写 ledger。
 - 首次设置的可选历史引导转到 `/taste?onboarding=1`，用现有读取与导入入口；指南链接按 [Google 导出说明](https://support.google.com/accounts/answer/3024190?hl=zh-Hans) 与 [browserexport](https://github.com/purarue/browserexport) 核验（2026-09-06）。
-- 实体事实包位于 `resources/seed/entities.json`，维护者显式导出、复核并随应用版本分发。`scripts/seed_pack.py export` 只读账本，继承累计撤销；用户升级后，扫描与采集结算后的种子后继按内容摘要派发导入。wheel、Docker 和桌面构建共用资源清单，缺包即拒绝打包；桌面制品验收核对 v2 格式和摘要。结构校验复用已固定的 Pydantic 2.14.1（MIT），摘要使用 Python 标准库 SHA-256，持久导入历史和纠错复用既有 SQLite 实现，无新增依赖；不引入远端更新器或加密容器。别名保留源 confidence，用户资料由归属保护，种子不含图片，包中缺席不视为错误撤销。维护流程见[实体事实种子](SEED.md)，分发边界见 [ADR-0117](adr/0117-public-entity-seed-distribution.md)，纠错见 [ADR-0106](adr/0106-seed-correction-history-and-explicit-withdrawals.md)。
+- 实体事实包位于 `resources/seed/entities.json`，维护者显式导出、复核并随应用版本分发。`scripts/seed_pack.py export` 只读账本，继承累计撤销；用户升级后，扫描与采集结算后的种子后继按内容摘要派发导入。wheel、Docker 和桌面构建共用资源清单，缺包即拒绝打包；桌面制品验收核对 v2 格式和摘要。结构校验复用已固定的 Pydantic 2.14.1（MIT），摘要使用 Python 标准库 SHA-256，持久导入历史和纠错复用既有 SQLite 实现，无新增依赖；不引入远端更新器或加密容器。别名保留源 confidence，用户资料由归属保护，种子不含图片，包中缺席不视为错误撤销。维护流程见[实体事实种子](dev/SEED.md)，分发边界见 [ADR-0117](adr/0117-public-entity-seed-distribution.md)，纠错见 [ADR-0106](adr/0106-seed-correction-history-and-explicit-withdrawals.md)。
 - 数据管理首屏直接复用实际 `cleanupfieldset` 正文和操作条，只有计数等待取数；资源同步与重复文件网盘操作根据 `/api/sources` 已配置来源显示，离线来源保留入口。资源同步的检查与执行覆盖已配置的 local、115、PikPak，一次检查同时报失效记录、空文件夹与孤儿缓存；按目录清理也支持本地磁盘。
 
-公共元信息贡献复用实体种子的公开事实投影、现有字段归属、来源检查、来源快照与封面取景边车。独立同意与 Sentry 传输沿用研究通道的 gzip、最终门槛和有限回执；归档与去重使用标准库 SQLite、SHA-256，结构验证复用已锁定的 Pydantic，无新增依赖。公共事实仍经维护者逐项复核；姓名显示复用 `performer_name_display`，作品补空复用现有资料链，标签映射保留本机决定优先，取景复用图片指纹和现有安装事务。维护流程见[公共资料贡献](SEED.md#公共资料贡献)。
+公共元信息贡献复用实体种子的公开事实投影、现有字段归属、来源检查、来源快照与封面取景边车。独立同意与 Sentry 传输沿用研究通道的 gzip、最终门槛和有限回执；归档与去重使用标准库 SQLite、SHA-256，结构验证复用已锁定的 Pydantic，无新增依赖。公共事实仍经维护者逐项复核；姓名显示复用 `performer_name_display`，作品补空复用现有资料链，标签映射保留本机决定优先，取景复用图片指纹和现有安装事务。维护流程见[公共资料贡献](dev/SEED.md#公共资料贡献)。
 
 ## 必须复用的成熟实现
 
@@ -1065,7 +1065,7 @@ A 盘垃圾隔离使用短名称 `peach-purge-<32 位 UUID>.peach-quarantine`，
 | 媒体探测/转码 | Windows 独立包从固定源码交叉编译 FFmpeg 9.1、x264、dav1d、nv-codec-headers、AMF 头文件与 libvpl，按 GPL-3.0-or-later 分发；版本、来源和哈希见 `scripts/ffmpeg-sources.json`。工具与完整对应源码一起构建，安装包和免安装 ZIP 共用经校验的 `tools/ffmpeg`。源码与 CI 媒体测试仍可使用 PATH 工具（[取证](SOURCING.md#依赖与工具实测)） | 容器与编码分别检查：MP4/M4V 的 H.264 8-bit 加兼容音轨直出，其余容器里的 H.264 8-bit 只换 MP4 封装；重编码按[硬件转码后端](#硬件转码后端)及本机播放加速偏好选择 |
 | HTML5/HLS/DASH 播放 | Video.js 10.7.0 的 `@videojs/html`、`@videojs/hlsjs-video` 与 `@videojs/dash-video`，通过官方 `@videojs/cdn` 本地固定模块分发（Apache-2.0） | 流方案、授权、稳定时长、回退顺序和统计面板；详情与沉浸格按需选择原文件、关键帧码流复制、只转音轨或六秒 H.264/AAC 编码，各自独立缓存、绝对时间轴及会话取消，无整片预转码 |
 | 播放器设置与影院布局 | Video.js 10.7.0 的播放器状态、原生媒体事件、播放／静音／全屏／画中画按钮与进度／音量滑条；YouTube `e937390a` 实际 DOM／CSS／JS 给几何、状态、动画和图形证据 | Peach 皮肤组合氛围模式、倍速、真实清晰度和影院模式：59 px 两排控制栏、40→111 px 横向音量、4→6 px 进度、右侧共享胶囊、整行悬停的 274 px 设置菜单、视口级全屏；普通视图 `contain`，全屏 `cover`。播放会话与同一枚原生视频经过舞台和小窗整体搬移，状态、字幕与上报保留；设置、时间、预览、统计、字幕菜单、中央提示和错误反馈属于 Peach。皮肤沿用本地 SVG 与 spinner，不复制上游按钮、滑条或媒体引擎的控制逻辑 |
-| 播放器时刻预览 | Video.js 原生进度控件、统一时间索引与 `/timeline?id=&s=`；取不到时退回 `/poster?id=&c=0…8` 九宫格；没有可用图或图片尚未加载成功时不显示浮层 | `timeline_sources` 读取 Jellyfin Trickplay、Emby／Roku／Plex 导出的 BIF、WebVTT 图片 cue、HLS／DASH 图片轨，复用现有 Pillow、标准库与 `m3u8==6.0.0`，无新增依赖；配对、格式边界及取证见[已有时间轴预览](VIDEO_PREVIEWS.md)。`timeline_sheets` 只对本机缺少可用产物的视频按每 10／30 秒预铺。网盘读取已有图片不触发视频抽帧；原视频抽帧的[流量判据](SOURCING.md#媒体与关注实测)保留。前端专用 VTT／sprite 插件不能承担磁盘索引和 BIF，不引入 |
+| 播放器时刻预览 | Video.js 原生进度控件、统一时间索引与 `/timeline?id=&s=`；取不到时退回 `/poster?id=&c=0…8` 九宫格；没有可用图或图片尚未加载成功时不显示浮层 | `timeline_sources` 读取 Jellyfin Trickplay、Emby／Roku／Plex 导出的 BIF、WebVTT 图片 cue、HLS／DASH 图片轨，复用现有 Pillow、标准库与 `m3u8==6.0.0`，无新增依赖；配对、格式边界及取证见[已有时间轴预览](dev/VIDEO_PREVIEWS.md)。`timeline_sheets` 只对本机缺少可用产物的视频按每 10／30 秒预铺。网盘读取已有图片不触发视频抽帧；原视频抽帧的[流量判据](SOURCING.md#媒体与关注实测)保留。前端专用 VTT／sprite 插件不能承担磁盘索引和 BIF，不引入 |
 | 外挂字幕 sidecar | 浏览器原生 `TextTrack` 与 [WebVTT 规范](https://www.w3.org/TR/webvtt1/)；配对复用 `catalog_rules` 的 `VERSION_TAIL_TOKENS` 与 `release_code_from_filename`。行为证据：sakuramediabe `import_service.py`／`movie_numbers.py` 的 `subtitle_matches_movie_number`（同目录、纯番号、不回退同名），NeoAVDC `organizeMedia.ts`／`parseNumber.ts` 的 `isSubtitleFile`（`.srt .ass .sub .vtt .ssa`，按视频主名前缀）；Peach 的判据是两者的并集加顺序 | `subtitles.py` 只做同目录配对（exact／suffix／code／orphan）、`asset_subtitle` 幂等登记、srt/ass/ssa → WebVTT。不用 `pysubs2`（为几十行加运行时依赖）和 FFmpeg（每次起子进程、报不出「编码认不出来」），编码要认 GBK／Big5／Shift_JIS，不用几乎吞下任何字节的 `gb18030`。内封字幕轨不在此列，`media_probe.py` 只取 `v:0`，流信息不落库 |
 | 播放偏好与字幕记忆 | 原生 `TextTrack.id`；现有 `filelock==4.2.0` 与 `fsutil.atomic_write_text`，沿用本机状态文件的并发锁与原子替换 | `playerMemory` 与 `SubtitleSession` 供详情、小窗与沉浸播放复用；服务端 `state/player-subtitles/` 按资产、关注条目及帖子内视频分别保留 WebVTT，`subtitles.json` 同存旋转、倍速、字幕外观、轨道身份与最后选择，`null` 表示关闭。偏好以字段补丁在同一文件锁内合并，客户端同身份写入串行，用户操作不受迟到的读取覆盖。旁挂字幕按目录内文件名生成稳定身份，登记与载入顺序不参与身份；已保存的登记 ID 通过轨道别名恢复。同目录发现复用现有配对、转码与读取上限，只读授权目录并与已登记路径去重。内容保存先于成功回执，重复导入按轨道键覆盖；重新播放直接读保存内容。保留转换器与 SubtitleCat 接口，不新增解析器、浏览器数据库依赖或 ledger 迁移 |
 | 分卷文件命名 | [Plex 官方命名](https://support.plex.tv/articles/naming-and-organizing-your-movie-media-files/)的 `cd/disc/disk/dvd/part/pt + 数字` 与 [Kodi 官方 File Stacking](https://kodi.wiki/view/File_stacking)只作行为证据；运行时复用当前树的 `part_marker`，不新增扫描器依赖 | 兼容裸数字、紧接番号的 A–H 与 cd 序号、fhd 序号及圈号标题，共有版次尾缀先剥离再取卷标。FC2 的明确数字合集允许缺集和零起始；本篇与唯一 SP、gift、特典可合卡，完整版与数字分卷混合、重复标签不自动合并。每个 asset 与播放会话保留，不拼接或改写媒体 |
@@ -1089,16 +1089,16 @@ A 盘垃圾隔离使用短名称 `peach-purge-<32 位 UUID>.peach-quarantine`，
 | 人脸取景 | `opencv-python-headless==5.0.0.93`（Apache-2.0）的 `cv2.FaceDetectorYN` + opencv_zoo 定版模型 `face_detection_yunet_2023mar.onnx`（MIT，opencv_zoo 提交 `48b10fa5`，sha256 `8f2383e4…52fa4`，232 KB，随安装包放 `tools/face-models/`，没带时放 `peach-data/tools/yunet/`，不进 Git）；MetaTube SDK `6a5e6128c725187aeaf921d48ed7d9cd9f30671b` 的主脸聚类只作算法参考 | 头像／封面离线脚本共用 `peach.face_detect`（主脸、归一化焦点与 sidecar）。`detect` 按长边 320/640/1280 各检一次、分数取中位数；`main_face` 先筛掉分数落后最好那张 0.1 以上的框，再取最大。不用 Haar 级联（OpenCV 5 wheel 里没有、检出率低）与 Pigo v1.4.6（有无脸误报）。[实测](SOURCING.md#人脸与水印实测) |
 | 人脸比对 | 同一 OpenCV 的 `cv2.FaceRecognizerSF` + opencv_zoo 定版模型 `face_recognition_sface_2021dec.onnx`（Apache-2.0，同一提交，sha256 `0ba9fbfa…34e79`，与 LFS 指针的 oid 一致，37 MB，随安装包放 `tools/face-models/`，没带时放 `peach-data/tools/sface/`，不进 Git） | `peach.face_match` 提特征、算余弦，阈值用 SFace 官方的 0.363；补头像后继拿图库候选与单人封面截到的脸比（ADR-0056），小脸先放大再检（ADR-0070）。检脸用 `peach.face_detect`，取模型先认随包那份（`bundled_model`，校验 SHA-256，进程内按文件大小与修改时间缓存结论），再走同一条 `fetch_model`；随包文件由 `scripts/fetch_face_models.py` 取齐并附两个目录的 LICENSE，Docker 镜像用 `ADD --checksum` 取同一组文件。不引 `face_recognition`／dlib（要编译、体积大）与 InsightFace（模型限非商用、需 onnxruntime）。[实测](SOURCING.md#人脸与水印实测) |
 | 头像水印检出 | 同一 OpenCV 的 `cv2.dnn.TextDetectionModel_DB` + opencv_zoo 定版模型 `text_detection_en_ppocrv3_2023may.onnx`（sha256 `03f550c6…66587`，2.4 MB，随安装包放 `tools/face-models/`，源码运行取到 `peach-data/tools/ppocr/`，不进 Git） | `peach.avatar_watermark` 检出，`scripts/scrub_avatar_watermarks.py` 复核与移除。不用 MSER 自写启发式（抓不到半透明水印）。`MIN_SCORE` 0.9、框宽占图宽 ≥ 4%、框整体落在距边 15% 带内；半透明水印给不出框，所以检出只是候选，人看标注图确认、漏的自己补框。移除优先裁边、不 inpaint。[实测](SOURCING.md#人脸与水印实测) |
-| 封套书脊番号 | 同一检测模型 + 同一 OpenCV 的 `cv2.dnn.readNet` 读 opencv_zoo 定版模型 `text_recognition_CRNN_EN_2021sep.onnx`（Apache-2.0，sha256 `a84b1f6e…eee544`，34 MB，随安装包放 `tools/face-models/`，源码运行取到 `peach-data/tools/ppocr/`，不进 Git） | `peach.spine_label` 在标准正封位置附近的竖带里分段认番号，番号所在竖带就是书脊，取景按它定折痕（[封面取景](COVER_ARTWORK.md#先分类再取景)）。装封面不自己下载模型，`scripts/judge_cover_portraits.py`、`scripts/poster_crop_boxes.py` 取；同一检测模型也数横跨切线的横排文字。不引 PaddleOCR、EasyOCR、Tesseract：要另装运行时，书脊上的番号只需数字与拉丁字母。 |
-| 整幅封面主体部位 | 同一 OpenCV 的 `cv2.dnn.readNet` 读 NudeNet v3 的 `320n.onnx`（YOLOv8n，18 类部位，AGPL-3.0，sha256 `c15d8273…911f0f`，12 MB，随安装包放 `tools/face-models/`，源码运行取到 `peach-data/tools/nudenet/`，不进 Git） | `peach.body_parts` 找整幅封面上比主脸还大的部位，卡片按它取景（[封面取景](COVER_ARTWORK.md#页面投影与验收)）。模型从 PyPI 上 nudenet 3.4.2 的 wheel 里解出（GitHub 发布页对匿名下载跳登录），与发布页那份逐字节相同。不装 nudenet 包本身：它要 onnxruntime。opencv_zoo 的 PP-HumanSeg 人体分割试过，拼贴封面上几乎整张都标成人。 |
-| 正封取景 | 同一 OpenCV 的 `cv2.Sobel` 求列向梯度；NeoAVDC `c7a430c64013c97a0213cd8a57e2ff5696793a86`（MIT）与 sakuramediabe `9c6a31915c9a364c9d6717798575daf9445916bd`（GPL-3.0，只作算法边界参考）的封套几何实测值 | `peach.jav_poster_crop` 给出正封取景框（折痕列到右下角、满高），`scripts/poster_crop_boxes.py` 批量写边车，产物是坐标不是图片。折痕判据与边车契约见 [封面取景](COVER_ARTWORK.md)，外部参照、实测与手工框规则见 [取证](SOURCING.md#正封取景实测) |
+| 封套书脊番号 | 同一检测模型 + 同一 OpenCV 的 `cv2.dnn.readNet` 读 opencv_zoo 定版模型 `text_recognition_CRNN_EN_2021sep.onnx`（Apache-2.0，sha256 `a84b1f6e…eee544`，34 MB，随安装包放 `tools/face-models/`，源码运行取到 `peach-data/tools/ppocr/`，不进 Git） | `peach.spine_label` 在标准正封位置附近的竖带里分段认番号，番号所在竖带就是书脊，取景按它定折痕（[封面取景](dev/COVER_ARTWORK.md#先分类再取景)）。装封面不自己下载模型，`scripts/judge_cover_portraits.py`、`scripts/poster_crop_boxes.py` 取；同一检测模型也数横跨切线的横排文字。不引 PaddleOCR、EasyOCR、Tesseract：要另装运行时，书脊上的番号只需数字与拉丁字母。 |
+| 整幅封面主体部位 | 同一 OpenCV 的 `cv2.dnn.readNet` 读 NudeNet v3 的 `320n.onnx`（YOLOv8n，18 类部位，AGPL-3.0，sha256 `c15d8273…911f0f`，12 MB，随安装包放 `tools/face-models/`，源码运行取到 `peach-data/tools/nudenet/`，不进 Git） | `peach.body_parts` 找整幅封面上比主脸还大的部位，卡片按它取景（[封面取景](dev/COVER_ARTWORK.md#页面投影与验收)）。模型从 PyPI 上 nudenet 3.4.2 的 wheel 里解出（GitHub 发布页对匿名下载跳登录），与发布页那份逐字节相同。不装 nudenet 包本身：它要 onnxruntime。opencv_zoo 的 PP-HumanSeg 人体分割试过，拼贴封面上几乎整张都标成人。 |
+| 正封取景 | 同一 OpenCV 的 `cv2.Sobel` 求列向梯度；NeoAVDC `c7a430c64013c97a0213cd8a57e2ff5696793a86`（MIT）与 sakuramediabe `9c6a31915c9a364c9d6717798575daf9445916bd`（GPL-3.0，只作算法边界参考）的封套几何实测值 | `peach.jav_poster_crop` 给出正封取景框（折痕列到右下角、满高），`scripts/poster_crop_boxes.py` 批量写边车，产物是坐标不是图片。折痕判据与边车契约见 [封面取景](dev/COVER_ARTWORK.md)，外部参照、实测与手工框规则见 [取证](SOURCING.md#正封取景实测) |
 | 115 文件清单 | `p115client==0.0.9.6.5.1`（MIT） | 只在显式 SHA-1 对账脚本中安装，Peach 负责 ledger 事务、备份与写入门槛 |
 | 视频出处/片尾证据 | 现有 FFmpeg 抽帧 + Windows.Media.Ocr WinRT Provider（Windows PowerShell 5.1 固定适配器） | 有界首尾采样、缓存、来源/Full version 分类、健康统计与人工复核 |
 | 参考产品行为 | 当前线上交互 + 有版本的公开 DOM/CSS/JS；取不到源码时用精确截图测量 | 证据登记、无障碍、Peach 差异、回归检查 |
 | 浏览器历史解析 | `browserexport==0.4.4`（MIT、Python ≥3.9，约 35 KB wheel；Chrome/Firefox/Zen/Safari 的 SQLite 解析） | 消费者是 `/taste` 的本机读取与导出导入；Peach 保留 SQLite backup、Takeout、私有原始存储、域名分析和 candidate 生成，在 Windows 自己关只读连接。按必需列识别格式，以局部 Schema 补可选元数据列，时间与 Visit 转换继续复用上游。国产浏览器目录参考 HackBrowserData，不引入其运行依赖；目录与合成 SQLite 的最小验证、115 下载记录和旧搜狗限制见[浏览器历史导入](BROWSER_HISTORY.md)。跨主机同步须显式导出、传输并按来源去重合并 |
 | Rule34.xxx / Paheal 高清封面 | 固定参考 gallery-dl `86047cf67a12bdb6ff1085774f8ad9fc347e8da9`（GPL-2.0，只作协议行为证据，不引入运行时）；运行时复用现有 FFmpeg | booru 按 `sample_url`/`preview_url`/`file_url` 回退，Paheal 只取原始 `file_url` 再抽帧：FFmpeg `blackframe` 的 `lavfi.blackframe.pblack` 在开头 30 秒选第一张黑色像素低于 98% 的帧，版本化缓存键淘汰旧黑帧（不用 GPL、默认取 10% 位置的 ffmpegthumbnailer）。Peach 管 URL 白名单、同源代理、双并发抽帧、缓存与低清回退 |
 | FANBOX 正文解析 | PixivUtil2 `v20251112` / `e537e96` 的公开正文模型（BSD-2-Clause，只复用数据模型，不引入整套下载器） | Peach 的独立规范化 DTO 覆盖 image/text/file/article/video/entry、`fileMap`、`embedMap`、`urlEmbedMap` 和旧 HTML 正文，保留正文顺序、稳定去重、可播放媒体与文件页边界；许可证依据写在实现头部，传输固定 `curl_cffi` |
-| CloudDrive 传输与代理配置 | `grpcio==1.84.0` 与 `protobuf==7.36.2`（消息代码由 grpcio-tools 1.84.0 生成后提交），消费者 `downloads_clouddrive`、`clouddrive_proxy`、`storage_external_cache` | 复用官方 proto v1.1.2 的最小方法子集及 `GetSystemSettings` 缓存目录字段；账号路径与挂载点绑定、API／数据代理双向读写、密码隔离、修订冲突检查与流量归属归 Peach。缓存目录只自动读取本机服务，远程路径保留手动映射。未声明的配置字段由 protobuf 保留并回传。没有新增依赖；不采用非官方 SDK，沿用固定依赖和 ADR-0089。协议证据及验证边界见 [CloudDrive 官方 API 接入](CLOUDDRIVE_API.md) |
+| CloudDrive 传输与代理配置 | `grpcio==1.84.0` 与 `protobuf==7.36.2`（消息代码由 grpcio-tools 1.84.0 生成后提交），消费者 `downloads_clouddrive`、`clouddrive_proxy`、`storage_external_cache` | 复用官方 proto v1.1.2 的最小方法子集及 `GetSystemSettings` 缓存目录字段；账号路径与挂载点绑定、API／数据代理双向读写、密码隔离、修订冲突检查与流量归属归 Peach。缓存目录只自动读取本机服务，远程路径保留手动映射。未声明的配置字段由 protobuf 保留并回传。没有新增依赖；不采用非官方 SDK，沿用固定依赖和 ADR-0089。协议证据及验证边界见 [CloudDrive 官方 API 接入](dev/CLOUDDRIVE_API.md) |
 | 本地 NFO 导入 | Kodi／Jellyfin NFO 协议（2026-09-06 核对 [Kodi](https://kodi.wiki/view/NFO_files/Movies)、[Jellyfin](https://jellyfin.org/docs/general/server/metadata/nfo/)），标准库 ElementTree，图片走项目固定版 Pillow；实现在 `library_nfo.py` | 只适配影片、单集与音乐视频（整剧、专辑、播放记录与远端图片引用不套用），拒绝 DTD、超大输入与越目录图片引用。同名边车优先，`movie.nfo` 与通用海报只用于单影片目录；正片和图片同属一组连号（`(1).mp4` 配 `(1).jpg`…）时同名图是图集的一张。已知内容词投影为中文标签，画质、促销、发行属性与演员编成丢弃，未收录的自定义标签保留；远端补厂牌、导演、发行商、时长与图片出处，人物主名精确一致时补 DMM id、假名、罗马字与首次头像，不替换演员真值。网络复用 R18 JSON 入口、SourceTransport、头像缓存与封面解析器。候选按资产 ID 与路径定位，批准时复核目标，时长证据不覆盖探测时长（ADR-0029） |
 | JAV 高清封面 | Javinizer-Go `dd56998328d078c9baf68ff4fde2e6fcaa2a691a`（MIT）的 DMM modern `awsimgsrc.dmm.com/dig/...` 映射与尺寸门槛；Prestige 公开 API 的查询模型参考 MDCX `58e3f930f2e864fceb8a53ceef818716e2a6413d`（GPL-3.0，只作协议证据） | 候选、Range 量尺寸、面积最大者胜出与仅更大才原子升级见 `peach-jav-cover-workflow`。批量流程不请求社区来源，历史快照里的社区站只借厂牌；既有库采集在官方落空时经 `peach.community_catalog` 查 AVBase（取商品号认得出这个番号的店铺条目，名寄せ的标题可能来自合集）、JavBus 与 JavDB，两个图源先按 dHash 求一致，取景不同时用 OpenCV ORB（相似变换内点 ≥60 算同一张）。JavDB 只参与复核，不作为安装候选；其他单一图源留空 `verified_by`，遇验证页不绕过（ADR-0107）。MDC-NG 只证明 Amazon 日本渠道存在，只留 POC 候选。不写 ledger |
 
@@ -1112,7 +1112,7 @@ CloudDrive2 配置生成复用现有 TOML 模板、mDNS 公布地址和应用服
 
 依赖的第一个消费者及其隔离测试必须在同一改动落地，否则不引入依赖。
 表里没有单列的 Python 依赖及首个消费者：`numpy`（vision 组，`face_detect.decode` 直接 import）、`socksio`（PikPak 的 SOCKS 代理）、
-`opencc==1.4.2`（naming 组，`harvest_javdb_cn_names` 繁转简与字形表复核）、`psutil`（开发依赖，`agent_worktree.py processes`）。前端每个包的用途见 [前端岛层](FRONTEND.md#依赖清单)，引入时机按 ADR-0031「前端基础库」。
+`opencc==1.4.2`（naming 组，`harvest_javdb_cn_names` 繁转简与字形表复核）、`psutil`（开发依赖，`agent_worktree.py processes`）。前端每个包的用途见 [前端岛层](dev/FRONTEND.md#依赖清单)，引入时机按 ADR-0031「前端基础库」。
 Python、npm 与 GitHub Actions 的版本由 `.github/dependabot.yml` 每周检查；固定前端文件由
 `package-lock.json` 和 `scripts/vendor_web_dependencies.ts` 重建并核对来源、许可证与 SHA-256。
 
@@ -1134,7 +1134,7 @@ Windows 媒体子进程复用 Python 标准库 `subprocess.CREATE_NO_WINDOW`：�
 
 amane 查询与桥环境重建也使用 `CREATE_NO_WINDOW`，保留标准输出、错误输出、退出码与超时。复核产物读取复用标准库 `csv.DictReader`、`field_size_limit` 与 `strict=True`，支持单字段 16 Mi 个字符的多行证据；进程全局限制只增不减。解析失败报告文件与行号并保留原文件，截断的引号字段不能作为完整候选继续处理；写入沿用 `review_csv.write_rows(atomic=True)`。依据 [Python CSV 文档](https://docs.python.org/3/library/csv.html)，无新增依赖或真实账本写入。
 
-抽帧与拼图通过现有 Pillow 12.3.0（HPND）完整解码输出图像，不按压缩文件大小推断有效性。复用既有 FFmpeg、色彩元数据重试与 `support_bundle`：失败记录包含采样秒数、时长、退出码、超时、工具来源和各次尝试的错误输出，错误原文截断并脱敏。诊断 ZIP 收集处理状态、最近 8 份问题清单及启动、更新、隧道证据。普通日志读取尾部 96 KiB，JSONL 按完整近期记录取尾；完整 JSON 在 16 MiB 内解析，脱敏后按 96 KiB 投影并优先保留任务状态与计数。超限、空文件与坏 JSON 在清单中明确标记，媒体名称留在本机。有效的不足 1 KiB JPEG、中文路径、失败重试和诊断导出均有回归；FFmpeg 参数依据[官方文档](https://ffmpeg.org/ffmpeg.html)，不引入 ffmpeg-python 等命令包装层，不写真实 ledger。核验范围见 [日志与诊断核验](DIAGNOSTICS.md)。
+抽帧与拼图通过现有 Pillow 12.3.0（HPND）完整解码输出图像，不按压缩文件大小推断有效性。复用既有 FFmpeg、色彩元数据重试与 `support_bundle`：失败记录包含采样秒数、时长、退出码、超时、工具来源和各次尝试的错误输出，错误原文截断并脱敏。诊断 ZIP 收集处理状态、最近 8 份问题清单及启动、更新、隧道证据。普通日志读取尾部 96 KiB，JSONL 按完整近期记录取尾；完整 JSON 在 16 MiB 内解析，脱敏后按 96 KiB 投影并优先保留任务状态与计数。超限、空文件与坏 JSON 在清单中明确标记，媒体名称留在本机。有效的不足 1 KiB JPEG、中文路径、失败重试和诊断导出均有回归；FFmpeg 参数依据[官方文档](https://ffmpeg.org/ffmpeg.html)，不引入 ffmpeg-python 等命令包装层，不写真实 ledger。核验范围见 [日志与诊断核验](guide/DIAGNOSTICS.md)。
 
 Windows FFmpeg 9.1 静态链接 VideoLAN dav1d 1.5.4（BSD-2-Clause，官方源码 1,038,852 字节，Meson + NASM，支持 Windows x64 与 8/10-bit AV1）。版本、HTTPS 来源与 SHA256 固定在 `scripts/ffmpeg-sources.json`，源码和许可证随对应源码归档分发；完整工具的 FFmpeg 二进制增加约 3 MiB，不新增 Python 运行依赖。原生 `av1` 包装器依赖硬件解码，浏览器可播放不能作为 FFmpeg 软件解码证据；CPU 解码直接采用维护中的 dav1d，不为当前只需解码的场景引入 libaom 编码库。发行验收使用合成 AV1 片段确认 CPU 解码与抽帧。构建参数依据 [FFmpeg libdav1d 文档](https://ffmpeg.org/ffmpeg-codecs.html#libdav1d) 和 [VideoLAN 固定发行源码](https://download.videolan.org/pub/videolan/dav1d/1.5.4/)。
 
@@ -1171,7 +1171,7 @@ Python 复用 MIT 许可的 [Ruff](https://docs.astral.sh/ruff/) 0.17.0，版本
 
 详情打开时，共用 `wireAutoScroll` 暂停底层横排，关闭后由属性观察器唤醒；播放器氛围色在任一 RGB 通道累计相差至少 6 时刷新继承色。共享 Tooltip 复用浏览器 `popover="manual"` 顶层，挂在触发器所属的模态 Dialog 内；操作键条允许按钮收缩并保持单行。无新增依赖。原生浮层契约见 [Popover API](https://developer.mozilla.org/en-US/docs/Web/API/Popover_API/Using)。
 
-规范页面地址复用同一份 React Router 历史、`resolve_entity_id`、`resolve_entity`、实体资料查询和 BoardUI 设置面。`history/canonical-path.ts` 处理产品地址，队列属于资产查询参数；`settings-route.ts` 统一设置分区与背景历史。实体 ID 解析取得规范名后复用资料、作品和照片查询。身份缺失、种类校验、实体合并与来源名称的展示属于 Peach 的领域规则；不增加路由或 slug 依赖。页面契约见 [ROUTES.md](ROUTES.md)。
+规范页面地址复用同一份 React Router 历史、`resolve_entity_id`、`resolve_entity`、实体资料查询和 BoardUI 设置面。`history/canonical-path.ts` 处理产品地址，队列属于资产查询参数；`settings-route.ts` 统一设置分区与背景历史。实体 ID 解析取得规范名后复用资料、作品和照片查询。身份缺失、种类校验、实体合并与来源名称的展示属于 Peach 的领域规则；不增加路由或 slug 依赖。页面契约见 [ROUTES.md](dev/ROUTES.md)。
 
 ## 当前替换队列
 
@@ -1196,7 +1196,7 @@ Python 复用 MIT 许可的 [Ruff](https://docs.astral.sh/ruff/) 0.17.0，版本
 
 候选复核（2026-10-17）：[browser-history](https://github.com/browser-history/browser-history) 为 Apache-2.0、纯 Python、跨平台且无依赖，但书签能力明确标为实验性且未受测试覆盖，通用读取先复制文件，无法直接取代 Peach 的一致快照和失败保留策略；[bookmarks-converter](https://github.com/radam9/bookmarks-converter) 为 MIT，声明 Windows/macOS/Linux 与 Python 3.14 支持，HTML 依赖 BeautifulSoup，转换模型还引入 SQLAlchemy。Peach 仅需平面 URL、标题和可缺失日期，采用现有 BeautifulSoup 与标准库承接通用解析，保留最小格式适配和私有证据策略。原始输入只在本机读取，无采集网络流量。
 
-历史快照与导入复用 SQLite backup API 和 `browserexport==0.4.4` 的 Chromium、Firefox、Safari 适配器。`taste_browsers` 管理本机资料目录及启停，配置在私有历史库内，停用保留已导入数据；一份资料未取得不阻塞其他资料。来源规则与账号关联见[口味来源](TASTE_SOURCES.md)，仅复用既有实体链接和启用的关注，不自行确认新身份。
+历史快照与导入复用 SQLite backup API 和 `browserexport==0.4.4` 的 Chromium、Firefox、Safari 适配器。`taste_browsers` 管理本机资料目录及启停，配置在私有历史库内，停用保留已导入数据；一份资料未取得不阻塞其他资料。来源规则与账号关联见[口味来源](guide/TASTE.md)，仅复用既有实体链接和启用的关注，不自行确认新身份。
 
 多维偏好复用行为计权、genre 归一和 `related.rank_related` 的 MMR；`taste_preferences` 保存规范身份、证据种类及候选强度。持久缓存复用 `fsutil.atomic_write_text`，按账本、历史库及规则源码版本失效，只读历史连接忽略没有数据帧的 WAL。名称扫描采用 [pyahocorasick 2.3.1](https://github.com/WojciechMula/pyahocorasick)（BSD-3-Clause，Unicode，Python 3.12–3.14，Windows/macOS/Linux）；已读固定版 C 实现，Windows CPython 3.14 wheel 实装通过，新增仅此直接依赖。长标题、多别名、重叠名字及 ASCII 词边界由 Peach 约束。真实只读汇总覆盖七类维度；偏好候选和私有缓存不改写 ledger。
 
@@ -1208,7 +1208,7 @@ Python 复用 MIT 许可的 [Ruff](https://docs.astral.sh/ruff/) 0.17.0，版本
 
 公开作品资料与评论复用 `jav_cache.PublicSnapshots`、既有 `filelock` 和原子写入；`cache_fresh` 与前端 `publicationFresh` 统一日历月边界、每天补齐及满月后的固定快照。`public_cache_scope` 将快照隔离到调用者数据目录，记录实际来源时间；测试显式传临时目录，默认 `PublicAPI()` 只用内存。媒体字节复用媒体缓存，来源 JSON 不承载本地标签决定、想要状态或观看历史。
 
-公开预览复用 HTTPX 0.28.1 的流式响应与已安装的 `curl_cffi` 0.16.3（MIT）浏览器传输。`preview_transport` 只适配响应生命周期与 TLS 连接失败，逐跳主机判据仍复用 `open_upstream`；HTTP 拒绝状态不切换传输。已读取固定版本 SDK 的 `Session.request`、`Response.iter_content` 和 `close`，实际公开 MP4 范围请求取得 206，无新增依赖。HLS 根与嵌套清单使用来源地址作为代际，5 分钟后按需刷新，浏览器核对本机清单；分片、密钥与初始化段继续复用持久缓存。MIKR-122 的来源新清单包含可用的当前签名；作品资料及评论的发行日期缓存独立保存。缓存与协议证据沿用 [媒体缓存](MEDIA_CACHE.md) 中现有 `m3u8` 和 Hishel 评估。
+公开预览复用 HTTPX 0.28.1 的流式响应与已安装的 `curl_cffi` 0.16.3（MIT）浏览器传输。`preview_transport` 只适配响应生命周期与 TLS 连接失败，逐跳主机判据仍复用 `open_upstream`；HTTP 拒绝状态不切换传输。已读取固定版本 SDK 的 `Session.request`、`Response.iter_content` 和 `close`，实际公开 MP4 范围请求取得 206，无新增依赖。HLS 根与嵌套清单使用来源地址作为代际，5 分钟后按需刷新，浏览器核对本机清单；分片、密钥与初始化段继续复用持久缓存。MIKR-122 的来源新清单包含可用的当前签名；作品资料及评论的发行日期缓存独立保存。缓存与协议证据沿用 [媒体缓存](dev/MEDIA_CACHE.md) 中现有 `m3u8` 和 Hishel 评估。
 
 ## 原位改字
 

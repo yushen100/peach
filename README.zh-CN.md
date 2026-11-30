@@ -10,8 +10,8 @@
 [![CI 流水线](https://img.shields.io/github/actions/workflow/status/peach-mitao/peach/test.yml?branch=master&label=CI&logo=githubactions&logoColor=white)](https://github.com/peach-mitao/peach/actions/workflows/test.yml)
 [![许可证](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue?logo=gnu&logoColor=white)](LICENSE)
 [![翻译进度](https://hosted.weblate.org/widget/peach/svg-badge.svg)](https://hosted.weblate.org/engage/peach/)
-[![Windows x64](https://img.shields.io/badge/Windows-x64-0078D4)](docs/TESTING_DESKTOP.md)
-[![macOS DMG](https://img.shields.io/badge/macOS-DMG-555555?logo=apple&logoColor=white)](docs/OPERATIONS.md#macos-独立测试包)
+[![Windows x64](https://img.shields.io/badge/Windows-x64-0078D4)](docs/deploy/INSTALL_WINDOWS.md)
+[![macOS DMG](https://img.shields.io/badge/macOS-DMG-555555?logo=apple&logoColor=white)](docs/deploy/OPERATIONS.md#macos-独立测试包)
 [![年龄限制](https://img.shields.io/badge/age-18%2B-555555)](#许可证)
 
 ## 截图
@@ -57,19 +57,19 @@
 | --- | --- |
 | Windows x64 | [安装版](https://github.com/peach-mitao/peach/releases/download/v0.64.0/Peach-0.64.0-windows-x64-setup.exe) · [免安装版](https://github.com/peach-mitao/peach/releases/download/v0.64.0/Peach-0.64.0-windows-x64.zip) |
 | macOS | [Apple Silicon / ARM64](https://github.com/peach-mitao/peach/releases/download/v0.64.0/Peach-0.64.0-macos-arm64.dmg) · [Intel / x86_64](https://github.com/peach-mitao/peach/releases/download/v0.64.0/Peach-0.64.0-macos-x86_64.dmg) |
-| Docker / NAS | [部署说明](docs/DOCKER.md) |
-| 源码运行 | [安装步骤](docs/OPERATIONS.md#从源码运行windowsmacos)，需要 Git、uv 和 Python 3.14+ |
+| Docker / NAS | [部署说明](docs/deploy/DOCKER.md) |
+| 源码运行 | [安装步骤](docs/deploy/OPERATIONS.md#从源码运行windowsmacos)，需要 Git、uv 和 Python 3.14+ |
 
-安装后选择媒体目录，扫描后即可浏览与播放。Windows 测试包没有代码签名。macOS 测试包使用临时签名，尚未完成 Apple 公证。打开前请核对下载文件，详见 [Windows 指南](docs/TESTING_DESKTOP.md) 与 [macOS 指南](docs/OPERATIONS.md#macos-独立测试包)。
+安装后选择媒体目录，扫描后即可浏览与播放。Windows 测试包没有代码签名。macOS 测试包使用临时签名，尚未完成 Apple 公证。打开前请核对下载文件，详见 [Windows 指南](docs/deploy/INSTALL_WINDOWS.md) 与 [macOS 指南](docs/deploy/OPERATIONS.md#macos-独立测试包)。
 
 ## 文档
 
 - [使用帮助](https://peach.video/help/)按任务查找安装、网络访问、存储、网盘和排障说明。
-- [运行与配置](docs/OPERATIONS.md)涵盖首次运行、访问、备份和升级。
-- [来源支持](docs/SOURCING.md)、[本地下载](docs/LOCAL_DOWNLOAD.md)和[外部播放器](docs/EXTERNAL_PLAYERS.md)说明各项功能的用法。
-- [诊断与数据分享](docs/DIAGNOSTICS.md)说明反馈时如何收集信息，版本变更见[更新日志](CHANGELOG.md)。
+- [运行与配置](docs/deploy/OPERATIONS.md)涵盖首次运行、访问、备份和升级。
+- [来源支持](docs/SOURCING.md)、[本地下载](docs/guide/LOCAL_DOWNLOAD.md)和[外部播放器](docs/guide/EXTERNAL_PLAYERS.md)说明各项功能的用法。
+- [诊断与数据分享](docs/guide/DIAGNOSTICS.md)说明反馈时如何收集信息，版本变更见[更新日志](CHANGELOG.md)。
 
-参与开发：[贡献说明](CONTRIBUTING.md) · [开发约定](AGENTS.md) · [测试](docs/TESTING.md)
+参与开发：[贡献说明](CONTRIBUTING.md) · [开发约定](AGENTS.md) · [测试](docs/dev/TESTING.md)
 
 ## 问题反馈
 

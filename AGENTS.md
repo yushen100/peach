@@ -1,7 +1,7 @@
 # Peach 智能体工作契约
 
 本文件是 Codex 与 Claude 共用的项目约定入口；项目与运行方式见 `README.md`。分层与清退见 `docs/adr/0015-agent-context-layering.md`，不要默认追加规则。
-公开文档与技能正文使用中文，技术标识保留英文；写作按用户级 `tech-doc-style-chinese` 和 `docs/WRITING.md`。回复简洁，结尾包含「我做了什么」「你需要做什么」。
+公开文档与技能正文使用中文，技术标识保留英文；写作按用户级 `tech-doc-style-chinese` 和 `docs/dev/WRITING.md`。回复简洁，结尾包含「我做了什么」「你需要做什么」。
 
 ## 授权与保护
 
@@ -27,8 +27,8 @@
 
 ## 按任务读取
 
-部署读 `docs/OPERATIONS.md`，复用读 `docs/REUSE.md`，采集读 `docs/SOURCING.md`，架构取舍读相关 ADR。只展开本任务需要的章节。
-源码入口和对应测试见 [代码导航](docs/CODEBASE_MAP.md)。
+部署读 `docs/deploy/OPERATIONS.md`，复用读 `docs/REUSE.md`，采集读 `docs/SOURCING.md`，架构取舍读相关 ADR。只展开本任务需要的章节。
+源码入口和对应测试见 [代码导航](docs/dev/CODEBASE_MAP.md)。
 
 | 触发条件 | 技能 |
 | --- | --- |
@@ -47,11 +47,11 @@
 
 ## 验证与交付门槛
 
-- 测试只用当前隔离工作树的 Windows `& .\scripts\test.ps1` 或 macOS/Linux `./scripts/test.sh`。`auto` 按域选测；实际依赖、共享设施和未知影响面用 `full`；环境、登记与记录契约见 `docs/TESTING.md`。`ready` / `integrate` 拒收无有效记录的交付，禁止手工 merge 绕过入口。健康检查只用 `/healthz`。
+- 测试只用当前隔离工作树的 Windows `& .\scripts\test.ps1` 或 macOS/Linux `./scripts/test.sh`。`auto` 按域选测；实际依赖、共享设施和未知影响面用 `full`；环境、登记与记录契约见 `docs/dev/TESTING.md`。`ready` / `integrate` 拒收无有效记录的交付，禁止手工 merge 绕过入口。健康检查只用 `/healthz`。
 - 不用 `git add .`、`git add -A`、目录或 glob；逐文件暂存并核对 `git diff --cached --name-status`。实现与对应测试原子提交，署名按 `peach-worktree`。
 - 预览使用独立真实小样本，启动前通过 `scripts/check_ui_preview.py`；确认与普通、编辑链接按界面技能。HTTPS 验证使用项目 CA 严格校验，失败就报告原始错误与未取得的验收面。
 - 入口与技能的结构、行数、字节数、单行长度由 `scripts/check_context_budget.py` 强制；职责与清退按 `peach-context-rules`。公开文档中的私有信息由 `tests/test_repo_hygiene.py` 检查，未登记的工作树残留由 `create` 报出、`prune` 回收。
-- 文案、注释、docstring、测试名描述当前行为；检查与事故例外见 `docs/WRITING.md`。源码文本断言只减不增；行为与设计测试分工见 `docs/TESTING.md`。
+- 文案、注释、docstring、测试名描述当前行为；检查与事故例外见 `docs/dev/WRITING.md`。源码文本断言只减不增；行为与设计测试分工见 `docs/dev/TESTING.md`。
 - 依赖精确固定版本，每个外部 import 声明归属，前端清单与 vendored 路径一致，全部清单纳入 Dependabot；门槛为 `tests/test_dependency_policy.py`。
 
 ## 文档与架构边界

@@ -38,4 +38,4 @@ Plex 的内部 `index-sd.bif` 需要先导出并按视频主名配对。Peach �
 
 已有预览的 `GET /timeline?id=<资产 ID>&s=<帧号>&source=<来源>` 返回裁切后的 JPEG；自有缓存的 `source` 为 `peach`，`s` 表示拼图编号。前端按索引确定编号含义。有自有缓存时，已有预览的索引还包含 `fallback`；目标时刻未覆盖或图片未取得时先读取自有缓存，再退回九宫格。图片支持 HEAD、ETag 与私有缓存复验。
 
-索引与裁切结果使用应用内有界短时缓存，不写账本，不在磁盘展开全部 BIF 或复制拼图，原索引与图片保持只读。格式取证和依赖选择见[预览格式取证](reference-snapshots/video-preview-formats.md)。
+索引与裁切结果使用应用内有界短时缓存，不写账本，不在磁盘展开全部 BIF 或复制拼图，原索引与图片保持只读。格式取证和依赖选择见[预览格式取证](../reference-snapshots/video-preview-formats.md)。

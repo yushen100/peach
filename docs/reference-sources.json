@@ -46,7 +46,7 @@
       },
       "role": "MIT 的第三方设计手册，仅采用可解释 Peach 需求的原则；官方还原与参数自述不视为实测。",
       "consumers": [
-        "docs/DESIGN_GUIDELINES.md",
+        "docs/dev/DESIGN_GUIDELINES.md",
         "docs/reference-snapshots/open-claude-ui.md"
       ]
     },
@@ -65,7 +65,7 @@
       },
       "role": "MIT 的输入法合成状态与键盘优先级参考；不采用指令、模拟建议源或 Token 估算。",
       "consumers": [
-        "docs/DESIGN_GUIDELINES.md",
+        "docs/dev/DESIGN_GUIDELINES.md",
         "docs/reference-snapshots/open-claude-ui.md"
       ]
     },
@@ -84,7 +84,7 @@
       },
       "role": "MIT 的纵向多段渐隐与边缘状态参考；Peach 保留现有滚动生命周期，曲线需视觉核验。",
       "consumers": [
-        "docs/DESIGN_GUIDELINES.md",
+        "docs/dev/DESIGN_GUIDELINES.md",
         "docs/reference-snapshots/open-claude-ui.md"
       ]
     },
@@ -103,7 +103,7 @@
       },
       "role": "MIT 的缩放锚点与受限预载原则；不采用其焦点、拖动或缩放完整实现，不替换 Swiper。",
       "consumers": [
-        "docs/DESIGN_GUIDELINES.md",
+        "docs/dev/DESIGN_GUIDELINES.md",
         "docs/reference-snapshots/open-claude-ui.md"
       ]
     },

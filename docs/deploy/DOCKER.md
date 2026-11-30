@@ -4,7 +4,7 @@ Peach 的 Docker 镜像用于单人 VPS 与 NAS，从浏览器访问。镜像提
 
 新装从 [NAS 快速开始](#nas-快速开始)进入。重建或迁移容器前，先确认[数据卷与媒体挂载](#数据与媒体)。如需手动更新、指定版本或使用 Watchtower，见[更新与范围](#更新与范围)。
 
-Docker 不使用桌面托盘。在网页配置中添加媒体目录时，只需填写容器内实际目录，例如 `/media`；Peach 自动保存所需的路径配置。Windows 安装包、macOS 源码运行和 Docker 的入口分别见 [下载与使用](../README.zh-CN.md#下载与使用)。
+Docker 不使用桌面托盘。在网页配置中添加媒体目录时，只需填写容器内实际目录，例如 `/media`；Peach 自动保存所需的路径配置。Windows 安装包、macOS 源码运行和 Docker 的入口分别见 [下载与使用](../../README.zh-CN.md#下载与使用)。
 
 ## NAS 快速开始
 
@@ -16,7 +16,7 @@ Docker 不使用桌面托盘。在网页配置中添加媒体目录时，只需�
 
 ## 数据与媒体
 
-NAS 的 SMB 共享也可作为[SMB 媒体来源](SMB.md)直接连接，按账号权限读写，无需挂入媒体目录；Peach 数据卷仍单独保留。
+NAS 的 SMB 共享也可作为[SMB 媒体来源](../guide/SMB.md)直接连接，按账号权限读写，无需挂入媒体目录；Peach 数据卷仍单独保留。
 
 `/data` 保存配置、SQLite 数据库、凭据和图片缓存，必须使用数据卷保存，重建容器时保留该卷。媒体目录单独挂到 `/media`；默认只读，扫描和播放不需要媒体写权限。整理、移动与删除需要使用者明确提供可写挂载。
 
@@ -98,7 +98,7 @@ PEACH_MEDIA_ROOT=/srv/videos
 
 访问口令仍会自动生成，供用户脚本和 API 使用，容器终端运行 `peach token`、宿主机运行 `docker compose exec peach peach token` 查看。配置页要求登录，并且连接必须来自容器本机或私有网络；携带代理转发头的管理请求会被拒绝。通过配置页保存后，服务自动读取配置；勾选扫描时会启动资料处理。
 
-容器内 HTTP 端口固定为 8900，访问端口在 Compose 设置。默认只发布到宿主机 `127.0.0.1`，远程访问使用私有 VPN 或 SSH 隧道。需要局域网访问时，通过 `PEACH_BIND` 绑定宿主机的局域网地址，并设置访问密码。公网托管边界见 [安全说明](../SECURITY.md)。Docker 镜像不提供多人账号或租户隔离。
+容器内 HTTP 端口固定为 8900，访问端口在 Compose 设置。默认只发布到宿主机 `127.0.0.1`，远程访问使用私有 VPN 或 SSH 隧道。需要局域网访问时，通过 `PEACH_BIND` 绑定宿主机的局域网地址，并设置访问密码。公网托管边界见 [安全说明](../../SECURITY.md)。Docker 镜像不提供多人账号或租户隔离。
 
 ### 在 NAS 终端配置 AI 接入
 
@@ -250,7 +250,7 @@ docker compose exec peach python -m peach.support_bundle /tmp/peach-support.zip
 docker compose cp peach:/tmp/peach-support.zip ./peach-support.zip
 ```
 
-报告包含版本、运行日志和任务状态，不包含数据库、媒体或配置原文。发送前检查内容，脱敏范围见 [日志与诊断](DIAGNOSTICS.md)。容器不连接宿主机桌面托盘；管理与诊断入口均在网页和 CLI 中提供。
+报告包含版本、运行日志和任务状态，不包含数据库、媒体或配置原文。发送前检查内容，脱敏范围见 [日志与诊断](../guide/DIAGNOSTICS.md)。容器不连接宿主机桌面托盘；管理与诊断入口均在网页和 CLI 中提供。
 
 ## 更新与范围
 
@@ -274,7 +274,7 @@ Watchtower 挂着宿主机的 Docker socket，能创建、停止任何容器，�
 
 检查更新发现新镜像后，「一键更新」替代两步命令。点击并确认后，Peach 会断开一会儿；新版本启动后页面提示刷新。15 分钟内没有看到新版本时，用 `docker compose logs watchtower` 和 `docker compose logs peach` 查看原因。已经在宿主机上 `docker compose pull` 过新镜像、还没 `up -d` 时，旧容器的镜像可能已失去标签，Watchtower 日志显示 `Failed to retrieve image info` 并跳过；这时直接运行 `docker compose up -d`。
 
-Watchtower 不在新容器起不来时自动回退。换上新镜像后它删除被替下的旧镜像，免得每次更新在 NAS 上多留一份；指向同一镜像的其他本地标签也一起删除。Docker Hub 保留每个版本号标签，回滚时重新拉取。回滚到旧版本前，先停下 Peach，用升级时生成的 `ledger.pre-migrate-<时间>.db` 替换 `ledger.db`，再把 `.env` 的 `PEACH_VERSION` 设为旧版本号并 `docker compose up -d`；旧版本不会写入它不认识的数据库结构。方案取舍见 [ADR-0140](adr/0140-docker-one-click-update-via-watchtower.md)。
+Watchtower 不在新容器起不来时自动回退。换上新镜像后它删除被替下的旧镜像，免得每次更新在 NAS 上多留一份；指向同一镜像的其他本地标签也一起删除。Docker Hub 保留每个版本号标签，回滚时重新拉取。回滚到旧版本前，先停下 Peach，用升级时生成的 `ledger.pre-migrate-<时间>.db` 替换 `ledger.db`，再把 `.env` 的 `PEACH_VERSION` 设为旧版本号并 `docker compose up -d`；旧版本不会写入它不认识的数据库结构。方案取舍见 [ADR-0140](../adr/0140-docker-one-click-update-via-watchtower.md)。
 
 2026-11-04 在 Windows 的 Docker Desktop（Engine 29.9.2，containerd 镜像库）上，运行中容器的镜像只有 `edge` 一个本机标签，把本地 registry 的 `edge` 换成版本号更高、多一个空表迁移的测试镜像，经配置页触发后通过验收：Watchtower 自己拉取新镜像，按 75 秒停止超时停下旧容器，11 秒内起了新容器；`/data` 里的标记文件保留，启动前生成 `ledger.pre-migrate-*.db` 并执行了新迁移，`/healthz?ready=1` 通过，旧镜像已清理。全新启动时 Watchtower 在 Peach 首次健康的同一秒启动，令牌文件属主为 `peach`、权限 600；两个容器同时重启后令牌仍然一致；改掉卷里的令牌后点「一键更新」得到要求重启 Watchtower 的提示，`docker compose restart watchtower` 后恢复。不带 profile 时 `docker compose up -d` 照常启动。Docker Hub 的真实拉取、ARM NAS 与 Docker Desktop 以外的 Linux 宿主机未取得。
 
@@ -292,11 +292,11 @@ NAS 部署的文件位于服务器上。首启设置、媒体目录设置和整�
 
 ## 镜像发布
 
-Python 基础镜像和 uv 版本由 [Dockerfile](../Dockerfile) 固定。应用与 amane 独立环境分别使用各自的 `uv.lock`。应用以非 editable 包安装，包含 Web 与迁移资源。镜像默认以 UID/GID 1000 运行，可通过 `PEACH_UID`/`PEACH_GID` 覆盖；内置 FFmpeg、FFprobe、OpenSSL 和 amane 独立环境。uv 与 Git 只用于构建阶段。构建上下文只允许代码与资源，不包含工作树、媒体、真实 Peach 数据库或凭据。
+Python 基础镜像和 uv 版本由 [Dockerfile](../../Dockerfile) 固定。应用与 amane 独立环境分别使用各自的 `uv.lock`。应用以非 editable 包安装，包含 Web 与迁移资源。镜像默认以 UID/GID 1000 运行，可通过 `PEACH_UID`/`PEACH_GID` 覆盖；内置 FFmpeg、FFprobe、OpenSSL 和 amane 独立环境。uv 与 Git 只用于构建阶段。构建上下文只允许代码与资源，不包含工作树、媒体、真实 Peach 数据库或凭据。
 
-GitHub Actions 的 `Docker` 工作流在拉取请求和主线上分别于 amd64 与 arm64 原生 runner 构建并运行临时卷验收，只验收不发布。版本提交的 `Release` 演练用同样方式构建两个架构的候选镜像并保存；标签流水线在 GitHub Release 成功后核对两个候选的 image ID，推送 `<版本>-amd64`、`<版本>-arm64`，再合成一个多架构 index，版本号、`edge` 与 `latest` 都指向它（[ADR-0121](adr/0121-release-rehearsal-and-atomic-publication.md)）。仓库变量 `DOCKERHUB_USERNAME` 和机密 `DOCKERHUB_TOKEN` 用于 Docker Hub 发布；机密只保存在 GitHub，不进入项目文件。未配置发布身份时仍执行构建验收。
+GitHub Actions 的 `Docker` 工作流在拉取请求和主线上分别于 amd64 与 arm64 原生 runner 构建并运行临时卷验收，只验收不发布。版本提交的 `Release` 演练用同样方式构建两个架构的候选镜像并保存；标签流水线在 GitHub Release 成功后核对两个候选的 image ID，推送 `<版本>-amd64`、`<版本>-arm64`，再合成一个多架构 index，版本号、`edge` 与 `latest` 都指向它（[ADR-0121](../adr/0121-release-rehearsal-and-atomic-publication.md)）。仓库变量 `DOCKERHUB_USERNAME` 和机密 `DOCKERHUB_TOKEN` 用于 Docker Hub 发布；机密只保存在 GitHub，不进入项目文件。未配置发布身份时仍执行构建验收。
 
-Docker Hub 概览正文取自 [docs/dockerhub/README.md](dockerhub/README.md)。镜像、端口、目录或 Compose 示例变化时，同批修改该文件。合入主线后，[Docker Hub 概览同步](../.github/workflows/dockerhub-readme.yml)更新正文和简介，并从公开接口回读核对。需要补同步时，可在主线手动运行该工作流。工作流使用 `DOCKERHUB_USERNAME`，优先读取概览专用机密 `DOCKERHUB_DESCRIPTION_TOKEN`，未配置时使用现有 `DOCKERHUB_TOKEN`。若 Docker Hub 拒绝更新，核对专用令牌是否有描述编辑权限。
+Docker Hub 概览正文取自 [docs/dockerhub/README.md](../dockerhub/README.md)。镜像、端口、目录或 Compose 示例变化时，同批修改该文件。合入主线后，[Docker Hub 概览同步](../../.github/workflows/dockerhub-readme.yml)更新正文和简介，并从公开接口回读核对。需要补同步时，可在主线手动运行该工作流。工作流使用 `DOCKERHUB_USERNAME`，优先读取概览专用机密 `DOCKERHUB_DESCRIPTION_TOKEN`，未配置时使用现有 `DOCKERHUB_TOKEN`。若 Docker Hub 拒绝更新，核对专用令牌是否有描述编辑权限。
 
 ## 安装后检查资料源与封面连接
 

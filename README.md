@@ -10,8 +10,8 @@ A local-first video metadata scraper and media manager.
 [![CI pipelines](https://img.shields.io/github/actions/workflow/status/peach-mitao/peach/test.yml?branch=master&label=CI&logo=githubactions&logoColor=white)](https://github.com/peach-mitao/peach/actions/workflows/test.yml)
 [![License](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue?logo=gnu&logoColor=white)](LICENSE)
 [![Translation status](https://hosted.weblate.org/widget/peach/svg-badge.svg)](https://hosted.weblate.org/engage/peach/)
-[![Windows x64](https://img.shields.io/badge/Windows-x64-0078D4)](docs/TESTING_DESKTOP.md)
-[![macOS DMG](https://img.shields.io/badge/macOS-DMG-555555?logo=apple&logoColor=white)](docs/OPERATIONS.md#macos-独立测试包)
+[![Windows x64](https://img.shields.io/badge/Windows-x64-0078D4)](docs/deploy/INSTALL_WINDOWS.md)
+[![macOS DMG](https://img.shields.io/badge/macOS-DMG-555555?logo=apple&logoColor=white)](docs/deploy/OPERATIONS.md#macos-独立测试包)
 [![Age restrictions](https://img.shields.io/badge/age-18%2B-555555)](#license)
 
 ## Screenshots
@@ -57,19 +57,19 @@ Movie demo data; see [asset credits and licenses](https://peach.video/en/credits
 | --- | --- |
 | Windows x64 | [Installer](https://github.com/peach-mitao/peach/releases/download/v0.64.0/Peach-0.64.0-windows-x64-setup.exe) · [Portable](https://github.com/peach-mitao/peach/releases/download/v0.64.0/Peach-0.64.0-windows-x64.zip) |
 | macOS | [Apple Silicon / ARM64](https://github.com/peach-mitao/peach/releases/download/v0.64.0/Peach-0.64.0-macos-arm64.dmg) · [Intel / x86_64](https://github.com/peach-mitao/peach/releases/download/v0.64.0/Peach-0.64.0-macos-x86_64.dmg) |
-| Docker / NAS | [Deployment guide](docs/DOCKER.md) |
-| Source | [Setup instructions](docs/OPERATIONS.md#从源码运行windowsmacos); requires Git, uv and Python 3.14+ |
+| Docker / NAS | [Deployment guide](docs/deploy/DOCKER.md) |
+| Source | [Setup instructions](docs/deploy/OPERATIONS.md#从源码运行windowsmacos); requires Git, uv and Python 3.14+ |
 
-Choose your media folders after installation, then scan to start browsing and playing. Windows test packages lack code signing. macOS test packages use ad-hoc signatures and lack Apple notarization. Verify the download before opening it. See the [Windows guide](docs/TESTING_DESKTOP.md) and [macOS guide](docs/OPERATIONS.md#macos-独立测试包).
+Choose your media folders after installation, then scan to start browsing and playing. Windows test packages lack code signing. macOS test packages use ad-hoc signatures and lack Apple notarization. Verify the download before opening it. See the [Windows guide](docs/deploy/INSTALL_WINDOWS.md) and [macOS guide](docs/deploy/OPERATIONS.md#macos-独立测试包).
 
 ## Documentation
 
 - [Help guide](https://peach.video/en/help/) covers installation, network access, storage, cloud drives, and troubleshooting.
-- [Setup and configuration](docs/OPERATIONS.md) covers first run, access, backups, and upgrades.
-- [Media sources](docs/SOURCING.md), [local downloads](docs/LOCAL_DOWNLOAD.md), and [external players](docs/EXTERNAL_PLAYERS.md) cover individual features.
-- [Diagnostics and data sharing](docs/DIAGNOSTICS.md) explains what to collect for a report. See the [changelog](CHANGELOG.md) for version changes.
+- [Setup and configuration](docs/deploy/OPERATIONS.md) covers first run, access, backups, and upgrades.
+- [Media sources](docs/SOURCING.md), [local downloads](docs/guide/LOCAL_DOWNLOAD.md), and [external players](docs/guide/EXTERNAL_PLAYERS.md) cover individual features.
+- [Diagnostics and data sharing](docs/guide/DIAGNOSTICS.md) explains what to collect for a report. See the [changelog](CHANGELOG.md) for version changes.
 
-Development: [Contributing](CONTRIBUTING.md) · [Development guide](AGENTS.md) · [Testing](docs/TESTING.md)
+Development: [Contributing](CONTRIBUTING.md) · [Development guide](AGENTS.md) · [Testing](docs/dev/TESTING.md)
 
 ## Reporting problems
 
