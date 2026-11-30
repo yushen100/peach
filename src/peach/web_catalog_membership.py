@@ -12,9 +12,8 @@ from .catalog_vocabulary import is_performer_marker
 from .entities import USER_ALIAS_SOURCE, normalize_entity_name, prefer_entity_name
 from .item_edit import ENTITY_FIELDS, apply_item_edit, resolve_or_create
 from .migrations import sqlite_backup
-from .profiles import DEFAULT_PROFILE_ID
 from .user_messages import UserValueError
-from .web_catalog import VISIBLE_CATALOG_ASSET, q_items, write_item_tag
+from .web_catalog import VISIBLE_CATALOG_ASSET, q_items, tag_hidden_on_asset, write_item_tag
 from .web_folders import folder_filter
 
 KINDS = {"performer", "studio", "series", "tag"}
@@ -188,10 +187,7 @@ def _plan(connection, kind, body, scope, params):
 
     linked = set()
     if rows:
-        hidden_tag = (
-            f"AND NOT EXISTS (SELECT 1 FROM asset_tag_preference p WHERE p.profile_id='{DEFAULT_PROFILE_ID}' "
-            "AND p.asset_id=ae.asset_id AND p.normalized_tag=e.normalized_name AND p.hidden=1)"
-            if kind == "tag" else "")
+        hidden_tag = f"AND NOT {tag_hidden_on_asset('ae.asset_id', 'e.normalized_name')}" if kind == "tag" else ""
         linked = {tuple(row) for row in connection.execute(
             "SELECT ae.asset_id,ae.entity_id FROM asset_entity ae JOIN entity e ON e.id=ae.entity_id "
             "WHERE ae.role=? AND ae.asset_id IN (SELECT value FROM json_each(?)) "

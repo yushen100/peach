@@ -1969,6 +1969,7 @@ class WebDataTests(unittest.TestCase):
             "/api/scraping/check-all",
             "/api/items", "/api/item", "/api/entity", "/api/entity-merge", "/api/entity/shapes", "/api/entity/latest", "/api/photos", "/api/photo-set",
             "/api/index", "/api/parts", "/api/editions", "/api/duplicates", "/api/quality-goals",
+            "/api/catalog-membership/videos",
             "/api/stats", "/api/tops", "/api/ads", "/api/related", "/api/facets",
             "/api/suggest",
             "/api/search-history", "/api/search/recommendations", "/api/review", "/api/review/auto-landings",

@@ -316,10 +316,17 @@ describe('设计决定：人物与厂牌资料页', () => {
     const opened = await openProfiledPerformer(browser, DESKTOP);
     try {
       const page = opened.page;
+      await page.route('**/api/avatar-choices?*', async route => {
+        const query = new URL(route.request().url()).searchParams;
+        await route.fulfill({ json: { kind: 'performer', entity_id: Number(query.get('id')), names: [],
+          matched_names: [], choices: [], index_age_hours: 0, index_stale: false } });
+      });
       await page.locator('[data-entity-title] [data-profile-edit-open]').click();
       const editor = page.locator('[data-profile-editor="performer"]');
+      const choices = page.waitForRequest(request => new URL(request.url()).pathname === '/api/avatar-choices');
       await editor.locator('[data-profile-avatar]').click();
       await editor.getByRole('heading', { name: '更换头像' }).waitFor();
+      assert.equal(new URL((await choices).url()).searchParams.get('kind'), 'performer');
       await page.keyboard.press('Escape');
       await editor.locator('[data-profile-avatar]').waitFor();
       assert.deepEqual(opened.problems, []);

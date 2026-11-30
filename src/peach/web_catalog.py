@@ -186,6 +186,13 @@ def tag_is_not_a_performer_name(tag: str) -> str:
             f"AND performer.normalized_name={tag})")
 
 
+def tag_hidden_on_asset(asset: str, tag: str) -> str:
+    """默认档案是否单独隐藏了这部作品上的标签。"""
+    return ("EXISTS(SELECT 1 FROM asset_tag_preference p "
+            f"WHERE p.asset_id={asset} AND p.profile_id='{DEFAULT_PROFILE_ID}' "
+            f"AND p.hidden=1 AND p.normalized_tag={tag})")
+
+
 def tag_not_hidden(asset: str, tag: str) -> str:
     """「这个标签没有被用户隐藏」的 SQL 判据。
 
@@ -197,9 +204,7 @@ def tag_not_hidden(asset: str, tag: str) -> str:
     ASCII，拿它去比 Python casefold 写进去的值，非 ASCII 标签永远匹配不上。
     """
     return (f"NOT EXISTS(SELECT 1 FROM (SELECT {tag} AS name) tag_visibility WHERE "
-            "EXISTS(SELECT 1 FROM asset_tag_preference p "
-            f"WHERE p.asset_id={asset} AND p.profile_id='{DEFAULT_PROFILE_ID}' "
-            "AND p.hidden=1 AND p.normalized_tag=tag_visibility.name) OR "
+            + tag_hidden_on_asset(asset, "tag_visibility.name") + " OR "
             "EXISTS(SELECT 1 FROM entity hidden_tag WHERE json_extract(hidden_tag.metadata_json,'$.user_tag_hidden')=1 "
             "AND hidden_tag.id IN (SELECT id FROM entity WHERE kind='tag' AND normalized_name=tag_visibility.name "
             "UNION SELECT al.entity_id FROM entity_alias al JOIN entity owner ON owner.id=al.entity_id "
