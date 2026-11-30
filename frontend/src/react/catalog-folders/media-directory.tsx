@@ -4,8 +4,9 @@ import { flushSync } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { SortingState } from '@tanstack/react-table';
 import { useLocation } from 'react-router';
-import { RiArrowUpLine, RiDeleteBin6Line, RiFileLine, RiFolder3Line, RiFolderAddLine,
-  RiFullscreenExitLine, RiFullscreenLine, RiRefreshLine, RiSearchLine } from '@remixicon/react';
+import { RiArrowUpLine, RiDeleteBin6Line, RiEditLine, RiFileCopyLine, RiFileLine, RiFolder3Line, RiFolderAddLine,
+  RiFolderOpenLine, RiFolderTransferLine, RiFullscreenExitLine, RiFullscreenLine, RiPlayLine, RiRefreshLine, RiSearchLine } from '@remixicon/react';
+import { UNSAFE_PortalProvider } from 'react-aria';
 import { Button } from '@/components/base/buttons/button';
 import { IconButton } from '@/components/base/buttons/icon-button';
 import { Checkbox } from '@/components/base/checkbox/checkbox';
@@ -33,6 +34,7 @@ import { ModalFrame, ModalHeader } from '../components/modal-frame';
 import { overlayHost } from '../components/overlay-host';
 import { EmptyState } from '../components/empty-state';
 import { Note } from '../components/note';
+import { rowSelectionOperation, useRowWorkContext, type WorkContextOperation } from '../components/work-context-menu';
 import { ShellActionsContext } from '../router/router';
 import { Disclosure, SourceMark } from '../settings/section';
 import { busyProps } from '../settings/busy-props';
@@ -380,13 +382,13 @@ function DirectoryBrowser({ initial, revision }: { initial: string; revision: nu
       }
     } finally { setBusy(false) }
   };
-  const copy = async () => {
+  const copy = async (items: FileEntry[]) => {
     if (!path) return;
     const separator = data?.path_separator ?? '/';
     const base = path.endsWith(separator) ? path : path + separator;
     try {
-      await navigator.clipboard.writeText(picked.map(item => base + item.name).join('\n'));
-      setReceipt(t('shell:mediaDirectory.pathsCopied', { count: picked.length }));
+      await navigator.clipboard.writeText(items.map(item => base + item.name).join('\n'));
+      setReceipt(t('shell:mediaDirectory.pathsCopied', { count: items.length }));
     } catch (error) { setFailure([errorMessage(error)]) }
   };
   const mark = (operation: 'like' | 'seen' | 'later', button: HTMLElement) => {
@@ -398,8 +400,53 @@ function DirectoryBrowser({ initial, revision }: { initial: string; revision: nu
     void submit({ operation: 'move', root: moveFrom.root, relative: moveFrom.relative,
       destination: data.relative, entries: picked });
   };
+  const rename = (item: FileEntry) => { setFailure([]); setNameDialog({ mode: 'rename', item }) };
+  const startMove = (items: FileEntry[]) => {
+    if (!rootId || !data || busy || items.length > 100) return;
+    applySelection(items, false);
+    setMoveFrom({ root: rootId, relative: data.relative, params });
+    setFailure([]); setReceipt('');
+  };
+  const trashEntries = (items: FileEntry[]) => {
+    if (!rootId || !data || pendingWrite.current || items.length > 100) return;
+    if (items.length === 1 && !items[0]?.directory && actions) {
+      void submit({ operation: 'trash', root: rootId, relative: data.relative, entries: items });
+    } else {
+      applySelection(items, false);
+      setFailure([]); setConfirmTrash(true);
+    }
+  };
+  const openEntry = (item: FileEntry) => {
+    if (!rootId) return;
+    if (item.directory) browse(rootId, [...parts, item.name].join('/'));
+    else if (item.asset_id != null) openAsset(item.asset_id, entryKey(item));
+  };
+  const canSelectEntries = readyFiles && !emptyDirectory && !moveFrom && !busy && !query.isPlaceholderData;
+  const entryContext = useRowWorkContext(key => pageEntries.find(item => entryKey(item) === key), canSelectEntries ? item => {
+    const key = entryKey(item);
+    const selected = selection.has(key);
+    const items = selected ? picked : [item];
+    const operations: WorkContextOperation[] = [];
+    if (items.length === 1 && (item.directory || item.asset_id != null)) {
+      operations.push({ id: 'open', label: t('shell:shared.open'), icon: item.directory ? RiFolderOpenLine : RiPlayLine,
+        run: () => openEntry(item) });
+    }
+    operations.push(rowSelectionOperation(selected, () => pick(key, !selected, false)));
+    if (path) operations.push({ id: 'copy', label: t('shell:mediaDirectory.copyPaths'), icon: RiFileCopyLine, run: () => copy(items) });
+    if (canWrite) {
+      if (items.length === 1) operations.push({ id: 'rename', label: t('shell:mediaDirectory.rename'), icon: RiEditLine,
+        run: () => rename(item) });
+      operations.push(
+        { id: 'move', label: t('shell:mediaDirectory.move'), icon: RiFolderTransferLine, disabled: items.length > 100, run: () => startMove(items) },
+        { id: 'trash', label: t('shell:mediaDirectory.moveToTrash'), icon: RiDeleteBin6Line, danger: true,
+          disabled: items.length > 100, run: () => trashEntries(items) },
+      );
+    }
+    return operations;
+  } : undefined, { inModal: true });
   const entry = (item: DirectoryEntry, file?: DirectoryFile) => {
-    const key = entryKey({ name: item.name, directory: !file });
+    const fileEntry = { name: item.name, directory: !file, asset_id: file?.asset_id ?? null };
+    const key = entryKey(fileEntry);
     const focusedAsset = Boolean(file && item.name === data?.focus_name);
     const selected = selection.has(key);
     const format = file ? fileFormat(file.name) : t('shell:mediaDirectory.folder');
@@ -417,9 +464,10 @@ function DirectoryBrowser({ initial, revision }: { initial: string; revision: nu
       resolution: file?.width && file.height ? `${file.width} × ${file.height}` : '—',
       created: catalogTableDate(item.created_at),
     };
-    const onAction = selecting && !moveFrom ? undefined : !file ? () => browse(root?.id, [...parts, item.name].join('/'))
-      : file.asset_id == null ? undefined : () => openAsset(file.asset_id!, key);
+    const onAction = (selecting && !moveFrom) || (file && file.asset_id == null) ? undefined : () => openEntry(fileEntry);
     return <TableRow key={key} id={key} ref={focusedAsset ? focused : undefined} data-media-directory-row=""
+      data-work-context-row={entryContext.onContextMenu ? key : undefined} {...entryContext.touchProps}
+      onContextMenu={entryContext.onContextMenu ? event => entryContext.onContextMenu?.(event, fileEntry, key) : undefined}
       data-board-selected={selected || (focusedAsset && !selecting) || undefined} onAction={onAction}>
       {shown.map(column => <TableCell key={column.id} data-media-directory-name={column.id === 'name' ? '' : undefined}>{cells[column.id]}</TableCell>)}
       <TableCell data-table-space="" />
@@ -434,7 +482,7 @@ function DirectoryBrowser({ initial, revision }: { initial: string; revision: nu
     }
   }} width="collections" fullScreen={fullScreen} label={t('shell:mediaDirectory.title')} surfaceClassName="peach-react"
     portalContainer={portal}><div data-media-directory-dialog="" data-directory-fullscreen={fullScreen || undefined} ref={connectDialog}
-      onKeyDown={event => {
+      onKeyDownCapture={entryContext.onKeyDown} onKeyDown={event => {
         if (event.key.toLowerCase() !== 'a' || !hasSelectionModifier(event) || !selecting || trashView || moveFrom ||
             (event.target instanceof Element && event.target.closest('input,textarea,[contenteditable]'))) return;
         event.preventDefault();
@@ -547,10 +595,10 @@ function DirectoryBrowser({ initial, revision }: { initial: string; revision: nu
           </TableBody>
         </Table>
       </DataTableFrame> : null}
-      {readyFiles ? <DataTableFrame modalScroll follow preferences={preferences} reorderable={!emptyDirectory} rectangleSelecting={selecting}
-        onRowClick={selecting && !moveFrom && !busy && !query.isPlaceholderData ? rowClick : undefined}
-        onRectangleEnter={() => setSelecting(true)}
-        onRectangle={!moveFrom && !busy && !query.isPlaceholderData ? (keys, add) => {
+      {readyFiles ? <DataTableFrame modalScroll follow preferences={preferences} reorderable={!emptyDirectory}
+        rectangleSelecting={selecting} rectangleRowActions rectangleCommitOnRelease
+        onRowClick={selecting && canSelectEntries ? rowClick : undefined}
+        onRectangle={canSelectEntries ? (keys, add) => {
           const found = new Set(keys);
           applySelection(pageEntries.filter(item => found.has(entryKey(item))), add);
           rangeStart.current = keys.at(-1) ?? null;
@@ -622,22 +670,17 @@ function DirectoryBrowser({ initial, revision }: { initial: string; revision: nu
     <SelectionDock placement="inline" visible={!trashView && !moveFrom && picked.length > 0}
       label={t('shell:dataTable.bulkActions', { label: entriesLabel })}
       count={t('shell:dataTable.selectedCount', { count: picked.length, unit: t('shell:dataTable.recordUnit') })} actions={[]}>
-      <Button variant="secondary" size="small" onClick={() => void copy()} disabled={!path}>{t('shell:mediaDirectory.copyPaths')}</Button>
+      <Button variant="secondary" size="small" onClick={() => void copy(picked)} disabled={!path}>{t('shell:mediaDirectory.copyPaths')}</Button>
       {canWrite && rootId && data?.state === 'ready' ? <>
         {picked.length === 1 ? <Button variant="secondary" size="small" disabled={busy}
-          onClick={() => { setFailure([]); setNameDialog({ mode: 'rename', item: picked[0] }) }}>{t('shell:mediaDirectory.rename')}</Button> : null}
+          onClick={() => rename(picked[0]!)}>{t('shell:mediaDirectory.rename')}</Button> : null}
         <Button variant="secondary" size="small" disabled={busy || picked.length > 100}
           title={picked.length > 100 ? t('shell:mediaDirectory.batchLimit') : undefined}
-          onClick={() => { setMoveFrom({ root: rootId, relative: data.relative, params }); setFailure([]); setReceipt('') }}>
+          onClick={() => startMove(picked)}>
           {t('shell:mediaDirectory.move')}</Button>
         <Button variant="secondary" size="small" disabled={(busy && !trashingFile) || picked.length > 100} {...busyProps(trashingFile)}
           title={picked.length > 100 ? t('shell:mediaDirectory.batchLimit') : undefined}
-          onClick={() => {
-            if (pendingWrite.current) return;
-            if (picked.length === 1 && !picked[0]?.directory && actions) {
-              void submit({ operation: 'trash', root: rootId, relative: data.relative, entries: picked });
-            } else { setFailure([]); setConfirmTrash(true) }
-          }}>
+          onClick={() => trashEntries(picked)}>
           {trashingFile ? <span aria-hidden dangerouslySetInnerHTML={{ __html: spinnerHtml() }} /> : null}
           {t('shell:mediaDirectory.moveToTrash')}
         </Button>
@@ -650,6 +693,9 @@ function DirectoryBrowser({ initial, revision }: { initial: string; revision: nu
       <Button variant="ghost" size="small" onClick={clearSelection} disabled={busy}>{t('shell:dataTable.clearSelection')}</Button>
     </SelectionDock>
   </div></ModalFrame>
+  {!trashView && !moveFrom && isOpen ? <UNSAFE_PortalProvider getContainer={() => portal}>
+    {entryContext.menu}
+  </UNSAFE_PortalProvider> : null}
   {nameDialog && rootId && data?.state === 'ready' ? <FileNameDialog {...nameDialog} portal={portal} busy={busy} errors={failure}
     close={() => { setNameDialog(null); setFailure([]) }} submit={name => void submit({
       operation: nameDialog.mode, root: rootId, relative: data.relative, name,

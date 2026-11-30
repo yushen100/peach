@@ -23,7 +23,10 @@ export interface DataTableFrameProps extends PropsWithChildren {
   onRowClick?(key: string, event: MouseEvent<HTMLDivElement>): void;
   onRectangle?: RectangleCommit | undefined;
   rectangleSelecting?: boolean;
-  onRectangleEnter?(): void;
+  /** 框选期间保留行布局，松手后由提交回调更新多选状态。 */
+  rectangleCommitOnRelease?: boolean;
+  /** 带 React Aria 行动作的表格需在行接管按下之前识别框选起点。 */
+  rectangleRowActions?: boolean;
 }
 
 /* 拖宽期间在根元素上做标记，整页锁成左右箭头光标且不选字；不用 `html:has(…)` 判断，那样每次
@@ -34,8 +37,8 @@ const FIXED_COLUMNS = ['select'];
 const noop = () => {};
 
 /** BoardUI Table 的 Data Table 外框：主表面、完整边线、圆角与选中行反馈。 */
-export function DataTableFrame({ children, follow = false, onRowClick, onRectangle, rectangleSelecting = false, onRectangleEnter,
-  preferences, resizable = Boolean(preferences), reorderable = true, modalScroll = false, ref }: DataTableFrameProps) {
+export function DataTableFrame({ children, follow = false, onRowClick, onRectangle, rectangleSelecting = false, rectangleCommitOnRelease = false,
+  rectangleRowActions = false, preferences, resizable = Boolean(preferences), reorderable = true, modalScroll = false, ref }: DataTableFrameProps) {
   const localHost = useRef<HTMLDivElement>(null);
   const host = ref ?? localHost;
   const header = useRef<HTMLElement>(null);
@@ -77,7 +80,7 @@ export function DataTableFrame({ children, follow = false, onRowClick, onRectang
   const columnAt = (target: EventTarget) => target instanceof Element ? target.closest<HTMLElement>(COLUMN) : null;
   const rectangle = useRectangleSelection(onRectangle, {
     selecting: rectangleSelecting, items: 'tbody [role="row"][data-key]:not([data-list-skeleton-row], [data-rectangle-disabled])', start: 'tbody', table: true,
-    onEnter: onRectangleEnter,
+    commitOnRelease: rectangleCommitOnRelease,
   });
   useLayoutEffect(() => {
     if (modalScroll) host.current?.querySelector('.overflow-x-auto')?.setAttribute('data-modal-body', '');
@@ -97,7 +100,12 @@ export function DataTableFrame({ children, follow = false, onRowClick, onRectang
     <div ref={host} data-board-data-table data-resizable-table={resizable ? '' : undefined} data-follow-table={follow || undefined}
       data-reorderable-columns={canReorder || undefined} data-column-reordering={reorder.picked ? '' : undefined} {...rectangle} onClick={click}
       onClickCapture={event => { if (columnAt(event.target) && event.detail > 0) reorder.clickCapture(event); rectangle.onClickCapture(event) }}
+      onPointerDown={rectangleRowActions ? undefined : rectangle.onPointerDown}
       onPointerDownCapture={event => {
+        if (rectangleRowActions && event.target instanceof Element) {
+          const row = event.target.closest('tbody [role="row"]');
+          if (row && clickedBlank(event, row)) rectangle.onPointerDown(event);
+        }
         if (event.target instanceof Element && event.target.closest('.react-aria-ColumnResizer'))
           resizingColumn.current = columnAt(event.target)?.dataset.key;
         if (!canReorder || !event.isPrimary) return;

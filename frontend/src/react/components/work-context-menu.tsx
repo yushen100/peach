@@ -24,7 +24,7 @@ interface Target extends WorkContext { anchor: HTMLElement; x: number; y: number
 
 /** 触屏长按走同一菜单入口。短按、移动和第二根手指都交还给页面。 */
 function useTouchContext(): Pick<DOMAttributes<HTMLElement>, 'onPointerDownCapture' | 'onPointerMoveCapture' | 'onPointerUpCapture'
-  | 'onPointerCancelCapture' | 'onLostPointerCapture' | 'onContextMenuCapture' | 'onClickCapture'> {
+  | 'onPointerCancelCapture' | 'onLostPointerCapture' | 'onMouseDownCapture' | 'onContextMenuCapture' | 'onClickCapture'> {
   const pending = useRef<{ id: number; x: number; y: number; timer: ReturnType<typeof setTimeout> } | null>(null);
   const consumed = useRef<HTMLElement | null>(null);
   const cancel = () => {
@@ -34,6 +34,11 @@ function useTouchContext(): Pick<DOMAttributes<HTMLElement>, 'onPointerDownCaptu
   useEffect(() => () => clearTimeout(pending.current?.timer), []);
   const end = (event: PointerEvent<HTMLElement>) => {
     if (pending.current?.id === event.pointerId) cancel();
+  };
+  const takePress = (anchor: HTMLElement, origin: Element, pointerId: number) => {
+    consumed.current = anchor;
+    // 与 React Aria 的长按一致，释放时不再由原来那行补发一次点击。
+    origin.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerId, pointerType: 'touch' }));
   };
   return {
     onPointerDownCapture: event => {
@@ -51,7 +56,7 @@ function useTouchContext(): Pick<DOMAttributes<HTMLElement>, 'onPointerDownCaptu
         const allowed = anchor.dispatchEvent(new MouseEvent('contextmenu', {
           bubbles: true, cancelable: true, clientX: x, clientY: y, button: 2,
         }));
-        if (!allowed) consumed.current = anchor;
+        if (!allowed) takePress(anchor, origin, id);
       }, 500) };
     },
     onPointerMoveCapture: event => {
@@ -61,12 +66,19 @@ function useTouchContext(): Pick<DOMAttributes<HTMLElement>, 'onPointerDownCaptu
     onPointerUpCapture: end,
     onPointerCancelCapture: end,
     onLostPointerCapture: end,
+    onMouseDownCapture: event => {
+      if (event.button === 0 && consumed.current === event.currentTarget) event.preventDefault();
+    },
     onContextMenuCapture: event => {
       if (!event.nativeEvent.isTrusted || event.currentTarget === consumed.current) {
         if (event.nativeEvent.isTrusted) { event.preventDefault(); event.stopPropagation(); }
         return;
       }
-      if (pending.current) { cancel(); consumed.current = event.currentTarget; }
+      const press = pending.current;
+      if (press && event.target instanceof Element) {
+        cancel();
+        takePress(event.currentTarget, event.target, press.id);
+      }
     },
     onClickCapture: event => {
       if (!event.detail || consumed.current !== event.currentTarget) return;
@@ -78,7 +90,7 @@ function useTouchContext(): Pick<DOMAttributes<HTMLElement>, 'onPointerDownCaptu
 }
 
 /** 右键、触屏与键盘共用菜单定位，实际动作由作品所在页面提供。 */
-export function useWorkContextMenu() {
+export function useWorkContextMenu({ inModal = false }: { inModal?: boolean } = {}) {
   const [target, setTarget] = useState<Target | null>(null);
   const touchProps = useTouchContext();
   const open = (event: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>, context: WorkContext, anchor = event.currentTarget) => {
@@ -95,13 +107,14 @@ export function useWorkContextMenu() {
     onKeyDown: (event: KeyboardEvent<HTMLElement>, context: WorkContext, anchor?: HTMLElement) => {
       if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) open(event, context, anchor);
     },
-    menu: target ? <WorkContextMenu key={`${target.key}:${target.x}:${target.y}`} target={target}
+    menu: target ? <WorkContextMenu key={`${target.key}:${target.x}:${target.y}`} target={target} inModal={inModal}
       close={() => setTarget(current => current === target ? null : current)} /> : null,
   };
 }
 
-export function useRowWorkContext<T>(findRow: (key: string) => T | undefined, operations?: (item: T) => WorkContextOperation[]) {
-  const menu = useWorkContextMenu();
+export function useRowWorkContext<T>(findRow: (key: string) => T | undefined, operations?: (item: T) => WorkContextOperation[],
+  options?: { inModal?: boolean }) {
+  const menu = useWorkContextMenu(options);
   return {
     menu: menu.menu,
     touchProps: operations ? menu.touchProps : undefined,
@@ -118,7 +131,7 @@ export function useRowWorkContext<T>(findRow: (key: string) => T | undefined, op
   };
 }
 
-function WorkContextMenu({ target, close }: { target: Target; close(): void }) {
+function WorkContextMenu({ target, close, inModal }: { target: Target; close(): void; inModal: boolean }) {
   const trigger = useRef<HTMLSpanElement>(null);
   const surface = useRef<HTMLDivElement>(null);
   const textEdit = useRef(false);
@@ -151,7 +164,7 @@ function WorkContextMenu({ target, close }: { target: Target; close(): void }) {
     <span ref={trigger} aria-hidden="true" className="pointer-events-none fixed left-(--context-menu-x) top-(--context-menu-y) size-px"
       style={{ '--context-menu-x': `${target.x}px`, '--context-menu-y': `${target.y}px` } as CSSProperties} />
     <Overlay>
-      <div {...mergeProps(overlayProps, positionProps)} ref={surface}
+      <div {...mergeProps(overlayProps, positionProps)} ref={surface} data-react-aria-top-layer={inModal || undefined}
         data-placement={placement} data-work-context-menu="" data-media-context-menu=""
         className={cx(MENU_POPOVER_SURFACE, 'peach-react w-60 overscroll-contain')}
         onClick={event => event.stopPropagation()} onContextMenu={event => event.preventDefault()}>

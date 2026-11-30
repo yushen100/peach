@@ -109,6 +109,7 @@ describe('馆藏卡片与列表', () => {
         await page.mouse.down();
         await page.mouse.move(x + 24, y + 12, { steps: 4 });
         await page.locator('[data-card-selection-rectangle]').waitFor();
+        await cards.nth(1).and(page.locator('[data-rectangle-hit]')).waitFor();
       };
       const selected = page.locator('#grid [data-media-card][data-selected]');
       await move('[data-media-pic]');

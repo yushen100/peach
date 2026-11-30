@@ -1333,7 +1333,7 @@ def _legacy_history_end(row) -> bool:
                                 str(row["last_error"] or ""))
 
 
-def _follow_facets(store, items, by_source, alias_map, icon_root=None, tag_policy=None) -> dict:
+def _follow_facets(store, items, by_source, alias_map, icon_root=None, tag_policy=None, *, groups=None) -> dict:
     """筛选条上能选什么。
 
     必须按全库算而不是按筛后结果——否则选中一个作者之后，作者栏里就只剩他自己，
@@ -1344,7 +1344,9 @@ def _follow_facets(store, items, by_source, alias_map, icon_root=None, tag_polic
     providers: set[str] = set()
     tags: dict[str, int] = {}
     works: dict[str, dict] = {}
-    for group in store.group(items, group_authors(tuple(by_source.values()), alias_map)):
+    if groups is None:
+        groups = store.group(items, group_authors(tuple(by_source.values()), alias_map))
+    for group in groups:
         row = by_source.get(group.primary.source_id)
         if row is not None:
             key = author_key(row, alias_map)
@@ -1910,13 +1912,6 @@ def _item_page(group, payload, sources, author_aliases) -> dict:
             "groups": [payload(group)] if group is not None else [], "has_more": False}
 
 
-def _ranked_cache_key(args, source_id, statuses, sort, direction) -> str | None:
-    """无筛选、非随机排序的列表按这把键缓存排好的整批组；带筛选的子集与随机排序现算。"""
-    if sort == "rand" or any(args.get(key) for key in FOLLOW_FILTER_ARGS):
-        return None
-    return f"follow-ranked:{source_id}:{','.join(statuses)}:{sort}:{direction}"
-
-
 def _page_facets(contract, args, scope, offset) -> dict:
     """筛选项按全库算，只随首页下发：页面把几页并成一份时缺的键沿用首页那份
     （`mergedPage`），每翻一页再带一遍就是几十 KB 的重复。"""
@@ -1935,35 +1930,46 @@ def _browse_facets(contract, source_id) -> dict:
     def build():
         with _own_inputs(contract) as own:
             by_own_source = {int(row["id"]): row for row in own.sources}
-            return _follow_facets(own.store, _browsable_items(contract, source_id), by_own_source,
-                                  own.alias_map, icon_root, own.tag_policy)
+            items = _browsable_items(contract, source_id)
+            groups = _cached_ranked_groups(contract, source_id, (), ("new", "desc", 1))
+            return _follow_facets(own.store, items, by_own_source, own.alias_map, icon_root,
+                                  own.tag_policy, groups=groups)
     return contract.cached_until_changed(
         f"follow-facets:{source_id}", build, path_version(icon_root / "works"), tables=FOLLOW_GROUP_TABLES)
 
 
-def _page_groups(contract, everything, counted, by_author, *, source_id, statuses, order, window, summary, cache_key):
+def _rank_groups(population, ordered, by_author, statuses, order):
+    page = tuple(item for item in ordered if not statuses or item.status in statuses)
+    return _sorted_groups(FollowStore.group(page, by_author, population), *order)
+
+
+def _cached_ranked_groups(contract, source_id, statuses, order):
+    """默认列表与全库分面复用同一份分组。"""
+    sort, direction, _ = order
+    key = f"follow-ranked:{source_id}:{','.join(statuses)}:{sort}:{direction}"
+
+    def build():
+        with _own_inputs(contract) as own:
+            by_author = group_authors(own.sources, own.alias_map)
+        population = _browsable_items(contract, source_id)
+        return _rank_groups(population, _sorted_items(population, *order), by_author, statuses, order)
+
+    return contract.cached_until_changed(key, build, tables=FOLLOW_GROUP_TABLES)
+
+
+def _page_groups(contract, everything, counted, by_author, *, source_id, statuses, order, window, summary, args):
     """这一次要回的作品组，以及后面还有没有。管理页的摘要请求不分组。
 
-    `cache_key` 不为空时整批排好的组按账本版本缓存，翻页、回到列表都不再重新分组；
-    带作者、来源、标签等筛选或随机排序的请求传空，现算。缓存的那一份只有在无筛选时才有，
-    这时 `counted` 就是 `everything` 排好序的全集，重算从账本现读的全集出发，结果相同。
+    无条目筛选且非随机排序时，整批排好的组按账本版本缓存。带作者、来源、标签等筛选的子集与随机排序现算。
     """
     if summary:
         return (), False
     # 分页在筛选与分组之后：SQL 先分页、前端再筛的话，选个冷门作者会看到一页里
     # 只剩两三条，得反复点「加载更多」才凑出一屏；按条目切页再分组的话，同一作品
     # 的几份上传落在相邻两页，页面上就是两张卡。所以整批分组，`limit` 数的是组。
-    def rank(population, ordered, grouping):
-        page = tuple(item for item in ordered if not statuses or item.status in statuses)
-        return _sorted_groups(FollowStore.group(page, grouping, population), *order)
-
-    def ranked_fresh():
-        with _own_inputs(contract) as own:
-            grouping = group_authors(own.sources, own.alias_map)
-        population = _browsable_items(contract, source_id)
-        return rank(population, _sorted_items(population, *order), grouping)
-    ranked = (contract.cached_until_changed(cache_key, ranked_fresh, tables=FOLLOW_GROUP_TABLES)
-              if cache_key else rank(everything, counted, by_author))
+    cached = order[0] != "rand" and not any(args.get(key) for key in FOLLOW_FILTER_ARGS)
+    ranked = (_cached_ranked_groups(contract, source_id, statuses, order) if cached
+              else _rank_groups(everything, counted, by_author, statuses, order))
     offset, limit = window
     return ranked[offset:offset + limit], len(ranked) > offset + limit
 
@@ -2102,8 +2108,7 @@ def q_follow(contract, args) -> dict:
             tuple(item for item in everything if _matches(item)), sort, direction, seed)
         ranked, has_more = _page_groups(
             contract, everything, counted, by_author, source_id=source_id, statuses=statuses,
-            order=(sort, direction, seed), window=(offset, limit), summary=summary,
-            cache_key=_ranked_cache_key(args, source_id, statuses, sort, direction))
+            order=(sort, direction, seed), window=(offset, limit), summary=summary, args=args)
         groups = [payload(group) for group in ranked]
         facet_args = _page_facets(contract, args, (source_id, summary), offset)
         # counts 与列表同源，两边都从 `counted` 出发：筛选怎么变，数字就怎么变，
