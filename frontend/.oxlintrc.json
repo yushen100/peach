@@ -4,12 +4,17 @@
     "correctness": "error"
   },
   "plugins": ["typescript", "oxc"],
-  "jsPlugins": ["@shadcn/lint"],
+  "jsPlugins": ["@shadcn/lint", { "name": "design-system", "specifier": "outtrue" }],
   "ignorePatterns": ["src/react/boardui/**", "src/react/evilcharts/**"],
   "settings": {
     "shadcn": {
       "ui": "@/components",
       "note": "BoardUI 源码在 src/react/boardui/，只加不改；设计规则与例外见 docs/FRONTEND.md。"
+    },
+    "design-system": {
+      "alias": { "@/": "src/react/boardui/" },
+      "functions": ["cn", "cva", "clsx", "twMerge", "cx"],
+      "primitives": "src/react/boardui/components"
     }
   },
   "rules": {
@@ -29,7 +34,13 @@
       "shadcn/no-unknown-classes": ["error", { "allow": ["ui-configpage", "ui-configgroup", "ui-board-local-nav", "swiper", "swiper-wrapper", "swiper-slide", "swiper-zoom-container",
         "mono", "javedition", "censored", "chip", "geist-button",
         "primary", "popmenu", "geist-input"] }],
-      "shadcn/require-static-classes": "error"
+      "shadcn/require-static-classes": "error",
+      "design-system/no-rebuilt-primitives": "error",
+      "design-system/no-reach-in-selectors": "error",
+      "design-system/no-important": "error",
+      "design-system/semantic-tokens-only": "error",
+      "design-system/no-theme-overrides": "error",
+      "design-system/prefer-shorthand": "error"
     }
   }]
 }

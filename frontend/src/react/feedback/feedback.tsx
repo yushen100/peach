@@ -108,9 +108,9 @@ function AttachmentTile({ item, label, disabled, publishGithub, show, remove, se
   const url = useImageUrl(item.blob);
   return <li className="flex w-28 min-w-0 shrink-0 flex-col gap-1" data-feedback-attachment="" data-feedback-screenshot={item.screenshot}>
     <div className="relative h-14 overflow-hidden rounded-xl">
-      <Button type="button" variant="secondary" data-feedback-action="" className="absolute inset-0 h-full w-full"
+      <Button type="button" variant="secondary" data-feedback-action="" className="absolute inset-0 size-full"
         aria-label={t('shell:feedback.viewImage', { label })} title={label} onClick={event => show(event.currentTarget)}>
-        {url && <img src={url} alt="" className="absolute inset-0 h-full w-full object-contain" />}
+        {url && <img src={url} alt="" className="absolute inset-0 size-full object-contain" />}
       </Button>
       <div className="absolute end-0.5 top-0.5 size-6 overflow-hidden rounded-full">
         <Button type="button" variant="secondary" size="xs" iconOnly leadingIcon={RiCloseLine} data-feedback-action=""

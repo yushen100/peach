@@ -84,7 +84,7 @@ export function SourcePicture({ item, image, thumbnail = false }: {
   };
   return <>
     {ready || loaded ? null : thumbnail
-      ? <span className="relative block h-full w-full skeleton-sheen" aria-label={t('shell:sourcePicture.loadingPreview')} />
+      ? <span className="relative block size-full skeleton-sheen" aria-label={t('shell:sourcePicture.loadingPreview')} />
       : <div data-jav-picture-wait="" data-skeleton="image" role="status" aria-label={t('shell:sourcePicture.loadingImage')}><span className="relative skeleton-sheen" /></div>}
     {!ready && loaded ? <img data-jav-picture={thumbnail ? undefined : ''} data-source-picture="" src={loaded.src}
       alt={loaded.alt} referrerPolicy="no-referrer" /> : null}

@@ -2,7 +2,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "ecfd3324-6d9f-4115-9f3b-117b5607125c", e._sentryDebugIdIdentifier = "sentry-dbid-ecfd3324-6d9f-4115-9f3b-117b5607125c");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "011a1943-f5e8-4cce-bc1a-360ee4304ebc", e._sentryDebugIdIdentifier = "sentry-dbid-011a1943-f5e8-4cce-bc1a-360ee4304ebc");
 	} catch {}
 })();
 var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescriptor, r = Object.getOwnPropertyNames, i = Object.getPrototypeOf, a = Object.prototype.hasOwnProperty, o = (e, t, n) => () => {
@@ -59855,14 +59855,14 @@ function gF({ item: e, label: t, disabled: n, publishGithub: r, show: i, remove:
 					type: "button",
 					variant: "secondary",
 					"data-feedback-action": "",
-					className: "absolute inset-0 h-full w-full",
+					className: "absolute inset-0 size-full",
 					"aria-label": V("shell:feedback.viewImage", { label: t }),
 					title: t,
 					onClick: (e) => i(e.currentTarget),
 					children: s && /* @__PURE__ */ (0, K.jsx)("img", {
 						src: s,
 						alt: "",
-						className: "absolute inset-0 h-full w-full object-contain"
+						className: "absolute inset-0 size-full object-contain"
 					})
 				}), /* @__PURE__ */ (0, K.jsx)("div", {
 					className: "absolute end-0.5 top-0.5 size-6 overflow-hidden rounded-full",
@@ -60690,4 +60690,4 @@ Lt(), SF();
 var wF = document.getElementById("peach-page"), TF = wF ? CF[wF.dataset.page ?? ""] : void 0;
 wF && TF && (0, Kt.createRoot)(wF).render(/* @__PURE__ */ (0, K.jsx)(S3, { children: /* @__PURE__ */ (0, K.jsx)(TF, { data: { ...wF.dataset } }) }));
 
-//# debugId=ecfd3324-6d9f-4115-9f3b-117b5607125c
+//# debugId=011a1943-f5e8-4cce-bc1a-360ee4304ebc
