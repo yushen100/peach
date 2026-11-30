@@ -16,27 +16,29 @@ Entries are written for users to scan: one sentence each, saying where something
 
 ## [Unreleased]
 
+## [0.64.0] - 2026-11-30
+
 ### Added / 新增
 
-- **Library**: Create performers, studios, series, agencies, and tags, and assign videos by search or folder (#549). / **馆藏**：可新建艺人、厂牌、系列、事务所和标签，通过搜索或选择文件夹归类视频（#549）。
-- **Library**: Edit names, aliases, descriptions, and artwork in one profile window, and switch catalog indexes to a sortable table. / **馆藏**：从同一个资料窗口编辑名称、别名、简介和档案图片，索引页可切换至可排序的表格。
+- **Library**: From catalog pages, create performers, studios, series, agencies, and tags and assign videos by search or folder (#549, #947). / **馆藏**：可从名册新建艺人、厂牌、系列、事务所和标签，并通过搜索或文件夹批量归类视频（#549、#947）。 <!-- release-highlight -->
+- **Library**: Edit names, aliases, descriptions, and artwork in one profile window, and switch catalog indexes to a sortable table (#947). / **馆藏**：从同一个资料窗口编辑名称、别名、简介和档案图片，索引页可切换至可排序的表格（#947）。
 
 - **Library**: Organize PikPak files by template and roll back the batch after verifying moves in CloudDrive (#928). / **馆藏**：可按模板整理 PikPak 文件，并在 CloudDrive 核对文件位置后回滚上一批（#928）。
 
-- **Interface**: Search official setup and troubleshooting guides from the AI Assistant and open the source pages. / **界面**：AI 助手可查询官方安装与排障说明，并打开原文。
+- **Interface**: Search official setup and troubleshooting guides from the AI Assistant and open the source pages (#926). / **界面**：AI 助手可查询官方安装与排障说明，并打开原文（#926）。
 - **Settings**: Connect OpenCode from AI settings and open its usage page there (#898). / **配置**：在 AI 配置中接入 OpenCode，并从服务卡打开用量页面（#898）。
 
 - **Settings**: Configure AI API keys on a headless host from a hidden terminal prompt (#917). / **配置**：无桌面主机可在终端隐藏输入 AI API 密钥（#917）。
 - **Settings**: Use one opt-in for feature statistics, library research, and public metadata contributions (#924). / **配置**：功能统计、馆藏研究与公开资料贡献共用一个可选遥测开关（#924）。
-- **Interface**: Show, hide, reorder, and reset top toolbar buttons in Appearance settings. / **界面**：外观与导航可设置顶部工具栏按钮的显隐和顺序，并恢复默认。
-- **Playback**: Change what happens when a video ends directly from the player's settings menu. / **播放**：可在播放器设置菜单里直接调整「播完之后」的行为。
-- **Following**: Hide a tag and block its works independently, with scope choices for Following and JAV New Releases. / **关注**：可分别隐藏在线标签和屏蔽作品，屏蔽范围可选关注动态和 JAV 新作。
+- **Interface**: Show, hide, reorder, and reset top toolbar buttons in Appearance settings (#918). / **界面**：外观与导航可设置顶部工具栏按钮的显隐和顺序，并恢复默认（#918）。
+- **Playback**: Change what happens when a video ends directly from the player's settings menu (#918). / **播放**：可在播放器设置菜单里直接调整「播完之后」的行为（#918）。
+- **Following**: Hide a tag and block its works independently, with scope choices for Following and JAV New Releases (#918). / **关注**：可分别隐藏在线标签和屏蔽作品，屏蔽范围可选关注动态和 JAV 新作（#918）。
 - **Settings**: Choose whether to precompute Taste, Review, Junk Review and Following at startup (#912). / **配置**：可选择启动时是否在后台预先计算口味、复核、垃圾复核和关注页面（#912）。
 - **Updates**: Download smaller signed desktop updates when a patch matches your installed version (#911). / **更新**：有适用补丁时，桌面版会下载体积更小的签名增量更新（#911）。
 
-- **Settings**: Export recent server and child-process resource samples and media first-response timings in local diagnostics. / **配置**：本机诊断可导出近期服务进程与子进程的资源记录，以及媒体首段响应耗时。
+- **Settings**: Export recent server and child-process resource samples and media first-response timings in local diagnostics (#909). / **配置**：本机诊断可导出近期服务进程与子进程的资源记录，以及媒体首段响应耗时（#909）。
 
-- **Settings**: Record slow page loads, playback planning, startup and buffering in local diagnostics. / **配置**：本机诊断记录页面加载、播放计划、起播和缓冲耗时。
+- **Settings**: Record slow page loads, playback planning, startup and buffering in local diagnostics (#907). / **配置**：本机诊断记录页面加载、播放计划、起播和缓冲耗时（#907）。
 - **Interface**: Open updates, playback, recommendations, and issues in the notification center. Undo marking as read and set browser and desktop alerts (#905). / **界面**：顶栏通知中心可打开近期更新、继续观看、推荐和待处理事项，支持撤销已读并设置浏览器和桌面提醒（#905）。
 - **Settings**: Group related preferences, show save receipts, and flag invalid fields before submitting configuration (#905). / **配置**：设置按用途分组，保存后显示回执，配置提交前在对应字段提示错误（#905）。
 - **Settings**: Record startup diagnostics automatically and show the result in Diagnostics (#905). / **配置**：自动记录启动诊断，在诊断页查看最近一次启动结果（#905）。
@@ -48,50 +50,50 @@ Entries are written for users to scan: one sentence each, saying where something
 ### Changed / 变更
 
 - **Interface**: Ask for Peach help and work with your library in one chat, attach files, and open sources at the relevant section (#942). / **界面**：AI 助手可在同一对话里解答使用问题、处理馆藏、接收附件，并打开来源的对应章节（#942）。
-- **Interface**: Give dialogs consistent titles, close controls, and scroll boundaries. Group feedback details and keep send actions visible. / **界面**：统一弹窗标题、关闭按钮和滚动边缘。反馈表单按内容分组，发送操作固定在底部。
+- **Interface**: Give dialogs consistent titles, close controls, and scroll boundaries. Group feedback details and keep send actions visible (#932). / **界面**：统一弹窗标题、关闭按钮和滚动边缘。反馈表单按内容分组，发送操作固定在底部（#932）。
 
 - **Playback**: Use one picture-in-picture mode for the toolbar, context menu, and I key, with automatic fallback to the Peach window (#910). / **播放**：工具栏、右键和 I 键共用画中画模式，自动模式在浏览器画中画不可用时使用 Peach 站内小窗（#910）。
-- **Desktop**: Windows lightweight installs fetch optional recognition models when they are first needed. / **桌面**：Windows 轻量安装在首次使用识别功能时下载所需模型。
+- **Desktop**: Windows lightweight installs fetch optional recognition models when they are first needed (#914). / **桌面**：Windows 轻量安装在首次使用识别功能时下载所需模型（#914）。
 
-- **Desktop**: Reduce Windows installer and application size by dropping an unused OpenCV video plugin. / **桌面**：移除未使用的 OpenCV 视频插件，缩小 Windows 安装包和解压后的应用体积。
-- **Library**: Compute viewing-history analysis when the Taste page is opened. / **馆藏**：打开口味页时再计算观看历史分析，减少服务启动时的后台工作。
+- **Desktop**: Reduce Windows installer and application size by dropping an unused OpenCV video plugin (#909). / **桌面**：移除未使用的 OpenCV 视频插件，缩小 Windows 安装包和解压后的应用体积（#909）。
+- **Library**: Compute viewing-history analysis when the Taste page is opened (#909). / **馆藏**：打开口味页时再计算观看历史分析，减少服务启动时的后台工作（#909）。
 
 - **Interface**: Switch JAV Discover between cards and list, use shared controls in Online Catalog, and open performer profiles directly from the new releases row (#891). / **界面**：JAV 发现支持卡片和列表，在线目录复用列表控件，新作横排的署名可直接打开艺人资料页（#891）。
 
 ### Fixed / 修复
 
-- **Library**: Show cropped covers, performer portraits, and studio marks when editing a work, with direct access to cover cropping. / **馆藏**：编辑作品时显示裁切封面、艺人头像和厂牌标识，并可直接调整封面裁切。
+- **Library**: Show cropped covers, performer portraits, and studio marks when editing a work, with direct access to cover cropping (#947). / **馆藏**：编辑作品时显示裁切封面、艺人头像和厂牌标识，并可直接调整封面裁切（#947）。
 
-- **Library**: Open the File Browser action menu with a right-click or long press and drag to select several rows. / **馆藏**：浏览文件支持右键或长按调出操作菜单，也可拖动框选多行。
-- **Interface**: Keep drag selection responsive in the library grid and shared lists. / **界面**：改善馆藏网格和共用列表的框选拖动响应。
-- **Following**: Load the Following feed and additional pages faster, including large image collections. / **关注**：加快关注动态首屏与翻页加载，包括含大量图片的帖子。
+- **Library**: Open the File Browser action menu with a right-click or long press and drag to select several rows (#946). / **馆藏**：浏览文件支持右键或长按调出操作菜单，也可拖动框选多行（#946）。
+- **Interface**: Keep drag selection responsive in the library grid and shared lists (#946). / **界面**：改善馆藏网格和共用列表的框选拖动响应（#946）。
+- **Following**: Load the Following feed and additional pages faster, including large image collections (#946). / **关注**：加快关注动态首屏与翻页加载，包括含大量图片的帖子（#946）。
 
 - **Library**: File Browser can move, rename, trash and restore files on mapped CloudDrive2 115 mounts (#939). / **馆藏**：浏览文件可在已关联 CloudDrive2 的 115 挂载上移动、重命名、移入回收站和还原（#939）。
-- **Interface**: Use regular text for update banner actions and align headings, counts, and secondary labels with the app's type scale. / **界面**：更新横幅按钮使用常规字重，标题、计数和辅助文字统一采用应用字阶。
+- **Interface**: Use regular text for update banner actions and align headings, counts, and secondary labels with the app's type scale (#945). / **界面**：更新横幅按钮使用常规字重，标题、计数和辅助文字统一采用应用字阶（#945）。
 
-- **Desktop**: Prevent the Windows tray from crashing during exit if the service becomes ready at the same time. / **桌面**：修复 Windows 托盘退出时恰逢服务就绪而崩溃的问题。
+- **Desktop**: Prevent the Windows tray from crashing during exit if the service becomes ready at the same time (#938). / **桌面**：修复 Windows 托盘退出时恰逢服务就绪而崩溃的问题（#938）。
 
 - **Library**: The Trash shows files from all storage sources by default, including other mounted drives (#933). / **馆藏**：回收站默认显示所有来源的条目，包括其他已挂载网盘（#933）。
 
-- **Interface**: Remove the extra lines along the outside of the settings sidebar. / **界面**：修复设置弹窗左栏外沿的重复描边。
+- **Interface**: Remove the extra lines along the outside of the settings sidebar (#932). / **界面**：修复设置弹窗左栏外沿的重复描边（#932）。
 
-- **Interface**: Improve small control hit areas and restore the sidebar navigation's glass highlight. / **界面**：扩大部分小控件的点击范围，并恢复侧栏导航的玻璃高亮。
+- **Interface**: Improve small control hit areas and restore the sidebar navigation's glass highlight (#926). / **界面**：扩大部分小控件的点击范围，并恢复侧栏导航的玻璃高亮（#926）。
 
 - **Library**: Restore qBittorrent login on newer versions and read Windows download paths reported by the client (#894). / **馆藏**：修复新版 qBittorrent 的登录兼容性，并支持客户端上报的 Windows 下载路径（#894）。
 - **Library**: Show, sort, and filter import times consistently on hosts outside UTC, including older records (#916). / **馆藏**：非 UTC 主机的入库时间显示、排序和筛选使用同一时刻，兼容旧记录（#916）。
 - **Sourcing**: Keep corroborated covers when the official catalog is unfinished and clear their obsolete retries (#144). / **采集**：官方目录尚未完成时保留已有多方印证的封面，撤下对应的旧重试项（#144）。
 
-- **Interface**: Keep text and counts legible over translucent navigation, filter, and cover controls. / **界面**：提高侧栏、筛选栏和封面浮层上文字与计数的对比度，选中底色保留原背景色。
-- **Interface**: Keep the feedback title and close button visible while the form scrolls. / **界面**：滚动反馈表单时，标题和关闭按钮固定在顶部。
-- **Interface**: Keep filter controls in place while tags and counts load. / **界面**：标签和计数加载时，筛选控件留在原位。
-- **Playback**: Keep the top of the video clear on scroll and keep preview repair controls clear of the duration. / **播放**：详情滚动时移除视频上沿的白色渐变，补全预览按钮为时长留出空间。
-- **Library**: Hide items from removed media roots on Home while keeping their records and viewing history. / **馆藏**：从首页隐藏已移除媒体目录中的条目，保留原记录和观看历史。
+- **Interface**: Keep text and counts legible over translucent navigation, filter, and cover controls (#918). / **界面**：提高侧栏、筛选栏和封面浮层上文字与计数的对比度，选中底色保留原背景色（#918）。
+- **Interface**: Keep the feedback title and close button visible while the form scrolls (#918). / **界面**：滚动反馈表单时，标题和关闭按钮固定在顶部（#918）。
+- **Interface**: Keep filter controls in place while tags and counts load (#918). / **界面**：标签和计数加载时，筛选控件留在原位（#918）。
+- **Playback**: Keep the top of the video clear on scroll and keep preview repair controls clear of the duration (#918). / **播放**：详情滚动时移除视频上沿的白色渐变，补全预览按钮为时长留出空间（#918）。
+- **Library**: Hide items from removed media roots on Home while keeping their records and viewing history (#909). / **馆藏**：从首页隐藏已移除媒体目录中的条目，保留原记录和观看历史（#909）。
 - **Playback**: Reuse file status when planning playback and reuse the plan when opening segmented streams (#873, #907). / **播放**：制定起播计划时复用片源文件状态，打开分片播放时复用起播计划（#873、#907）。
 
 - **Playback**: Repair missing MP4 timestamp tables when only a few frames cannot be decoded (#176). / **播放**：MP4 只有极少数帧无法解码时仍可修复缺失的时间戳表（#176）。 <!-- release-highlight -->
 - **Interface**: Align the JAV New Releases avatar rows with Home and move the card and list switch to the lower filter row (#891). / **界面**：JAV 新作的艺人与厂牌横排和首页对齐，卡片与列表切换移回筛选栏下排（#891）。
-- **Library**: Remove recovered scan problems from current notices and retry lists while keeping the original task history. / **馆藏**：已恢复的扫描问题自动从现行提醒和重试清单撤下，保留原任务记录。
-- **Settings**: Clear an automatic download error after the same update is ready. / **配置**：同一版本更新下载就绪后，撤下此前的自动下载错误。
+- **Library**: Remove recovered scan problems from current notices and retry lists while keeping the original task history (#907). / **馆藏**：已恢复的扫描问题自动从现行提醒和重试清单撤下，保留原任务记录（#907）。
+- **Settings**: Clear an automatic download error after the same update is ready (#907). / **配置**：同一版本更新下载就绪后，撤下此前的自动下载错误（#907）。
 - **Sourcing**: Retry the source that failed while keeping results from other sources (#905). / **采集**：单独重试失败的来源，保留其他来源已返回的结果（#905）。
 
 - **Playback**: Swipe farther to skip more 15-second steps. A full swipe spans about 4% of the video, at least 150 seconds. Hold anywhere to temporarily speed up (#684). / **播放**：横滑越远，跳过的 15 秒档数越多。整屏横滑约跨越片长的 4%，至少两分半。长按画面任意位置临时倍速（#684）。
@@ -1448,7 +1450,8 @@ First Windows standalone test package. Earlier development (from 2026-08-14, inc
 - **Desktop**: The standalone package writes startup logs in UTF-8. / **桌面**：独立包使用 UTF-8 启动日志。
 - **Settings**: The redirect after first-time setup uses a freshly read mDNS name. / **配置**：首次设置后的跳转目标取新鲜读到的 mDNS 名。
 
-[Unreleased]: https://github.com/peach-mitao/peach/compare/v0.63.0...HEAD
+[Unreleased]: https://github.com/peach-mitao/peach/compare/v0.64.0...HEAD
+[0.64.0]: https://github.com/peach-mitao/peach/compare/v0.63.0...v0.64.0
 [0.63.0]: https://github.com/peach-mitao/peach/compare/v0.62.0...v0.63.0
 [0.62.0]: https://github.com/peach-mitao/peach/compare/v0.61.0...v0.62.0
 [0.61.0]: https://github.com/peach-mitao/peach/compare/v0.60.0...v0.61.0
