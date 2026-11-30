@@ -50,6 +50,7 @@ export function NetworkSettings({ data, receipt, issues }: ConfigurationGroupPro
 export function PeachProxy({ initial, receipt }: { initial: PeachProxyState; receipt(message: string): void }) {
   const [saved, setSaved] = useState(initial);
   const [mode, setMode] = useState(initial.mode);
+  const [websiteMode, setWebsiteMode] = useState(initial.website_mode ?? 'environment');
   const [address, setAddress] = useState('');
   const action = useAction();
   const validation = useFieldValidation<'peachProxyAddress'>();
@@ -68,7 +69,8 @@ export function PeachProxy({ initial, receipt }: { initial: PeachProxyState; rec
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!validation.check(event.currentTarget, { peachProxyAddress: addressError() })) return;
-    void action.run('save', (signal) => apiSend<PeachProxyState>('/api/configuration/peach-proxy', { mode, proxy: address }, 'POST', signal),
+    void action.run('save', (signal) => apiSend<PeachProxyState>('/api/configuration/peach-proxy',
+      { mode, proxy: address, website_mode: websiteMode }, 'POST', signal),
       (next) => { setSaved(next); setAddress(''); receipt(t('settings:shared.settingsSaved')); });
   };
 
@@ -77,6 +79,10 @@ export function PeachProxy({ initial, receipt }: { initial: PeachProxyState; rec
       <Rows>
         <SettingsRow label={t('settings:peachProxy.mode')} description={t('settings:peachProxy.modeHelp')}>
           <ProxyModeSelect mode={mode} onChange={value => { setMode(value); validation.clear(); }} />
+        </SettingsRow>
+        <SettingsRow label={t('settings:peachProxy.website')}
+          description={t('settings:peachProxy.websiteHelp')}>
+          <ProxyModeSelect website mode={websiteMode} onChange={setWebsiteMode} />
         </SettingsRow>
       </Rows>
       {mode === 'proxy' || saved.needs_selection || action.error ? (

@@ -953,6 +953,16 @@
       "lanSignIn": "Change AI settings on the computer running Peach. To use AI on this device, set an access password under Network and access on that computer, then open Peach here and enter the password.",
       "searchUnsupported": "No supported filters were found. Add a keyword, performer, year, or tag.",
       "invalidHelpQuestion": "Enter a help question between 1 and 500 characters.",
+      "invalidHelpImage": "Use one still PNG, JPEG, or WebP image up to 4 MB.",
+      "invalidAttachmentText": "Attach readable UTF-8 text. Up to 64 KB can be sent.",
+      "attachmentTooLarge": "The attachment exceeds the request size limit.",
+      "helpImageModel": "The AI service couldn't process the image. Check that the selected model accepts images, then try again.",
+      "invalidVideoAttachment": "Choose a readable MP4, MOV, MPEG, or WebM video file up to 50 MB.",
+      "videoAttachmentUnsupported": "This connection cannot send original videos. Choose an OpenAI-compatible connection and model that accept video input.",
+      "videoAttachmentRejected": "The selected AI service couldn't process the original video. Check its supported formats and limits or choose another video model.",
+      "videoAttachmentQuestion": "Say what you want the model to analyze in the video.",
+      "onlyOneAttachment": "Attach one file per message.",
+      "helpImageUnclear": "Peach couldn't identify a setting or error in the attachment. Try a clearer screenshot or enter the relevant error text.",
       "helpUnavailable": "Peach's website search is unavailable. Try again later or open the help guide.",
       "invalid": "Check the AI service, model, and task settings.",
       "unconfigured": "Set up an API key for this AI service first.",
@@ -1816,6 +1826,7 @@
     },
     "peachProxy": {
       "modeRequired": "Choose a connection mode for the Peach proxy",
+      "websiteModeRequired": "Choose a connection mode for Peach website search",
       "addressInvalid": "Enter an HTTP or SOCKS proxy address with a port",
       "conflict": "The source proxy settings differ; choose the Peach proxy in Settings first",
       "requestFailed": "External request failed ({{kind}})"
@@ -5135,25 +5146,59 @@
     }
   },
   "helpGuide": {
+    "library": {
+      "excerpt": "Add a directory that the device running Peach can read under Settings → Library and Import. With Docker, use the path inside the container. Then open Manage → Library tools → Scan and Collect. Use Sync New Files for new media."
+    },
+    "settings": {
+      "excerpt": "Open Settings from Manage or from Preferences. Find media directories under Library and Import, source connections and sign-in under Feeds, and the listening port and proxy under Network and Access. On desktop, make these changes on the computer running Peach."
+    },
+    "playback": {
+      "excerpt": "Check that the device running Peach can still read the video file. To transcode, review the method and quality limit under Settings → Library and Import → Video Playback. If hardware transcoding fails, try software transcoding."
+    },
+    "assistant": {
+      "excerpt": "Verify and save a service in AI Connections, then select a model in AI Assistant. Text questions can search public help directly. Select a model that accepts images to send screenshots."
+    },
+    "scraping": {
+      "excerpt": "Find the file in All Content, then check its identified catalog number and the issue list under Scan and Collect. Use More Sync Options to fill in missing metadata or covers separately from preview images. If a source reports a timeout, access denial, or rate limit, check its connection and sign-in before retrying unfinished items."
+    },
+    "proxy": {
+      "excerpt": "Under Settings → Network and Access → Peach Proxy, choose the system proxy, a direct connection, or a custom proxy. Check access from the device running Peach. A source can override the proxy with a direct connection. Check its connection and sign-in under Feeds. If the source rate-limits requests, let it cool down before retrying unfinished items."
+    },
     "install": {
-      "terms": "docker|compose|deploy",
       "excerpt": "Create an .env file alongside compose.yaml and set PEACH_MEDIA_ROOT to your host media directory. For LAN access, set PEACH_BIND to the host LAN IP. Run docker compose up -d and open the host address on port 8900. Keep the persistent /data volume and mount videos separately at /media."
     },
+    "install_overview": {
+      "excerpt": "- **Windows**: Choose the x64 installer or portable ZIP from Releases.\n- **macOS**: Choose the Apple Silicon or Intel DMG for your Mac.\n- **NAS and VPS**: Use Docker Compose."
+    },
+    "install_windows": {
+      "excerpt": "Download the Windows x64 installer or portable ZIP from Releases and verify its SHA-256. If you use the ZIP, extract the entire directory before running Peach.exe. In first-run setup, add your media directories and scan them if needed."
+    },
+    "install_macos": {
+      "excerpt": "Download the Apple Silicon or Intel DMG for your Mac and verify its SHA-256. Open the image and drag Peach into Applications. Open Peach and follow first-run setup to choose your data and media directories."
+    },
     "mobile": {
-      "terms": "phone|lan|another device",
       "excerpt": "Enable LAN access in Peach. Connect your phone, tablet, or computer to the same network, open the address shown in Settings, and set an access password if appropriate for your setup. If the .local address does not resolve, try the displayed IP address and port."
     },
     "storage": {
-      "terms": "backup|migrate|storage|database|data volume|/data",
       "excerpt": "Check Configuration → Storage for the actual data directory. Keep that directory when upgrading and use Peach's migration action when moving it. In Docker, preserve the persistent /data volume. The media mount at /media is separate. For a move to a new device, keep the full data directory, including the database."
     },
     "cloud": {
-      "terms": "cloud drive|clouddrive|smb",
       "excerpt": "Mount the cloud drive as a directory that Peach can read, for example with CloudDrive2, then add it under Storage. Peach can also connect to SMB shares. In Docker, use the path inside the container and check the host requirements for CloudDrive2 mount propagation."
     },
     "troubleshoot": {
-      "terms": "error|troubleshoot|playback|cannot open",
-      "excerpt": "Record the Peach version, deployment method, reproduction steps, and full error. For access issues, first check the network, URL, and bind settings. Use the diagnostics or feedback tools to gather evidence and redact tokens, cookies, databases, and signed private links before posting publicly."
+      "excerpt": "- **Installation or startup fails.** Check that the package matches your OS and architecture and save the full error. With the Windows portable ZIP, extract the entire Peach directory before running `Peach.exe`. If a Docker container fails to start, check its startup logs.\n- **A video won't play.** Confirm that the device running Peach can read the original file, then compare with a video that plays. If transcoding is needed, check FFmpeg and the transcoding method under Library and Import → Video Playback. Try software transcoding if hardware transcoding fails."
+    },
+    "feedback": {
+      "excerpt": "Use Feedback in the bottom-right corner to report a problem. Include the Peach version, deployment method, steps to reproduce, and the full error. Export a diagnostic report if more detail is needed. Redact tokens, cookies, databases, and signed private links before sharing publicly."
+    },
+    "app_home": {
+      "excerpt": "If first-run setup is blank, reopen Peach on the computer running it and try setup again. Save any error message and note how you installed Peach. If you opened setup from a different device, complete it on the computer running Peach first."
+    },
+    "library_home": {
+      "excerpt": "If the sidebar is visible but the works area is empty, switch to All Media Libraries and clear filters. If works are still missing, check the media directories and import results under Manage → Library tools → Scan and Collect. If the sidebar is also missing, refresh once and save a screenshot or error if it persists."
+    },
+    "site_home": {
+      "excerpt": "If peach.video is blank, refresh once and open the same URL in a private window. If only the official website is unavailable, use the Peach GitHub repository for downloads and documentation. Save the URL and any browser error if it persists."
     }
   }
 }

@@ -12,6 +12,12 @@ export interface CatalogPreferences {
 }
 
 export interface CatalogAddress { pathname: string; search: string }
+export const CATALOG_ANY_FIELDS = ['q', 'performer', 'studio', 'state', 'translation_missing'] as const;
+export const CATALOG_ANY_KEYS = CATALOG_ANY_FIELDS.map(field => `${field}_any` as const);
+
+export function catalogConditionAddress(params: URLSearchParams): CatalogFilters {
+  return Object.fromEntries([...CATALOG_ANY_KEYS, 'column_filters', 'exclude_vertical'].map(key => [key, params.get(key) || '']));
+}
 
 /** 目录请求的完整口径；随机种子留在内存，地址只表达可分享的筛选。 */
 export interface CatalogState extends CatalogFilters {
@@ -25,7 +31,7 @@ export interface CatalogState extends CatalogFilters {
 const HOME_QUERY_KEYS = [
   'loc', 'creator', 'performer', 'studio', 'owner', 'tag', 'tag_match', 'len', 'dur_min', 'dur_max',
   'orient', 'region', 'year', 'sort', 'dir', 'q', 'jav',
-  'browse', 'folder', 'folder_recursive', 'translation_missing',
+  'browse', 'folder', 'folder_recursive', 'translation_missing', ...CATALOG_ANY_KEYS, 'column_filters', 'exclude_vertical',
 ] as const;
 
 /** 没有地址参数时 `thumb` 取哪一档：设置里打开了「首页只显示有预览图」就是 `1`。 */
@@ -50,6 +56,7 @@ export function initialCatalogFilters(address: CatalogAddress, preferences: Cata
   const read = (key: string) => catalog ? params.get(key) : null;
   const state = pathname === '/trash' ? 'trash' : ROUTE_STATES[pathname] || read('state') || '';
   return {
+    ...catalogConditionAddress(catalog ? params : new URLSearchParams()),
     loc: catalogLocationFromAddress(params, state), creator: read('creator') || '', performer: read('performer') || '', studio: read('studio') || '',
     owner: read('owner') === 'none' ? 'none' : '', tag: cleanTagFilter(read('tag')),
     tag_match: read('tag_match') === 'any' ? 'any' : 'all', len: lengthParam(read('len')),
@@ -90,6 +97,7 @@ export function homePath(filters: Readonly<CatalogFilters>): string {
 export function resetCatalogFilters(previous: Readonly<CatalogFilters>, preferences: CatalogPreferences,
   seed: () => string): CatalogState {
   return {
+    ...catalogConditionAddress(new URLSearchParams()),
     loc: previous.loc ?? '', creator: '', performer: '', studio: '', owner: '', tag: '', tag_match: 'all',
     len: '', dur_min: '', dur_max: '', orient: '', region: '', year: '', state: '',
     sort: preferences.defaultSort,

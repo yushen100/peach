@@ -31,6 +31,7 @@ def values(root: Path) -> dict:
 def describe(root: Path) -> dict:
     saved = values(root)
     return {"mode": saved.get("mode", "environment"), "proxy_saved": bool(saved.get("proxy")),
+            "website_mode": saved.get("website_mode", "environment"),
             "needs_selection": bool(saved.get("conflict"))}
 
 
@@ -41,7 +42,12 @@ def validate(root: Path, body: object) -> dict:
     mode = body.get("mode")
     if not isinstance(mode, str) or mode not in {"environment", "direct", "proxy"}:
         raise UserValueError("errors.peachProxy.modeRequired")
-    address = body.get("proxy") or values(root).get("proxy", "")
+    saved = values(root)
+    website_mode = body.get("website_mode", saved.get("website_mode"))
+    if ("website_mode" in body or website_mode is not None) and (
+            not isinstance(website_mode, str) or website_mode not in {"environment", "direct", "peach"}):
+        raise UserValueError("errors.peachProxy.websiteModeRequired")
+    address = body.get("proxy") or saved.get("proxy", "")
     if not isinstance(address, str):
         raise ValueError("proxy address must be a string")
     address = address.strip()
@@ -54,7 +60,10 @@ def validate(root: Path, body: object) -> dict:
             valid = False
         if not valid or any(char.isspace() for char in address):
             raise UserValueError("errors.peachProxy.addressInvalid")
-    return {"mode": mode, "proxy": address if mode == "proxy" else ""}
+    checked = {"mode": mode, "proxy": address if mode == "proxy" else ""}
+    if website_mode is not None:
+        checked["website_mode"] = website_mode
+    return checked
 
 
 def save(root: Path, body: dict) -> dict:
@@ -71,13 +80,28 @@ def secrets_root() -> Path:
 
 def client_options(root: Path | None = None) -> dict:
     root = secrets_root() if root is None else root
-    saved = values(root)
+    return _client_options(values(root))
+
+
+def _client_options(saved: dict) -> dict:
     if saved.get("conflict"):
         raise UserValueError("errors.peachProxy.conflict")
     mode = saved.get("mode", "environment")
     if mode == "proxy":
         return {"trust_env": False, "proxy": saved["proxy"]}
     return {"trust_env": mode == "environment"}
+
+
+def website_client_options(root: Path) -> dict:
+    saved = values(root)
+    mode = saved.get("website_mode", "environment")
+    return _client_options(saved) if mode == "peach" else {"trust_env": mode == "environment"}
+
+
+def website_client(*, root: Path, headers=None):
+    """Open a client for Peach's official website using its current proxy setting."""
+    import httpx
+    return httpx.Client(**website_client_options(root), headers=headers)
 
 
 def http_client(*, root: Path | None = None, **kwargs):

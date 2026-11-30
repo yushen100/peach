@@ -128,6 +128,20 @@ Peach 使用现有 313ms 玻璃弹簧（stiffness 1700、damping 46、mass 1）�
 
 未新增依赖；上游未作为完整搜索组件复刻。上游搜索交互与浏览器实测未取得：这次取证不走浏览器通道，只读了源码。
 
+## AI 助手
+
+对话与输入区在同一面板内按左右边缘对齐，消息本身保留阅读宽度。
+模型选择器复用 BoardUI 浮层和单选控件，左边切换供应商，右边搜索和选择模型。
+助手设置侧栏可调整头像、资料和回复偏好，保存在当前浏览器。任务模板与默认模型由 AI 接入页维护，
+模型选择器的选择作用于当前对话。
+样式和信息层级参考 [Multi-agent Chat](reference-snapshots/boardui-multi-agent-chat.md)。
+
+助手首屏的问题入口参考 [Chat Starter](https://www.boardui.com/templates/chat-starter) 的圆角按钮，常见问题和可重播演示保留各自的入口。
+[Questionnaire](https://www.boardui.com/components/questionnaire#single-select) 的公开页面示例提供编号选项。Peach 的选项来自当轮模型响应，数字键只在推荐回复区域内生效。
+[Web Search](https://www.boardui.com/components/web-search) 的来源行用于帮助回复。来源直接排在回复中，使用行距和分隔线分组。展开后可见引用原文，链接保留原文的章节锚点。Markdown 表格由 remark-gfm 解析并沿用 BoardUI 的表头和行分隔，围栏代码使用 Peach 共享代码块的嵌入样式。
+查询过程参考 [Agent Progress](https://www.boardui.com/components/agent-progress) 的 32px 步骤行和 [Task List](https://www.boardui.com/components/task-list) 的运行提示。保留现有查询轨迹，读数按实际请求状态变化。
+输入框内的 [Composer Attachments](reference-snapshots/boardui-composer-attachments.md) 样式由现有的附件卡、Button 和文件读取进度组成。
+
 ## 数据整理子页
 
 这一节讲复核、高清目标、重复文件、垃圾文件、回收站五个子页参考了哪些 Board 模板，各采用到什么程度。

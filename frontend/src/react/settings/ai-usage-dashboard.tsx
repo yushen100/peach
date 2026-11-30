@@ -11,6 +11,7 @@ import { QueryErrorNote } from '../components/query-error-note';
 import { ExternalLink, Help, Rows, Stack } from './section';
 import { aiModelLabel } from './use-ai-models';
 import { ACCOUNT_DASHBOARDS, useAccountUsage } from './ai-account-usage';
+import { AIProviderPicker, aiProviderId, groupAIProviders } from './ai-provider-picker';
 import { SettingsRow } from '@/components/application/settings/settings-rows';
 
 const copy = (key: string, values: Record<string, unknown> = {}) => t('settings:aiLibrary.usage.' + key, values);
@@ -24,12 +25,12 @@ type DayRow = Counts & { day: string; provider: string };
 type Usage = { start: string; end: string; rows: UsageRow[]; daily: DayRow[] };
 type Provider = { id: string; label: string; configured: boolean };
 
-function UsageServicePicker({ label, providers, value, onChange, all = false, disabled = false }: {
-  label: string; providers: Provider[]; value: string | undefined; onChange(value: string): void; all?: boolean; disabled?: boolean;
+function UsageServicePicker({ label, providers, value, onChange, disabled }: {
+  label: string; providers: Pick<Provider, 'id' | 'label'>[]; value: string; onChange(value: string): void; disabled: boolean;
 }) {
   return <Select size="sm" aria-label={label} selectedKey={value} isDisabled={disabled}
     onSelectionChange={key => { if (key !== null) onChange(String(key)); }}>
-    {all ? <SelectItem id="all">{copy('allServices')}</SelectItem> : null}
+    <SelectItem id="all">{copy('allServices')}</SelectItem>
     {providers.map(provider => <SelectItem key={provider.id} id={provider.id} textValue={provider.label}>
       <AIProviderLabel provider={provider.id} label={provider.label} />
     </SelectItem>)}
@@ -46,7 +47,7 @@ function totals(rows: Counts[]) {
 function series(usage: Usage, scope: string) {
   const grouped = new Map<string, DayRow[]>();
   for (const row of usage.daily) {
-    if (scope !== 'all' && row.provider !== scope) continue;
+    if (scope !== 'all' && aiProviderId(row.provider) !== scope) continue;
     const entries = grouped.get(row.day) ?? [];
     entries.push(row);
     grouped.set(row.day, entries);
@@ -77,8 +78,9 @@ export function AIUsageDashboard({ active, available, accessRestricted, provider
     ?? providers.find(row => row.configured)?.id
     ?? providers.find(row => usage?.rows.some(item => item.provider === row.id))?.id
     ?? providers[0]?.id;
-  const byProvider = new Map(providers.map(provider => [provider.id, provider.label]));
-  const selected = usage?.rows.filter(row => scope === 'all' || row.provider === scope) ?? [];
+  const groups = groupAIProviders(providers);
+  const byProvider = new Map(groups.map(provider => [provider.id, provider.label]));
+  const selected = usage?.rows.filter(row => scope === 'all' || aiProviderId(row.provider) === scope) ?? [];
   const accountRows = usage?.rows.filter(row => row.provider === accountProvider) ?? [];
   const total = totals(selected);
   const history = usage ? series(usage, scope) : [];
@@ -93,7 +95,7 @@ export function AIUsageDashboard({ active, available, accessRestricted, provider
           onSelectionChange={key => { if (key) setDays(Number(key)); }}>
           {[7, 30, 90].map(value => <SelectItem key={value} id={String(value)}>{copy('rangeDays', { days: value })}</SelectItem>)}
         </Select>
-        <UsageServicePicker label={copy('service')} providers={providers} value={scope} onChange={setScope} all disabled={!available} />
+        <UsageServicePicker label={copy('service')} providers={groups} value={scope} onChange={setScope} disabled={!available} />
         <Select size="sm" aria-label={copy('metric')} selectedKey={metric} isDisabled={!available}
           onSelectionChange={key => { if (key) setMetric(String(key)); }}>
           <SelectItem id="tokens">Token</SelectItem>
@@ -136,7 +138,7 @@ export function AIUsageDashboard({ active, available, accessRestricted, provider
         <div className="flex flex-col gap-3 border-t border-separator-border pt-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-body-medium text-text-primary" data-copy-key="settings.aiLibrary.usage.compare">{copy('compare')}</h3>
-            {providers.length ? <UsageServicePicker label={copy('accountService')} providers={providers}
+            {providers.length ? <AIProviderPicker label={copy('accountService')} connections={providers}
               value={accountProvider} onChange={setAccountSelection} /> : null}
           </div>
           {accountProvider ? <AccountComparison provider={accountProvider} days={days} active={active} usage={totals(accountRows)} /> : null}
@@ -144,7 +146,8 @@ export function AIUsageDashboard({ active, available, accessRestricted, provider
       </>}
     </Stack>
     {selected.length ? <Rows>{selected.map(row => <SettingsRow key={JSON.stringify([row.provider, row.model, row.task])}
-      label={t('catalog:aiLibrary.' + row.task)} description={(byProvider.get(row.provider) ?? row.provider) + ' · ' + aiModelLabel(row.model)}>
+      label={t('catalog:aiLibrary.' + row.task)}
+      description={(byProvider.get(aiProviderId(row.provider)) ?? aiProviderId(row.provider)) + ' · ' + aiModelLabel(row.model)}>
       <div className="max-w-1/2 text-right text-body-2-regular text-text-secondary tabular-nums">
         <p className="text-text-primary">{row.measured ? tokens((row.input_tokens ?? 0) + (row.output_tokens ?? 0)) : copy('unreported')}</p>
         <p>{copy('requests', { count: number.format(row.requests) })}</p>

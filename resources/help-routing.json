@@ -1,0 +1,379 @@
+{
+  "manuals": {
+    "install": "DOCKER.md#nas-快速开始",
+    "install_overview": "TESTING_DESKTOP.md#开始使用",
+    "install_windows": "TESTING_DESKTOP.md#开始使用",
+    "install_macos": "OPERATIONS.md#macos-独立测试包",
+    "library": "OPERATIONS.md#扫描一个目录",
+    "settings": "OPERATIONS.md#配置页",
+    "mobile": "OPERATIONS.md#从哪个地址打开",
+    "scraping": "SOURCING.md#本机采集入口",
+    "proxy": "SOURCING.md#采集连接与网盘读取",
+    "storage": "OPERATIONS.md#存储空间与迁移数据目录",
+    "cloud": "CLOUDDRIVE.md#配置步骤",
+    "playback": "OPERATIONS.md#播放与转码",
+    "assistant": "adr/0180-ai-library-tasks-and-official-connections.md#决策",
+    "troubleshoot": "TESTING_DESKTOP.md#开始使用",
+    "feedback": "DIAGNOSTICS.md#反馈入口",
+    "app_home": "OPERATIONS.md#首次设置页",
+    "library_home": "OPERATIONS.md#扫描一个目录",
+    "site_home": "https://github.com/peach-mitao/peach-site"
+  },
+  "additional_manuals": {
+    "mobile": [
+      "DOCKER.md#飞牛其他-nas-与局域网访问"
+    ],
+    "storage": [
+      "OPERATIONS.md#账本备份与恢复"
+    ],
+    "troubleshoot": [
+      "OPERATIONS.md#播放与转码",
+      "DOCKER.md#健康检查与容器日志"
+    ]
+  },
+  "community": {
+    "app": [
+      "白屏",
+      [
+        "白屏",
+        "空白",
+        "blank screen",
+        "white screen"
+      ]
+    ],
+    "site": [
+      "首页",
+      [
+        "首页",
+        "home page",
+        "homepage"
+      ]
+    ]
+  },
+  "patterns": {
+    "home": "首页|首次设置页|home\\s?page|first[- ]run setup",
+    "blank": "空白|白屏|blank|white screen",
+    "site_home": "官网|peach\\.video|\\bwebsite\\b|\\bsite\\b",
+    "setup_home": "首次|第一次|刚装|还没配置|没设置|first.run|first time|new install|during setup",
+    "library_home": "馆藏|用过|已配置|已经配置|配置完成|library|after setup|already (?:configured|used)",
+    "support_question": "怎么|如何|哪里|在哪|能否|为什么|怎么办|无法|失败|超时|白屏|空白|报错|\\b(?:how|why|where|can i|can.t|cannot|failed|error|timeout|blank|not working)\\b"
+  },
+  "mac_alias": "苹果电脑",
+  "website": {
+    "install": [
+      "install",
+      "Windows、macOS 与 Docker 怎么安装？",
+      "How do I install Peach on Windows, macOS, or Docker?"
+    ],
+    "library": [
+      "library",
+      "添加媒体目录后，为什么馆藏还是空的？",
+      "Why is my library empty after I add a media folder?"
+    ],
+    "scraping": [
+      "scraping",
+      "刮削结束后，为什么还是没有资料或封面？",
+      "Why is metadata or cover art still missing after scraping?"
+    ],
+    "settings": [
+      "settings",
+      "媒体目录、端口、代理和来源在哪里设置？",
+      "Where do I configure media folders, ports, proxies, and sources?"
+    ],
+    "proxy": [
+      "proxy",
+      "浏览器能访问，为什么 Peach 采集仍然超时？",
+      "Why does Peach time out when the source opens in my browser?"
+    ],
+    "mobile": [
+      "access",
+      "手机或另一台电脑怎么打开 Peach？",
+      "How do I open Peach on my phone or another computer?"
+    ],
+    "cloud": [
+      "cloud",
+      "怎么添加网盘或 NAS 的媒体？",
+      "How do I add media from a cloud drive or NAS?"
+    ],
+    "playback": [
+      "playback",
+      "视频打不开、黑屏或卡顿怎么办？",
+      "What can I do if a video will not play, shows a black screen, or stutters?"
+    ],
+    "assistant": [
+      "assistant",
+      "怎么用 AI 助手查设置和报错？",
+      "How can I use the AI Assistant to look up settings and errors?"
+    ],
+    "storage": [
+      "storage",
+      "数据存在哪？升级时要保留什么？",
+      "Where is my data stored, and what should I keep when upgrading?"
+    ],
+    "troubleshoot": [
+      "troubleshooting",
+      "安装、访问或播放失败怎么排查？",
+      "How do I troubleshoot installation, access, or playback?"
+    ]
+  },
+  "search_topics": {
+    "install": [
+      "安装与 Docker 部署",
+      "Installation and Docker deployment"
+    ],
+    "install_overview": [
+      "在电脑或 NAS 上安装 Peach",
+      "Install Peach on a computer or NAS"
+    ],
+    "install_windows": [
+      "Windows 安装 Peach",
+      "Install Peach on Windows"
+    ],
+    "install_macos": [
+      "macOS 安装 Peach",
+      "Install Peach on macOS"
+    ],
+    "library": [
+      "媒体目录、扫描与入库",
+      "Media folders, scanning and import"
+    ],
+    "settings": [
+      "Peach 配置与常用设置",
+      "Peach configuration and common settings"
+    ],
+    "mobile": [
+      "手机访问、局域网与访问密码",
+      "Mobile and LAN access, access password"
+    ],
+    "scraping": [
+      "刮削失败、识别文件、资料和封面",
+      "Scraping, file identification, missing metadata and covers"
+    ],
+    "proxy": [
+      "Peach 代理、来源超时、403 和 429",
+      "Peach proxy, source timeouts, HTTP 403 and 429"
+    ],
+    "cloud": [
+      "网盘、NAS 与挂载",
+      "Cloud drives, NAS and mounts"
+    ],
+    "playback": [
+      "播放、转码与文件不可读",
+      "Playback, transcoding and unreadable files"
+    ],
+    "assistant": [
+      "AI 助手与模型接入",
+      "AI Assistant and model setup"
+    ],
+    "storage": [
+      "数据存储与备份",
+      "Data storage and backups"
+    ],
+    "troubleshoot": [
+      "故障排查与系统诊断",
+      "Troubleshooting and system diagnostics"
+    ],
+    "feedback": [
+      "反馈与诊断报告",
+      "Feedback and diagnostic reports"
+    ],
+    "app_home": [
+      "Peach 首次设置页面空白",
+      "Peach first-run setup page is blank"
+    ],
+    "library_home": [
+      "Peach 已配置的馆藏首页空白",
+      "Peach library home page is blank after setup"
+    ],
+    "site_home": [
+      "Peach 官网首页空白",
+      "Peach website home page is blank"
+    ]
+  },
+  "keywords": {
+    "library": [
+      "媒体目录",
+      "扫描目录",
+      "馆藏为空",
+      "同步新增",
+      "没有作品",
+      "看不到作品",
+      "media folder",
+      "scan a folder",
+      "empty library",
+      "sync new files",
+      "no works",
+      "no items in my library"
+    ],
+    "settings": [
+      "配置页",
+      "监听端口",
+      "来源设置",
+      "configuration page",
+      "listening port",
+      "source settings"
+    ],
+    "playback": [
+      "转码",
+      "黑屏",
+      "卡顿",
+      "文件不可读",
+      "播放失败",
+      "无法播放",
+      "播放不了",
+      "视频打不开",
+      "transcoding",
+      "black screen",
+      "stutter",
+      "unreadable",
+      "playback fail",
+      "cannot play",
+      "can't play",
+      "won't play"
+    ],
+    "assistant": [
+      "AI 接入",
+      "AI助手",
+      "AI 助手",
+      "模型设置",
+      "配置模型",
+      "设置模型",
+      "选择模型",
+      "AI 服务",
+      "API Key",
+      "截图识别",
+      "ai connections",
+      "ai assistant",
+      "model settings",
+      "configure a model",
+      "choose a model",
+      "ai service",
+      "api key",
+      "screenshot recognition"
+    ],
+    "scraping": [
+      "刮削",
+      "番号",
+      "封面",
+      "资料采集",
+      "缺资料",
+      "缺封面",
+      "scrape",
+      "scraping",
+      "metadata",
+      "cover",
+      "catalog number"
+    ],
+    "proxy": [
+      "代理",
+      "超时",
+      "限流",
+      "403",
+      "429",
+      "拒绝访问",
+      "proxy",
+      "timeout",
+      "rate limit",
+      "403",
+      "429",
+      "access denied"
+    ],
+    "install": [
+      "docker",
+      "compose",
+      "容器部署",
+      "容器安装",
+      "nas 部署",
+      "nas上部署",
+      "docker",
+      "compose",
+      "container deployment",
+      "install a container"
+    ],
+    "install_overview": [
+      "安装",
+      "部署",
+      "安装包",
+      "免安装版",
+      "下载最新版",
+      "install",
+      "deploy",
+      "installer",
+      "portable zip",
+      "download the latest",
+      "dmg"
+    ],
+    "install_windows": [],
+    "install_macos": [],
+    "mobile": [
+      "手机",
+      "局域网",
+      "另一台",
+      "同一网络",
+      "其他设备打不开",
+      "访问地址",
+      "网页打不开",
+      "访问密码",
+      "phone",
+      "lan access",
+      "another device",
+      "access address",
+      "access password",
+      "open on my phone",
+      "same network"
+    ],
+    "storage": [
+      "数据目录",
+      "数据存在哪",
+      "数据存哪",
+      "备份",
+      "迁移数据",
+      "升级",
+      "持久卷",
+      "backup",
+      "migrate",
+      "storage",
+      "database",
+      "data stored",
+      "data volume",
+      "/data"
+    ],
+    "cloud": [
+      "网盘",
+      "共享",
+      "挂载",
+      "cloud drive",
+      "clouddrive",
+      "smb"
+    ],
+    "troubleshoot": [
+      "报错",
+      "排查",
+      "安装失败",
+      "启动失败",
+      "打不开应用",
+      "安装或播放",
+      "error",
+      "troubleshoot",
+      "installation fail",
+      "startup fail",
+      "cannot open peach",
+      "installation or playback"
+    ],
+    "feedback": [
+      "反馈入口",
+      "怎么反馈",
+      "如何反馈",
+      "怎样反馈",
+      "提交反馈",
+      "反馈问题",
+      "诊断报告",
+      "feedback",
+      "report a problem",
+      "diagnostic report"
+    ],
+    "app_home": [],
+    "library_home": [],
+    "site_home": []
+  }
+}

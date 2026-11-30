@@ -239,8 +239,9 @@
  * 悬停与聚焦仍归组件自己那圈 ring，所以这条只认没有这两个状态的那一刻；用 outline 而不是
  * ring，是因为 ring 的 box-shadow 归组件，改写它就会连带盖掉那两个状态。
  * 外壳是 TextField 下那个 React Aria Group（`data-rac`）；它没有 aria-label 时 role 落成
- * presentation，所以不能按 role 认。失败态的框线归下一条，这里让开。 */
-.peach-react [data-input-size] > div[data-rac]:not([data-hovered]):not([data-focus-within]):not([data-invalid]) {
+ * presentation，所以不能按 role 认。无框输入和失败态由各自样式处理。 */
+.peach-react [data-input-size]:not(:where([data-input-appearance="plain"]))
+  > div[data-rac]:not([data-hovered]):not([data-focus-within]):not([data-invalid]) {
   outline: 1px solid var(--color-border-button-default);
   outline-offset: -1px;
 }

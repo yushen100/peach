@@ -83,7 +83,7 @@ searchState.searchControl = null;
 searchState.searchActions = {
   search:query=>{
     catalogState.rememberSearchValue();disposeStage(false);
-    state.q=query;notifyShell();navigationState.route(state.jav==='1'?homePath():state.q?'/?q='+encodeURIComponent(state.q):'/',true);
+    state.q=query;state.q_any='';notifyShell();navigationState.route(state.jav==='1'?homePath():state.q?'/?q='+encodeURIComponent(state.q):'/',true);
   },
   openItem:id=>openItem(id),
   openEntity:(kind,name)=>openEntity(kind,name),

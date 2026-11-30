@@ -277,11 +277,14 @@ export async function prepareImage(file: File): Promise<FeedbackImage> {
   }
 }
 
-export function encodeImage(image: Blob): Promise<string> {
+export function encodeFile(blob: Blob, onProgress?: (progress: number) => void): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).split(',', 2)[1]);
     reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(image);
+    if (onProgress) reader.onprogress = event => {
+      if (event.lengthComputable && event.total) onProgress(event.loaded / event.total);
+    };
+    reader.readAsDataURL(blob);
   });
 }

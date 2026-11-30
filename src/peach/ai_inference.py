@@ -149,14 +149,15 @@ def valid_key(key: str) -> bool:
 
 
 def _request_body(provider: str, model: str, system: str, text: str, image: bytes | None,
-                  schema: dict | None, effort: str | None, *, compatible: bool = False) -> dict:
+                  schema: dict | None, effort: str | None, *, compatible: bool = False,
+                  image_media_type: str = "image/jpeg", video_url: str | None = None) -> dict:
     system = system.rstrip() + "\nReturn exactly one JSON object."
     encoded = base64.b64encode(image).decode("ascii") if image is not None else None
     if provider == "anthropic":
         content = [{"type": "text", "text": text}]
         if encoded is not None:
             content.append({"type": "image", "source": {
-                "type": "base64", "media_type": "image/jpeg", "data": encoded,
+                "type": "base64", "media_type": image_media_type, "data": encoded,
             }})
         body = {
             "model": model, "system": system, "max_tokens": _MAX_TOKENS,
@@ -172,8 +173,10 @@ def _request_body(provider: str, model: str, system: str, text: str, image: byte
     if encoded is not None:
         content = [
             {"type": "text", "text": text},
-            {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + encoded}},
+            {"type": "image_url", "image_url": {"url": f"data:{image_media_type};base64," + encoded}},
         ]
+    if video_url is not None:
+        content = [{"type": "text", "text": text}, {"type": "video_url", "video_url": {"url": video_url}}]
     body = {
         "model": model,
         "messages": [{"role": "system", "content": system}, {"role": "user", "content": content}],
@@ -390,7 +393,8 @@ def _response_text(provider: str, response: dict) -> str:
 def infer(client: httpx.Client, provider: str, model: str, api_key: str, *,
           system: str, text: str, image: bytes | None = None,
           schema: dict | None = None, effort: str | None = None,
-          on_usage: UsageReporter | None = None, base_url: str = "", external: bool = False) -> InferenceResult:
+          on_usage: UsageReporter | None = None, base_url: str = "", external: bool = False,
+          image_media_type: str = "image/jpeg", video_url: str | None = None) -> InferenceResult:
     """Send one inference request and report usage before validating the generated output."""
     spec = PROVIDERS.get(provider)
     if spec is None or not valid_model(model):
@@ -401,9 +405,12 @@ def infer(client: httpx.Client, provider: str, model: str, api_key: str, *,
         custom_effort = bool(base_url and provider in ("openai", "anthropic"))
         reasoning = validated_effort(provider, model, effort or "default", external=custom_effort)
     compatible = bool(base_url and provider == "openai")
+    if video_url is not None and not compatible:
+        raise InferenceError("videoAttachmentUnsupported")
     if (compatible or external) and schema is not None:
         system += "\nThe JSON object must match this schema: " + json.dumps(schema, ensure_ascii=False)
-    body = _request_body(provider, model, system, text, image, None if external else schema, reasoning, compatible=compatible)
+    body = _request_body(provider, model, system, text, image, None if external else schema, reasoning,
+                         compatible=compatible, image_media_type=image_media_type, video_url=video_url)
     if external and provider == "openai":
         body.pop("response_format", None)
     headers = _headers(provider, api_key, external=external)

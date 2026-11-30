@@ -9,6 +9,7 @@ html:has(#stats:not([hidden]) [data-ai-search-workspace]){overscroll-behavior:no
 [data-ai-search-pane] [data-empty-state] > span:first-child{border-color:transparent}
 [data-ai-search-scroll]{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
 [data-ai-search-content]{width:100%;max-width:768px;box-sizing:border-box;margin-inline:auto;padding-inline:16px}
+[data-ai-search-edge] [data-ai-search-content]:is([data-ai-search-active],[data-ai-search-compose]){max-width:none}
 [data-ai-search-compose]{flex:none;padding-bottom:12px}
 [data-ai-search-rail]{display:none;flex:none;width:220px;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px}
 @container (min-width:52rem){[data-ai-search-rail]:not([hidden]){display:block}}

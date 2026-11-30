@@ -34,7 +34,7 @@ import {
 } from '../../../history/page-navigation';
 import { ShellActionsContext, useOpenEpoch } from '../router';
 import type { CatalogShell, ShellActions } from '../shell-actions';
-import { catalogLocationFromAddress } from '../../catalog-grid/catalog-state';
+import { catalogConditionAddress, catalogLocationFromAddress } from '../../catalog-grid/catalog-state';
 import { JavPageHeader } from '../../jav/jav-header';
 import { CatalogFolders } from '../../catalog-folders/catalog-folders-page';
 import { removeWallBootSkeleton } from '../../video-wall/wall-boot';
@@ -86,13 +86,14 @@ function filtersAt(pathname: string, search: string, entering: boolean, shell: C
   if (restored) return { ...restored };
   const params = new URLSearchParams(search);
   if (pathname === '/trash') {
-    return { ...previous, loc: catalogLocationFromAddress(params, 'trash'),
+    return { ...previous, ...catalogConditionAddress(new URLSearchParams()), loc: catalogLocationFromAddress(params, 'trash'),
       creator: '', studio: '', tag: '', orient: '', state: 'trash', q: '' };
   }
   const { defaultSort, defaultSortDirection } = appSettingsStore().value;
   const nextState = ROUTE_STATES[pathname] || params.get('state') || '';
   return {
     ...previous,
+    ...catalogConditionAddress(params),
     loc: catalogLocationFromAddress(params, nextState, shell.defaultLoc()),
     creator: params.get('creator') || '', studio: params.get('studio') || '',
     owner: params.get('owner') === 'none' ? 'none' : '',
@@ -104,6 +105,7 @@ function filtersAt(pathname: string, search: string, entering: boolean, shell: C
     seed: params.get('seed') || (entering ? newSeed() : previous.seed || newSeed()),
     q: params.get('q') || '', jav: params.get('jav') || '',
     performer: params.get('performer') || '', series: params.get('series') || '',
+    year: params.get('year') || '', translation_missing: params.get('translation_missing') || '',
     browse: params.get('browse') === 'folders' || params.get('folder') ? 'folders' : '',
     folder: params.get('folder') || '', folder_recursive: params.get('folder_recursive') === '0' ? '0' : '',
   };

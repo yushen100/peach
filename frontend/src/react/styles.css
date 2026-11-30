@@ -866,9 +866,6 @@ html:has([data-selection-dock]) {
 @utility modal-drawer-width {
   max-width: min(20rem, calc(100vw - 2rem));
 }
-@utility assistant-message-width {
-  max-width: 88%;
-}
 @utility assistant-library-width {
   max-width: 55%;
 }

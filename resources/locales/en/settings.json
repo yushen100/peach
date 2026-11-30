@@ -1088,7 +1088,10 @@
     "modeHelp": "With Follow system, the browser uses the system proxy on the device running Peach. Background requests check proxy environment variables first.",
     "savedPlaceholder": "Saved. Leave blank to keep",
     "title": "Peach proxy",
-    "url": "Proxy URL"
+    "url": "Proxy URL",
+    "usePeachProxy": "Use Peach proxy",
+    "website": "Peach website search",
+    "websiteHelp": "Applies to in-app help searches. Website links follow your browser’s proxy settings."
   },
   "performerNameLanguage": {
     "chinese": "Chinese (translated)",

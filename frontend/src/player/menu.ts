@@ -9,6 +9,7 @@ import { dismissMenu, presentMenu, scrollMovesAnchor } from '@peach/legacy/ui';
 import { playerHost } from './host';
 import type { VjsPlayer } from './types';
 import { t } from '../i18n';
+import { copyTextToClipboard } from '../ui-kit/clipboard';
 
 /** 菜单里和小窗有关的那两项要问小窗的持有方。 */
 export interface PlayerMenuHooks {
@@ -53,16 +54,6 @@ export function closePlayerMenu(): void {
   if (menu?.matches(':popover-open')) menu.hidePopover();
   if (menu && menu.parentElement !== document.body) document.body.append(menu);
   if (menu) dismissMenu(menu, () => { menu.innerHTML = '' });
-}
-
-async function copyTextToClipboard(text: string): Promise<boolean> {
-  try { await navigator.clipboard.writeText(text); return true } catch {
-    const area = document.createElement('textarea');
-    area.value = text; area.setAttribute('readonly', ''); area.style.position = 'fixed'; area.style.opacity = '0';
-    document.body.append(area); area.select();
-    let ok = false; try { ok = document.execCommand('copy') } catch { /* 浏览器不给 */ }
-    area.remove(); return ok;
-  }
 }
 
 interface MenuItem { icon: string; label: string; fill?: boolean; checked?: boolean; run(): void }

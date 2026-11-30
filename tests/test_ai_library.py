@@ -1,18 +1,24 @@
 """AI work suggestions use local evidence and write only after review."""
+import asyncio
+import base64
+import io
 import json
 import os
 import tempfile
 import unittest
+from contextlib import nullcontext
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
 import httpx
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 from PIL import Image, ImageDraw
 
 from peach import web_ai_custom_tasks, web_ai_library, ai_prompts, web_ai_search, web_ai_timeline, ai_usage, personal_records, sample_images, web_catalog
 from peach.ai_inference import InferenceError, InferenceResult
-from peach import web_ai_help
+from peach import help_guide, help_repository, routes_api, web_ai_attachment, web_ai_help
 from peach.user_messages import UserValueError
 from peach.web_contract import WebContract
 from support.ledger import fresh_ledger
@@ -56,27 +62,39 @@ class AILibraryTests(unittest.TestCase):
             return httpx.Response(200, headers={"Content-Type": "text/markdown"}, text=(
                 "# Search results\n\n"
                 "## https://peach.video/en/help/ (score: 0.91)\n\n"
-                "Peach stores its database in /data.\n\n---\n\n"
+                "---\r\ndescription: Official help index metadata\r\n---\r\n\n"
+                "## How do I install Peach on Windows, macOS, or Docker?\n\nUse Docker Compose.\n\n"
+                "## Where is my data stored, and what should I keep when upgrading?\n\n"
+                "Peach stores its database in `/data`.\n\n"
+                "## How do I add media from a cloud drive or NAS?\n\nMount the drive first.\n\n---\n\n"
                 "## https://example.com/en/help/ (score: 0.82)\n\n"
                 "Use the alternate setup.\n"
             ))
 
         payload = {"query": "Where is Docker data stored?", "previous_filters": {"title": "private fixture"}}
-        expected_sources = [{"url": "https://peach.video/en/help/", "excerpt": "Peach stores its database in /data."}]
-        with httpx.Client(transport=httpx.MockTransport(retrieve)) as client:
-            self.state.http_transport.client = client
-            with patch.object(web_ai_library, "infer", return_value=InferenceResult(
+        expected_sources = [{
+            "url": "https://peach.video/en/help/#storage",
+            "excerpt": "## Where is my data stored, and what should I keep when upgrading?\n\n"
+                       "Peach stores its database in `/data`.",
+        }]
+        with (
+            httpx.Client(transport=httpx.MockTransport(retrieve)) as client,
+            patch.object(help_repository, "sources", return_value=[]),
+            patch.object(web_ai_help.peach_proxy, "website_client", return_value=nullcontext(client)) as website_client,
+            patch.object(web_ai_library, "infer", return_value=InferenceResult(
                 "deepseek-flash", {"answer": "Keep the /data volume."}
-            )) as infer:
-                result = web_ai_help.search(self.state, payload, allow_oauth=False, on_usage=None, prompt_language="en")
-                self.assertEqual(result, {"answer": "", "sources": expected_sources})
-                infer.assert_not_called()
-                result = web_ai_help.search(
-                    self.state, {**payload, "summarize": True}, allow_oauth=False, on_usage=None, prompt_language="en",
-                )
-                self.assertEqual(result, {"answer": "Keep the /data volume.", "sources": expected_sources})
-                self.assertEqual(json.loads(infer.call_args.kwargs["text"]),
-                                 {"question": payload["query"], "sources": expected_sources})
+            )) as infer,
+        ):
+            result = web_ai_help.search(self.state, payload, allow_oauth=False, on_usage=None, prompt_language="en")
+            self.assertEqual(result, {"answer": "", "sources": expected_sources})
+            infer.assert_not_called()
+            self.assertEqual(website_client.call_args.kwargs["root"], self.root / "secrets")
+            result = web_ai_help.search(
+                self.state, {**payload, "summarize": True}, allow_oauth=False, on_usage=None, prompt_language="en",
+            )
+            self.assertEqual(result, {"answer": "Keep the /data volume.", "sources": expected_sources})
+            self.assertEqual(json.loads(infer.call_args.kwargs["text"]),
+                             {"question": payload["query"], "sources": expected_sources})
 
     def test_official_help_refuses_redirects_and_distinguishes_no_match(self):
         for response, expected_error in [
@@ -86,8 +104,7 @@ class AILibraryTests(unittest.TestCase):
         ]:
             with self.subTest(status=response.status_code), httpx.Client(
                 transport=httpx.MockTransport(lambda _, response=response: response)
-            ) as client:
-                self.state.http_transport.client = client
+            ) as client, patch.object(web_ai_help.peach_proxy, "website_client", return_value=nullcontext(client)):
                 if expected_error:
                     with self.assertRaises(UserValueError) as caught:
                         web_ai_help.search(self.state, {"query": "fictional query"}, allow_oauth=False,
@@ -102,8 +119,11 @@ class AILibraryTests(unittest.TestCase):
                     )
 
     def test_official_help_remains_available_for_known_topics_when_website_fails(self):
-        with httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(503))) as client:
-            self.state.http_transport.client = client
+        with (
+            httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(503))) as client,
+            patch.object(help_repository, "sources", return_value=[]),
+            patch.object(web_ai_help.peach_proxy, "website_client", return_value=nullcontext(client)),
+        ):
             result = web_ai_help.search(
                 self.state, {"query": "如何用 Docker 部署 Peach？", "topic": "install"},
                 allow_oauth=False, on_usage=None, prompt_language="zh-CN",
@@ -111,6 +131,341 @@ class AILibraryTests(unittest.TestCase):
         self.assertTrue(result["bundled"])
         self.assertIn("PEACH_BIND", result["sources"][0]["excerpt"])
         self.assertTrue(result["sources"][0]["url"].endswith("DOCKER.md#nas-快速开始"))
+
+    def test_help_uses_the_requested_language_and_preserves_the_matching_anchor(self):
+        markdown = (
+            "## https://peach.video/en/help/ (score: 0.9)\n\n"
+            "## How do I open Peach on my phone or another computer?\n\nEnable LAN access.\n\n"
+            "## https://peach.video/help/#install (score: 0.8)\n\n安装 Peach。\n\n"
+            "## https://peach.video/help/#access (score: 0.7)\n\n开启局域网访问。"
+        )
+        with httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(
+            200, headers={"Content-Type": "text/markdown"}, text=markdown,
+        ))) as client, patch.object(web_ai_help.peach_proxy, "website_client", return_value=nullcontext(client)), (
+            patch.object(help_repository, "sources", return_value=[])
+        ):
+            result = web_ai_help.search(
+                self.state, {"query": "手机怎么打开 Peach？"}, allow_oauth=False, on_usage=None, prompt_language="zh-CN",
+            )
+        self.assertEqual(result["sources"], [{"url": "https://peach.video/help/#access", "excerpt": "开启局域网访问。"}])
+
+    def test_help_keeps_the_relevant_bundled_guide_when_the_website_page_lacks_that_section(self):
+        markdown = (
+            "## https://peach.video/help/ (score: 0.9)\n\n"
+            "## 安装、访问或播放失败怎么排查？\n\n检查应用版本。"
+        )
+        with httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(
+            200, headers={"Content-Type": "text/markdown"}, text=markdown,
+        ))) as client, patch.object(web_ai_help.peach_proxy, "website_client", return_value=nullcontext(client)), (
+            patch.object(help_repository, "sources", return_value=[])
+        ):
+            result = web_ai_help.search(
+                self.state, {"query": "采集超时怎么设置代理"}, allow_oauth=False, on_usage=None, prompt_language="zh-CN",
+            )
+        self.assertTrue(result["bundled"])
+        self.assertTrue(result["sources"][0]["url"].endswith("SOURCING.md#采集连接与网盘读取"))
+
+    def test_troubleshooting_help_uses_startup_and_playback_guides(self):
+        documents = {
+            "TESTING_DESKTOP.md": "## 开始使用\n\n先检查安装包。\n\n## 反馈问题\n\n如何提交反馈。",
+            "OPERATIONS.md": "## 播放与转码\n\n检查文件和转码设置。",
+            "DOCKER.md": "## 健康检查与容器日志\n\n查看容器启动日志。",
+        }
+        with (
+            httpx.Client(transport=httpx.MockTransport(
+                lambda request: httpx.Response(200, text=documents[request.url.path.rsplit("/", 1)[-1]])
+            )) as client,
+            patch.object(help_repository.peach_proxy, "http_client", return_value=nullcontext(client)),
+        ):
+            result = web_ai_help.search(
+                self.state, {"query": "安装或播放失败怎么排查？", "topic": "troubleshoot"},
+                allow_oauth=False, on_usage=None, prompt_language="zh-CN",
+            )
+        self.assertIn("安装或启动失败", result["answer"])
+        self.assertIn("视频播放失败", result["answer"])
+        self.assertEqual([row["excerpt"].splitlines()[0] for row in result["sources"]],
+                         ["## 开始使用", "## 播放与转码", "## 健康检查与容器日志"])
+
+    def test_home_blank_asks_the_model_for_clarification_and_options(self):
+        with (
+            patch.object(web_ai_help, "_website_sources", return_value=[]) as website,
+            patch.object(help_repository, "sources", return_value=[]) as repository,
+            patch.object(web_ai_library, "infer", side_effect=[
+                InferenceResult("deepseek-flash", {"topic": "unknown"}),
+                InferenceResult("deepseek-flash", {"answer": "侧栏还显示吗？", "suggestions": ["侧栏可见", "整个窗口空白"]}),
+            ]) as infer,
+        ):
+            ambiguous = web_ai_help.search(
+                self.state, {"query": "为什么首页空白", "summarize": True},
+                allow_oauth=False, on_usage=None, prompt_language="zh-CN",
+            )
+        self.assertEqual(ambiguous["answer"], "侧栏还显示吗？")
+        self.assertEqual(ambiguous["suggestions"], ["侧栏可见", "整个窗口空白"])
+        self.assertEqual(infer.call_count, 2)
+        website.assert_called_once_with(self.state, "为什么首页空白", topic=None, language="zh-CN")
+        repository.assert_not_called()
+
+    def test_repository_help_cites_the_installed_revision_and_fixed_public_community_queries(self):
+        requests = []
+
+        def fetch(request):
+            requests.append(str(request.url))
+            if request.url.path.endswith("OPERATIONS.md"):
+                return httpx.Response(200, text=(
+                    "### 首次设置页\n\n- 首页是首次设置表单。\n\n### Next\nExclude this."
+                ))
+            if request.url.path.endswith("routes_pages.py"):
+                return httpx.Response(200, text="# routes\n\ndef index(request):\n    return setup_shell()\n\ndef other():\n    pass")
+            if request.url.path == "/search/issues":
+                return httpx.Response(200, json={"items": [
+                    {"number": 9, "title": " unrelated", "body": "unrelated"},
+                    {"number": 12, "title": "白屏", "body": "A public report."},
+                ]})
+            return httpx.Response(200, text='<a href="/peach-mitao/peach/discussions/7">主页白屏</a>')
+
+        with (
+            httpx.Client(transport=httpx.MockTransport(fetch)) as client,
+            patch.object(help_repository.peach_proxy, "http_client", return_value=nullcontext(client)),
+            patch.object(help_repository, "__version__", "1.2.3"),
+        ):
+            sources = help_repository.sources(self.root / "secrets", "app_home")
+        self.assertEqual([row["kind"] for row in sources], ["manual", "code", "issue", "discussion"])
+        self.assertTrue(all("/blob/v1.2.3/" in row["url"] for row in sources[:2]))
+        self.assertNotIn("Exclude this", sources[0]["excerpt"])
+        self.assertIn("首页是首次设置表单", sources[0]["excerpt"])
+        self.assertTrue(sources[1]["url"].endswith("#L3-L5"))
+        self.assertIn("repo:peach-mitao/peach is:issue", httpx.URL(requests[2]).params["q"])
+        self.assertEqual(httpx.URL(requests[3]).params["discussions_q"], "白屏")
+
+    def test_library_home_help_keeps_technical_evidence_as_a_source_without_a_model(self):
+        source = {"kind": "manual", "url": "https://github.com/peach-mitao/peach/blob/v0.63.0/docs/OPERATIONS.md",
+                  "excerpt": "Check /healthz."}
+        with (
+            patch.object(web_ai_help, "_website_sources", return_value=[]),
+            patch.object(help_repository, "sources", return_value=[source]),
+        ):
+            result = web_ai_help.search(self.state, {"query": "为什么馆藏首页空白"}, allow_oauth=False,
+                                        on_usage=None, prompt_language="zh-CN")
+        self.assertIn("全部媒体库", result["answer"])
+        self.assertEqual(result["sources"], [source])
+
+    def test_help_topics_prefer_specific_intent_over_generic_words(self):
+        for question, topic in (
+            ("Windows怎么安装 Peach？", "install_windows"),
+            ("How do I install Peach on macOS?", "install_macos"),
+            ("怎么安装 Peach？", "install_overview"),
+            ("How do I deploy Peach with Docker?", "install"),
+            ("Where is Docker data stored?", "storage"),
+            ("升级后视频无法播放", "playback"),
+            ("AI 助手怎么设置模型？", "assistant"),
+            ("怎样提交反馈？", "feedback"),
+        ):
+            with self.subTest(question=question):
+                self.assertEqual(help_guide.guide_topics(question, None)[0], topic)
+
+    def test_website_can_use_an_unambiguous_unanchored_chunk(self):
+        prefix = "## https://peach.video/en/help/ (score: 0.9)\n\n"
+        playback = "## What can I do if a video will not play, shows a black screen, or stutters?\n\nCheck the original file."
+        self.assertEqual(web_ai_help._extract_results(prefix + playback, None, "en")[0]["url"],
+                         "https://peach.video/en/help/#playback")
+        multiple = prefix + playback + "\n\n## How do I install Peach on Windows, macOS, or Docker?\n\nChoose a platform."
+        self.assertEqual(web_ai_help._extract_results(multiple, None, "en"), [])
+
+    def test_empty_library_followup_looks_up_the_import_guide_without_a_model(self):
+        with (
+            patch.object(web_ai_help, "_website_sources", return_value=[]),
+            patch.object(help_repository, "sources", return_value=[]) as sources,
+        ):
+            result = web_ai_help.search(self.state, {
+                "query": "首页和馆藏页都没有作品",
+                "previous_help": {"question": "为什么首页空白"},
+            }, allow_oauth=False, on_usage=None, prompt_language="zh-CN")
+        self.assertEqual(sources.call_args.args[1], "library")
+        self.assertTrue(result["bundled"])
+        self.assertTrue(result["sources"])
+
+    def test_help_can_ask_for_details_when_public_search_is_unavailable(self):
+        with (
+            patch.object(web_ai_help, "_website_sources",
+                         side_effect=UserValueError("api.aiLibrary.helpUnavailable", status_code=502)) as website,
+            patch.object(help_repository, "sources", return_value=[]),
+            patch.object(web_ai_library, "infer", return_value=InferenceResult("deepseek-flash", {
+                "answer": "侧栏和搜索框还看得到吗？",
+                "suggestions": ["看得到侧栏", "整个页面空白", "看得到侧栏"],
+            })) as infer,
+        ):
+            result = web_ai_help.search(self.state, {
+                "query": "为什么馆藏首页空白", "summarize": True,
+                "previous_help": {"question": "为什么首页空白", "answer": "你看到的是哪个页面？"},
+            }, allow_oauth=False, on_usage=None, prompt_language="zh-CN")
+
+        website.assert_not_called()
+        evidence = json.loads(infer.call_args.kwargs["text"])
+        self.assertEqual(evidence["question"], "为什么馆藏首页空白")
+        self.assertEqual(evidence["previous_help"]["question"], "为什么首页空白")
+        self.assertEqual(result["suggestions"], ["看得到侧栏", "整个页面空白"])
+        self.assertIn("全部媒体库", result["sources"][0]["excerpt"])
+        self.assertEqual(result["answer"], "侧栏和搜索框还看得到吗？")
+
+    def test_help_screenshot_uses_the_selected_provider_and_only_searches_for_a_public_topic(self):
+        model = "gpt-5.6-sol"
+        web_ai_library.configure(self.state, {"provider": "openai", "model": model, "api_key": "fixture-key"})
+        with io.BytesIO() as output:
+            Image.new("RGBA", (160, 96), "#123456").save(output, "PNG")
+            screenshot = base64.b64encode(output.getvalue()).decode("ascii")
+        app = FastAPI()
+        app.state.settings = self.state.settings
+        app.state.web_contract = self.contract
+        app.state.http_transport = self.state.http_transport
+        app.dependency_overrides[routes_api.require_auth] = lambda: {}
+        app.include_router(routes_api.router)
+        requests = []
+
+        def transport(request):
+            payload = json.loads(request.content)
+            requests.append(request.method)
+            if request.method == "QUERY":
+                self.assertEqual(payload, {"q": "Peach proxy, source timeouts, HTTP 403 and 429"})
+                return httpx.Response(200, headers={"content-type": "text/markdown"}, text=(
+                    "## https://peach.video/en/help/ (score: 0.9)\n\n"
+                    "## Why does Peach time out when the source opens in my browser?\n\n"
+                    "Configure Peach Proxy under Network and Access."
+                ))
+            self.assertEqual(request.url.host, "api.openai.com")
+            self.assertEqual(payload["model"], model)
+            content = payload["messages"][-1]["content"]
+            if isinstance(content, list):
+                self.assertEqual(json.loads(content[0]["text"]), {"question": ""})
+                prefix, data = content[1]["image_url"]["url"].split(",", 1)
+                self.assertEqual(prefix, "data:image/png;base64")
+                self.assertEqual(data, screenshot)
+                with Image.open(io.BytesIO(base64.b64decode(data))) as prepared:
+                    self.assertEqual((prepared.format, prepared.size), ("PNG", (160, 96)))
+                reply = {"topic": "proxy", "observation": "The Peach Proxy settings panel is visible."}
+            else:
+                evidence = json.loads(content)
+                self.assertIn("Peach Proxy", evidence["attachment_observation"])
+                self.assertIn("Network and Access", evidence["sources"][0]["excerpt"])
+                self.assertEqual(evidence["sources"][0]["url"], "https://peach.video/en/help/#proxy")
+                reply = {"answer": "Open Network and Access, then choose Peach Proxy."}
+            return httpx.Response(200, json={
+                "model": model, "choices": [{"finish_reason": "stop", "message": {"content": json.dumps(reply)}}],
+                "usage": {"prompt_tokens": 70, "completion_tokens": 9},
+            })
+
+        with (
+            httpx.Client(transport=httpx.MockTransport(transport)) as upstream,
+            TestClient(app) as browser,
+            patch.object(routes_api, "private_ai_client", return_value=True),
+            patch.object(routes_api, "host_ai_client", return_value=True),
+            patch.object(help_repository, "sources", return_value=[]),
+            patch.object(web_ai_help.peach_proxy, "website_client", return_value=nullcontext(upstream)),
+        ):
+            self.state.http_transport.client = upstream
+            route = "/api/ai-library/help-search"
+            headers = {"Sec-Fetch-Site": "same-origin"}
+            response = browser.post(route, headers=headers, json={
+                "image": screenshot, "prompt_language": "en",
+                "connection": {"provider": "openai", "model": model, "effort": "default"},
+            })
+            self.assertEqual((response.status_code, response.headers["cache-control"]), (200, "no-store"))
+            self.assertEqual(response.json()["answer"], "Open Network and Access, then choose Peach Proxy.")
+            self.assertEqual(response.json()["usage"], {"requests": 2, "measured": 2, "input_tokens": 140, "output_tokens": 18})
+            self.assertEqual(requests, ["POST", "QUERY", "POST"])
+
+            response = browser.post(route, headers=headers, json={"image": "not an image"})
+            self.assertEqual(response.status_code, 400)
+            with patch.object(web_ai_attachment, "MAX_REQUEST_BYTES", 128):
+                response = browser.post(route, headers=headers, content=b"x" * 129)
+            self.assertEqual((response.status_code, response.headers["cache-control"]), (413, "no-store"))
+            response = browser.post(route, headers={"Sec-Fetch-Site": "cross-site"}, json={"image": screenshot})
+            self.assertEqual(response.status_code, 403)
+            self.assertEqual(requests, ["POST", "QUERY", "POST"])
+
+    def test_unreadable_help_screenshot_stops_without_searching(self):
+        with io.BytesIO() as output:
+            Image.new("RGB", (24, 24)).save(output, "WEBP")
+            screenshot = base64.b64encode(output.getvalue()).decode("ascii")
+        with patch.object(web_ai_library, "infer", return_value=InferenceResult(
+            "deepseek-flash", {"topic": "unknown", "observation": ""}
+        )), patch.object(web_ai_help, "_website_sources") as retrieve:
+            with self.assertRaises(UserValueError) as caught:
+                web_ai_help.search(self.state, {"image": screenshot}, allow_oauth=False, on_usage=None, prompt_language="en")
+            self.assertEqual(caught.exception.code, "api.aiLibrary.helpImageUnclear")
+            retrieve.assert_not_called()
+
+    def test_assistant_attachment_preserves_the_log_and_selected_scope(self):
+        origin = {"scope": "both", "attachment_text": "TEST-001 failed to import."}
+        with patch.object(web_ai_library, "infer", side_effect=[
+            InferenceResult("deepseek-flash", {"task": "answer", "answer": "The log reports an import failure."}),
+            InferenceResult("deepseek-flash", {"task": "search", "q": "TEST-001", "outside": "TEST-001"}),
+        ]) as infer:
+            result = web_ai_search.plan(self.state, origin, allow_oauth=False, prompt_language="en")
+            self.assertEqual(result["answer"], "The log reports an import failure.")
+            payload = json.loads(infer.call_args.kwargs["text"])
+            self.assertEqual(payload["attachment_text"], origin["attachment_text"])
+            self.assertIsNone(infer.call_args.kwargs["image"])
+            result = web_ai_search.plan(
+                self.state, {**origin, "query": "Find this work both in and outside my library"},
+                allow_oauth=False, prompt_language="en",
+            )
+            self.assertEqual(result["filters"], {"q": "TEST-001", "outside": "TEST-001"})
+
+    def test_assistant_sends_original_video_and_requires_an_explicit_question(self):
+        model = "google/gemini-video-fixture"
+        base_url = "https://openrouter.ai/api/v1"
+        encoded = base64.b64encode(b"\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00original video and audio").decode("ascii")
+        body = {"scope": "library", "query": "What is said at the beginning?",
+                "video": {"mime_type": "video/mp4", "data": encoded}}
+        with patch("peach.ai_inference._custom_request") as upstream:
+            with self.assertRaises(UserValueError) as unsupported:
+                web_ai_search.plan(self.state, body, allow_oauth=False, prompt_language="en")
+            self.assertEqual(unsupported.exception.code, "api.aiLibrary.videoAttachmentUnsupported")
+            upstream.assert_not_called()
+            web_ai_library.configure(self.state, {
+                "provider": "openai", "model": model, "api_key": "fixture-key", "base_url": base_url,
+            })
+            selection = {"provider": "openai", "model": model, "effort": "default"}
+            with self.assertRaises(UserValueError) as missing:
+                web_ai_search.plan(self.state, {**body, "query": "", "connection": selection}, allow_oauth=False, prompt_language="en")
+            self.assertEqual(missing.exception.code, "api.aiLibrary.videoAttachmentQuestion")
+            upstream.assert_not_called()
+            upstream.return_value = {"model": model, "choices": [{"finish_reason": "stop", "message": {
+                "content": json.dumps({"task": "answer", "answer": "The speaker says hello."}),
+            }}]}
+            result = web_ai_search.plan(self.state, {**body, "connection": selection}, allow_oauth=False, prompt_language="en")
+        endpoint, _, payload = upstream.call_args.args
+        self.assertEqual(endpoint, base_url + "/chat/completions")
+        text, video = payload["messages"][-1]["content"]
+        self.assertEqual(json.loads(text["text"])["question"], body["query"])
+        self.assertEqual(video, {"type": "video_url", "video_url": {"url": "data:video/mp4;base64," + encoded}})
+        self.assertEqual(result["answer"], "The speaker says hello.")
+
+    def test_help_log_sends_a_public_topic_to_website_search(self):
+        with (
+            patch.object(web_ai_help, "_website_sources", return_value=[]) as retrieve,
+            patch.object(help_repository, "sources", return_value=[]),
+            patch.object(web_ai_library, "infer", side_effect=[
+                InferenceResult("deepseek-flash", {"topic": "proxy", "observation": "The source timed out."}),
+                InferenceResult("deepseek-flash", {"answer": "Check Peach Proxy."}),
+            ]) as infer,
+        ):
+            result = web_ai_help.search(
+                self.state, {"attachment_text": "Private host fixture.internal timed out."},
+                allow_oauth=False, on_usage=None, prompt_language="en",
+            )
+        retrieve.assert_called_once_with(self.state, "Peach proxy, source timeouts, HTTP 403 and 429",
+                                         topic="proxy", language="en")
+        first, answer = [json.loads(call.kwargs["text"]) for call in infer.call_args_list]
+        self.assertIn("fixture.internal", first["attachment_text"])
+        self.assertNotIn("fixture.internal", json.dumps(answer))
+        self.assertEqual(result["answer"], "Check Peach Proxy.")
+
+    def test_attachment_text_rejects_binary_and_oversize_content(self):
+        for content in ("\0custom", "\ud800", "字" * web_ai_attachment.MAX_TEXT_BYTES):
+            with self.subTest(size=len(content)), self.assertRaises(UserValueError) as caught:
+                web_ai_attachment.prepare({"attachment_text": content})
+            self.assertEqual(caught.exception.code, "api.aiLibrary.invalidAttachmentText")
 
     def test_custom_task_uses_its_saved_model_and_returns_only_a_text_answer(self):
         saved = web_ai_custom_tasks.configure(self.state, {
@@ -133,6 +488,15 @@ class AILibraryTests(unittest.TestCase):
         self.assertEqual(infer.call_args.kwargs["effort"], "none")
         self.assertEqual(json.loads(infer.call_args.kwargs["text"]), {"text": "I finished the list."})
         self.assertIn("Summarize the supplied note in one line.", infer.call_args.kwargs["system"])
+        with patch.object(web_ai_library, "infer", return_value=InferenceResult(
+            "deepseek-flash", {"answer": "The file reports a timeout."}
+        )) as infer:
+            result = web_ai_custom_tasks.run(
+                self.state, {"id": task_id, "attachment_text": "Connection timed out"},
+                allow_oauth=False, on_usage=None, prompt_language="en",
+            )
+            self.assertEqual(result["answer"], "The file reports a timeout.")
+            self.assertEqual(json.loads(infer.call_args.kwargs["text"])["attachment_text"], "Connection timed out")
         web_ai_custom_tasks.configure(self.state, {"id": task_id, "remove": True}, allow_oauth=False)
         self.assertEqual(web_ai_custom_tasks.list_tasks(self.state)["tasks"], [])
 
@@ -476,7 +840,9 @@ class AILibraryTests(unittest.TestCase):
                     lambda public=public: routes_api.ai_connections(public, Response()),
                     lambda public=public: routes_api.ai_account_usage(public, "deepseek", 30),
                     lambda public=public: routes_api.ai_search_models(public, "openai"),
-                    lambda public=public: routes_api.ai_search_plan(public, {"query": "sample", "scope": "library"}),
+                    lambda public=public: asyncio.run(routes_api.ai_search_plan(public)),
+                    lambda public=public: asyncio.run(routes_api.ai_run_fixed_task(public)),
+                    lambda public=public: asyncio.run(routes_api.ai_help_search(public)),
                     lambda public=public: routes_api.ai_asset_suggest(public, 1, {"task": "translate"}),
                 ):
                     with self.assertRaises(HTTPException) as denied:
@@ -487,6 +853,43 @@ class AILibraryTests(unittest.TestCase):
             result = routes_api.ai_connections(private, Response())
             self.assertTrue(result["providers"])
             self.assertFalse(result["settings_editable"])
+
+    def test_unified_assistant_uses_public_help_and_keeps_local_keyword_search(self):
+        payload = {"assistant": True, "use_model": False, "scope": "library"}
+        with (patch.object(help_repository, "sources", return_value=[]),
+              patch.object(web_ai_help, "_website_sources", return_value=[]) as website,
+              patch.object(web_ai_library, "task_request") as model):
+            help_result = web_ai_search.plan(self.state, {
+                **payload, "query": "如何用 Docker 部署 Peach？部署在 private.example",
+            }, allow_oauth=False)
+            library_result = web_ai_search.plan(self.state, {
+                **payload, "query": "DEMO-001",
+            }, allow_oauth=False)
+        self.assertIn("PEACH_MEDIA_ROOT", help_result["help"]["answer"])
+        self.assertEqual(library_result, {"filters": {"q": "DEMO-001"}})
+        self.assertEqual(website.call_args.args[1], "安装与 Docker 部署")
+        model.assert_not_called()
+
+    def test_unified_model_routes_help_then_catalog_without_a_mode(self):
+        options = {"assistant": True, "use_model": True, "scope": "library"}
+        responses = [
+            InferenceResult("served-model", {"task": "help", "help_topic": "proxy"}),
+            InferenceResult("served-model", {"answer": "Open the proxy settings.", "suggestions": []}),
+            InferenceResult("served-model", {"task": "search", "q": "DEMO-001"}),
+        ]
+        with (patch.object(web_ai_library, "infer", side_effect=responses) as infer,
+              patch.object(help_repository, "sources", return_value=[])):
+            help_result = web_ai_search.plan(self.state, {
+                **options, "query": "How do I change the proxy?",
+            }, allow_oauth=False, prompt_language="en")
+            catalog = web_ai_search.plan(self.state, {
+                **options, "query": "Find DEMO-001",
+                "previous_help": {"question": "How do I change the proxy?", "answer": help_result["help"]["answer"]},
+            }, allow_oauth=False, prompt_language="en")
+        self.assertEqual(help_result["help"]["answer"], "Open the proxy settings.")
+        self.assertEqual(catalog["filters"], {"q": "DEMO-001"})
+        self.assertIn("Use the previous help turn only", infer.call_args.kwargs["system"])
+        self.assertIn("Find DEMO-001", infer.call_args.kwargs["text"])
 
     def test_search_plan_keeps_supported_filters_and_ignores_model_supplied_results(self):
         proposal = InferenceResult("served-model", {"tag": "眼镜,unknown,眼镜", "year": "2024",

@@ -35,19 +35,22 @@ it('桌面快捷方式被别的安装占着时只锁那一颗，并说出原因'
 });
 
 it('Peach 代理：选自定义才出地址栏，保存后清空地址并记住已保存', async () => {
-  const fetcher = fetchMock(200, { mode: 'proxy', proxy_saved: true, needs_selection: false });
+  const fetcher = fetchMock(200, { mode: 'proxy', website_mode: 'direct', proxy_saved: true, needs_selection: false });
   vi.stubGlobal('fetch', fetcher);
   const receipt = vi.fn();
   const host = await mount(<PeachProxy initial={{ mode: 'direct', proxy_saved: false, needs_selection: true }} receipt={receipt} />);
   expect(host.querySelector('[role="note"]')?.textContent).toContain('请选择公共连接方式');
   expect(host.querySelector('#peachProxyAddress')).toBeNull();
   await choose(host.querySelector('[aria-haspopup="listbox"]'), '自定义');
+  const website = host.querySelector<HTMLElement>('[aria-label="Peach 官网搜索"][aria-haspopup="listbox"]');
+  expect(website?.textContent).toContain('跟随系统');
+  await choose(website, '直连');
   const address = host.querySelector<HTMLInputElement>('#peachProxyAddress');
   expect(address?.placeholder).toBe('http://127.0.0.1:7890');
   await type(address, 'http://127.0.0.1:7890');
   await submit(host.querySelector('form'));
   await settle();
-  expect(sentBody(fetcher)).toEqual({ mode: 'proxy', proxy: 'http://127.0.0.1:7890' });
+  expect(sentBody(fetcher)).toEqual({ mode: 'proxy', proxy: 'http://127.0.0.1:7890', website_mode: 'direct' });
   expect(receipt).toHaveBeenCalledWith('已保存配置');
   const saved = host.querySelector<HTMLInputElement>('#peachProxyAddress');
   expect(saved?.value).toBe('');

@@ -53,6 +53,7 @@ from .table_filters import column_filters, range_limits
 
 
 GROUP_TABLES = ('asset_catalog', 'asset_entity', 'entity')
+CATALOG_ANY_FIELDS = ("q", "performer", "studio", "state", "translation_missing")
 
 
 def _download_source_names(contract: WebContract) -> tuple[tuple[int, tuple[str, ...]], ...]:
@@ -372,31 +373,50 @@ def _column_filter_predicate(contract, selected):
 
 def _catalog_entity_filters(contract, args):
     """实体筛选与详情页根范围分别解析，多个关系共同约束作品。"""
-    subjects = [(kind, args[kind]) for kind in ("creator", "performer", "studio", "series", "agency")
-                if args.get(kind)]
+    subjects = [(kind, names) for kind in ("creator", "performer", "studio", "series", "agency")
+                if (names := _catalog_filter_values(args, kind))]
     scope_kind, scope_name = args.get("scope_kind", ""), args.get("scope_name", "")
     if scope_kind or scope_name:
         if scope_kind not in {"creator", "performer", "studio", "series", "agency", "tag"} or not scope_name:
             raise ValueError("invalid catalog scope")
-        subjects.append((scope_kind, scope_name))
+        subjects.append((scope_kind, [scope_name]))
     if not subjects:
         return [], []
     where, parameters = [], []
     with contract.read_connection() as connection:
-        for kind, name in subjects:
-            clause, values = _entity_asset_filter(connection, kind, name)
-            where.append(clause)
-            parameters.extend(values)
+        for kind, names in subjects:
+            choices = []
+            for name in names:
+                clause, values = _entity_asset_filter(connection, kind, name)
+                choices.append(clause)
+                parameters.extend(values)
+            where.append(_any_catalog_match(choices))
     return where, parameters
 
 
-def _translation_filter(language, trash):
-    if trash or language not in ("zh-TW", "zh-CN", "en"):
+def _catalog_filter_values(args, key):
+    if key in CATALOG_ANY_FIELDS and (raw := args.get(key + "_any")):
+        values = list(dict.fromkeys(part.strip() for part in re.split(r"[,，]", raw) if part.strip()))
+        if not values or len(values) > 50 or any(len(value) > 100 for value in values):
+            raise UserValueError("api.catalog.invalidColumnFilters")
+        return values
+    return [args[key]] if args.get(key) else []
+
+
+def _any_catalog_match(choices):
+    return choices[0] if len(choices) == 1 else "(" + " OR ".join(choices) + ")"
+
+
+def _translation_filter(languages, trash):
+    languages = [language for language in languages if language in ("zh-TW", "zh-CN", "en")]
+    if trash or not languages:
         return [], []
     return [
         "a.medium='video'",
-        "NOT EXISTS (SELECT 1 FROM asset_content_translation tr WHERE tr.asset_id=a.id AND tr.language=?)",
-    ], [language]
+        _any_catalog_match([
+            "NOT EXISTS (SELECT 1 FROM asset_content_translation tr WHERE tr.asset_id=a.id AND tr.language=?)"
+        ] * len(languages)),
+    ], languages
 
 
 def catalog_root_predicate(contract):
@@ -426,6 +446,67 @@ def _catalog_storage_filters(contract, args, *, trash):
     return where, parameters
 
 
+def _catalog_keyword_filter(contract, query):
+    where, par = [], []
+    if len(query) >= 3 and contract.has_fts():
+        # 事务所名不在 FTS 索引里，也不该进去：`asset_search` 索引的是作品自己的
+        # 文字和它名下的实体名，而事务所隔着一层成员关系。搜「Capsule Agency」
+        # 要能出这家人的片，所以在这里并联一条成员关系的判据。
+        where.append(
+            "(a.id IN (SELECT asset_id FROM asset_search WHERE asset_search MATCH ?)"
+            " OR " + AGENCY_SEARCH_CLAUSE + ")"
+        )
+        par.append('"' + query.replace('"', '""') + '"')
+        par += [f"%{query}%"] * 2
+    else:
+        # 短查询走 LIKE，必须和 FTS 覆盖同样的身份写法：规范名、别名和检索词。
+        # 只比 canonical_name 会让「凉森」搜不到 `涼森れむ`——trigram 要求三字
+        # 起步，两字查询永远落在这条分支上，补检索词也救不了。
+        # kind 也必须两条分支一致：FTS 的 entities 字段聚合的是这条作品名下的
+        # 全部实体、不挑 kind，这里少认一种，同一个标签就会写三个字搜得到、
+        # 写两个字搜不到，看着像搜索时灵时不灵。
+        where.append(
+            "((a.name LIKE ? OR a.catalog_title LIKE ? OR a.original_title LIKE ? "
+            "OR a.code LIKE ? OR EXISTS("
+            "SELECT 1 FROM asset_entity ae JOIN entity e ON e.id=ae.entity_id "
+            "WHERE ae.asset_id=a.id AND e.kind IN "
+            "('creator','performer','studio','series','tag') "
+            "AND (e.canonical_name LIKE ? "
+            "OR EXISTS(SELECT 1 FROM entity_alias al WHERE al.entity_id=e.id "
+            "AND al.alias LIKE ?) "
+            "OR EXISTS(SELECT 1 FROM entity_search_term st WHERE st.entity_id=e.id "
+            "AND st.term LIKE ?))))"
+            " OR " + AGENCY_SEARCH_CLAUSE + ")"
+        )
+        pattern = f"%{query}%"
+        par += [pattern] * 9
+    return where[0], par
+
+
+def _catalog_tag_filter(contract, args):
+    where, par = [], []
+    if args.get("tag"):
+        # 旧书签里的出演者标记还是旧前缀，先换成现在的写法（ADR-0162）。
+        tags = [current_tag(x) for x in args["tag"].split(",") if x]
+        tags = _canonical_tag_names(contract, tags)
+        tag_clause = (
+            "(a.id IN (SELECT ae.asset_id FROM asset_entity ae JOIN entity e ON e.id=ae.entity_id "
+            "WHERE e.kind='tag' AND e.canonical_name=? UNION "
+            "SELECT t.asset_id FROM asset_tag t WHERE t.tag=?) AND "
+            + tag_not_hidden("a.id", "?") + ")"
+        )
+        if args.get("tag_match") == "any" and len(tags) > 1:
+            where.append("(" + " OR ".join(tag_clause for _ in tags) + ")")
+            for tag in tags:
+                par.extend((tag, tag, normalize_entity_name(tag)))
+        else:
+            # 默认保持原有组合语义：逗号分隔的标签必须全部满足。
+            for tag in tags:
+                where.append(tag_clause)
+                par.extend((tag, tag, normalize_entity_name(tag)))
+    return where, par
+
+
 def catalog_filter(contract: WebContract, args):
     """视频列表与侧栏使用同一组筛选条件。"""
     trash = args.get("state") == "trash"
@@ -449,25 +530,9 @@ def catalog_filter(contract: WebContract, args):
     # 没有署名人的那批也是一类，和「某某的作品」并列，不是一句写在详情页上的说明。
     if args.get("owner") == "none":
         where.append(UNOWNED_ASSET_CLAUSE)
-    if args.get("tag"):
-        # 旧书签里的出演者标记还是旧前缀，先换成现在的写法（ADR-0162）。
-        tags = [current_tag(x) for x in args["tag"].split(",") if x]
-        tags = _canonical_tag_names(contract, tags)
-        tag_clause = (
-            "(a.id IN (SELECT ae.asset_id FROM asset_entity ae JOIN entity e ON e.id=ae.entity_id "
-            "WHERE e.kind='tag' AND e.canonical_name=? UNION "
-            "SELECT t.asset_id FROM asset_tag t WHERE t.tag=?) AND "
-            + tag_not_hidden("a.id", "?") + ")"
-        )
-        if args.get("tag_match") == "any" and len(tags) > 1:
-            where.append("(" + " OR ".join(tag_clause for _ in tags) + ")")
-            for tag in tags:
-                par.extend((tag, tag, normalize_entity_name(tag)))
-        else:
-            # 默认保持原有组合语义：逗号分隔的标签必须全部满足。
-            for tag in tags:
-                where.append(tag_clause)
-                par.extend((tag, tag, normalize_entity_name(tag)))
+    tag_where, tag_par = _catalog_tag_filter(contract, args)
+    where.extend(tag_where)
+    par.extend(tag_par)
     # 回收站是跨类型恢复入口。首页遗留的「只看有缩略图」、时长、画幅和 JAV
     # 条件只对视频成立，带进这里会再次把图片、网址快捷方式等资源藏起来。
     if not trash and args.get("len"):
@@ -490,46 +555,18 @@ def catalog_filter(contract: WebContract, args):
     if not trash and args.get("jav") == "1":
         # 只有番号形态还不够：JI-103 这类 creator clip 没有任何发行证据。
         where.append(JAV_ASSET_PREDICATE)
-    translation_where, translation_par = _translation_filter(args.get("translation_missing"), trash)
+    translation_where, translation_par = _translation_filter(_catalog_filter_values(args, "translation_missing"), trash)
     where += translation_where
     par += translation_par
-    if args.get("q"):
-        query = args["q"].strip()
-        if len(query) >= 3 and contract.has_fts():
-            # 事务所名不在 FTS 索引里，也不该进去：`asset_search` 索引的是作品自己的
-            # 文字和它名下的实体名，而事务所隔着一层成员关系。搜「Capsule Agency」
-            # 要能出这家人的片，所以在这里并联一条成员关系的判据。
-            where.append(
-                "(a.id IN (SELECT asset_id FROM asset_search WHERE asset_search MATCH ?)"
-                " OR " + AGENCY_SEARCH_CLAUSE + ")"
-            )
-            par.append('"' + query.replace('"', '""') + '"')
-            par += [f"%{query}%"] * 2
-        else:
-            # 短查询走 LIKE，必须和 FTS 覆盖同样的身份写法：规范名、别名和检索词。
-            # 只比 canonical_name 会让「凉森」搜不到 `涼森れむ`——trigram 要求三字
-            # 起步，两字查询永远落在这条分支上，补检索词也救不了。
-            # kind 也必须两条分支一致：FTS 的 entities 字段聚合的是这条作品名下的
-            # 全部实体、不挑 kind，这里少认一种，同一个标签就会写三个字搜得到、
-            # 写两个字搜不到，看着像搜索时灵时不灵。
-            where.append(
-                "((a.name LIKE ? OR a.catalog_title LIKE ? OR a.original_title LIKE ? "
-                "OR a.code LIKE ? OR EXISTS("
-                "SELECT 1 FROM asset_entity ae JOIN entity e ON e.id=ae.entity_id "
-                "WHERE ae.asset_id=a.id AND e.kind IN "
-                "('creator','performer','studio','series','tag') "
-                "AND (e.canonical_name LIKE ? "
-                "OR EXISTS(SELECT 1 FROM entity_alias al WHERE al.entity_id=e.id "
-                "AND al.alias LIKE ?) "
-                "OR EXISTS(SELECT 1 FROM entity_search_term st WHERE st.entity_id=e.id "
-                "AND st.term LIKE ?))))"
-                " OR " + AGENCY_SEARCH_CLAUSE + ")"
-            )
-            pattern = f"%{query}%"
-            par += [pattern] * 9
-    state = state_predicate(str(args.get("state") or ""))
-    if state:
-        where.append(state)
+    queries = _catalog_filter_values(args, "q")
+    if queries:
+        terms = [_catalog_keyword_filter(contract, query.strip()) for query in queries]
+        where.append(_any_catalog_match([clause for clause, _ in terms]))
+        for _, parameters in terms:
+            par.extend(parameters)
+    states = [predicate for value in _catalog_filter_values(args, "state") if (predicate := state_predicate(value))]
+    if states:
+        where.append(_any_catalog_match(states))
     if not trash and args.get("thumb") == "1":
         # 已保存的关注条目只登记在线资产，不下载媒体或生成本地缩略图。
         # 它仍然是可筛选的真实资产；若沿用首页的缩略图门槛，来源 facet 会显示

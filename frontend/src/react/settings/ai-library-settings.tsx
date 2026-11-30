@@ -19,12 +19,13 @@ import { busyProps, useAction } from './use-action';
 import { AIPromptEditor, AI_PROMPT_SCOPES, promptCopy, useAIPromptSettings, type AIPromptScope } from './ai-prompt-settings';
 import { AIUsageDashboard } from './ai-usage-dashboard';
 import { AIModelVisibilityButton } from './ai-model-visibility';
+import { AIProviderPicker } from './ai-provider-picker';
 import { CUSTOM_TASKS_KEY, CUSTOM_TASKS_URL, customTaskCopy, useCustomTasks, type FixedTask } from './ai-custom-tasks';
 import { chatgptAuthorizationIssue } from './chatgpt-authorization';
-import { aiModelLabel, aiSearchModelsKey, preferredAIConnection, useAIModels, type AIEffort, type AITask, type ModelChoices } from './use-ai-models';
+import { AI_CONNECTIONS_KEY, aiModelLabel, aiSearchModelsKey, preferredAIConnection, useAIModels, type AIEffort, type AITask, type ModelChoices } from './use-ai-models';
 
 export const AI_CONNECTIONS_URL = '/api/ai-library/connections';
-export const AI_CONNECTIONS_KEY = ['ai-library-connections'];
+export { AI_CONNECTIONS_KEY } from './use-ai-models';
 
 export interface AIConnection extends ModelChoices {
   id: string;
@@ -131,7 +132,7 @@ export function AILibrarySettings({ active, receipt }: { active: boolean; receip
       </Section>
       <Section id={usage.id} title={usage.label}>
         <AIUsageDashboard active={active} available={Boolean(data)} accessRestricted={accessRestricted}
-          providers={providers.map(row => ({ id: row.id, label: aiConnectionLabel(row), configured: row.configured }))} />
+          providers={providers} />
       </Section>
     </SectionToc>
   </div>;
@@ -241,15 +242,9 @@ function AITaskSettings({ providers, profiles, active, readOnly, receipt }: {
     {task ? <Stack divided>
       {!connection && profile?.provider ? <Help>{t('settings:aiLibrary.taskConnectionMissing')}</Help> : null}
       {!readOnly && !options.length ? <Help>{t('settings:aiLibrary.taskConnectFirst')}</Help> : null}
-      <Select aria-label={t('catalog:aiLibrary.provider')} selectedKey={connection?.id ?? null} isDisabled={busy || !options.length}
-        onSelectionChange={next => { if (next) editModel({ provider: String(next), model: undefined, effort: undefined }); }}>
-        {options.map(row => {
-          const label = aiConnectionLabel(row);
-          return <SelectItem key={row.id} id={row.id} textValue={label}>
-            <AIProviderLabel provider={row.id} label={label} />
-          </SelectItem>;
-        })}
-      </Select>
+      <AIProviderPicker label={t('catalog:aiLibrary.provider')} connections={options}
+        value={connection?.id ?? provider ?? profile?.provider} disabled={busy || !options.length}
+        onChange={next => editModel({ provider: next, model: undefined, effort: undefined })} />
       <ModelPicker catalog={eligibleCatalog} selected={selected} onChange={next => editModel({ model: next, effort: undefined })}
         enabled={!readOnly && Boolean(connection)} disabled={busy}
         hint={t(readOnly ? 'settings:aiLibrary.chooseModel' : 'settings:aiLibrary.taskConnectFirst')} savedModel={prior} />
@@ -350,19 +345,9 @@ function FixedTaskEditor({ task, providers, active, choose, busyChanged, receipt
     </Stack>
     <Stack divided>
       <span className="text-body-medium text-text-primary">{t('catalog:aiLibrary.provider')}</span>
-      <Select aria-label={t('catalog:aiLibrary.provider')} selectedKey={provider || '*'} isDisabled={busy}
-        onSelectionChange={key => {
-          if (key !== null) { setProvider(key === '*' ? '' : String(key)); setModel(''); setEffort(undefined); }
-        }}>
-        <SelectItem id="*">{customTaskCopy('automatic')}</SelectItem>
-        {provider && !connection ? <SelectItem id={provider}>{t('settings:aiLibrary.taskConnectionMissing')}</SelectItem> : null}
-        {providers.map(row => {
-          const label = aiConnectionLabel(row);
-          return <SelectItem key={row.id} id={row.id} textValue={label}>
-            <AIProviderLabel provider={row.id} label={label} />
-          </SelectItem>;
-        })}
-      </Select>
+      <AIProviderPicker label={t('catalog:aiLibrary.provider')} connections={providers} value={provider || undefined}
+        firstChoice={{ id: '*', label: customTaskCopy('automatic') }} disabled={busy}
+        onChange={next => { setProvider(next === '*' ? '' : next); setModel(''); setEffort(undefined); }} />
       {connection ? <>
         <ModelPicker catalog={catalog} selected={selectedModel} onChange={value => { setModel(value); setEffort(undefined); }}
           enabled disabled={busy} hint="" savedModel={task?.model ?? undefined} />

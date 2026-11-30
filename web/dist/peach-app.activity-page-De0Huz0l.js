@@ -1,11 +1,11 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "66ebc7cf-c77b-438d-9984-f5de4967648d", e._sentryDebugIdIdentifier = "sentry-dbid-66ebc7cf-c77b-438d-9984-f5de4967648d");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "96624054-a82e-45fd-b894-d9586ddfd1e1", e._sentryDebugIdIdentifier = "sentry-dbid-96624054-a82e-45fd-b894-d9586ddfd1e1");
 	} catch {}
 })();
 import { ActionSpinner as e, AnimatedNumber as t, BackgroundIssues as n, Button as r, Chip as i, DataTableFooter as a, Disclosure as o, DownloadsPanel as s, EmptyState as c, Gg as l, HN as u, IndexSearch as d, IssueRow as f, LinkButton as p, NameLink as m, Note as h, OV as g, ProcessingMode as _, QueryErrorNote as v, RUNNING_POLL_MS as y, TASKS_KEY as b, TRIGGER_LABELS as x, TaskIcon as S, TaskProgress as C, TaskStage as w, __toESM as T, activityKind as E, apiGet as D, busyProps as O, cardClass as ee, codedText as te, confirmModal as ne, controlTask as k, cx as A, elapsedText as j, errorMessage as M, fetchTasks as re, fmtSize as ie, foldByKind as ae, foldRoutine as oe, followupDetail as se, followupTally as N, groupFollowups as ce, hasResultProblems as P, i2 as le, interfaceLanguage as ue, isActive as F, isRoutine as de, latestOfKind as fe, momentText as I, pollInterval as pe, problemDestination as me, progressLabel as he, progressText as L, readableErrorHeadline as R, require_jsx_runtime as ge, require_react as _e, runError as z, setTaskSpeed as ve, statusLabel as ye, summaryItems as be, t as B, taskIssues as xe, taskName as V, taskRunSectionsSkeleton as Se, taskSubject as H, uo as Ce, useMutation as U, useMutationState as we, useQuery as W, useQueryClient as Te, withBackoff as Ee } from "./peach-app.js";
-import { CodeBlock as De } from "./peach-app.code-block-BdQewVJ0.js";
+import { CodeBlock as De } from "./peach-app.code-block-xC__8-Lk.js";
 import { Page as Oe } from "./peach-app.page-QAncjzM1.js";
 import { ErrorDetails as ke, ErrorExcerpt as Ae } from "./peach-app.error-excerpt-Ugft6I5o.js";
 // src/react/activity/task-controls.tsx
@@ -780,4 +780,4 @@ function $e() {
 }
 export { Qe as ActivityPage };
 
-//# debugId=66ebc7cf-c77b-438d-9984-f5de4967648d
+//# debugId=96624054-a82e-45fd-b894-d9586ddfd1e1

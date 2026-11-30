@@ -1,14 +1,14 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "b462d411-35de-42c3-900c-71bbe2607118", e._sentryDebugIdIdentifier = "sentry-dbid-b462d411-35de-42c3-900c-71bbe2607118");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "398e3175-6907-4456-96d1-735142985dd9", e._sentryDebugIdIdentifier = "sentry-dbid-398e3175-6907-4456-96d1-735142985dd9");
 	} catch {}
 })();
 import { $fe21c36db05242bb$export$d7b12c4107be0d61 as e, AMANE_BRIDGE_CHECK_URL as t, AMANE_BRIDGE_KEY as n, AMANE_BRIDGE_REBUILD_URL as r, ActionSpinner as i, Button as a, CHECK_ALL_KEY as o, COVER_JOB_KEY as s, CUSTOM_SOURCES_KEY as c, CUSTOM_SOURCES_URL as l, Checkbox as u, Disclosure as d, ErrorText as f, ExternalLink as p, Fact as m, FactList as h, FieldLabel as g, Footer as _, Help as v, Input as y, IssueRow as b, JAVDB_BROWSER_LOGIN_URL as ee, LinkButton as te, Note as x, QueryErrorNote as S, Rows as ne, SCRAPING_CHECK_ALL_URL as re, SCRAPING_CHECK_URL as ie, SCRAPING_COVER_URL as ae, SCRAPING_KEY as C, SCRAPING_SETTINGS_URL as oe, SEGMENT as se, SEGMENTED_TRACK as ce, Section as w, SectionToc as T, SegmentedRadioGroup as le, Select$1 as ue, SelectField as E, SelectItem$1 as de, SettingsCard as fe, SettingsRow as pe, SiteMark as D, Stack as O, StatusLabel as k, TaskProgress as A, __toESM as j, activityKind as M, apiSend as N, busyProps as P, checkText as me, codedText as F, composingKey as I, confirmModal as L, errorMessage as R, esc as z, fetchAmaneBridge as B, fetchCheckAllJob as V, fetchCoverJob as he, fetchCustomSources as H, fetchSources as ge, i2 as _e, interfaceLanguage as ve, jobText as U, joinList as W, momentText as G, partsLabel as K, queryClient as q, require_jsx_runtime as ye, require_react as J, serverLabel as be, spinnerHtml as xe, t as Y, useAction as Se, useBackgroundJob as X, useMutation as Z, useQuery as Ce } from "./peach-app.js";
 import { ConnectionStatus as we } from "./peach-app.connection-status-BrXhLGSm.js";
 import { Page as Te } from "./peach-app.page-QAncjzM1.js";
 import { SourceBrowserLoginButton as Ee, SourceBrowserLoginStatus as De, sourceBrowserLoginUrl as Oe, useSourceBrowserLogin as ke } from "./peach-app.source-browser-login-x7L-xBDi.js";
-import { CodeBlock as Ae } from "./peach-app.code-block-BdQewVJ0.js";
+import { CodeBlock as Ae } from "./peach-app.code-block-xC__8-Lk.js";
 // src/react/scraping/custom-sources.tsx
 var Q = /* @__PURE__ */ j(J(), 1), $ = ye(), je = [
 	["code", Y("manage:shared.code")],
@@ -963,4 +963,4 @@ function $e({ toast: e }) {
 }
 export { $e as ScrapingPage, Re as linkHost, Le as networkOptions };
 
-//# debugId=b462d411-35de-42c3-900c-71bbe2607118
+//# debugId=398e3175-6907-4456-96d1-735142985dd9

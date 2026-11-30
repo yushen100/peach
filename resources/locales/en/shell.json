@@ -218,6 +218,7 @@
     "viewUpdate": "View update"
   },
   "codeBlock": {
+    "label": "Code block",
     "copyAll": "Copy full content",
     "copyCode": "Copy code",
     "copyFailed": "Copy failed. Select the text and copy it manually."
