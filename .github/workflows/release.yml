@@ -456,7 +456,7 @@ jobs:
           if [ -f SHA256SUMS.txt.sig ]; then files+=(SHA256SUMS.txt.sig); fi
           gh release create "$GITHUB_REF_NAME" "${files[@]}" --verify-tag --prerelease --title "$GITHUB_REF_NAME" --notes-file RELEASE_NOTES.md
 
-  # Sparkle 更新源（ADR-0130）：Release 公开之后才写 appcast，下载地址指向同一 Release 的 DMG。
+  # Sparkle 更新源（ADR-0130）：完整 DMG 与增量包均从同一 GitHub Release 下载。
   # 私钥只在这一个仅标签运行的作业里经标准输入交给官方工具；仓库变量未开启时整个作业跳过。
   sparkle-appcast:
     name: macOS 更新源（Sparkle appcast）
@@ -466,7 +466,7 @@ jobs:
     timeout-minutes: 20
     environment: release
     permissions:
-      contents: read
+      contents: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -520,14 +520,15 @@ jobs:
               --verify "$folder/Peach-$version-macos-$arch.dmg" "$signature"
             if delta="$(printf '%s' "$SPARKLE_ED_PRIVATE_KEY" | .venv/bin/python scripts/macos_update_delta.py \
               --appcast "$feed" --dmg "$folder/Peach-$version-macos-$arch.dmg" --tools build/sparkle/bin \
-              --version "$version" --arch "$arch" --delta-url-prefix "$PEACH_R2_PUBLIC_BASE/sparkle/deltas/")"; then
+              --version "$version" --arch "$arch" --delta-url-prefix "$prefix")"; then
               if [ -n "$delta" ]; then deltas+=(--delta "$delta"); fi
             else
               echo "::warning::macOS $arch 增量包未通过校验，本版使用完整磁盘映像"
             fi
             feeds+=("$feed")
           done
-          .venv/bin/python scripts/sparkle_appcast.py publish "${feeds[@]}" "${deltas[@]}"
+          .venv/bin/python scripts/sparkle_appcast.py publish --github-repo "$GH_REPO" --github-tag "$GITHUB_REF_NAME" \
+            "${feeds[@]}" "${deltas[@]}"
 
   # 下载镜像：连不上 GitHub 的客户端从 `downloads.peach.video/releases.json` 取更新（`release_updates`）。
   # 转存的是已公开 Release 的同一份制品与签过名的摘要；镜像只留最新三个版本，更老的目录由脚本删除。

@@ -16,6 +16,10 @@ Entries are written for users to scan: one sentence each, saying where something
 
 ## [Unreleased]
 
+### Changed / 变更
+
+- **Updates**: Serve macOS incremental updates from GitHub Releases and keep a Cloudflare backup (#911). / **更新**：macOS 增量包从 GitHub Release 下载，Cloudflare 保留备份（#911）。
+
 ## [0.64.0] - 2026-11-30
 
 ### Added / 新增
