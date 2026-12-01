@@ -9,21 +9,25 @@ import { esc } from '@peach/legacy/core';
 import { t } from './i18n';
 
 type Variant = 'primary' | 'secondary' | 'ghost';
-type Size = 'medium' | 'small';
+type Size = 'medium' | 'small' | 'xs';
 
 const BASE = 'inline-flex items-center justify-center gap-0.5 whitespace-nowrap overflow-hidden font-sans';
 const SIZE: Record<Size, string> = {
   medium: 'h-9 rounded-2lg p-2 text-body-medium',
   small: 'h-8 rounded-lg px-2 py-1.5 text-body-medium',
+  xs: 'h-6 rounded-sm px-2 text-caption-1-semibold',
 };
 /* 小号纯图标键在 Board UI 里是强制 32×32、内边距归零（`size-8 p-0`）；中号纯图标沿用基础尺寸。 */
-const ICON_ONLY: Record<Size, string> = { medium: SIZE.medium, small: 'size-8 rounded-lg p-0 text-body-medium' };
-const ICON: Record<Size, string> = { medium: 'size-5 shrink-0', small: 'size-[18px] shrink-0' };
+const ICON_ONLY: Record<Size, string> = {
+  medium: SIZE.medium, small: 'size-8 rounded-lg p-0 text-body-medium', xs: 'size-6 rounded-sm p-0 text-caption-1-semibold',
+};
+const ICON: Record<Size, string> = { medium: 'size-5 shrink-0', small: 'size-[18px] shrink-0', xs: 'size-3.5 shrink-0' };
 /* 带字按键的字形与文字同行，同 `Button` 的 `iconInline`：画框按所在文字字号缩放。 */
 const ICON_INLINE = 'size-(--icon-inline) shrink-0';
 const LABEL: Record<Size, string> = {
   medium: 'inline-flex items-center justify-center px-1 shrink-0',
   small: 'inline-flex items-center justify-center px-0.5 shrink-0',
+  xs: 'inline-flex items-center justify-center px-0.5 shrink-0',
 };
 const VARIANT: Record<Variant, string> = {
   primary: 'bg-button-primary text-text-white shadow-xs',

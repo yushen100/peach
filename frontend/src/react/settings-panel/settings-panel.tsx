@@ -50,8 +50,10 @@ import { queryClient } from '../query';
 import { Note } from '../components/note';
 import { ShortcutSetting } from './shortcut-setting';
 import { SidebarOrder } from './sidebar-order';
+import { SidebarFilterSettings } from './sidebar-filter-settings';
 import { TopToolbarOrder } from './top-toolbar-order';
-import { NavigationDropLine, NavigationOrderMenu, NavigationOrderPreferences, useNavigationOrder } from '../components/navigation-order';
+import { NavigationDropLine, NavigationOrderMenu, useNavigationOrder } from '../components/navigation-order';
+import { NavigationOrderPreferences } from './navigation-order-preferences';
 import { useSidebarReorder } from '../sidebar/use-sidebar-reorder';
 import { SettingsDialogClose } from '../components/settings-dialog-close';
 import { browserNoticePermission } from '../browser-notifications';
@@ -474,6 +476,17 @@ function SettingsPanel({ host: current, view: shown }: { host: SettingsPanelHost
               </SettingsCard>
               <SettingsCard heading="h5" title={t('settings:preferencesPanel.menuAndTabOrder')} copyKey="settings.preferencesPanel.menuAndTabOrder">
                 <section data-sidebar-setting=""><NavigationOrderPreferences feedback={feedback} /></section>
+              </SettingsCard>
+            </section>
+            <section data-setting-block="" id="sidebarFilterSettings" aria-labelledby="sidebarFilterSettingsTitle">
+              <h4 data-settings-subheading="" data-settings-group-heading="" id="sidebarFilterSettingsTitle" data-copy-key="settings.sidebarFilters.title">
+                {t('settings:sidebarFilters.title')}
+              </h4>
+              <SettingsCard heading="h5" title={t('settings:sidebarFilters.catalog')} copyKey="settings.sidebarFilters.catalog">
+                <section data-sidebar-setting=""><SidebarFilterSettings host={editor} context="catalog" /></section>
+              </SettingsCard>
+              <SettingsCard heading="h5" title={t('settings:sidebarFilters.follow')} copyKey="settings.sidebarFilters.follow">
+                <section data-sidebar-setting=""><SidebarFilterSettings host={editor} context="follow" /></section>
               </SettingsCard>
             </section>
           </Group>

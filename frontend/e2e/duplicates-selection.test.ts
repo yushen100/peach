@@ -34,9 +34,14 @@ describe('重复文件逐份回收', () => {
       const name = page.getByRole('button', { name: names[0]!, exact: true });
       await name.waitFor();
       await settle(page);
-      await page.waitForFunction(expected => document.querySelector(`button[title="${expected}"]`)?.textContent === expected, names[0]);
+      await name.hover();
+      assert.deepEqual(await name.evaluate(element => {
+        const { backgroundColor, textDecorationLine } = getComputedStyle(element);
+        return { backgroundColor, textDecorationLine };
+      }), { backgroundColor: 'rgba(0, 0, 0, 0)', textDecorationLine: 'underline' });
+      assert.equal(await name.textContent(), names[0]);
       const identical = page.getByRole('region', { name: 'SSNI-677', exact: true });
-      assert.deepEqual(await identical.locator('button[title="ssni-677-C.mp4"]').allTextContents(),
+      assert.deepEqual(await identical.getByRole('button', { name: 'ssni-677-C.mp4', exact: true }).allTextContents(),
         ['ssni-677-C.mp4', 'ssni-677-C.mp4']);
       assert.ok(await identical.locator('mark[data-review-difference]').count() > 0);
       await page.setViewportSize({ width: 390, height: 844 });
@@ -70,7 +75,7 @@ describe('重复文件逐份回收', () => {
       assert.ok(narrow.scrollWidth <= narrow.viewportWidth);
       await page.setViewportSize({ width: 1280, height: 800 });
       await settle(page);
-      await page.waitForFunction(expected => document.querySelector(`button[title="${expected}"]`)?.textContent === expected, names[0]);
+      assert.equal(await name.textContent(), names[0]);
       assert.ok(await name.locator('mark[data-review-difference]').count() > 0);
       const dimensions = await layout(page);
       assert.ok(dimensions.scrollWidth <= dimensions.viewportWidth);
@@ -81,7 +86,7 @@ describe('重复文件逐份回收', () => {
   for (const viewport of VIEWPORTS) {
     it(`勾选、取消确认、长按回收与撤销使用同一份文件（${viewport.name}）`, { timeout: 60_000 }, async () => {
       const batches: { ids: number[]; operation: string; disposal_reason?: string }[] = [];
-      let disposed = false;
+      const disposed = new Set<number>();
       const opened = await visit(browser, '/duplicates', viewport, async page => {
         await page.route('**/cover?**', route => route.fulfill({
           contentType: 'image/png',
@@ -92,20 +97,24 @@ describe('重复文件逐份回收', () => {
           body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jD1sAAAAASUVORK5CYII=', 'base64'),
         }));
         await page.route('**/api/duplicates?**', route => {
-          const files = [1, 2, 3].filter(id => !disposed || id !== 2).map(id => ({
+          const files = [1, 2, 3].filter(id => !disposed.has(id)).map(id => ({
             id, name: `ABC-${id}.mp4`, path: `R:\\Media\\ABC-${id}.mp4`, location: 'local', drive: 'R:',
             size: 1000, duration: 3600, is_largest: id === 1, is_longest: id === 1,
             code: 'ABC-001', has_cover: id === 1, cover_version: id === 1 ? 'fixture-cover' : '',
           }));
-          return route.fulfill({ json: { total: 1, files: files.length, reclaimable: 2000, groups: [{
+          const groups = files.length > 1 ? [{
             code: 'ABC-001', count: files.length, identical: true, drives: ['R:'], cross_drive: false,
             reclaimable: 2000, files,
-          }] } });
+          }] : [];
+          return route.fulfill({ json: { total: groups.length, files: groups.length ? files.length : 0, reclaimable: 2000, groups } });
         });
         await page.route('**/api/batch', route => {
           const body = JSON.parse(route.request().postData() || '{}');
           batches.push(body);
-          disposed = body.operation === 'dispose';
+          for (const id of body.ids) {
+            if (body.operation === 'dispose') disposed.add(id);
+            if (body.operation === 'restore') disposed.delete(id);
+          }
           return route.fulfill({ json: { ok: true, changed: body.ids.length } });
         });
       });
@@ -139,6 +148,17 @@ describe('重复文件逐份回收', () => {
         await selected.waitFor();
         assert.deepEqual(batches.at(-1), { ids: [2], operation: 'restore' });
         assert.equal(await selected.isChecked(), false);
+
+        const keepFile = group.getByRole('button', { name: '保留此文件 ABC-2.mp4', exact: true });
+        assert.equal(await keepFile.locator('[data-copy-key]').evaluate(label => getComputedStyle(label).fontWeight), '400');
+        await keepFile.click();
+        assert.match(await dialog.innerText(), /保留「ABC-2\.mp4」，将同组其余 2 个文件移入回收站/);
+        await confirm.press('Enter', { delay: 2100 });
+        await group.waitFor({ state: 'detached' });
+        assert.deepEqual(batches.at(-1), { ids: [1, 3], operation: 'dispose', disposal_reason: 'duplicate' });
+        await page.getByRole('button', { name: '撤销', exact: true }).last().click();
+        await group.waitFor();
+        assert.deepEqual(batches.at(-1), { ids: [1, 3], operation: 'restore' });
         const dimensions = await layout(page);
         assert.ok(dimensions.scrollWidth <= dimensions.viewportWidth);
         assert.deepEqual(opened.problems, []);

@@ -32,16 +32,21 @@ import { growCollapse, popBadges, setCollapseOpen } from '@peach/legacy/ui';
 import { useViewGlide } from '../components/use-view-glide';
 import { Icon, RemixIcon } from '../settings-panel/icon';
 import type {
-  SidebarApi, SidebarChip, SidebarContent, SidebarDot, SidebarFacets, SidebarHost, SidebarProps,
+  SidebarApi, SidebarChip, SidebarColumnContext, SidebarContent, SidebarDot, SidebarFacets, SidebarHost, SidebarProps,
 } from './sidebar-api';
-import { useCommitNavigationOrder } from './sidebar-order';
+import { useCommitNavigationOrder, useCommitSidebarFilterOrder } from './sidebar-order';
 import { useSidebarReorder } from './use-sidebar-reorder';
 import { resetSidebarOrder } from '../../sidebar';
-import { NavigationOrderMenu } from '../components/navigation-order';
+import { NavigationDropLine, NavigationOrderMenu } from '../components/navigation-order';
 import { t } from '../../i18n';
 import { SidebarWidth } from './sidebar-width';
 import { Duration } from './duration-filter';
 import { openMediaDirectory } from '../catalog-folders/media-directory-navigation';
+import { SIDEBAR_COLUMN_FILTERS, SIDEBAR_FILTER_DEFAULTS, SIDEBAR_FILTER_LABELS, SIDEBAR_FILTER_ORDER_LABELS,
+  type SidebarFilterKey } from '../../sidebar-filters';
+import { readColumnFilters } from '../../column-filters';
+import { useCatalogListPosition } from '../catalog-grid/catalog-list-position';
+import { CatalogColumnFilter, CatalogColumnRangeFilter } from '../catalog-grid/catalog-column-filter';
 
 /* 首页那一项的键是空串；空串写进 dataTransfer 等于没写，给它一个占位。 */
 const HOME = '__home__';
@@ -91,7 +96,8 @@ function Sidebar({ host: at, props: view, epoch }: { host: SidebarHost; props: S
       <div data-sidebar-head="" />
       {at.scroll.parentElement ? <SidebarWidth drawer={at.scroll.parentElement} openDrawer={at.openDrawer} /> : null}
       <Navigation host={at} epoch={epoch} version={version} />
-      {view.content ? <Groups host={at} content={view.content} filters={view.filters} latest={view.latest} /> : null}
+      {view.content ? <Groups key={view.content.kind} host={at} content={view.content}
+        filters={view.filters} latest={view.latest} columns={view.columns} /> : null}
     </>
   );
 }
@@ -156,7 +162,8 @@ function Navigation({ host: at, epoch, version }: { host: SidebarHost; epoch: nu
         )})}
         {reorder.hint ? <span data-sidebar-drop-line="" aria-hidden="true"
           style={{ '--sidebar-line-top': `${reorder.linePosition}px` } as CSSProperties}><span /></span> : null}
-        <NavigationOrderMenu order={{ label: t('navigation:navigationGroups.sidebar'), keys: order, defaults: resetSidebarOrder(order), commit }} />
+        <NavigationOrderMenu order={{ label: t('navigation:navigationGroups.sidebar'), keys: order, defaults: resetSidebarOrder(order), commit }}
+          onPointerEnter={glide.leave} />
         <span role="status" aria-live="polite" data-sidebar-order-status="">{reorder.announcement}</span>
       </div>
       {drawer ? createPortal(<span data-sidebar-glide="" aria-hidden="true" ref={pane} />, drawer) : null}
@@ -167,12 +174,13 @@ function Navigation({ host: at, epoch, version }: { host: SidebarHost; epoch: nu
 /* ── 筛选分组 ── */
 
 interface GroupSpec {
-  title: string;
   kind: string;
   body: ReactNode;
   active: boolean;
   action?: ReactNode;
+  deferBody?: boolean;
 }
+type GroupSpecs = Partial<Record<SidebarFilterKey, GroupSpec | null>>;
 
 const selectedValues = (filters: SidebarProps['filters'], key: string) =>
   String(filters[key] ?? '').split(',').filter(Boolean);
@@ -186,9 +194,13 @@ function countsOf(latest: SidebarFacets | null): Map<string, number> | null {
   return counts;
 }
 
-function Groups({ host: at, content, filters, latest }: {
+function Groups({ host: at, content, filters, latest, columns }: {
   host: SidebarHost; content: SidebarContent; filters: SidebarProps['filters']; latest: SidebarFacets | null;
+  columns?: SidebarColumnContext;
 }) {
+  const [position, setPosition] = useCatalogListPosition(columns?.listScope ?? '');
+  const columnRef = useRef<HTMLDivElement>(null);
+  const save = useCommitSidebarFilterOrder(at.store, content.kind);
   const key = content.kind === 'catalog' ? content.key
     : `follow:${content.selected.join(',')}:${content.tags.map((row) => row.value).join(',')}`
       + `:${(content.providers || []).map((row) => row.value).join(',')}:${filters.provider ?? ''}`
@@ -198,17 +210,62 @@ function Groups({ host: at, content, filters, latest }: {
   const groups = content.kind === 'catalog'
     ? catalogGroups(at, content.facets, filters, latest, key)
     : followGroups(at, content, filters);
-  let index = 0;
-  return groups.map((group) => group && (
-    <Group key={group.title} title={group.title} kind={group.kind} active={group.active} index={index++} epoch={key} action={group.action}>
-      {group.body}
-    </Group>
-  ));
+  const order: readonly string[] = at.store.value.sidebarFilters?.[content.kind] ?? SIDEBAR_FILTER_DEFAULTS[content.kind];
+  if (content.kind === 'catalog' && columns) {
+    const selected = readColumnFilters(position.filters.column_filters);
+    const onChange = (next: Record<string, string>) =>
+      setPosition(current => ({ ...current, filters: next, pagination: { ...current.pagination, pageIndex: 0 } }));
+    for (const column of SIDEBAR_COLUMN_FILTERS) {
+      if (!order.includes(column)) continue;
+      const props = { label: t(SIDEBAR_FILTER_LABELS[column]), scope: columns.scope, revision: columns.revision,
+        filters: position.filters, onChange, embedded: true };
+      groups[column] = {
+        kind: 'meta', active: selected[column] !== undefined, deferBody: true,
+        body: <div className="peach-react" data-glass-filter-fields="">
+          {column === 'rating' || column === 'resolution'
+            ? <CatalogColumnFilter {...props} column={column} tagLabel={value => value} />
+            : <CatalogColumnRangeFilter {...props} column={column} key={JSON.stringify(selected[column])} />}
+        </div>,
+      };
+    }
+  }
+  const visible = order.filter(id => groups[id as SidebarFilterKey]);
+  const reorder = useSidebarReorder(columnRef, visible, next => {
+    const keys = new Set(visible);
+    let index = 0;
+    save(order.map(id => keys.has(id) ? next[index++]! : id));
+  }, () => {}, 'y', 'tab');
+  const sortable = visible.length > 1;
+  return <div ref={columnRef} data-sidebar-filter-groups="" data-navigation-order="sidebar-filters" data-navigation-axis="y"
+    data-reordering={reorder.picked ? '' : undefined} onClickCapture={reorder.clickCapture}>
+    {visible.map((id, index) => {
+      const groupKey = id as SidebarFilterKey;
+      const group = groups[groupKey]!;
+      const labelKey = SIDEBAR_FILTER_LABELS[groupKey];
+      const title = t(labelKey);
+      const { distance, delay } = reorder.nudge(id);
+      return <div key={id} data-tab={id} data-sidebar-tool-group={group.action ? '' : undefined}
+        role="group" aria-label={title} data-dragging={reorder.picked?.key === id ? '' : undefined}
+        style={{ '--navigation-picked-offset': reorder.picked?.key === id ? `${reorder.picked.offset}px` : undefined,
+          '--sidebar-nudge': `${distance}px`, '--sidebar-delay': `${delay}ms` } as CSSProperties}
+        {...(sortable ? reorder.bindings(id, undefined, '[data-sidebar-toggle]') : undefined)}>
+        <Group title={title} copyKey={labelKey.replace(':', '.')} kind={group.kind} active={group.active}
+          index={index} epoch={key} deferBody={group.deferBody} sortable={sortable}>
+          {group.body}
+        </Group>
+        {group.action}
+      </div>;
+    })}
+    <NavigationDropLine reorder={reorder} />
+    <NavigationOrderMenu order={{ label: t(SIDEBAR_FILTER_ORDER_LABELS[content.kind]), keys: order,
+      defaults: resetSidebarOrder(order, SIDEBAR_FILTER_DEFAULTS[content.kind]), commit: save }} />
+    <span role="status" aria-live="polite" data-sidebar-order-status="">{reorder.announcement}</span>
+  </div>;
 }
 
 function catalogGroups(
   at: SidebarHost, facets: SidebarFacets, filters: SidebarProps['filters'], latest: SidebarFacets | null, epoch: string,
-): (GroupSpec | null)[] {
+): GroupSpecs {
   const counts = countsOf(latest);
   const chips = (rows: SidebarChip[], key: string, multi: boolean): GroupSpec['body'] | null => {
     if (!rows.length) return null;
@@ -219,59 +276,59 @@ function catalogGroups(
     if (!rows.length) return null;
     const selected = selectedValues(filters, key);
     const active = rows.some((row) => selected.includes(row.value));
-    if (!more) return { title, kind, active, body: chips(rows, key, multi) };
+    if (!more) return { kind, active, body: chips(rows, key, multi) };
     const source = more === 'creator' ? latest?.creators : more === 'tag' ? latest?.tags : latest?.tech;
     return {
-      title, kind, active,
+      kind, active,
       body: <MoreList epoch={epoch} title={title} rows={rows} latest={source ?? null} limit={LIMITS[more]} filterKey={key}
         selected={selected} counts={counts} host={at} expandable={more !== 'tech'} />,
     };
   };
-  return [
-    { title: t('navigation:sidebarFilters.storage'), kind: 'src',
+  return {
+    storage: { kind: 'src',
       active: facets.locations.some(row => selectedValues(filters, 'loc').includes(row.value)),
       action: <button type="button" data-sidebar-directory="" aria-label={t('shell:mediaDirectory.title')}
         title={t('shell:mediaDirectory.title')} onClick={() => openMediaDirectory()}><RemixIcon name="ri-folder-3-line" /></button>,
       body: chips(facets.locations, 'loc', true) },
-    facets.duration
-      ? { title: t('navigation:sidebarFilters.duration'), kind: 'meta', active: false, body: <Duration host={at} filters={filters} /> }
+    duration: facets.duration
+      ? { kind: 'meta', active: false, body: <Duration host={at} filters={filters} /> }
       : null,
     /* 产地紧挨着来源：两者回答的都是「这批片打哪来」，一个说存储，一个说发行体系。可多选。 */
-    spec(t('navigation:sidebarFilters.region'), 'general', facets.regions, 'region', true),
-    spec(t('navigation:sidebarFilters.releaseYear'), 'meta', facets.years || [], 'year', true),
-    spec(t('navigation:sidebarFilters.orientation'), 'meta', facets.orientations, 'orient', false),
-    spec(t('navigation:favoritesTabs.creators'), 'artist', facets.creators, 'creator', false, 'creator'),
-    spec(t('navigation:sidebarFilters.contentTags'), 'general', facets.tags, 'tag', false, 'tag'),
-    spec(t('navigation:sidebarFilters.videoProperties'), 'meta', facets.tech, 'tag', false, 'tech'),
-    facets.followTags.length ? {
-      title: t('navigation:sidebarFilters.followingTags'), kind: 'online', active: false,
+    region: spec(t(SIDEBAR_FILTER_LABELS.region), 'general', facets.regions, 'region', true),
+    releaseYear: spec(t(SIDEBAR_FILTER_LABELS.releaseYear), 'meta', facets.years || [], 'year', true),
+    orientation: spec(t(SIDEBAR_FILTER_LABELS.orientation), 'meta', facets.orientations, 'orient', false),
+    creators: spec(t(SIDEBAR_FILTER_LABELS.creators), 'artist', facets.creators, 'creator', false, 'creator'),
+    contentTags: spec(t(SIDEBAR_FILTER_LABELS.contentTags), 'general', facets.tags, 'tag', false, 'tag'),
+    videoProperties: spec(t(SIDEBAR_FILTER_LABELS.videoProperties), 'meta', facets.tech, 'tag', false, 'tech'),
+    followingTags: facets.followTags.length ? {
+      kind: 'online', active: false,
       body: <FollowChips rows={facets.followTags} host={at} selected={null} badges />,
     } : null,
-  ];
+  };
 }
 
 /* 关注页与关注详情：次序同目录那一列，来源、时长在前，内容标签在后。来源与时长回的是关注页的筛选，
    不是目录的 `commitContextFilter`。 */
 function followGroups(
   at: SidebarHost, content: Extract<SidebarContent, { kind: 'follow' }>, filters: SidebarProps['filters'],
-): (GroupSpec | null)[] {
+): GroupSpecs {
   const providers = content.providers || [];
   const provider = selectedValues(filters, 'provider');
   const selected = new Set(content.selected);
-  return [
-    providers.length ? {
-      title: t('navigation:sidebarFilters.storage'), kind: 'src', active: providers.some((row) => provider.includes(row.value)),
+  return {
+    storage: providers.length ? {
+      kind: 'src', active: providers.some((row) => provider.includes(row.value)),
       body: <ChipList rows={providers} filterKey="provider" multi={false} selected={provider} counts={null} host={at}
         onToggle={(_key, value) => at.selectFollowProvider(value)} />,
     } : null,
-    content.duration
-      ? { title: t('navigation:sidebarFilters.duration'), kind: 'meta', active: false, body: <Duration host={at} filters={filters} commit={at.setFollowDuration} /> }
+    duration: content.duration
+      ? { kind: 'meta', active: false, body: <Duration host={at} filters={filters} commit={at.setFollowDuration} /> }
       : null,
-    content.tags.length ? {
-      title: t('navigation:sidebarFilters.contentTags'), kind: 'online', active: content.tags.some((row) => selected.has(row.value)),
+    contentTags: content.tags.length ? {
+      kind: 'online', active: content.tags.some((row) => selected.has(row.value)),
       body: <FollowChips rows={content.tags} host={at} selected={selected} badges={false} />,
     } : null,
-  ];
+  };
 }
 
 /* 一进来只有正在生效的那几组是展开的。挑两组常驻展开等于替人决定他这次要按哪个维度筛，而侧栏一屏
@@ -282,12 +339,15 @@ function wantOpen(title: string, active: boolean): boolean {
   return saved !== null ? saved === 'open' : active;
 }
 
-function Group({ title, kind, active, index, epoch, children, action }: {
-  title: string; kind: string; active: boolean; index: number; epoch: string; children: ReactNode; action?: ReactNode;
+function Group({ title, copyKey, kind, active, index, epoch, children, deferBody, sortable }: {
+  title: string; copyKey: string; kind: string; active: boolean; index: number; epoch: string;
+  children: ReactNode; deferBody?: boolean; sortable: boolean;
 }) {
   const details = useRef<HTMLDetailsElement | null>(null);
   const body = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(() => wantOpen(title, active));
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open && !wasOpen) setWasOpen(true);
   const mounted = useRef(false);
   /* 第一次挂上时把初始状态落到 DOM；往后每来一份新聚合，没被人开合过的组重新按按下态定。 */
   useLayoutEffect(() => {
@@ -311,21 +371,21 @@ function Group({ title, kind, active, index, epoch, children, action }: {
     try { sessionStorage.setItem(`peach.sidebar.group.${title}`, next ? 'open' : 'closed') } catch { /* 只是不记住 */ }
   };
   const collapseId = `sidebar-collapse-${index}`;
-  const group = (
+  return (
     <details ref={details} data-sidebar-group={title} data-sidebar-kind={kind}>
-      <summary role="button" data-sidebar-toggle="" aria-expanded={open} aria-controls={collapseId} onClick={toggle}>
-        <Icon name="chevron-right" /><span>{title}</span>
+      <summary role="button" data-sidebar-toggle="" aria-expanded={open} aria-controls={collapseId}
+        aria-keyshortcuts={sortable ? 'Alt+ArrowUp Alt+ArrowDown' : undefined} onClick={toggle}>
+        <Icon name="chevron-right" /><span data-copy-key={copyKey}>{title}</span>
       </summary>
       <div ref={body} data-sidebar-collapse="" id={collapseId} inert={!open}>
         <div data-sidebar-collapse-body="">
           <div data-sidebar-body="" id={`sidebar-group-${encodeURIComponent(title)}`}>
-            <GroupToggle.Provider value={toggle}>{children}</GroupToggle.Provider>
+            <GroupToggle.Provider value={toggle}>{!deferBody || open || wasOpen ? children : null}</GroupToggle.Provider>
           </div>
         </div>
       </div>
     </details>
   );
-  return action ? <div data-sidebar-tool-group="">{group}{action}</div> : group;
 }
 
 /* 名单末尾那枚「收起」收的是整组：组的开合在 `Group` 手里，经这一层递下去。 */

@@ -336,8 +336,9 @@ describe('设计决定：配置控件', () => {
         const unselected = nav.getByRole('tab', { selected: false }).first();
         await unselected.hover();
         await settle(page);
-        assert.notEqual(await unselected.evaluate((node) => getComputedStyle(node).backgroundColor), fill);
-        assert.equal(await unselected.evaluate((node) => getComputedStyle(node).backgroundColor), 'rgba(0, 0, 0, 0)');
+        const hoverFill = await unselected.evaluate((node) => getComputedStyle(node).backgroundColor);
+        assert.notEqual(hoverFill, fill);
+        assert.notEqual(hoverFill, 'rgba(0, 0, 0, 0)');
         assert.deepEqual((await layout(page)).offenders, []);
         await page.screenshot({ path: `../build/agent-verification/browser/${path.slice(1)}-navigation-${viewport.name}.png`, fullPage: true });
         assert.deepEqual(opened.problems, []);

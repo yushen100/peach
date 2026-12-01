@@ -47,7 +47,7 @@
 .peach-react [data-shortcuts-count] { margin-left: auto; color: var(--glass-text-secondary); font: var(--board-caption); }
 .peach-react [data-shortcuts-footer] { display: flex; flex-direction: column; gap: 4px; }
 .peach-react [data-shortcuts-footer] a { width: 100%; background: transparent; font-family: var(--board-font); line-height: 20px; }
-.peach-react [data-shortcuts-footer] a:hover { background: transparent; }
+.peach-react [data-shortcuts-footer] a:is(:hover, :focus-visible) { background: var(--glass-control-hover); }
 .peach-react [data-shortcuts-footer] a > svg:last-child { margin-left: auto; }
 .peach-react [data-shortcuts-footer] a:focus-visible { outline: 2px solid var(--tungsten); outline-offset: -2px; }
 .peach-react [data-shortcuts-footer] svg { width: var(--icon-inline); height: var(--icon-inline); fill: none; stroke: currentColor; }

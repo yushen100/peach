@@ -56,7 +56,7 @@ const GROUP = cardClass({
   padding: 'none', radius: 'surface',
   className: 'mb-6 overflow-hidden dark:bg-background-primary-default',
 });
-const MARK = 'rounded-sm px-1.5 py-px text-caption-1-regular leading-5';
+const MARK = 'inline-flex h-6 items-center rounded-sm px-1.5 text-caption-1-regular';
 const FLAG = 'rounded-sm px-2 py-0.5 text-caption-1-regular leading-5';
 const MONO = 'font-mono text-caption-1-regular leading-5 text-text-secondary';
 
@@ -126,16 +126,18 @@ function evidenceFlag(group: DuplicateGroup) {
 }
 
 /** 一份副本，名称与路径沿用复核页的差异高亮。 */
-function FileRow({ file, reference, openItem, selected, onSelect, onTrash, busy }: {
+function FileRow({ file, reference, openItem, selected, onSelect, onKeep, onTrash, busy }: {
   file: DuplicateFile; reference?: DuplicateFile; openItem(id: number): void;
   selected: boolean; onSelect?: (on: boolean) => void;
-  onTrash?: () => void; busy: boolean;
+  onKeep?: () => void; onTrash?: () => void; busy: boolean;
 }) {
   const menu = useWorkContextMenu();
   const open = () => openItem(file.id);
   const operations: WorkContextOperation[] = [{ id: 'open', label: t('catalog:mediaActions.open'), icon: RiPlayLine, run: open }];
   if (onSelect) operations.push({ id: 'select', label: t(selected ? 'catalog:mediaActions.deselect' : 'catalog:mediaActions.select'),
     icon: RiCheckboxLine, run: () => onSelect(!selected) });
+  if (onKeep) operations.push({ id: 'keep', label: t('cleanup:duplicates.keepThisFile'), icon: RiSaveLine,
+    disabled: busy, run: onKeep });
   if (onTrash) operations.push({ id: 'trash', label: t('cleanup:duplicates.moveToTrash'), icon: RiDeleteBinLine,
     danger: true, disabled: busy, run: onTrash });
   const context = { key: file.id, operations };
@@ -156,7 +158,7 @@ function FileRow({ file, reference, openItem, selected, onSelect, onTrash, busy 
       <span className="flex min-w-0 items-start gap-2 max-duplicate-narrow:col-start-2 max-duplicate-narrow:-col-end-1">
         {onSelect ? <Checkbox slot={null} aria-label={t('cleanup:duplicates.selectFile', { name: file.name })}
           isSelected={selected} onChange={onSelect} /> : null}
-        <span className="flex min-w-0 flex-1 flex-wrap items-start gap-x-2 gap-y-1">
+        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
           <FilenameComparison value={file.name} reference={reference?.name} onOpen={open} />
           {file.is_largest || file.is_longest || file.is_new
             ? <span className="flex max-w-full flex-wrap gap-1">
@@ -165,6 +167,10 @@ function FileRow({ file, reference, openItem, selected, onSelect, onTrash, busy 
                 {file.is_longest ? <i className={`${MARK} not-italic bg-(--keep)/22 text-(--keep)`}>{t('cleanup:duplicates.longest')}</i> : null}
               </span>
             : null}
+          {onKeep ? <Button size="xs" variant="secondary" className="shrink-0" data-duplicate-keep-file="" data-copy-interact=""
+            disabled={busy} onClick={onKeep} aria-label={t('cleanup:duplicates.keepNamedFile', { name: file.name })}>
+            <span className="text-caption-1-regular" data-copy-key="cleanup.duplicates.keepThisFile">{t('cleanup:duplicates.keepThisFile')}</span>
+          </Button> : null}
         </span>
       </span>
       <span className={`${MONO} flex min-w-0 items-center gap-1.5`}>
@@ -252,7 +258,7 @@ export function DuplicatesPage({ openItem, toast, failure }: DuplicatesProps) {
   if (!data) {
     /* 第一次切到「已保留」要读一趟：沿用整页那张骨架，不让浮层连同下面的分组一起空掉。 */
     if (active.isPending) return <div role="status" aria-label={t('shell:spinner.loading')} aria-busy="true">
-      <div aria-hidden="true" inert dangerouslySetInnerHTML={{ __html: duplicatesSkeleton() }} />
+      <div aria-hidden="true" inert dangerouslySetInnerHTML={{ __html: duplicatesSkeleton(view) }} />
     </div>;
     return (
       <div className="mx-auto w-full max-w-board">
@@ -302,15 +308,18 @@ export function DuplicatesPage({ openItem, toast, failure }: DuplicatesProps) {
       return next;
     });
   };
-  const runFiles = (group: DuplicateGroup, key: string, files: ReadonlySet<number> = pickedFiles) => {
+  const runFiles = (group: DuplicateGroup, key: string, { files = pickedFiles, keeper }: {
+    files?: ReadonlySet<number>; keeper?: DuplicateFile;
+  } = {}) => {
     if (pending) return;
-    const ids = group.files.filter((file) => files.has(file.id)).map((file) => file.id);
+    const ids = group.files.filter(file => keeper ? file.id !== keeper.id : files.has(file.id)).map(file => file.id);
     if (!ids.length) return;
+    const summary = { count: ids.length, size: fmtSize(victimBytes([group], ids)) };
+    const body = keeper ? t('cleanup:duplicates.keepThisFileBody', { ...summary, name: keeper.name })
+      : t('cleanup:duplicates.selectedTrashBody', { ...summary, remaining: group.files.length - ids.length });
     void confirmModal({
-      title: t('cleanup:duplicates.moveToTrash'),
-      body: t('cleanup:duplicates.selectedTrashBody', {
-        count: ids.length, remaining: group.files.length - ids.length, size: fmtSize(victimBytes([group], ids)),
-      }) + t('shell:bulkAction.canUndo'),
+      title: keeper ? t('cleanup:duplicates.keepThisFile') : t('cleanup:duplicates.moveToTrash'),
+      body: body + t('shell:bulkAction.canUndo'),
       confirmLabel: t('cleanup:duplicates.moveToTrash'), danger: ids.length === group.files.length, holdToConfirm: true,
       onConfirm: () => { setPending(key); return dispose.mutateAsync(ids) },
     });
@@ -469,7 +478,9 @@ export function DuplicatesPage({ openItem, toast, failure }: DuplicatesProps) {
                   {group.files.map((file) => <FileRow key={file.id} file={file}
                   reference={group.files.find(other => other.id !== file.id)} openItem={openItem}
                   selected={pickedFiles.has(file.id)} onSelect={keptView ? undefined : (on) => selectFile(file.id, on)}
-                  busy={!!pending} onTrash={keptView ? undefined : () => runFiles(group, key('files'), new Set([file.id]))} />)}
+                  busy={!!pending}
+                  onKeep={keptView || group.files.length < 2 ? undefined : () => runFiles(group, key('keep-file'), { keeper: file })}
+                  onTrash={keptView ? undefined : () => runFiles(group, key('files'), { files: new Set([file.id]) })} />)}
                 </DuplicateFileSelection>
               </section>
             );

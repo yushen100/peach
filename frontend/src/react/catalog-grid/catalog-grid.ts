@@ -49,6 +49,11 @@ export function catalogListScope(props: Pick<CatalogGridProps, 'mode' | 'filters
   return `${props.mode}:${props.listScope || props.entityKey || ''}:${params}`;
 }
 
+/** 资料页表格与侧栏共用当前作品集合的列筛选。 */
+export function entityWorksListKey(kind: string, name: string, filters: Readonly<Record<string, string>>, jav: boolean, seed: string): string {
+  return JSON.stringify([kind, name, filters, jav, filters.sort === 'seed' ? seed : '']);
+}
+
 /** 启用列筛选的卡片统一取主网格，竖屏作品同样按这一批条件取数。 */
 export function catalogCardProps(props: CatalogGridProps, columnFilters: string | undefined): CatalogGridProps {
   if (!columnFilters || props.wall) return props;

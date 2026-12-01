@@ -7,6 +7,10 @@
   --color-button-ghost-disabled-foreground: var(--color-text-tertiary);
 }
 
+[data-ai-search-workspace] {
+  --color-button-ghost-hover: var(--glass-control-hover);
+}
+
 [data-ai-search-history] button[aria-current="true"] {
   background: var(--color-background-tertiary-default);
 }
@@ -146,11 +150,6 @@ body:has([data-ai-agent-settings]) [data-feedback-launcher] { visibility: hidden
 [data-ai-search-composer] button[data-ai-composer-trigger="start"] {
   position: relative;
   color: var(--color-text-primary);
-  background: var(--color-background-secondary-default);
-}
-
-[data-ai-search-composer] button[data-ai-composer-trigger="start"]:is(:hover, [aria-expanded="true"]) {
-  background: var(--color-background-tertiary-default);
 }
 
 [data-ai-composer-trigger="start"][aria-expanded="true"] > svg {
@@ -261,7 +260,7 @@ body:has([data-ai-agent-settings]) [data-feedback-launcher] { visibility: hidden
   transform: rotate(180deg);
 }
 
-[data-ai-search-composer] button[data-ai-composer-trigger="end"][aria-expanded="true"] {
+[data-ai-search-composer] button[data-ai-composer-trigger="end"][aria-expanded="true"]:not(:hover) {
   background: var(--color-background-secondary-default);
 }
 
@@ -497,15 +496,27 @@ body:has([data-ai-agent-settings]) [data-feedback-launcher] { visibility: hidden
 [data-ai-button="footer"], [data-ai-library-picker] button[aria-haspopup="listbox"] {
   color: var(--color-text-secondary);
 }
-[data-ai-button="footer"]:hover { color: var(--color-text-primary); }
+[data-ai-button="footer"]:not(:disabled, [aria-disabled="true"]):hover {
+  color: var(--color-text-primary);
+}
 [data-ai-button="footer"] > span {
   @apply text-caption-1-regular;
 }
-[data-ai-library-picker] button[aria-haspopup="listbox"] {
-  @apply text-caption-1-medium;
-  border-color: transparent;
+[data-ai-library-picker], [data-ai-button="footer"][aria-haspopup="menu"] {
+  min-inline-size: 7.125rem;
+}
+[data-ai-search-workspace] [data-ai-library-picker] button[data-rac][aria-haspopup="listbox"] {
+  @apply h-6 gap-0.5 px-2 py-0 text-caption-1-regular;
+  border: 0;
   border-radius: calc(infinity * 1px);
   background: transparent;
   box-shadow: none;
+}
+[data-ai-library-picker] button[aria-haspopup="listbox"] > span > span { gap: var(--spacing); }
+[data-ai-library-picker] button[aria-haspopup="listbox"] > svg { width: var(--icon-inline); height: var(--icon-inline); }
+[data-ai-search-workspace] [data-ai-button="round"]:not(:disabled, [aria-disabled="true"]):hover,
+[data-ai-library-picker] button[aria-haspopup="listbox"]:not(:disabled, [aria-disabled="true"]):hover {
+  background-color: var(--color-button-ghost-hover);
+  color: var(--color-text-primary);
 }
 [data-conversation-token-bar] > span { flex-grow: var(--conversation-token-weight); }

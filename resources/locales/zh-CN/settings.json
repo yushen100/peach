@@ -1513,7 +1513,18 @@
     "density": "卡片密度",
     "notifications": "通知中心",
     "tutorial": "新手教程",
-    "showButton": "显示{{label}}"
+    "pickButton": "选择要添加的按钮",
+    "allShown": "全部按钮都已显示"
+  },
+  "sidebarFilters": {
+    "title": "侧栏筛选",
+    "catalog": "馆藏",
+    "follow": "关注",
+    "catalogOrder": "馆藏筛选",
+    "followOrder": "关注筛选",
+    "choose": "选择要添加的筛选维度",
+    "allShown": "全部筛选维度都已显示",
+    "empty": "没有显示的筛选维度"
   },
   "sidebarOrder": {
     "allShown": "全部页面都已显示",
@@ -1524,8 +1535,7 @@
     "moveItemDown": "下移 {{label}}",
     "moveItemUp": "上移 {{label}}",
     "moveUp": "上移",
-    "pickPage": "选择要添加的页面",
-    "reset": "恢复侧栏默认顺序"
+    "pickPage": "选择要添加的页面"
   },
   "signedInDevices": {
     "passwordChangeNotice": "修改访问密码会让全部设备退出。",

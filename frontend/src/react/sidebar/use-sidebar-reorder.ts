@@ -155,7 +155,7 @@ export function useSidebarReorder(column: RefObject<HTMLElement | null>, order: 
     };
   }, []);
 
-  const pointerDown = (event: PointerEvent<HTMLElement>, key: string, node: HTMLElement, dragControl?: string) => {
+  const pointerDown = (event: PointerEvent<HTMLElement>, key: string, node: HTMLElement, dragControl?: string, handle?: HTMLElement) => {
     if (event.button !== 0 || !event.isPrimary) return;
     ignoreClick.current = false;
     if (fixed.includes(key)) return;
@@ -167,7 +167,7 @@ export function useSidebarReorder(column: RefObject<HTMLElement | null>, order: 
     gesture.current = { key, node, pointer: event.pointerId, x: event.clientX, y: event.clientY,
       keys: rows().map(row => row.dataset[attribute]!), started: false, preview: null,
       minHeight: column.current!.style.minHeight, cursor: document.body.style.cursor };
-    if (!tableHeader) (control instanceof HTMLElement && draggableControl ? control : node).setPointerCapture(event.pointerId);
+    if (!tableHeader) (handle ?? (control instanceof HTMLElement && draggableControl ? control : node)).setPointerCapture(event.pointerId);
   };
   const pointerMove = (event: PointerEvent<HTMLElement>) => {
     const active = gesture.current;
@@ -243,7 +243,8 @@ export function useSidebarReorder(column: RefObject<HTMLElement | null>, order: 
 
   const remaining = picked ? rows().filter(row => row.dataset[attribute] !== picked.key) : [];
   const remainingPositions = new Map(remaining.map((row, index) => [row.dataset[attribute], index]));
-  const hint = !!picked && picked.slot !== null && picked.slot !== picked.origin;
+  const hint = !!picked && picked.slot !== null && picked.slot !== picked.origin
+    && remaining.length > 0 && picked.slot <= remaining.length;
   const position = (node: HTMLElement) => axis === 'x' ? node.offsetLeft : node.offsetTop;
   const size = (node: HTMLElement) => axis === 'x' ? node.offsetWidth : node.offsetHeight;
   let linePosition = hint ? (picked.slot === remaining.length
@@ -271,10 +272,16 @@ export function useSidebarReorder(column: RefObject<HTMLElement | null>, order: 
     picked, announcement, linePosition, hint, nudge,
     dropTarget: hint ? remaining[Math.min(picked.slot!, remaining.length - 1)] : null,
     dropAfter: picked?.slot === remaining.length,
-    bindings(key: string, target?: HTMLElement | string) {
+    bindings(key: string, target?: HTMLElement | string, handleSelector?: string) {
       const node = typeof target === 'string' ? undefined : target;
       const dragControl = typeof target === 'string' ? target : undefined;
-      return { onPointerDown: (event: PointerEvent<HTMLElement>) => pointerDown(event, key, node ?? event.currentTarget, dragControl),
+      return { onPointerDown: (event: PointerEvent<HTMLElement>) => {
+        const handle = handleSelector
+          ? (event.target as Element).closest<HTMLElement>(handleSelector)
+          : undefined;
+        if (handle === null) return;
+        pointerDown(event, key, node ?? event.currentTarget, dragControl, handle);
+      },
         onPointerMove: pointerMove,
         onPointerUp: (event: PointerEvent<HTMLElement>) => {
           if (gesture.current?.pointer !== event.pointerId) return;
@@ -282,7 +289,9 @@ export function useSidebarReorder(column: RefObject<HTMLElement | null>, order: 
           finish(true);
         },
         onPointerCancel: () => finish(false),
-        onLostPointerCapture: () => finish(false), onKeyDown: (event: KeyboardEvent<HTMLElement>) => keyboard(event, key, node ?? event.currentTarget),
+        onLostPointerCapture: () => finish(false), onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
+          if (!handleSelector || (event.target as Element).closest(handleSelector)) keyboard(event, key, node ?? event.currentTarget);
+        },
         onDragStart: (event: { preventDefault(): void }) => event.preventDefault() };
     },
     clickCapture(event: { preventDefault(): void; stopPropagation(): void }) {

@@ -28,8 +28,7 @@
 .peach-react [data-search-group] > h3 > a,
 .peach-react [data-search-head] > a { flex: none; font-weight: 400; letter-spacing: normal; }
 .peach-react [data-search-head] { display: flex; flex: none; align-items: center; gap: 6px; }
-/* 「换一批」只是一枚图标，不做成按钮框：悬停只把图标提亮。忙时两股线各描一圈（`#i-shuffle .strand`，
- * 同首页换批键），一圈的长度同 `SHUFFLE_SPIN`。 */
+/* 忙时两股线各描一圈（`#i-shuffle .strand`），长度同 `SHUFFLE_SPIN`。 */
 .peach-react [data-search-shuffle] {
   display: grid;
   place-items: center;
@@ -42,7 +41,7 @@
   color: var(--muted);
   cursor: pointer;
 }
-.peach-react [data-search-shuffle]:hover { color: var(--ink); }
+.peach-react [data-search-shuffle]:is(:hover, :focus-visible) { background: var(--glass-control-hover); color: var(--ink); }
 .peach-react [data-search-shuffle]:focus-visible { outline: 2px solid var(--tungsten); outline-offset: 1px; }
 .peach-react [data-search-shuffle] svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .peach-react [data-search-shuffle][aria-busy="true"] svg { --strand-dash: 100; --strand-cycle: 1.2s; }
@@ -104,7 +103,7 @@
  * 窄屏它盖过返回键铺成一整条。一栏里摆不摆近作、视频排成格还是排成行，看的是那一栏自己的宽度。 */
 .peach-react [data-search-col] { container: searchcol / inline-size; min-width: 0; }
 
-/* 页签照复核分类那一排药丸：选中只有填充，未选中悬停只提字色；数用 Board 的计数徽标。 */
+/* 搜索范围沿用玻璃控件的悬停底色和 Board 的计数徽标。 */
 .peach-react [data-search-tabs] {
   display: flex;
   gap: 4px;
@@ -130,7 +129,7 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.peach-react [data-search-tabs] > button:hover { color: var(--ink); }
+.peach-react [data-search-tabs] > button:not([aria-selected="true"]):is(:hover, :focus-visible) { background: var(--glass-control-hover); color: var(--ink); }
 .peach-react [data-search-tabs] > button[aria-selected="true"] { background: var(--picked); color: var(--ink); }
 
 /* 门面一律圆片，和顶栏头像、厂牌药丸同一个形状；人是 40，公司是 28。 */
@@ -170,14 +169,67 @@
 .peach-react [data-search-meta] { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .peach-react [data-search-name] { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .peach-react [data-search-sub] { color: var(--muted); font-size: var(--fs-xs); }
-/* 作品格署名前那枚小圆头像：人是 `avatarInner` 的首字母垫底加图，关注作者是 `favatar` 一张图或首字母。 */
+/* 搜索作品署名复用卡片头像的取景和堆叠，按下拉栏的行高收紧尺寸。 */
+.peach-react [data-search-work-title] {
+  align-self: start;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.peach-react [data-search-credit] {
+  --metadata-hover-fill: var(--glass-control-hover);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  min-width: 0;
+  font-size: var(--fs-xs);
+}
+.peach-react [data-search-credit] [data-media-avatar] {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+.peach-react [data-search-credit] [data-media-avatar] > span:first-child { font-size: 10px; }
+.peach-react [data-search-credit] [data-media-avatars] {
+  --media-avatar-stack-base: 22px;
+  --media-avatar-stack-peek: 9px;
+  --media-avatar-stack-max: 58px;
+  --media-avatar-stack-inset: 1px;
+  --media-avatar-stack-top: 2px;
+  --media-avatar-stack-expanded: 17px;
+  flex-shrink: 1;
+  min-width: 30px;
+  height: 24px;
+  margin: 0;
+}
+.peach-react [data-search-credit] [data-media-who] { flex: none; max-width: calc(100% - 26px); }
+.peach-react [data-search-credit]:has([data-media-avatars]) [data-media-who] { max-width: calc(100% - 36px); }
+.peach-react [data-search-credit] [data-media-who] > svg { display: none; }
+.peach-react [data-search-credit] [data-search-author] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--ink-2);
+}
+.peach-react [data-search-credit] a[data-search-author]:is(:hover, :focus-visible) { color: var(--color-text-primary); }
+.peach-react [data-search-option="work"]:has([data-media-avatars]:is(:hover, :has(:focus-visible))) {
+  position: relative;
+  z-index: 1;
+}
+/* 关注作者头像沿用关注来源的署名。 */
 .peach-react [data-search-by] {
   position: relative;
-  display: inline-block;
-  width: 16px;
-  height: 16px;
-  margin-right: 6px;
-  vertical-align: -4px;
+  display: block;
+  flex: none;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   background: var(--hover);
 }
@@ -237,7 +289,7 @@
   grid-template-columns: repeat(auto-fill, minmax(clamp(96px, calc(20% - 4px), 200px), 1fr));
   gap: 4px;
 }
-.peach-react [data-search-option="work"]:focus-visible { outline: 2px solid var(--tungsten); outline-offset: -2px; }
+.peach-react :is([data-search-option="work"], [data-search-work-title]):focus-visible { outline: 2px solid var(--tungsten); outline-offset: -2px; }
 /* 行里的 span 一律截断裁切，这一排要让出焦点环。 */
 .peach-react [data-search-option] [data-search-peeks] {
   display: none;

@@ -34,7 +34,7 @@ import {
 } from '../follow-feed/follow-marks';
 import { FOLLOW_STATUS_URL } from '../follow-manage/follow-manage';
 import { openPhotoLightbox } from '../photo-lightbox/photo-lightbox-dialog';
-import { ModalClose } from '../components/modal-frame';
+import { StageClose } from '../components/modal-frame';
 import { queryClient } from '../query';
 import { addWant, fetchFollowWant, invalidateWants, removeWants, wantFollowKey, type Want } from '../wants/wants';
 import {
@@ -71,7 +71,7 @@ export function FollowDetailPage(props: FollowDetailProps) {
     if (result.isError && !gone(result.error)) return (
       <div data-stage-grid="" data-follow-detail="">
         <div data-detail-failure="">
-          <CloseStage onClose={actions.close} />
+          <StageClose onClose={actions.close} label={t('follow:shared.close')} />
           <DetailFailure detail={requestErrorMessage(result.error)} busy={result.isFetching} onRetry={() => void result.refetch()} />
         </div>
       </div>
@@ -79,7 +79,7 @@ export function FollowDetailPage(props: FollowDetailProps) {
     return (
       <div data-stage-grid="" data-follow-detail="">
         <div data-stage-media="" data-follow-detail-media="none">
-          <CloseStage onClose={actions.close} />
+          <StageClose onClose={actions.close} label={t('follow:shared.close')} />
           <div data-follow-detail-placeholder="">
             {result.isError ? <GoneNote onBack={actions.close} /> : null}
           </div>
@@ -103,11 +103,6 @@ function GoneNote({ onBack }: { onBack(): void }) {
     }} dangerouslySetInnerHTML={{ __html: noteHtml(t('follow:followDetail.itemGone'), { actionLabel: t('follow:followDetail.backToFollowing') }) }} />
   );
 }
-
-/** 关闭键。`id` 留着：Escape、点浮窗外面与壳的兜底都按 `#closeStage` 找它再点一下。 */
-const CloseStage = ({ onClose }: { onClose(): void }) => (
-  <ModalClose data-stage-close="" id="closeStage" title={t('follow:shared.close')} label={t('follow:shared.close')} onClick={onClose} />
-);
 
 function Detail({ data, context, mediaIndex, onMedia, mediaView, relatedLimit, helpers, actions }: FollowDetailProps & {
   data: FollowDetailData; context: FollowContext; onMedia(index: number | null): void;
@@ -208,7 +203,7 @@ function MediaFrame({ item, media, actions, onMedia, issues }: {
     <div ref={frame} data-stage-media="" data-follow-detail-media={kind || 'none'} data-framed={frameRatio ? '' : undefined}
       // oxlint-disable-next-line shadcn/no-inline-styles -- 画框比例取这一组图的尺寸
       style={{ '--follow-frame-ratio': frameRatio ? frameRatio.toFixed(4) : undefined } as CSSProperties}>
-      <CloseStage onClose={actions.close} />
+      <StageClose onClose={actions.close} label={t('follow:shared.close')} />
       {playable ? null : imageSrc ? (
         <img data-follow-detail-poster="" data-zoomable={slides.length ? '' : undefined} src={shown} alt={item.title}
           referrerPolicy="no-referrer"

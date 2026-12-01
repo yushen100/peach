@@ -13,6 +13,7 @@ import type { NotificationLimits } from '../../appearance/settings';
 import type { TopToolbarPreferences } from '../../appearance/top-toolbar';
 
 import type { SettingsStore } from '../../settings-store';
+import type { SidebarFilterPreferences } from '../../sidebar-filters';
 import type { Shortcut } from '../../keyboard-shortcut';
 import type { SyncedSettings } from './settings-data';
 
@@ -25,6 +26,7 @@ export interface PanelSettings {
   /** 预设格选一档时连强调色一起换（`@peach/appearance` 的 `chooseGlowPreset`）。 */
   accent: string;
   sidebarOrder: string[];
+  sidebarFilters?: SidebarFilterPreferences;
   batchSize: number;
   defaultSort: string;
   defaultSortDirection: string;

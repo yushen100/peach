@@ -1348,6 +1348,13 @@ describe('设计决定：作品卡、管理页与复核', () => {
       assert.ok(wide.links.every((link) => link.face === 'rgba(0, 0, 0, 0)'), '分类键自己铺了底，不是首页那副滑动玻璃');
       assert.deepEqual(wide.glide, current[0]!.box, '滑动玻璃没有落在当前那一类上');
 
+      const excluded = page.locator(`${JUNK_COUNT} [data-junk-view-link="dismissed"]`);
+      await excluded.hover();
+      assert.equal(await excluded.evaluate(link => getComputedStyle(link).backgroundColor), 'rgba(0, 0, 0, 0)');
+      const hovered = await read();
+      assert.deepEqual(hovered.glide, hovered.links.at(-1)!.box, '滑动玻璃没有跟到已排除入口');
+      await page.mouse.move(0, 0);
+
       // 紧凑密度下键缩一档，「查看位置」只剩图标，判断与移入回收站仍写字。
       await page.evaluate(() => { document.body.dataset.density = 'dense' });
       await page.waitForFunction(() => document.querySelector('#grid [data-junk-card] [data-junk-actions]')?.hasAttribute('data-compact'));

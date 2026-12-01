@@ -1,24 +1,17 @@
-import { useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEventHandler, type ReactNode, type RefObject } from 'react';
 import { Popover, VisuallyHidden } from 'react-aria-components';
-import { MENU_POPOVER_SURFACE } from '@/components/base/dropdown/menu-styles';
-import { Button } from '@/components/base/buttons/button';
-import { Select, SelectItem } from './select';
+import { MENU_ITEM, MENU_ITEM_INTERACTIVE, MENU_POPOVER_SURFACE } from '@/components/base/dropdown/menu-styles';
 import { appSettingsStore } from '../../appearance/settings';
 import { esc } from '../../core';
 import { errorMessage } from '../../api';
-import { MANAGE_MENU_SECTIONS, MANAGE_SECTIONS } from '../../application/navigation-items';
 import { NAVIGATION_GROUPS, navigationDefaults, navigationFixedKeys, normalizeNavigationOrder, type NavigationGroup } from '../../navigation-order';
 import { useSaveSettings } from '../settings-panel/settings-data';
 import type { SettingsSaveFeedback } from '../settings-panel/settings-panel-api';
 import { useSidebarReorder } from '../sidebar/use-sidebar-reorder';
-import { useCommitNavigationOrder } from '../sidebar/sidebar-order';
 import { showToast } from '../toaster';
 import { MenuDialog } from './menu-dialog';
 import { BoardTabs, type BoardTabsProps } from './board-tabs';
 import { spriteGlyph } from './sprite-glyph';
-import { useLibraryTints } from './library-tint';
-import { LibraryLabel } from './library-label';
-import { orderLibraries } from '../../library-catalog';
 import { t } from '../../i18n';
 import './navigation-order.css';
 
@@ -63,12 +56,12 @@ export function restoreNavigationOrder(order: NavigationOrder) {
   const previous = [...order.keys];
   order.commit([...order.defaults]);
   showToast(`navigation-reset-${order.label}`, {
-    html: t('shell:navigationOrder.resetDone'), alert: false, timeout: 6000,
+    html: esc(t('shell:navigationOrder.resetDone', { group: order.label })), alert: false, timeout: 6000,
     action: { label: t('shell:shared.undo'), run: () => order.commit(previous) },
   });
 }
 
-export function NavigationOrderMenu({ order }: { order: NavigationOrder }) {
+export function NavigationOrderMenu({ order, onPointerEnter }: { order: NavigationOrder; onPointerEnter?: PointerEventHandler<HTMLButtonElement> }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const reset = () => {
@@ -78,12 +71,14 @@ export function NavigationOrderMenu({ order }: { order: NavigationOrder }) {
   if (order.keys.join(',') === order.defaults.join(',')) return null;
   return <>
     <button ref={trigger} type="button" data-navigation-menu="" aria-label={t('shell:navigationOrder.menuLabel', { group: order.label })}
-      aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}><More aria-hidden="true" /></button>
+      aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)} onPointerEnter={onPointerEnter}><More aria-hidden="true" /></button>
     <Popover triggerRef={trigger} isOpen={open} onOpenChange={setOpen} placement="bottom end" offset={4}
       className={`peach-react ${MENU_POPOVER_SURFACE}`}>
       <MenuDialog aria-label={t('shell:navigationOrder.menuLabel', { group: order.label })} className="flex flex-col gap-1 outline-none">
-        <button type="button" className="rounded-md px-3 py-2 text-body-2-regular text-text-primary disabled:opacity-50"
-          onClick={reset}>{t('shell:navigationOrder.resetGroup')}</button>
+        <button type="button" data-copy-interact="" className={`${MENU_ITEM} ${MENU_ITEM_INTERACTIVE} px-3 text-body-2-regular`}
+          onClick={reset}><span data-copy-key="shell.navigationOrder.resetGroup">
+            {t('shell:navigationOrder.resetGroup', { group: order.label })}
+          </span></button>
       </MenuDialog>
     </Popover>
   </>;
@@ -124,64 +119,9 @@ export function NavigationOrderRows({ order, labels, render, fixed = [], reset =
       </div>)}
       <NavigationDropLine reorder={reorder} />
     </div>
-    {reset && order.keys.join(',') !== order.defaults.join(',') ? <Button variant="secondary" size="small"
-      onClick={() => restoreNavigationOrder(order)}>{t('shell:navigationOrder.resetGroup')}</Button> : null}
+    {reset ? <NavigationOrderMenu order={order} /> : null}
     <VisuallyHidden role="status" aria-live="polite">{reorder.announcement}</VisuallyHidden>
   </div>;
-}
-
-function GroupOrderPreferences({ group, feedback }: { group: NavigationGroup; feedback?: SettingsSaveFeedback }) {
-  const order = useNavigationOrder(group, feedback);
-  return <NavigationOrderRows order={order} labels={Object.fromEntries(NAVIGATION_GROUPS[group].items)} fixed={navigationFixedKeys(group)} />;
-}
-
-function ManageOrderPreferences({ feedback }: { feedback?: SettingsSaveFeedback }) {
-  const store = appSettingsStore();
-  useSyncExternalStore(store.subscribe, store.version);
-  const commit = useCommitNavigationOrder(store, 'manageOrder', feedback);
-  return <NavigationOrderRows order={{ label: t('shell:navigationOrder.manageMenu'), keys: store.value.manageOrder, defaults: MANAGE_MENU_SECTIONS, commit }}
-    labels={Object.fromEntries(MANAGE_SECTIONS.map(([key, label]) => [key, label]))} />;
-}
-
-const GROUP_GLYPHS = {
-  review: 'square-check-big', configuration: 'folder-cog', favorites: 'bookmark', jav: 'jav',
-  follow: 'rss', tags: 'tags', preferences: 'settings',
-} satisfies Record<NavigationGroup, string>;
-
-export function NavigationOrderPreferences({ feedback }: { feedback?: SettingsSaveFeedback } = {}) {
-  const [group, setGroup] = useState<NavigationGroup | 'manage' | 'libraries'>('manage');
-  return <div className="peach-react"><div className="flex flex-col gap-3">
-    <Select aria-label={t('shell:navigationOrder.group')} selectedKey={group} onSelectionChange={key => setGroup(key as typeof group)}>
-      <SelectItem id="manage" glyph="wrench">{t('shell:navigationOrder.manageMenu')}</SelectItem>
-      <SelectItem id="libraries" glyph="database">{t('shell:shared.library')}</SelectItem>
-      {(Object.keys(NAVIGATION_GROUPS) as NavigationGroup[]).map(key =>
-        <SelectItem key={key} id={key} glyph={GROUP_GLYPHS[key]}>{NAVIGATION_GROUPS[key].label}</SelectItem>)}
-    </Select>
-    {group === 'manage' ? <ManageOrderPreferences feedback={feedback} /> : group === 'libraries'
-      ? <LibraryOrderPreferences feedback={feedback} /> : <GroupOrderPreferences key={group} group={group} feedback={feedback} />}
-  </div></div>;
-}
-
-function LibraryOrderPreferences({ feedback }: { feedback?: SettingsSaveFeedback }) {
-  const store = appSettingsStore();
-  useSyncExternalStore(store.subscribe, store.version);
-  const libraries = [...useLibraryTints({ names: true }).values()].filter(row => row.name);
-  const save = useSaveSettings('library-order');
-  const commit = (keys: string[]) => {
-    store.value.libraryOrder = keys;
-    const persisted = store.save();
-    const report = feedback?.();
-    save.mutate({ libraryOrder: keys }, {
-      onSuccess: () => report?.('saved'),
-      onError: () => report?.(persisted ? 'local' : 'failed'),
-    });
-  };
-  return <>
-    <NavigationOrderRows order={{ label: t('shell:shared.library'), keys: orderLibraries(libraries, store.value.libraryOrder, row => row.id).map(row => row.id),
-      defaults: libraries.map(row => row.id), commit }} labels={Object.fromEntries(libraries.map(row => [row.id, row.name]))}
-      render={key => { const library = libraries.find(row => row.id === key); return library ? <LibraryLabel library={library} /> : key }} />
-    {save.isError ? <p role="alert">{t('shell:navigationOrder.librarySyncFailed', { error: errorMessage(save.error) })}</p> : null}
-  </>;
 }
 
 export function useNavigationDrag(group: NavigationGroup, list: RefObject<HTMLDivElement | null>, axis: 'x' | 'y', attribute = 'tab') {

@@ -23,6 +23,18 @@ Entries are written for users to scan: one sentence each, saying where something
 ### Fixed / 修复
 
 - **Desktop**: Open Peach from the macOS menu bar in your default browser (#896). / **桌面**：从 macOS 菜单栏在系统默认浏览器中打开 Peach（#896）。
+### Added / 新增
+
+- **Settings**: Show, hide, and reorder sidebar filter groups, and reset navigation, filters, or toolbar to their defaults. / **配置**：可显隐、拖动排序侧栏筛选分组，并分别恢复导航、筛选和工具栏默认。
+- **Library**: Choose the file to keep in a duplicate group and move the other files to trash (#135). / **馆藏**：可在重复组中选择要保留的文件，并将其余文件移入回收站（#135）。
+
+### Changed / 变更
+
+- **Library**: Open performer and author profiles from search suggestions and expand stacked avatars for works with multiple performers. / **馆藏**：可从搜索建议打开艺人和作者资料，并展开共演作品的堆叠头像。
+
+### Fixed / 修复
+
+- **Interface**: Align table header typography and hover feedback, restore thin detail close icons, and make light-theme sidebar dividers easier to see. / **界面**：统一列表表头和悬停反馈，恢复详情页细线关闭图标，并加深浅色侧栏分隔线。
 
 ## [0.64.0] - 2026-11-30
 

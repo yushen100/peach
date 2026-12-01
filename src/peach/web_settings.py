@@ -74,7 +74,8 @@ NAME_LANGUAGE_CHOICES = ("zh-CN", "ja", "en", "ja-local", "local-ja")
 #: 「想要」老片多久查一次、查几次放弃（`wants.cadence`）是定时查找读的，同样跟着账本走。
 #: 扫描与采集每趟向外部来源要多少（`library_processing.source_budget`）是后台任务读的，同样跟着账本走。
 SYNCED_SETTING_KEYS = frozenset({
-    "sidebarOrder", "manageOrder", "navigationOrders", "sortControls", "libraryOrder", "tableLayouts", "browsePreferences",
+    "sidebarOrder", "sidebarFilters", "manageOrder", "navigationOrders", "sortControls", "libraryOrder", "tableLayouts",
+    "browsePreferences",
     "followInitialDays", "postSetupTutorialDone",
     "organizeTemplates", "feedHideGroupCompilations", "feedHideSoloCompilations",
     "feedHideExcerpts", "searchHistoryLimit", "codePatterns", "performerNameLanguage", "taskSpeedMode",
@@ -95,6 +96,11 @@ class SettingsContract(Protocol):
 
 
 DEFAULT_MANAGE_ORDER = ('stats', 'taste', 'cleanup', 'follow', 'activity', 'configuration')
+SIDEBAR_FILTER_CHOICES = {
+    'catalog': ('storage', 'duration', 'region', 'releaseYear', 'orientation', 'creators', 'contentTags', 'videoProperties',
+                'followingTags', 'rating', 'resolution', 'size', 'release'),
+    'follow': ('storage', 'duration', 'contentTags'),
+}
 NAVIGATION_ORDERS = {
     'review': ('metadata_fields', 'creator_tags', 'code_creators', 'western_identity', 'performer_avatars',
                'studio_logos', 'fc2_markings', 'fc2_similarity', 'video_endcards'),
@@ -158,6 +164,19 @@ def sort_controls_patch(raw):
                     or len(set(entries)) != len(entries)):
                 raise UserValueError('api.settings.sortControlsInvalid')
     return normalise_sort_controls(raw)
+
+
+def normalise_sidebar_filters(raw):
+    if not isinstance(raw, dict):
+        return {}
+    return {context: list(dict.fromkeys(key for key in raw[context] if isinstance(key, str) and key in allowed))
+            for context, allowed in SIDEBAR_FILTER_CHOICES.items() if isinstance(raw.get(context), list)}
+
+
+def sidebar_filters_patch(raw):
+    if not isinstance(raw, dict) or not raw or raw != normalise_sidebar_filters(raw):
+        raise UserValueError('api.settings.sidebarFiltersInvalid')
+    return raw
 
 
 def normalise_navigation_orders(raw):
@@ -369,6 +388,7 @@ def q_settings(contract: SettingsContract, _args=None) -> dict:
     cadence = wants.cadence_from(payload)
     return {
         "sidebarOrder": normalise_sidebar_order(sidebar_order),
+        **({"sidebarFilters": normalise_sidebar_filters(payload["sidebarFilters"])} if "sidebarFilters" in payload else {}),
         **({"manageOrder": normalise_manage_order(payload["manageOrder"])} if "manageOrder" in payload else {}),
         **({"navigationOrders": normalise_navigation_orders(payload["navigationOrders"])} if "navigationOrders" in payload else {}),
         **({"sortControls": normalise_sort_controls(payload["sortControls"])} if "sortControls" in payload else {}),
@@ -425,6 +445,8 @@ def _source_budget_patch(body):
 
 def _navigation_patch(body):
     patch = {}
+    if "sidebarFilters" in body:
+        patch["sidebarFilters"] = sidebar_filters_patch(body["sidebarFilters"])
     if "navigationOrders" in body:
         patch["navigationOrders"] = navigation_orders_patch(body["navigationOrders"])
     if "sortControls" in body:
@@ -516,6 +538,8 @@ def _write_settings(contract: SettingsContract, patch: dict) -> None:
         except (TypeError, ValueError):
             current = {}
         current = current if isinstance(current, dict) else {}
+        if "sidebarFilters" in patch:
+            patch["sidebarFilters"] = {**normalise_sidebar_filters(current.get("sidebarFilters")), **patch["sidebarFilters"]}
         if "navigationOrders" in patch:
             patch["navigationOrders"] = {**normalise_navigation_orders(current.get("navigationOrders")),
                                          **patch["navigationOrders"]}

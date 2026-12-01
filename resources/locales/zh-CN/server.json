@@ -1126,6 +1126,7 @@
       "navigationOrdersInvalid": "导航排序需要已知分组与顺序数组",
       "performerNameLanguageInvalid": "performerNameLanguage 只收 zh-CN、ja、en、ja-local 或 local-ja",
       "sortControlsInvalid": "排序项设置需要有效分组、顺序和隐藏项数组",
+      "sidebarFiltersInvalid": "侧栏筛选的分组或顺序无效",
       "tableLayoutsInvalid": "表格列布局设置无效",
       "browsePreferencesInvalid": "浏览或外观偏好无效",
       "profileMissing": "profile {{profile}} 不存在",

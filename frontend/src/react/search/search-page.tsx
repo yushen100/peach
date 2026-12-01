@@ -12,7 +12,8 @@ import { useLayoutEffect, useReducer, useRef, type MouseEvent, type ReactNode } 
 import { createPortal } from 'react-dom';
 import { VisuallyHidden } from 'react-aria-components';
 import { ButtonLink } from '@/components/base/buttons/button';
-import { avatarInner } from '@peach/card-art';
+import { LinkButton } from '@/components/base/buttons/link-button';
+import { avatarInner, cardIdentity, entityAvatar } from '@peach/card-art';
 
 import { apiGet, apiSend, errorMessage } from '../../api';
 import { entityDisplayName } from '../../core/entity-names';
@@ -20,6 +21,7 @@ import { useEntityNames } from '../use-entity-names';
 import { TabCount } from '../components/board-tabs';
 import { PillTabList } from '../components/pill-tabs';
 import { composingKey } from '../components/ime';
+import { identityParts } from '../components/media-card';
 import { Note } from '../components/note';
 import { spriteGlyph } from '../components/sprite-glyph';
 import {
@@ -173,7 +175,7 @@ export function SearchPage(props: SearchProps) {
   const limit = props.historyLimit;
   const option = (entry: SearchOption): ReactNode => (
     <Row key={`${entry.type}:${entry.value}:${entry.index}`} entry={entry} active={entry.index === s.active}
-      helpers={props.helpers} onPick={op.pick} onPeek={op.peek} onRemove={op.remove} />
+      helpers={props.helpers} onPick={op.pick} onPeek={op.peek} onRemove={op.remove} onOpenCredit={op.openCredit} onOpenPath={op.openPath} />
   );
   const link = (group: MenuSection) => group.href ? (
     <a href={group.href} onMouseDown={keep} onClick={event => {
@@ -232,9 +234,15 @@ export function SearchPage(props: SearchProps) {
 
 /** 备好的下一批先把封面和头像拉进浏览器缓存：换上去的那一刻图是现成的，不先空一下灰格。 */
 function preloadImages(groups: SuggestGroup[], helpers: SearchProps['helpers']): void {
-  const html = groups.flatMap(group => group.items.flatMap(item => [
-    item.card ? helpers.coverHtml(item.card) : '', item.avatarHtml || '', item.whoAvatarHtml || '',
-  ])).join('');
+  const html = groups.flatMap(group => group.items.flatMap(item => {
+    const images = [item.card ? helpers.coverHtml(item.card) : '', item.avatarHtml || '', item.whoAvatarHtml || ''];
+    if (item.identity) {
+      const { kind, name, performers, refs } = cardIdentity(item.identity);
+      if (kind === 'performer') images.push(...performers.slice(0, 5).map((person, index) => entityAvatar(person, refs[index], kind)));
+      if (kind === 'creator') images.push(entityAvatar(name, item.identity.creator_entity, kind));
+    }
+    return images;
+  })).join('');
   const template = document.createElement('template');
   template.innerHTML = html;
   for (const image of template.content.querySelectorAll('img')) {
@@ -495,6 +503,7 @@ function createOps(props: () => SearchProps, s: Store, menu: () => HTMLElement |
   const openPath = (path: string) => { close(); input().blur(); props().actions.openPath?.(path) };
   const pick = (entry: SearchOption) => { close(); choose(entry) };
   const peek = (card: SuggestCard) => { close(); input().blur(); props().actions.openItem(card.id) };
+  const openCredit = (kind: string, name: string) => { close(); openEntity(kind, name) };
   const remove = async (value: string) => {
     s.historyRemovalError = '';
     bump();
@@ -580,7 +589,7 @@ function createOps(props: () => SearchProps, s: Store, menu: () => HTMLElement |
     if (isOpen()) paint();
     else bump();
   };
-  return { input: onInput, key, focus, close, pick, peek, remove, pickKind, openPath, prefetch, warm, reshuffle, rotatePlaceholder, setRecommend };
+  return { input: onInput, key, focus, close, pick, peek, openCredit, remove, pickKind, openPath, prefetch, warm, reshuffle, rotatePlaceholder, setRecommend };
 }
 
 function Tabs({ tabs, kind, onPick, wire }: {
@@ -607,9 +616,10 @@ function Tabs({ tabs, kind, onPick, wire }: {
 
 const keep = (event: MouseEvent) => event.preventDefault();
 
-function Row({ entry, active, helpers, onPick, onPeek, onRemove }: {
+function Row({ entry, active, helpers, onPick, onPeek, onRemove, onOpenCredit, onOpenPath }: {
   entry: SearchOption; active: boolean; helpers: SearchProps['helpers'];
   onPick(entry: SearchOption): void; onPeek(card: SuggestCard): void; onRemove(value: string): Promise<void>;
+  onOpenCredit(kind: string, name: string): void; onOpenPath(path: string): void;
 }) {
   useEntityNames();
   const shared = {
@@ -648,14 +658,51 @@ function Row({ entry, active, helpers, onPick, onPeek, onRemove }: {
   if (['asset', 'jav', 'post', 'photo', 'release'].includes(kind)) {
     /* 作品点开是详情，不是一个搜索词：整句标题填回搜索框，下一次搜索会因为其中任何一个字符对不上
        而落空。 */
-    const byline = [item.who, item.code ? item.title : ''].filter(Boolean).join(' · ');
+    const title = item.code ? item.title : '';
+    const identity = item.identity;
+    const credit = identity && cardIdentity(identity);
+    let byline: ReactNode;
+    if (identity && credit?.kind && item.id != null) {
+      const { avatar, who } = identityParts({ ...identity, id: item.id });
+      byline = <div data-search-credit="" onClick={event => {
+        const person = (event.target as Element).closest<HTMLElement>('[data-entity-kind][data-entity-name]');
+        if (!person) return;
+        event.stopPropagation();
+        onOpenCredit(person.dataset.entityKind!, person.dataset.entityName!);
+      }}>{avatar}{who}</div>;
+    } else if (item.followMedia && item.who) {
+      const authorHref = item.authorHref;
+      const label = <>
+        {item.whoAvatarHtml && <span data-search-by="" aria-hidden="true" dangerouslySetInnerHTML={{ __html: item.whoAvatarHtml }} />}
+        <span>{item.who}</span>
+      </>;
+      byline = <div data-search-credit="">
+        {authorHref ? <a href={authorHref} data-search-author="" data-inline-action="" onClick={event => {
+          event.stopPropagation();
+          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          onOpenPath(authorHref);
+        }}>{label}</a> : <span data-search-author="">{label}</span>}
+      </div>;
+    }
+    if (byline) {
+      return (
+        <div data-search-option="work" data-open-item={kind === 'asset' ? item.id : undefined} {...shared} onMouseDown={keep}>
+          <Cover card={item.card} helpers={helpers} />
+          <div data-search-meta="">
+            <LinkButton variant="secondary" data-search-name="" data-search-work-title="" title={title || undefined}>
+              {item.value}
+            </LinkButton>
+            {byline}
+          </div>
+        </div>
+      );
+    }
     return (
       <button type="button" data-search-option="work" data-open-item={kind === 'asset' ? item.id : undefined} {...shared} onMouseDown={keep}>
         <Cover card={item.card} helpers={helpers} />
-        <span data-search-meta=""><span data-search-name=""><span>{item.value}</span></span>
-          <span data-search-sub="">{item.whoAvatarHtml && byline
-            ? <span data-search-by="" aria-hidden="true" dangerouslySetInnerHTML={{ __html: item.whoAvatarHtml }} /> : null}
-            {byline}</span></span>
+        <span data-search-meta=""><span data-search-name="" title={title || undefined}><span>{item.value}</span></span>
+          <span data-search-sub="">{item.who || title}</span></span>
       </button>
     );
   }

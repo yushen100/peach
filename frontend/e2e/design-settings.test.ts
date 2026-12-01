@@ -607,7 +607,7 @@ describe('设计决定：设置、口味、统计与筛选玻璃', () => {
       await page.reload({ waitUntil: 'load' });
       await settle(page);
       await openPanel(page);
-      const row = page.locator(`${PANEL} [data-sidebar-add-row]`);
+      const row = page.locator(`${PANEL} #sidebarOrderSetting [data-sidebar-add-row]`);
       await row.scrollIntoViewIfNeeded();
       const shown = await row.evaluate((node) => {
         const probe = document.createElement('div');

@@ -1,5 +1,6 @@
-import { cardIdentity, entityAvatar, type FaceRef, type IdentityItem } from '@peach/card-art';
-import { entityDisplayName } from '../../core/entity-names';
+import type { IdentityItem } from '@peach/card-art';
+import { entityPath } from '@peach/legacy/core';
+import { discoveryCast } from '../components/cast-popover';
 import { followCompactWhen, followIdentity, followTitle } from '../follow-feed/follow-marks';
 import { groupMediaKinds, itemForMedia, type FollowItem, type FollowPage } from '../follow-feed/follow-feed';
 import type { OnlineAuthor } from '../follow/online-vocab';
@@ -34,9 +35,6 @@ export function pendingRecommendations(): SuggestGroup[] {
 /** 今年的日期去掉年份，往年的留着，同关注卡片列表里的写法。 */
 const day = (date: string) => date.startsWith(String(new Date().getFullYear())) ? date.slice(5, 10) : date.slice(0, 10);
 
-/** 署名只写第一位，共演再给总人数，同作品卡。 */
-const byline = (names: string[], total = names.length) => total > 1 ? t('catalog:searchSuggest.byline', { name: names[0], count: total }) : names[0] || '';
-
 /** 空搜索那一栏：一个请求取齐（`/api/search/recommendations`），在这里照各组的口径拼。某一份服务端
  *  没取到就是 null，只缺那一组。 */
 export async function searchRecommendations(request: Request): Promise<Recommendations> {
@@ -45,27 +43,19 @@ export async function searchRecommendations(request: Request): Promise<Recommend
     feeds?: { items?: Discovery[] } | null; authors?: { items?: OnlineAuthor[] } | null;
     latest?: Record<string, Latest>; words?: string[];
   };
-  const work = (card: SuggestCard, href: string | undefined, who: string, whoAvatarHtml = ''): SuggestItem => ({
+  const work = (card: SuggestCard, identity: IdentityItem, href?: string): SuggestItem => ({
     value: String(card.code || card.display_title || card.title || card.name || t('catalog:catalogList.untitled')),
     id: card.id, code: card.code, title: String(card.display_title || card.title || ''),
-    who, whoAvatarHtml, card, href,
+    identity, card, href,
   });
-  const library = (card: SuggestCard) => {
-    const { kind, name, coStarred, refs, total } = cardIdentity(card as IdentityItem);
-    if (!kind) return work(card, undefined, '');
-    const ref = kind === 'performer' ? refs[0] : (card as IdentityItem).creator_entity;
-    const shown = entityDisplayName(kind, name, ref?.id);
-    return work(card, undefined, coStarred ? byline([shown], total) : shown, entityAvatar(name, ref ?? null, kind));
-  };
   const discovered = (card: Discovery, href: string) => {
-    const refs = card.performer_refs || [];
-    const names = refs.length ? refs.map(ref => ref.name)
-      : String(card.performers || '').split(/[,，、;/]/).map(name => name.trim()).filter(Boolean);
-    const avatar = names[0] ? entityAvatar(names[0], (refs[0] as FaceRef | undefined) ?? null, 'performer') : '';
-    return work(card as unknown as SuggestCard, href, byline(names), avatar);
+    const refs = discoveryCast(card.performer_refs, card.performers);
+    return work(card as unknown as SuggestCard, {
+      is_jav: true, performers: refs.map(ref => ref.name), performer_entities: refs, performer_total: card.performer_total,
+    }, href);
   };
   const pools: Record<string, SuggestItem[] | null> = {};
-  pools.asset = bundle.items ? (bundle.items.items || []).map(library) : null;
+  pools.asset = bundle.items ? (bundle.items.items || []).map(card => work(card, card as IdentityItem)) : null;
 
   const jav: Discovery[] | null = bundle.jav ? bundle.jav.items || [] : null;
   pools.jav = jav && jav.map(card => discovered(card, `/assets/${card.asset_id || card.id}`));
@@ -97,9 +87,11 @@ export async function searchRecommendations(request: Request): Promise<Recommend
         const source = context.sources.find(source => source.id === item.source_id);
         const sources = source?.author_key ? context.sources.filter(row => row.author_key === source.author_key) : source ? [source] : [];
         const identity = followIdentity(item, sources, context);
+        const authorHref = identity.entityName ? entityPath('creator', identity.entityName)
+          : identity.authorKey ? `/follow?author=${encodeURIComponent(identity.authorKey)}` : undefined;
         const image = media === 'images' ? item.media_items?.find(entry => entry.media_kind === 'image') : undefined;
         (media === 'images' ? photos : posts).push({ value: followTitle(item), id: item.id, who: identity.author,
-          whoAvatarHtml: identity.avatar, href: `/posts/${item.id}`, followMedia: media, mediaIndex: image?.index ?? null,
+          whoAvatarHtml: identity.avatar, authorHref, href: `/posts/${item.id}`, followMedia: media, mediaIndex: image?.index ?? null,
           card: { id: item.id, thumb_url: image?.thumb_url || item.thumb_url },
         });
       }

@@ -22,8 +22,8 @@
   [data-section-page=inline]>[data-section-toc] [data-section-toc-items]:not([data-inline-toc-expanded]){display:none}
   [data-section-page=inline]>[data-section-toc] a{white-space:normal}
   [data-section-page=inline]>[data-toc-content] [id]{scroll-margin-top:calc(8px + var(--settings-nav-offset, 0px))}
-  [data-inline-toc-toggle]{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:4px 0;color:var(--color-text-secondary);font-size:var(--fs-sm);cursor:pointer}
-  [data-inline-toc-toggle]:hover{color:var(--color-text-primary)}
+  [data-inline-toc-toggle]{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;padding:4px 8px;border-radius:8px;background:transparent;color:var(--color-text-secondary);font-size:var(--fs-sm);cursor:pointer}
+  [data-inline-toc-toggle]:is(:hover,:focus-visible){background:var(--color-background-primary-hover);color:var(--color-text-primary)}
   [data-inline-toc-toggle]:focus-visible{outline:2px solid var(--color-border-focus-ring);outline-offset:3px}
   [data-inline-toc-toggle][aria-expanded=true] svg{rotate:180deg}
 }

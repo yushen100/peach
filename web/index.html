@@ -81,7 +81,7 @@ if(location.pathname==='/wall')document.documentElement.setAttribute('data-wall-
 <symbol id="i-video" viewBox="0 0 24 24"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5" /><rect x="2" y="6" width="14" height="12" rx="2" /></symbol>
 <symbol id="i-scan-search" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" /><path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" /><circle cx="12" cy="12" r="3" /><path d="m16 16-1.9-1.9" /></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol>
-  <symbol id="i-panel-left" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M9 3v18" /></symbol>
+  <symbol viewBox="0 0 24 24" id="ri-side-bar-fill"><path d="M3 3H21C21.5523 3 22 3.44772 22 4V20C22 20.5523 21.5523 21 21 21H3C2.44772 21 2 20.5523 2 20V4C2 3.44772 2.44772 3 3 3ZM9 5V19H20V5H9Z"></path></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></symbol>
   <symbol id="i-columns-2" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M12 3v18" /></symbol>
   <symbol id="i-layout-grid" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" /><rect width="7" height="7" x="14" y="14" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" /></symbol>
@@ -231,7 +231,7 @@ if(location.pathname==='/wall')document.documentElement.setAttribute('data-wall-
 </svg>
 
 <header class="top">
-  <button class="ib" id="filterBtn" title="导航与筛选" aria-label="展开导航与筛选" data-i18n-title="shell:chrome.navigationTitle" data-i18n-aria-label="shell:sidebar.expand"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-panel-left"/></svg><span data-glass-drift aria-hidden="true"><span data-drift="b"><span></span></span><span data-drift="a"><span></span></span></span></button>
+  <button class="ib" id="filterBtn" title="导航与筛选" aria-label="展开导航与筛选" data-i18n-title="shell:chrome.navigationTitle" data-i18n-aria-label="shell:sidebar.expand"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ri-side-bar-fill"/></svg><span data-glass-drift aria-hidden="true"><span data-drift="b"><span></span></span><span data-drift="a"><span></span></span></span></button>
   <a class="brand" href="#" id="brandHome" aria-label="选择媒体库" data-i18n-aria-label="shell:libraryPicker.choose"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-database"/></svg></span><h1 class="disp" data-i18n="shell:libraryPicker.allLibraries">全部媒体库</h1><svg class="board-library-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m5 6 3-3 3 3M5 10l3 3 3-3"/></svg></a>
   <button class="ib searchback" id="searchBack" title="退出搜索" aria-label="退出搜索" data-i18n-title="shell:chrome.exitSearch" data-i18n-aria-label="shell:chrome.exitSearch"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevron-left"/></svg><span data-glass-drift aria-hidden="true"><span data-drift="b"><span></span></span><span data-drift="a"><span></span></span></span></button>
   <div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg>

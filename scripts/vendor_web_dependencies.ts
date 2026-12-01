@@ -107,7 +107,7 @@ const lucideIcons = new Map([
   // 女优资料页头（ADR-0069）：名字那一行的别名，右侧资料表的生日、身材、出道与出演期间。
   ["id-card", "id-card"], ["cake", "cake"], ["ruler", "ruler"], ["flag", "flag"],
   ["calendar-range", "calendar-range"],
-  ["home", "home"], ["panel-left", "panel-left"], ["search", "search"],
+  ["home", "home"], ["search", "search"],
   ["layout-grid", "layout-grid"], ["square-check-big", "square-check-big"],
   ["columns-2", "columns-2"],
   ["refresh-cw", "refresh-cw"], ["user-round", "user-round"], ["tags", "tags"],
@@ -284,7 +284,7 @@ index = index.replaceAll(/\/vendor\/videojs\/[0-9.]+\//g, `/vendor/videojs/${ver
 // 其余六枚同样只给设置导航：那一列整列必须同一家，Lucide 与 Remix 的笔画差一档。
 // 「这台电脑」取 `macbook-line`：Remix 的笔记本电脑就叫这个名字，没有 `laptop-*`。
 const remixIcons = ["palette-line", "layout-grid-line", "play-circle-line", "search-line", "rss-line", "shield-check-line",
-  "macbook-line"];
+  "macbook-line", "side-bar-fill"];
 const remixSprite = lfText("node_modules", "remixicon", "fonts", "remixicon.symbol.svg");
 for (const name of remixIcons) {
   const pattern = new RegExp(`<symbol[^>]*id="ri-${name}"[^>]*>[\\s\\S]*?<\\/symbol>`);
@@ -293,7 +293,7 @@ for (const name of remixIcons) {
   index = index.replace(pattern, symbol);
 }
 stage("web/vendor/remixicon-LICENSE.txt", lfText("node_modules", "remixicon", "License"));
-stage("web/vendor/remixicon-ORIGIN.md", `# Remix Icon ${versions.remixicon}\n\n- npm 包：\`remixicon@${versions.remixicon}\`\n- npm lock integrity：\`${integrity("remixicon")}\`\n- 许可证：Remix Icon License v1.0，见 \`remixicon-LICENSE.txt\`。\n- 消费者：设置导航七枚内联 symbol，其中 \`palette-line\` 同时给侧栏底部那枚配色钮。完整候选由本地 HTML 审查。\n`);
+stage("web/vendor/remixicon-ORIGIN.md", `# Remix Icon ${versions.remixicon}\n\n- npm 包：\`remixicon@${versions.remixicon}\`\n- npm lock integrity：\`${integrity("remixicon")}\`\n- 许可证：Remix Icon License v1.0，见 \`remixicon-LICENSE.txt\`。\n- 消费者：设置导航、侧栏底部配色按钮与侧栏切换按钮。\n`);
 stage("web/index.html", index);
 
 let player = text("frontend", "src", "player", "videojs.ts");

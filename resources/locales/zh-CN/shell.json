@@ -563,8 +563,8 @@
     "menuLabel": "{{group}}排序设置",
     "moveDown": "下移 {{name}}",
     "moveUp": "上移 {{name}}",
-    "resetDone": "已恢复本组默认顺序",
-    "resetGroup": "恢复本组默认顺序",
+    "resetDone": "已恢复{{group}}默认顺序",
+    "resetGroup": "恢复{{group}}默认顺序",
     "syncFailed": "顺序已保存到本机，同步失败。{{error}}"
   },
   "networkBanner": {
