@@ -95,6 +95,9 @@ jobs:
       version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # 旧版客户端兼容核对要读每个已发布版本标签里的源码（ADR-0120）；默认的浅检出不带标签。
+          fetch-depth: 0
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.14'
@@ -146,7 +149,7 @@ jobs:
         run: '& ./scripts/test.ps1 -Scope packaging -Focus test_desktop_installer'
       - name: 构建独立目录包与安装包
         shell: pwsh
-        run: '& ./scripts/build_windows.ps1 -Installer -CloudflaredPath "$env:RUNNER_TEMP/cloudflared.exe" -FFmpegPath "$env:RUNNER_TEMP/ffmpeg-build/ffmpeg" -UntruncPath "$env:RUNNER_TEMP/untrunc-build/untrunc"'
+        run: '& ./scripts/build_windows.ps1 -Installer -RequireReporting -CloudflaredPath "$env:RUNNER_TEMP/cloudflared.exe" -FFmpegPath "$env:RUNNER_TEMP/ffmpeg-build/ffmpeg" -UntruncPath "$env:RUNNER_TEMP/untrunc-build/untrunc"'
       - name: 上传 Windows 构建的浏览器 source maps
         shell: pwsh
         env:
@@ -176,6 +179,13 @@ jobs:
           Copy-Item scripts/smoke_split_update.py release/smoke_split_update.py
           python scripts/changelog.py --notes '${{ steps.version.outputs.version }}' --to release/RELEASE_NOTES.md
           if ($LASTEXITCODE -ne 0) { throw 'CHANGELOG.md 缺这一版的一节，不发没有说明的版本' }
+      # 已装版本的更新代码改不了：用支持范围内每个版本标签里的代码原样读这一版的真实制品，
+      # 有一个版本装不上就不交出候选制品（ADR-0120）。取不到版本标签时同样失败，不跳过。
+      - name: 核对支持范围内的旧版客户端能升级到这一版
+        shell: pwsh
+        run: |
+          & ./.venv/Scripts/python.exe scripts/update_compat.py --packages release --version '${{ steps.version.outputs.version }}'
+          if ($LASTEXITCODE -ne 0) { throw '支持范围内的旧版客户端装不上这一版' }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: desktop-candidate
@@ -337,7 +347,7 @@ jobs:
           .venv/bin/python scripts/fetch_cloudflared_macos.py --arch '${{ matrix.arch }}' --destination "build/media-macos/${{ matrix.arch }}/cloudflared"
           .venv/bin/python scripts/fetch_sparkle_macos.py --destination "build/media-macos/${{ matrix.arch }}/sparkle"
       - name: 构建独立应用与拖放安装镜像
-        run: .venv/bin/python scripts/build_macos_standalone.py --target-arch '${{ matrix.arch }}' --destination release
+        run: .venv/bin/python scripts/build_macos_standalone.py --target-arch '${{ matrix.arch }}' --destination release --require-reporting
       - name: 上传 macOS 构建的浏览器 source maps
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
@@ -613,6 +623,7 @@ jobs:
             PEACH_LIBRARY_SENTRY_DSN
             POSTHOG_PROJECT_TOKEN
             POSTHOG_HOST
+            PEACH_REQUIRE_REPORTING=1
           # ghcr 包页显示 description；带上这一版的发行说明链接，镜像页能直接点到更新内容。
           labels: |
             org.opencontainers.image.version=${{ steps.version.outputs.version }}
