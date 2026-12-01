@@ -190,7 +190,7 @@ class AskUntilValidTests(_Case):
             from peach import cli
             self.assertEqual(cli._local(caught.exception), 'No valid answer for "Port" after 3 attempts.')
             self.assertEqual(caught.exception.message, "「Port」连续 3 次没有拿到有效值。")
-            self.assertIn("these 2 folders", onboarding.scan_question(["a", "b"]).prompt)
+            self.assertIn("these 2 directories", onboarding.scan_question(["a", "b"]).prompt)
 
 
 class ConfigureTests(_Case):
