@@ -315,7 +315,7 @@
     "fields": {
       "q": "Library keyword or code",
       "performer": "Performer",
-      "studio": "Studio",
+      "studio": "Label",
       "tag": "Tags",
       "year": "Release year",
       "period": "Release date",
@@ -666,7 +666,7 @@
     "sourceUser": "Edited by you",
     "sourceScan": "File name",
     "sourceReview": "Reviewed: {{source}}",
-    "sourceStudioNameVariant": "Studio name standardized after review",
+    "sourceStudioNameVariant": "Label name standardized after review",
     "sourceScript": "Script: {{source}}",
     "restore": "Restore",
     "restoreTip": "Hand back to automatic fetching and refill on the next run",

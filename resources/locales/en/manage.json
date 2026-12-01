@@ -192,7 +192,7 @@
     "endpoint": "JSON API URL",
     "fieldPath": "{{field}} field path",
     "fieldPerformers": "Performers (text array)",
-    "fieldStudio": "Studio",
+    "fieldStudio": "Label",
     "fieldTags": "Tags (text array)",
     "formLabel": "Metadata source settings",
     "help": "Enter a public JSON API and the response field paths, such as data.title. The code field verifies the video's identity.",

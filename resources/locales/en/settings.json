@@ -214,7 +214,7 @@
     "description": "Share existing public metadata and proposed corrections weekly. Peach distributes reviewed contributions to cut down on repeated lookups.",
     "independent": "Personal display names and nicknames are not submitted automatically as translations.",
     "fields": "What is shared",
-    "works": "Work codes, original titles, performers, studios, series, release dates and field provenance.",
+    "works": "Work codes, original titles, performers, labels, series, release dates and field provenance.",
     "entities": "Public source IDs, scraped aliases, profiles and relationships for performers, studios and agencies.",
     "decisions": "Manually edited public fields, controlled manual tags, tag mapping decisions, and explicitly submitted Chinese performer names with references.",
     "images": "Public cover references and manual crop image digests, dimensions and coordinates. No images are sent.",

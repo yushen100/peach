@@ -17,9 +17,9 @@
     "noStudios": "No studios yet",
     "noTags": "No tags yet",
     "noVideos": "No videos yet",
-    "onlineCreatorsHint": "Add follow sources and fetch content to see their creators here.",
-    "onlineHint": "Add follow sources and fetch content to see their metadata here.",
-    "onlineTagsHint": "Add follow sources and fetch content to see their tags here.",
+    "onlineCreatorsHint": "Add sources to follow and fetch content to see their creators here.",
+    "onlineHint": "Add sources to follow and fetch content to see their metadata here.",
+    "onlineTagsHint": "Add sources to follow and fetch content to see their tags here.",
     "startCollection": "Add a media directory or follow a source to start your collection.",
     "studios": "Studios",
     "viewAll": "View all content"
