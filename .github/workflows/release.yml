@@ -149,7 +149,7 @@ jobs:
         run: '& ./scripts/test.ps1 -Scope packaging -Focus test_desktop_installer'
       - name: 构建独立目录包与安装包
         shell: pwsh
-        run: '& ./scripts/build_windows.ps1 -Installer -CloudflaredPath "$env:RUNNER_TEMP/cloudflared.exe" -FFmpegPath "$env:RUNNER_TEMP/ffmpeg-build/ffmpeg" -UntruncPath "$env:RUNNER_TEMP/untrunc-build/untrunc"'
+        run: '& ./scripts/build_windows.ps1 -Installer -RequireReporting -CloudflaredPath "$env:RUNNER_TEMP/cloudflared.exe" -FFmpegPath "$env:RUNNER_TEMP/ffmpeg-build/ffmpeg" -UntruncPath "$env:RUNNER_TEMP/untrunc-build/untrunc"'
       - name: 上传 Windows 构建的浏览器 source maps
         shell: pwsh
         env:
@@ -347,7 +347,7 @@ jobs:
           .venv/bin/python scripts/fetch_cloudflared_macos.py --arch '${{ matrix.arch }}' --destination "build/media-macos/${{ matrix.arch }}/cloudflared"
           .venv/bin/python scripts/fetch_sparkle_macos.py --destination "build/media-macos/${{ matrix.arch }}/sparkle"
       - name: 构建独立应用与拖放安装镜像
-        run: .venv/bin/python scripts/build_macos_standalone.py --target-arch '${{ matrix.arch }}' --destination release
+        run: .venv/bin/python scripts/build_macos_standalone.py --target-arch '${{ matrix.arch }}' --destination release --require-reporting
       - name: 上传 macOS 构建的浏览器 source maps
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
@@ -623,6 +623,7 @@ jobs:
             PEACH_LIBRARY_SENTRY_DSN
             POSTHOG_PROJECT_TOKEN
             POSTHOG_HOST
+            PEACH_REQUIRE_REPORTING=1
           # ghcr 包页显示 description；带上这一版的发行说明链接，镜像页能直接点到更新内容。
           labels: |
             org.opencontainers.image.version=${{ steps.version.outputs.version }}

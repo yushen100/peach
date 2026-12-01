@@ -5362,6 +5362,16 @@ class ReleaseRehearsalGateTests(unittest.TestCase):
         self.assertLessEqual(split[0], gate[0])
         self.assertLess(gate[0], upload[0])
 
+    def test_every_release_build_requires_the_reporting_targets(self):
+        """缺 DSN 的构建照常产出安装包，只是不再上报；三个平台的发行构建都要带上强制开关。"""
+        switches = {"scripts/build_windows.ps1": "-RequireReporting",
+                    "scripts/build_macos_standalone.py": "--require-reporting",
+                    "docker/build-push-action": "PEACH_REQUIRE_REPORTING=1"}
+        steps = [step for job in release_workflow_jobs().values() for step in job["steps"]]
+        builds = {entry: [step for step in steps if entry in step] for entry in switches}
+        self.assertEqual({entry: len(found) for entry, found in builds.items()}, dict.fromkeys(switches, 1))
+        self.assertEqual([entry for entry, found in builds.items() if switches[entry] not in found[0]], [])
+
 
 class R2ReleaseTests(unittest.TestCase):
     def test_publication_preserves_existing_index_and_verifies_published_metadata(self):
