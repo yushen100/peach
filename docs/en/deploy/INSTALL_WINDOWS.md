@@ -1,4 +1,4 @@
-<!-- translated-from: docs/deploy/INSTALL_WINDOWS.md sha256:5ab58138a95c -->
+<!-- translated-from: docs/deploy/INSTALL_WINDOWS.md sha256:f5460a9bbcf2 -->
 
 # Windows installation and first use
 
@@ -23,7 +23,7 @@ The lite installer first gathers and verifies the tools in a temporary folder, t
 3. Installer: double-click it, choose an install folder, follow the prompts, and select "Launch Peach" on the last step. Portable package: right-click the ZIP file and choose **Extract All**. Keep the whole `Peach` folder; don't take out only `Peach.exe`. Then double-click `Peach.exe`.
 4. Your browser opens the first-time setup page.
 5. Add media folders (you can pick them with **Choose directory**), choose who can access Peach, whether to set an access password, and whether to scan right away, then submit.
-6. After setup, Peach opens your library, and a setup guide appears in the lower-right corner. You can follow it or skip each step.
+6. After setup, Peach opens your library, and a hint next to the compass button in the top toolbar invites you to open the guided tour. You can follow it or end it right away.
 
 The Windows packages aren't code-signed, so Windows may warn that the app is unrecognized. Before you decide to run it, make sure the file comes from this project's Releases page and its hash matches `SHA256SUMS.txt`.
 

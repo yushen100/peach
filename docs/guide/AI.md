@@ -48,7 +48,7 @@ Peach 只允许在自己的电脑或局域网里直接访问时使用保存的 A
 - Peach 不跟随重定向，请填写服务实际的接口地址。
 - 改了地址后要重新填写这个地址对应的 API Key，再点「读取模型」。
 
-OpenAI 的「API 接入点」另有「Magpie」一项，用于同一台电脑上的 Magpie；按界面提示，密钥填 `magpie-peach` 可以让用量归到 Peach。
+OpenAI 的「API 接入点」另有「Magpie」一项。[Magpie](https://github.com/yetone/magpie) 是一个开源的本机 AI 网关，把你已有的各家订阅和 API Key 汇成一个 OpenAI 兼容接口。它和 Peach 装在同一台电脑上时选这一项，Peach 会填好它的默认本机地址和端口，端口改过的话照实填写。密钥填 `magpie-peach`，Magpie 的用量页就把这些请求记在 Peach 名下。
 
 ### 添加自定义服务商
 

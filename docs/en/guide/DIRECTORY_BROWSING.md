@@ -1,4 +1,4 @@
-<!-- translated-from: docs/guide/DIRECTORY_BROWSING.md sha256:23d9af84e2fa -->
+<!-- translated-from: docs/guide/DIRECTORY_BROWSING.md sha256:6c3de1693da6 -->
 
 # Directory browsing
 
@@ -49,7 +49,7 @@ Neither directory browsing nor setting credits moves or renames media files. Dir
 
 ## Cards and list
 
-The **Cards / List** switch on the right side of the video area changes the display. The home page and profile pages share it, and the current browser remembers your choice. The list shows the cover, name, credits, duration, size, and play count. On narrow screens, duration and size are shown under the name.
+The **Cards / List** switch on the right side of the video area changes the display. The home page and profile pages share it, and your choice is saved in Peach and shared by all devices. The list shows the cover, name, credits, duration, size, and play count. On narrow screens, duration and size are shown under the name.
 
 - The list shows 20 videos per page by default; you can choose 10, 20, 50, or 100. After you change pages or the page size, the page returns to the top of the table.
 - The sort buttons at the top, such as release date, rating, and duration, share the current sort with the list's sort menu and column headers. Sorting applies to the whole filtered result.

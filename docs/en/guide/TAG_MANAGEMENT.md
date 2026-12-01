@@ -2,11 +2,11 @@
 kind: howto
 ---
 
-<!-- translated-from: docs/guide/TAG_MANAGEMENT.md sha256:b4d82e6f97e3 -->
+<!-- translated-from: docs/guide/TAG_MANAGEMENT.md sha256:1ca0e2840ed0 -->
 
 # Manage tags
 
-This document is for people who use Peach. It covers how to organize local and online tags: renaming, merging, hiding, blocking content by tag, adding manual tags to content, and how scraped tags are classified. For the tag-related APIs, see [API reference](../dev/API.md).
+This document is for people who use Peach. It covers how to organize local and online tags: renaming, merging, hiding, blocking content by tag, adding manual tags to content, and how scraped tags are classified. To create tags, assign videos to tags in bulk, or edit a tag's aliases and description, see [Rosters](ROSTER.md). For the tag-related APIs, see [API reference](../dev/API.md).
 
 ## Enter management mode
 
@@ -18,7 +18,11 @@ On the **Tags** page, choose **Local** or **Online**, then click the pencil icon
 
 ## Rename
 
-In management mode, click the pencil icon inside a tag, enter a name, and click **Preview changes**. After you confirm the number of items and the name, click **Rename tag**. Browsing mode keeps only the favorite button; the edit button appears only in management mode.
+Local tags: In management mode, click the pencil icon inside a tag to open **Edit profile**, enter the new name in **Primary name**, and click **Save**. The same window also lets you change aliases and the description; see [Rosters](ROSTER.md#edit-a-profile).
+
+Online tags: In management mode, click the pencil icon inside a tag, enter a name, and click **Preview changes**. After you confirm the number of items and the name, click **Rename tag**.
+
+Browsing mode keeps only the favorite button; the edit button appears only in management mode.
 
 - The tag's identity stays the same, and the old name is kept as an alias. Tags on videos, source term classifications, favorite names, and per-item hide choices all move with it. Later scraping that encounters the old name assigns it to this tag.
 - If the new name already belongs to another tag, merge them instead.

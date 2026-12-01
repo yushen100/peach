@@ -1,4 +1,4 @@
-<!-- translated-from: docs/deploy/OPERATIONS.md sha256:e70fe19f86a4 -->
+<!-- translated-from: docs/deploy/OPERATIONS.md sha256:4d6ec61fd1b8 -->
 
 # Daily use and maintenance
 
@@ -30,7 +30,7 @@ If the first-time setup page appears even though you already have a collection, 
 
 The first-time setup page is served by a temporary service that listens only on the local loopback address (default port 8900), so you can open it only on the computer that runs Peach. After a successful submit, the tray switches to the regular service automatically. You don't need to restart the tray.
 
-After you submit, Peach opens and a setup tour appears in the lower-right corner. It lists the collection, fetch credentials, browser history, follows, follow credentials, and review. You can skip each item (and undo the skip for a short time). The tour disappears once you complete or skip every item. Tour progress is saved only in the current browser. If you chose to import browser history, the Taste page opens first.
+After you submit, Peach opens and a hint next to the compass button in the top toolbar says "Open the guided tour here". The **Get started** tab of the tour window lists steps such as connecting media folders, checking the first scan, and opening your library. You can follow them or end the tour right away. Tour progress is saved in Peach and shared by all devices. See [Guided tour](../guide/INTERFACE.md#guided-tour). If you chose to import browser history, the Taste page opens first.
 
 ## Scanning and libraries
 
@@ -219,18 +219,68 @@ The player's progress bar can reuse existing Jellyfin Trickplay files, BIF files
 
 ## File organizing
 
+Organizing actually renames or moves media files and updates their paths in the database to match. Sources in local directories, on SMB, and on mounted cloud drives can all be organized. If you only want to change which profiles videos belong to without touching files, use [Rosters](../guide/ROSTER.md#assign-videos-to-a-profile) or [directory purposes](../guide/DIRECTORY_BROWSING.md#set-a-directorys-purpose).
+
 Go to **Manage → Library tools → Organize files**:
 
 1. Choose **Storage to organize**. You can type a directory into the path box on the right. The folder button next to it opens a directory picker on the computer that runs Peach; when you're accessing remotely or the picker isn't available, type the path. An empty path means the whole source; a specified directory includes its subdirectories. The path must belong to the selected source, and switching sources clears the path.
-2. Fill in a file name template and a directory template if needed. If both are empty, Peach only cleans up names. If you fill in a template, Peach also renames files or moves them into directories according to the template. The directory template starts from the specified path, or from the source root if the path is empty.
+2. Fill in a file name template and a directory template if needed, or pick a common combination under **Apply a template**. If both are empty, Peach only cleans up names. If you fill in a template, Peach also renames files or moves them into directories according to the template. The directory template starts from the specified path, or from the source root if the path is empty.
 3. Select **Preview** to check the scope and the change for each file. After changing the path, source, or templates, preview again.
-4. Select **Organize now**. Items whose target already exists are skipped.
+4. Select **Organize now**, check the scope in the confirmation dialog, and confirm.
 
 Name cleanup removes decorative symbols, emoji, the replacement character `�`, private-use characters, and invisible characters. It keeps normal text, common punctuation, units, sequence numbers, and extensions. If cleanup can't produce a valid name, the original name is kept. Fully garbled names aren't guessed back.
 
-For a batch that has run, **Roll back last batch** restores the names, locations, and paths in the database.
+### Write templates
 
-**Organize now** and **Roll back last batch** for PikPak check the cloud directories through CloudDrive. Under **Push discovery**, configure a unique CloudDrive path prefix for each PikPak media root, and configure a CloudDrive root directory token that can access that WebDAV account. Previewing alone doesn't need a CloudDrive connection. When both the file name and the directory change, Peach first renames the file in its original directory and then moves it into the target directory. It updates the path in the database only after the cloud confirms, and checks for up to 90 seconds after committing. If the location is still unclear, the task stops and keeps its records. **Roll back last batch** first handles PikPak batches that are waiting for confirmation, then reverts the actual steps after confirming the cloud location.
+The **File name template** sets the new file name; the extension stays the same. The **Directory template** sets which folder level the file goes into. Separate levels with `/`, and leave it empty to rename in place. Click a parameter under **Insert parameter** to insert its placeholder at the cursor. **Example path** shows the template's result live, using sample metadata.
+
+| Placeholder | Value |
+| --- | --- |
+| `{code}` | Code |
+| `{title}` | Title |
+| `{studio}` | Label |
+| `{series}` | Series |
+| `{year}` | Release year |
+| `{actors}` | Performers, up to the first 4, separated by the Chinese enumeration comma `、` |
+| `{cd}` | Part number, detected from the original file name |
+| `{mosaic}` | Censored or uncensored; has a value only when the video is confirmed to be uncensored |
+| `{definition}` | Quality, by the shorter side of the picture: 4K, 1440p, 1080p, 720p, or 480p |
+
+- Text in square brackets is left out entirely when a field inside it is empty. For example, `{code}[ {title}]` becomes just the code when there's no title.
+- When a placeholder outside square brackets has no value, the file is skipped with the reason "Missing field".
+- Placeholders use only confirmed metadata; metadata waiting for confirmation isn't used. Characters that Windows doesn't allow in names are replaced with `_`.
+- Templates can't contain a drive letter, start with a separator, or contain `.` or `..`. File name templates can't contain directory separators; put levels in the directory template.
+- When you confirm a run, Peach remembers both templates for that source and fills them in the next time you choose it. After a cloud download is imported, Peach organizes that video with the templates remembered for its source. Sources without remembered templates aren't organized, and PikPak cloud downloads aren't organized automatically either. qBittorrent downloads keep their original paths; see [Local download](../guide/LOCAL_DOWNLOAD.md).
+
+### Preview and run
+
+- **Preview** is read-only and changes neither files nor the database. The result shows how many files will be renamed or moved, how many already have their target names, and the reasons for skipping: storage not mounted, missing field, outside the storage root, target already exists, different drive, or path too long. The page lists only the first 8 rows; the full plan is in the plan CSV under `generated/` in the data directory.
+- **Organize now** runs as a background task. You can follow its progress on the card and in **Tasks**. Before it runs, Peach backs up the database automatically; for how many backups are kept, see [Retention](#retention).
+- A run first moves junk files in the organize scope with strong enough evidence to the trash, using the same rules as automatic quarantine in [Junk files](#junk-files), and then organizes the remaining files.
+- Files are renamed or moved only within the same drive; items that would cross drives are skipped. Items whose target is taken or whose source file is gone at run time are reported separately and don't affect the other files. If writing to the database fails, Peach undoes that file's rename or move.
+
+### Roll back the last batch
+
+**Roll back last batch** moves the files from the most recent organize batch back to their original names and locations, and restores their paths in the database. Peach also backs up the database automatically before rolling back.
+
+- After a batch is fully rolled back, selecting it again rolls back the batch before it. Peach keeps records of only the 5 most recent batches.
+- Each automatic organize after a cloud download is imported also counts as a batch.
+- Files that were renamed or moved by hand after organizing, or whose database path has since changed, are skipped during rollback, and the result reports how many rows couldn't be rolled back.
+- Junk files moved to the trash during a run aren't restored by rollback. If needed, use **Restore** in the trash.
+- Folders created during organizing remain after rollback.
+
+### PikPak files
+
+**Organize now** and **Roll back last batch** for PikPak check the cloud directories through CloudDrive2. Previewing alone doesn't need a CloudDrive2 connection. To prepare:
+
+- In "Cloud path prefixes" under "Detect new files", configure exactly one prefix for each PikPak library directory. See [Have new files on the cloud drive added automatically](../guide/CLOUDDRIVE.md#have-new-files-on-the-cloud-drive-added-automatically).
+- Save the CloudDrive2 URL and API token in "Downloads → Cloud download". The token's root directory must be `/`, and it must be able to access the WebDAV account behind this PikPak mount.
+
+During a run:
+
+- When both the file name and the directory change, Peach first renames the file in its original directory and then moves it into the target directory. It updates the path in the database only after the cloud confirms the file is in place. When the two directories temporarily look out of sync, Peach checks for up to 90 seconds after submitting.
+- If the file's location is still unclear, the task stops and keeps its move records. It doesn't move the file again or update the database.
+- If the previous PikPak organize still has files waiting for confirmation, a new organize is refused and you're asked to roll back the last batch first. **Roll back last batch** first handles the PikPak batch waiting for confirmation, then reverts the actual steps after confirming the cloud location.
 
 ## Storage sync and deletion
 

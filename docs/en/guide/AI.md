@@ -1,4 +1,4 @@
-<!-- translated-from: docs/guide/AI.md sha256:8cc25a373b43 -->
+<!-- translated-from: docs/guide/AI.md sha256:f059eb95ba0e -->
 
 # AI features: connect a service and use the AI Assistant
 
@@ -50,7 +50,7 @@ To change the key later, enter the new key and save. Leaving the field empty kee
 - Peach doesn't follow redirects, so enter the service's actual API address.
 - After you change the address, enter the API key for that address again, then click "Load models".
 
-OpenAI's "API endpoint" also has a "Magpie" option for Magpie running on the same computer. As the page notes, entering `magpie-peach` as the key attributes the usage to Peach.
+OpenAI's "API endpoint" also has a "Magpie" option. [Magpie](https://github.com/yetone/magpie) is an open-source AI gateway that runs on your own machine and serves the plans and API keys you already have through one OpenAI-compatible endpoint. Choose this option when it runs on the same computer as Peach: Peach fills in its default local address and port, and you change the port if you changed it in Magpie. Enter `magpie-peach` as the key, and Magpie's Usage page counts these requests under Peach.
 
 ### Add a custom provider
 

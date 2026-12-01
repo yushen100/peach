@@ -1,4 +1,4 @@
-<!-- translated-from: docs/guide/CLOUDDRIVE.md sha256:add24cae4590 -->
+<!-- translated-from: docs/guide/CLOUDDRIVE.md sha256:a5b2bb743790 -->
 
 # CloudDrive setup and tuning
 
@@ -37,7 +37,7 @@ Other rules:
 - When a 115 mount on Linux rejects the exclusive rename used by "Browse files", Peach confirms and performs move, rename, move to trash, and restore through CloudDrive2. This requires CloudDrive2 v1.1.0 or later, and a CloudDrive2 URL and API token saved in "Downloads → Cloud download", where the token has list, rename, and move permissions. When the token can see the mount point and the paths match on both sides, Peach links them automatically. When the mount paths inside and outside Docker differ, set the cloud path prefix for this library directory in [Detect new files](#have-new-files-on-the-cloud-drive-added-automatically).
 - OneDrive account types and access paths vary, so being able to open the website doesn't mean downloads connect directly. Choose the read policy based on the actual path on the machine that runs the mount tool.
 
-Peach's file organizing supports preview, run, and rollback.
+Peach's file organizing supports previewing, running, and rolling back by template, and cloud drive sources use the same entry as local directories; see [File organizing](../deploy/OPERATIONS.md#file-organizing). For PikPak, running and rolling back first check the cloud directories through CloudDrive2; for the preparation steps, see [PikPak files](../deploy/OPERATIONS.md#pikpak-files).
 
 ## Read policy and video previews
 

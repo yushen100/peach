@@ -26,6 +26,8 @@
 | [目录浏览](guide/DIRECTORY_BROWSING.md) | 按文件夹浏览馆藏 |
 | [浏览器添加 JAV](guide/JAV_BROWSER.md) | 用户脚本在资料站上直接添加作品 |
 | [JAV 发现与想要](guide/JAV_DISCOVERY.md) | 按口味推荐作品，用「想要」清单定时查资源 |
+| [界面：通知、新手教程与自定义](guide/INTERFACE.md) | 通知中心与浏览器、桌面提醒，新手教程，工具栏、导航、表格列、框选、右键菜单和查找框的用法，各项设置保存在哪里 |
+| [名册](guide/ROSTER.md) | 新建艺人、厂牌、系列、事务所和标签，按搜索或文件夹归类视频，编辑名称、别名、简介与档案图片 |
 | [管理标签](guide/TAG_MANAGEMENT.md) | 合并、改名与隐藏标签 |
 | [口味](guide/TASTE.md) | 口味画像读哪些记录，怎么导入浏览器历史 |
 | [AI 功能](guide/AI.md) | 连接 AI 服务，用 AI 助手查问题、搜索和处理馆藏，会发给 AI 服务的内容 |
@@ -42,7 +44,7 @@
 | [macOS 安装包](deploy/INSTALL_MACOS.md) | 安装、首次打开、更新与卸载 |
 | [Docker 部署](deploy/DOCKER.md) | NAS 与容器部署、路径、硬件转码、更新 |
 | [从源码运行](deploy/INSTALL_SOURCE.md) | 用 uv 从源码启动 |
-| [日常使用与维护](deploy/OPERATIONS.md) | 首次设置、扫描、播放与转码、整理、存储、备份与恢复 |
+| [日常使用与维护](deploy/OPERATIONS.md) | 首次设置、扫描、播放与转码、按模板整理文件与回滚、存储、备份与恢复 |
 | [配置参考](deploy/CONFIGURATION.md) | 设置文件、路径映射、环境变量、命令行 |
 | [网络访问](deploy/NETWORK_ACCESS.md) | 访问地址、证书、IPv6、从外网访问 |
 | [安全政策](../SECURITY.zh-CN.md) | 访问密码与口令规则、网络暴露边界、漏洞报告 |

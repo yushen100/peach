@@ -1,4 +1,4 @@
-<!-- translated-from: docs/README.md sha256:b000f2dac576 -->
+<!-- translated-from: docs/README.md sha256:8662700ab9e4 -->
 
 # Peach documentation
 
@@ -28,6 +28,8 @@ For people who use Peach: how features work and what to do when something goes w
 | [Directory browsing](guide/DIRECTORY_BROWSING.md) | Browse the collection by folder |
 | [Add JAV from the browser](guide/JAV_BROWSER.md) | Add videos directly on metadata sites with a userscript |
 | [JAV discovery and Wanted](guide/JAV_DISCOVERY.md) | Get recommendations by taste, and use the Wanted list to search for downloads on a schedule |
+| [Interface: notifications, the guided tour, and customization](guide/INTERFACE.md) | Notifications with browser and desktop alerts, the guided tour, how to use the toolbar, navigation, table columns, drag-to-select, context menus, and find boxes, and where these settings are saved |
+| [Rosters](guide/ROSTER.md) | Create performers, studios, series, agencies, and tags; assign videos by search or folder; edit names, aliases, descriptions, and images |
 | [Managing tags](guide/TAG_MANAGEMENT.md) | Merge, rename, and hide tags |
 | [Taste](guide/TASTE.md) | Which records the taste profile reads, and how to import browser history |
 | [AI features](guide/AI.md) | Connect an AI service, use the AI Assistant for help, search, and library tasks, and what is sent to the AI service |
@@ -44,7 +46,7 @@ For people who install Peach on their own machine or NAS.
 | [macOS installer](deploy/INSTALL_MACOS.md) | Installing, first launch, updates, and uninstalling |
 | [Docker deployment](deploy/DOCKER.md) | NAS and container deployment, paths, hardware transcoding, updates |
 | [Running from source](deploy/INSTALL_SOURCE.md) | Start from source with uv |
-| [Daily use and maintenance](deploy/OPERATIONS.md) | First-time setup, scanning, playback and transcoding, organizing, storage, backup and restore |
+| [Daily use and maintenance](deploy/OPERATIONS.md) | First-time setup, scanning, playback and transcoding, organizing files by template and rolling back, storage, backup and restore |
 | [Configuration reference](deploy/CONFIGURATION.md) | Settings file, path mapping, environment variables, command line |
 | [Network access](deploy/NETWORK_ACCESS.md) | Access addresses, certificates, IPv6, access from the internet |
 | [Security policy](../../SECURITY.md) | Access password and token rules, network exposure boundaries, vulnerability reporting |
