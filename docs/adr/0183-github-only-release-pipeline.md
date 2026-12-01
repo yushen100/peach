@@ -2,7 +2,10 @@
 
 - 状态：已采纳
 - 日期：2026-12-01
-- 关系：修订 [ADR-0119](0119-mainline-changed-scope-release-full-suite.md) 的 GitGud 主线选测、[ADR-0121](0121-release-rehearsal-and-atomic-publication.md)「迁回 GitHub」一节的双平台实现和 [ADR-0127](0127-verified-release-artifact-promotion.md) 的 GitLab 产物晋级；补充 [ADR-0120](0120-standalone-update-client-compatibility.md) 的门槛运行位置
+- 修订：[ADR-0119](0119-mainline-changed-scope-release-full-suite.md)（GitGud 主线流水线与平台敏感用例清单已删除，基线判定继续供 GitHub 的 Test 使用）
+- 修订：[ADR-0121](0121-release-rehearsal-and-atomic-publication.md)（GitGud 一侧的实现已删除，发布只走 GitHub Actions）
+- 修订：[ADR-0127](0127-verified-release-artifact-promotion.md)（GitLab 的产物暂存与晋级已删除，只保留 GitHub 的晋级方式）
+- 关系：补充 [ADR-0120](0120-standalone-update-client-compatibility.md) 的门槛运行位置
 
 ## 背景
 

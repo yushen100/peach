@@ -287,16 +287,17 @@ ADR 是历史记录：合入后正文保持原样，后来的变化由新的 ADR
 | 编号 | 标题 | 状态 | 结论 | 关系 |
 | --- | --- | --- | --- | --- |
 | [0012](0012-version-and-update-boundary.md) | 版本唯一来源与只检查更新边界 | 已采纳 | 版本号只在 `__version__` 一处定义并随发布推进；托盘的 Git 更新检查只读、只报告。 | 被 0130、0137 修订 |
-| [0119](0119-mainline-changed-scope-release-full-suite.md) | 主线推送按改动选测，版本标签跑三平台全量 | 已采纳 | 分支与主线推送只跑改动涉及的测试和平台敏感用例，三平台全量留给发布。 | 被 0121 修订 |
+| [0119](0119-mainline-changed-scope-release-full-suite.md) | 主线推送按改动选测，版本标签跑三平台全量 | 已采纳 | 分支与主线推送只跑改动涉及的测试和平台敏感用例，三平台全量留给发布。 | 被 0121、0183 修订 |
 | [0120](0120-standalone-update-client-compatibility.md) | 独立包更新对旧客户端的兼容门槛 | 已采纳 | 发布前要保证仍受支持的旧客户端能用自己的更新代码升级到新版本。 | — |
-| [0121](0121-release-rehearsal-and-atomic-publication.md) | 版本提交先演练，标签只负责发布且全有或全无 | 已采纳 | 版本提交的主线流水线就是完整发布演练，全部通过才打标签，标签只负责发布且全有或全无。 | 修订 0119；被 0127 修订 |
-| [0127](0127-verified-release-artifact-promotion.md) | 从成功演练晋级发行产物 | 已采纳 | 发行产物从成功的发布演练直接晋级，打标签时不重新构建。 | 修订 0121 |
+| [0121](0121-release-rehearsal-and-atomic-publication.md) | 版本提交先演练，标签只负责发布且全有或全无 | 已采纳 | 版本提交的主线流水线就是完整发布演练，全部通过才打标签，标签只负责发布且全有或全无。 | 修订 0119；被 0127、0183 修订 |
+| [0127](0127-verified-release-artifact-promotion.md) | 从成功演练晋级发行产物 | 已采纳 | 发行产物从成功的发布演练直接晋级，打标签时不重新构建。 | 修订 0121；被 0183 修订 |
 | [0129](0129-name-and-logo-policy.md) | 名称与标识单独成文，不改源码许可证 | 已采纳 | 名称与图标的使用条件写在单独的政策里，源码许可证保持不变。 | — |
 | [0130](0130-macos-sparkle-in-app-update.md) | macOS 独立包用 Sparkle 2 做应用内更新 | 已采纳 | macOS 独立包用 Sparkle 2 做应用内更新，配置签名公钥后才启用。 | 修订 0012 |
 | [0137](0137-release-sums-ed25519-signature.md) | Windows 应用内更新校验发布摘要的 Ed25519 签名 | 已采纳 | Windows 应用内更新先校验发布摘要文件的 Ed25519 签名，签名不对就不升级。 | 修订 0012 |
 | [0140](0140-docker-one-click-update-via-watchtower.md) | Docker 部署经可选 Watchtower 在页面里一键更新 | 已采纳 | Docker 部署可选配 Watchtower，在页面里一键更新，只在用户点击时更新。 | — |
 | [0147](0147-image-also-published-to-ghcr.md) | 镜像同时发布到 ghcr.io | 已采纳 | Docker 镜像在 Docker Hub 之外同时发布到 ghcr.io。 | — |
 | [0152](0152-release-notice-after-upgrade.md) | 升级后弹出按平台筛选的版本公告 | 已采纳 | 升级后弹出按平台和本机数据筛选的版本公告，每个部署只弹一次。 | — |
+| [0183](0183-github-only-release-pipeline.md) | 发布只走 GitHub Actions，GitGud 只做备份 | 已采纳 | 演练、标签发布、R2 镜像与 GitGud 备份都由 GitHub Actions 完成，仓库不再保留 GitLab 构建与发布流水线。 | 修订 0119、0121、0127 |
 
 ### 测试、工程流程与智能体
 

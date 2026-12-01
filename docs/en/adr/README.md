@@ -1,4 +1,4 @@
-<!-- translated-from: docs/adr/README.md sha256:5d917444fc6c -->
+<!-- translated-from: docs/adr/README.md sha256:345739cf2050 -->
 
 # Architecture decision records (ADR)
 
@@ -289,16 +289,17 @@ Each ADR belongs to exactly one group. The "Relations" column only lists superse
 | No. | Title | Status | Conclusion | Relations |
 | --- | --- | --- | --- | --- |
 | [0012](../../adr/0012-version-and-update-boundary.md) | A single source for the version, and a check-only update boundary | Accepted | The version number is defined only in `__version__` and advanced with each release; the tray's Git update check is read-only and only reports. | Revised by 0130, 0137 |
-| [0119](../../adr/0119-mainline-changed-scope-release-full-suite.md) | Mainline pushes select tests by change, and version tags run the full suite on three platforms | Accepted | Branch and mainline pushes only run tests affected by the change and platform-sensitive cases; the full suite on three platforms is left for releases. | Revised by 0121 |
+| [0119](../../adr/0119-mainline-changed-scope-release-full-suite.md) | Mainline pushes select tests by change, and version tags run the full suite on three platforms | Accepted | Branch and mainline pushes only run tests affected by the change and platform-sensitive cases; the full suite on three platforms is left for releases. | Revised by 0121, 0183 |
 | [0120](../../adr/0120-standalone-update-client-compatibility.md) | Compatibility gate for old clients in standalone package updates | Accepted | Before a release, make sure old clients that are still supported can upgrade to the new version with their own update code. | — |
-| [0121](../../adr/0121-release-rehearsal-and-atomic-publication.md) | Version commits rehearse first, and tags only publish, all or nothing | Accepted | The mainline pipeline for a version commit is a full release rehearsal; the tag is created only if everything passes, and the tag only publishes, all or nothing. | Revises 0119; revised by 0127 |
-| [0127](../../adr/0127-verified-release-artifact-promotion.md) | Promote release artifacts from a successful rehearsal | Accepted | Release artifacts are promoted directly from a successful release rehearsal, with no rebuild at tagging time. | Revises 0121 |
+| [0121](../../adr/0121-release-rehearsal-and-atomic-publication.md) | Version commits rehearse first, and tags only publish, all or nothing | Accepted | The mainline pipeline for a version commit is a full release rehearsal; the tag is created only if everything passes, and the tag only publishes, all or nothing. | Revises 0119; revised by 0127, 0183 |
+| [0127](../../adr/0127-verified-release-artifact-promotion.md) | Promote release artifacts from a successful rehearsal | Accepted | Release artifacts are promoted directly from a successful release rehearsal, with no rebuild at tagging time. | Revises 0121; revised by 0183 |
 | [0129](../../adr/0129-name-and-logo-policy.md) | The name and logo policy is a separate document, and the source license doesn't change | Accepted | The conditions for using the name and icon are written in a separate policy, and the source code license stays the same. | — |
 | [0130](../../adr/0130-macos-sparkle-in-app-update.md) | The macOS standalone package uses Sparkle 2 for in-app updates | Accepted | The macOS standalone package uses Sparkle 2 for in-app updates, enabled only after the signing public key is configured. | Revises 0012 |
 | [0137](../../adr/0137-release-sums-ed25519-signature.md) | Windows in-app updates verify the Ed25519 signature of the release checksums | Accepted | Windows in-app updates first verify the Ed25519 signature of the release checksum file, and don't upgrade if the signature is wrong. | Revises 0012 |
 | [0140](../../adr/0140-docker-one-click-update-via-watchtower.md) | Docker deployments update in one click from the page through optional Watchtower | Accepted | Docker deployments can optionally add Watchtower to update in one click from the page, and only update when the user clicks. | — |
 | [0147](../../adr/0147-image-also-published-to-ghcr.md) | The image is also published to ghcr.io | Accepted | The Docker image is published to ghcr.io in addition to Docker Hub. | — |
 | [0152](../../adr/0152-release-notice-after-upgrade.md) | Show platform-filtered release notes after an upgrade | Accepted | After an upgrade, release notes filtered by platform and local data pop up, once per deployment. | — |
+| [0183](../../adr/0183-github-only-release-pipeline.md) | Releases run only on GitHub Actions; GitGud is only a backup | Accepted | Rehearsals, tag releases, the R2 mirror, and the GitGud backup all run in GitHub Actions; the repository no longer keeps a GitLab build or release pipeline. | Revises 0119, 0121, 0127 |
 
 ### Testing, engineering workflow, and agents
 

@@ -16,7 +16,7 @@
 | `ghcr-mirror.yml`（补发 ghcr 镜像） | 手动 | 把 Docker Hub 上已发布的版本按摘要复制到 ghcr |
 | `dockerhub-readme.yml`（Docker Hub 概览同步） | master 上概览变更、手动 | 更新 Docker Hub 概览正文 |
 
-GitGud 只保存代码与发布制品，不跑 CI：`gitgud-mirror.yml` 推送时带 `ci.skip`，仓库根的 `.gitlab-ci.yml` 不会在 GitGud 上触发。`release_tag.py --gitlab-host` 与 `.gitlab-ci.yml`、`scripts/ci_windows.ps1` 仍保留一套 GitLab 兼容的发布流程，当前发版不使用它们。
+GitGud 只保存代码与发布制品，不跑 CI：`gitgud-mirror.yml` 推送时带 `ci.skip`，仓库里也没有 GitLab 的构建或发布流水线；发布只走 GitHub Actions（[ADR-0183](../adr/0183-github-only-release-pipeline.md)）。机器上若还注册着调用 `scripts/run_gitlab_runner.py` 的计划任务，可以停用并删除，这个启动器只服务该任务。
 
 ## 什么时候发
 
@@ -163,7 +163,7 @@ python scripts/release_tag.py --ship --apply
 
 ### 发布公告
 
-在 Git 本机配置中把 `peach.releaseAnnouncementScript` 设为受信任 Python 脚本的绝对路径，GitHub 发版后会执行公告。`--ship`、补打标签和 `--point-readme` 把本次 `--repo`、`--tag`、`--timeout` 交给该脚本；脚本负责等待发布完成、发送和去重，从标准输出返回 JSON 记录。失败时发布结果保留并附 `announcement_error`，进程返回非零；处理好后用 `--announce-tag vX.Y.Z --apply` 补做。预演、`--gitlab-host` 和未配置的检出跳过公告。
+在 Git 本机配置中把 `peach.releaseAnnouncementScript` 设为受信任 Python 脚本的绝对路径，GitHub 发版后会执行公告。`--ship`、补打标签和 `--point-readme` 把本次 `--repo`、`--tag`、`--timeout` 交给该脚本；脚本负责等待发布完成、发送和去重，从标准输出返回 JSON 记录。失败时发布结果保留并附 `announcement_error`，进程返回非零；处理好后用 `--announce-tag vX.Y.Z --apply` 补做。预演和未配置的检出跳过公告。
 
 ### `release_tag.py` 参数
 
@@ -180,7 +180,6 @@ python scripts/release_tag.py --ship --apply
 | `--timeout <秒>` | 每段等待的上限，默认 4 小时 |
 | `--reference-evidence SOURCE=FILE` | 只能与 `--bump` 合用，提供本次参考正文 |
 | `--repo` | 目标仓库，默认 `peach-mitao/peach` |
-| `--gitlab-host` | 改用 GitLab 兼容流程；当前发版不使用 |
 
 模式参数互斥：`--release-sha` 不能与 `--bump`、`--ship` 或 `--verify-sha` 合用。
 

@@ -305,7 +305,7 @@ GitHub 的 `Test` 工作流（`.github/workflows/test.yml`）在 PR、`master` �
 - **npm 审计**：遇到未经补丁核对的 high 或任意 critical 漏洞直接失败；临时网络错误最多请求三次，未知响应不当成通过。
 - **取消与保留**：PR 更新时取消同一 PR 的过期运行；`master` 的 Test 按提交各自保留结果。
 
-`Release`、`Windows 覆盖升级验收`、`Docker` 等发版与制品工作流见[发版](../maintain/RELEASING.md)。推到 GitGud 的镜像带 `ci.skip`，日常不触发 `.gitlab-ci.yml` 的流水线。
+`Release`、`Windows 覆盖升级验收`、`Docker` 等发版与制品工作流见[发版](../maintain/RELEASING.md)。推到 GitGud 的镜像带 `ci.skip`，GitGud 上不跑测试（[ADR-0183](../adr/0183-github-only-release-pipeline.md)）。
 
 ## 环境与锁文件
 

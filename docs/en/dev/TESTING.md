@@ -1,4 +1,4 @@
-<!-- translated-from: docs/dev/TESTING.md sha256:85afe4ea501d -->
+<!-- translated-from: docs/dev/TESTING.md sha256:2217fec417ea -->
 
 # Testing
 
@@ -307,7 +307,7 @@ Some differences from local runs:
 - **npm audit**: fails directly on any high vulnerability not checked against a patch, or any critical one; transient network errors are retried at most three times, and unknown responses aren't treated as passing.
 - **Cancellation and retention**: when a PR is updated, outdated runs for the same PR are cancelled; `master` Test results are kept per commit.
 
-For release and artifact workflows such as `Release`, `Windows 覆盖升级验收` (Windows in-place upgrade acceptance), and `Docker`, see [Releasing](../../maintain/RELEASING.md). Mirrors pushed to GitGud carry `ci.skip`, so they don't trigger the `.gitlab-ci.yml` pipeline day to day.
+For release and artifact workflows such as `Release`, `Windows 覆盖升级验收` (Windows in-place upgrade acceptance), and `Docker`, see [Releasing](../../maintain/RELEASING.md). Mirrors pushed to GitGud carry `ci.skip`, and GitGud doesn't run tests ([ADR-0183](../../adr/0183-github-only-release-pipeline.md)).
 
 ## Environment and lock files
 

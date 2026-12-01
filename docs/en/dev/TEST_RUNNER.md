@@ -1,4 +1,4 @@
-<!-- translated-from: docs/dev/TEST_RUNNER.md sha256:3e6d7f40a2fd -->
+<!-- translated-from: docs/dev/TEST_RUNNER.md sha256:31ee2f2e25d5 -->
 
 # Test runner
 
@@ -35,6 +35,7 @@ Constraints:
 A local run has three stages: fast gate → selected frontend build and browser containers (so layout and interaction regressions report before ordinary shards) → ordinary Python shards. `-Jobs 1` keeps the same stage order; only the ordinary shards run serially.
 
 - Ordinary tests are cut into four times as many shards as the concurrency, and packed longest first by measured duration into whichever shard is currently lightest; a child process that finishes first takes the next shard. The parent process hands the partition to the child processes, so parent and children use the same one.
+- When the expected total duration is equal, shards are balanced by file count, and files with a measured duration of zero are also spread across non-empty shards.
 - Each run merges the wall-clock time of each test file (including class-level setup) into `test-timings.json` in the record directory; unmeasured files use the median of measured files.
 - Each run creates a `peach-test-run-<timestamp>-*` temporary directory. `TEMP`, `TMP`, `TMPDIR`, and `tempfile.tempdir` all point to it, shard child processes reuse the same directory, and it's deleted at the end. Run directories left by interruptions for more than a day are swept at the next start.
 - On cancellation, only the child process trees of PIDs created in this run are cleaned up.
@@ -69,7 +70,7 @@ Shard results:
 
 **Other inputs.**
 
-- `resources/` shipped with the application selects scopes by the module that loads it and the packaging surface. `.gitlab-ci.yml` and `MANIFEST.in` select `packaging` and `tooling`. When a test file registered only in `core` or `packaging` changes, the scope it's registered in runs.
+- `resources/` shipped with the application selects scopes by the module that loads it and the packaging surface. `MANIFEST.in` selects `packaging` and `tooling`. When a test file registered only in `core` or `packaging` changes, the scope it's registered in runs.
 - The README's Python minimum version and bilingual entry points are checked by the install contract in `checks`; ordinary docs don't select all of `tooling`.
 - Added and deleted files select the scope of the feature they belong to; execute-permission changes and symlinks on existing files trigger a full run.
 - Static file inputs are recognized by the repository root and its aliases; a temporary fixture writing a file with the same name doesn't count as a repository read. Missing files don't enter the snapshot, and deletions are recognized from the before and after file sets, so staging or committing the same deletion doesn't change the content proof.
@@ -111,7 +112,6 @@ Resume a full run from the root of the isolated worktree:
 
 - A full proof requires all file and container checks to belong to the same complete batch. Separate partial runs can fill in the scopes needed, but can't be assembled into `full`. An interrupted or failed run that comes from a complete batch can restore the full proof after filling in the missing items.
 - Each write retires records, lock-holder notes, and leftover temporary files written more than 24 hours ago; lock files and non-record files are left alone.
-- The verification job of the GitGud pipeline uses the official resume entry point and saves record JSON through the GitLab cache. The cache is isolated by job, branch, and protection status, and lock files don't go into the cache. After the cache is restored, code, dependencies, environment, pass time, and complete batch are still checked item by item; the mere existence of a cache can't produce a pass.
 
 ### Input changes during a run
 
