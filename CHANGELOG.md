@@ -23,6 +23,7 @@ Entries are written for users to scan: one sentence each, saying where something
 ### Fixed / 修复
 
 - **Desktop**: Open Peach from the macOS menu bar in your default browser (#896). / **桌面**：从 macOS 菜单栏在系统默认浏览器中打开 Peach（#896）。
+- **Userscript**: Label the page codes button and keep it aligned as Add to wanted loads (peach-mitao/peach-userscript#51). / **用户脚本**：「查看本页番号」使用文字按钮，「加入想要」加载时保持对齐（peach-mitao/peach-userscript#51）。
 ### Added / 新增
 
 - **Settings**: Show, hide, and reorder sidebar filter groups, and reset navigation, filters, or toolbar to their defaults. / **配置**：可显隐、拖动排序侧栏筛选分组，并分别恢复导航、筛选和工具栏默认。
