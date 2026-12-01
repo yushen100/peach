@@ -103,6 +103,8 @@ def local_client(request: Request) -> bool:
         )))
     if not peer.is_loopback and (peer != bound or peer.is_unspecified):
         return False
+    # Host 由客户端填写，不能证明调用方在本机：本机判定只看上面的连接地址，
+    # 这里只核对入口是托盘配置的域名或绑定地址。
     if managed_configuration():
         name = request.app.state.settings.mdns_name.lower().removesuffix(".local")
         hosts = {"127.0.0.1", "localhost", "::1", f"{name}.local"}

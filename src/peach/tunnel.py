@@ -621,7 +621,11 @@ class TunnelManager:
             return False
 
     def _pidfile_matches(self, process: subprocess.Popen | None) -> bool:
-        """Accept only the pidfile written by the current cloudflared child."""
+        """Accept only the pidfile written by the current cloudflared child.
+
+        cloudflared 首次连上 Cloudflare 边缘才写 pidfile，就绪以它为准；
+        只凭地址宣称可用，隧道可能还没连上。
+        """
         try:
             value = self.pid_file.read_text(encoding="ascii").strip()
             pid = int(value)

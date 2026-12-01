@@ -297,6 +297,7 @@ export function SetupForm({ setup, onDone, onRestore }: { setup: SetupQuestions;
       </div>
       <div data-setup-step-scroll="" ref={stepScroll}>
       <div data-setup-step-content="" style={{ '--setup-direction': `${direction * 20}px` } as CSSProperties}>
+        {/* 标题与底部操作区按步骤换 key 重新挂载：复用同一节点时，源码文案编辑的草稿映射会串到别的步骤。 */}
         <header data-setup-step-heading="" key={step}>
           <h1 id="auth-card-title" data-copy-key={`setup.title.${step}`} ref={stepTitle} tabIndex={-1} className="text-title-1-semibold text-text-primary">
             {step === 0 ? t('shell:setupForm.welcomeTitle') : step === 1 ? t('shell:setupForm.mediaTitle') : step === 2 ? (setup.docker ? t('shell:setupForm.accessTitleDocker') : t('shell:setupForm.accessTitle')) : t('shell:setupForm.confirmTitle')}

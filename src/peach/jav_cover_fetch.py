@@ -886,6 +886,7 @@ def _site_candidates(transport: HttpTransport, code: str, evidence: MetadataEvid
     elif amateur:
         candidates += _source_query(lambda: mgstage_images(transport, code, deadline=deadline),
                                      empty=list, record=record)
+    # 专属目录有候选就不再问综合目录：综合目录与这部无关，它的故障会耗掉整项的预算。
     if candidates or ((prestige or amateur) and evidence.candidates):
         return candidates
     if ('dmm' not in evidence.sources

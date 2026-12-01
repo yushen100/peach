@@ -47,6 +47,8 @@ input[type=checkbox]:not([data-toggle]):not(.ui-pcheck input):not(.peach-react i
 .ui-pcheck:hover>span,label:hover>.ui-pcheck>span{border-color:var(--color-border-checkbox-hover);background:var(--color-background-primary-default)}
 .ui-pcheck input:is(:checked,:indeterminate)+span{border-color:transparent;background:var(--board-blue);box-shadow:inset 0 2px 0 0 #ffffff40,inset 0 0 0 1px #3b82f6}
 .ui-pcheck:hover input:is(:checked,:indeterminate)+span,label:hover>.ui-pcheck input:is(:checked,:indeterminate)+span{border-color:transparent;background:linear-gradient(180deg,#60a5fa,#3b82f6);box-shadow:inset 0 2px 0 0 #ffffff40,inset 0 0 0 1px #3b82f6}
+/* 勾是雪碧图 `i-check` 经 `<use>` 引用，路径上写不了 `pathLength`，dash 长度取这条折线的实长 23；
+   换字形要按新路径重算，否则描线画不全或起笔前空走一段。 */
 @keyframes board-check-draw{from{stroke-dashoffset:23px}to{stroke-dashoffset:0}}
 .ui-pcheck>span svg{stroke-dasharray:23;stroke-dashoffset:0}
 .ui-pcheck input:checked+span svg{animation:board-check-draw .2s cubic-bezier(.65,0,.35,1) forwards}

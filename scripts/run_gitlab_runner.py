@@ -1,4 +1,8 @@
-"""以无控制台进程运行现有 Windows runner 入口，避免创建终端窗口。"""
+"""以无控制台进程运行现有 Windows runner 入口，避免创建终端窗口。
+
+计划任务由 `pythonw.exe` 调这个脚本，再以 `CREATE_NO_WINDOW` 起 pwsh：直接把 pwsh 设为任务动作时，
+`-WindowStyle Hidden` 挡不住 Windows Terminal 接管控制台、弹出窗口。
+"""
 from __future__ import annotations
 
 import argparse

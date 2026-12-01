@@ -38,6 +38,7 @@ export function SetupScene({ step }: { step: SceneStep }) {
         <div data-setup-scene-badge=""><RiFolderLine /><span>{t('shell:setupScene.libraryBadge')}</span></div>
       </div>}
     </div>
+    {/* 场景说明按步骤换 key 重新挂载，源码文案编辑的草稿映射才不会串到别的步骤。 */}
     <div data-setup-scene-caption="" key={`caption-${step}`}>
       <p className="text-title-2-medium" data-copy-key={`setup.scene.title.${step}`}>{title}</p>
       <p className="text-body-2-regular" data-copy-key={`setup.scene.description.${step}`}>{description}</p>

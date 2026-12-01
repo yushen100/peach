@@ -81,6 +81,8 @@ function DockSurface({ actions, leading, children, count, label, placement = 'fl
     if (!node || !present || !floating) return;
     // 进入浏览器顶层，覆盖正文与侧栏各自的层叠上下文。
     node.showPopover?.();
+    // 浮窗换行后会变高：按实测高度、底边距与 16px 间隔给页面留滚动余量；
+    // 写死的话，底部分页与下拉会被压在浮窗下点不到。
     const measure = () => {
       dockSpaces.set(node, Math.ceil(node.offsetHeight + (parseFloat(getComputedStyle(node).bottom) || 0) + 16));
       publishDockSpace();

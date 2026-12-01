@@ -829,6 +829,7 @@ class IwaraConnector(_BaseConnector):
 
     def __init__(self, **kwargs):
         if kwargs.get("transport") is None:
+            # Iwara 的 API 对普通 HTTP 客户端回 403，换成 Chrome 指纹的传输才取得到资料与视频列表。
             kwargs["transport"] = CurlCffiTransport(impersonate="chrome")
         super().__init__(**kwargs)
 
@@ -1907,6 +1908,7 @@ class Rule34XxxConnector(_BaseConnector):
         term = (prefix or "").strip()
         if not term:
             return ()
+        # 补全只走 `api.` 子域：同一路径挂在主域名下会被 Cloudflare 拦成 403。
         url = ("https://api.rule34.xxx/autocomplete.php?"
                + urllib.parse.urlencode({"q": term}))
         response = self._get(url, headers={"Accept": "application/json"})
@@ -3140,6 +3142,8 @@ class SimpCityConnector(_BaseConnector):
     def _cookie(self) -> str:
         if self.credential is None:
             raise CredentialError("errors.followSources.simpcityNeedsCookie")
+        # 整条 Cookie 头原样透传，不按 cookie 名挑：站点会话 cookie 的名字前缀会轮换，
+        # 写死名字的取法一换就拿不到登录态。
         return self.credential.require("cookie")[0]
 
     def _check_status(self, response: HttpResponse) -> None:

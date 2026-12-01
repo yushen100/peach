@@ -178,7 +178,8 @@ export async function openManagedRoute(path: string, props: object, options: Man
  *  新建、还不在文档里的节点时（沉浸模式、设置面板），由它挂进文档，节点与首帧一起出现。
  *
  *  每座只在壳启动（或第一次用到）时打开一次。之后壳经它的命令式句柄推内容，组件订阅自己的 store；
- *  抛错后错误边界只卸组件，这一面空到刷新为止，句柄照旧可调、不抛。 */
+ *  抛错后错误边界只卸组件，这一面空到刷新为止，句柄照旧可调、不抛。不在下一次推内容时自动重开：重开要等一次
+ *  异步打开，那一次句柄就不再是返回前画完，调用方紧接着读到的是旧结构。 */
 export function openResidentSurface(
   name: string, container: HTMLElement, place: (container: HTMLElement) => HTMLElement = () => container,
 ): Promise<boolean> {

@@ -737,7 +737,8 @@ body .popmenu>:is(button,[role=option],[role=menuitem]):is(:hover,:focus-visible
    `padding:0` 和 `border:0` 抹平之后那一排就只剩十个光秃秃的图标。
    排除条件写的是那枚圆盘 `[data-link-icon]`（资料卡岛里的）本身，不写「有没有 `<img>`」：常见社媒的标记
    是内联 `<svg>`，一枚 `<img>` 都没有，按后一个判据照样漏进来。只认圆盘还把这条豁免收在
-   资料页那一排上。作品署名、头像和按钮外链各由自己的组件绘制。 */
+   资料页那一排上。作品署名、头像和按钮外链各由自己的组件绘制。
+   这几项排除写在 `:where()` 里、不计特异性：写成 `:not()` 会抬高整条规则，压过实体页控件自己的样式。 */
 body a[target=_blank]:not(:has([data-link-icon])):not(.cardlink):where(:not([data-button-link],[data-work-card-link],[data-media-avatar],[data-media-who])){display:inline-flex;align-items:center;gap:4px;min-height:20px;padding:0;border:0;border-radius:4px;background:transparent;box-shadow:none;color:var(--tungsten);font-weight:500;text-decoration:none;text-underline-offset:3px}
 body a[target=_blank]:not(:has([data-link-icon])):not(.cardlink):where(:not([data-button-link],[data-work-card-link],[data-media-avatar],[data-media-who])):is(:hover,:focus-visible){background:transparent;text-decoration:underline;box-shadow:none}
 [data-button-group]{display:inline-flex;align-items:center;overflow:hidden;border:1px solid var(--color-border-button-default);border-radius:10px;background:var(--color-background-primary-default);box-shadow:var(--elevation-xs)}

@@ -137,6 +137,7 @@ def publish(title: str, description: str, issue_type: str, images: list[tuple[st
                     return {"status": "failed"}
                 if not token:
                     return {"status": "failed"}
+            # 先建 Issue，图片随后用评论附上：图片上传失败时 Issue 与编号照样保留。
             response = _request(client, "POST", f"/repos/{REPO}/issues", token,
                                 json={"title": title, "body": description, "type": issue_type})
             if 400 <= response.status_code < 500:

@@ -134,6 +134,7 @@ def save(config, body):
         if not libraries:
             raise ProxyConflict("errors.clouddriveProxy.libraryChanged")
         current = _get(client, api)
+        # 修订号只能在写之前核对：`SetCloudAPIConfig` 没有条件写入，别的客户端恰好在核对与保存之间改的会被覆盖。
         if not hmac.compare_digest(str(body.get('revision', '')), _revision(client, api, current)):
             raise ProxyConflict("errors.clouddriveProxy.configChanged")
         for key, field in (('api', 'apiProxy'), ('data', 'dataProxy')):

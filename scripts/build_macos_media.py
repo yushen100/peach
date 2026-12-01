@@ -155,6 +155,7 @@ def build(output: Path, tool: str, architecture: str) -> None:
             shutil.copyfile(work / "ffmpeg" / name, bundle / "bin" / name)
         binaries = list((bundle / "bin").iterdir())
     else:
+        # FFmpeg 源码目录用 `-idirafter` 而不是 `-I`：排在系统头之后，C++ 标准头 `<version>` 才不会被目录里的同名文件顶替。
         cxxflags = f"-O3 -std=c++17 -D_FILE_OFFSET_BITS=64 {flags} -idirafter {work}/ffmpeg"
         ldflags = f"{flags} -L{work}/ffmpeg/libavformat -lavformat -L{work}/ffmpeg/libavcodec -lavcodec -L{work}/ffmpeg/libavutil -lavutil -lz -lbz2 -liconv -lm -framework CoreFoundation -framework Security -framework VideoToolbox -framework CoreMedia -framework CoreVideo"
         command = ["make", f"-j{jobs}", "FF_VER=shared", "IS_RELEASE=1", "EXE=untrunc", "CXX=clang++",

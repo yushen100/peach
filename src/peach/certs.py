@@ -91,7 +91,11 @@ def require_openssl() -> None:
 
 
 def subject_alt_names(cert: Path) -> tuple[set[str], set[str]]:
-    """返回 (DNS 名字集合, IP 集合)。读不出来就当成空，调用方会据此重签。"""
+    """返回 (DNS 名字集合, IP 集合)。读不出来就当成空，调用方会据此重签。
+
+    从 `x509 -text` 的输出里取：OpenSSL 与 macOS 自带的 LibreSSL 都支持这个写法，换成只有一边认的选项，
+    另一边每次都读不出、每次都重签。
+    """
     try:
         text = _openssl("x509", "-in", str(cert), "-noout", "-text")
     except (RuntimeError, OSError):

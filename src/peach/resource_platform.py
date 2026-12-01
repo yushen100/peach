@@ -26,6 +26,8 @@ def _libproc():
 
 
 def thread_times(process, identities):
+    # macOS 上 psutil 的线程 ID 是序号，对不上 Python 原生线程 ID，所以用 libproc 按原生 ID 取；
+    # 15 是 `PROC_PIDTHREADID64INFO`，返回纳秒。
     if sys.platform != 'darwin':
         return {thread.id: thread.user_time + thread.system_time
                 for thread in process.threads() if thread.id in identities}

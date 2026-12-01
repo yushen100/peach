@@ -91,6 +91,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Sentry reporting config is missing or invalid.
 
 $BuildMode = @('--onefile')
 $BuildDestination = $OutputPath
+# 独立包用 onedir：托盘会自启动子服务进程，onefile 下每起一个进程都要把整包重新解到临时目录。
 if ($Standalone) {
     $BuildMode = @('--onedir', '--add-data', "$(Join-Path $PSScriptRoot 'standalone.txt');.")
     $BuildDestination = Split-Path -Parent $OutputPath

@@ -19,6 +19,7 @@ def _snapshots(contract, codes):
     cached = getattr(contract, 'jav_discovery_metadata', None)
     if cached is not None:
         return {code: cached.peek(code)[0] for code in codes}
+    # 发现资料服务还没起来时直接读快照文件：为此初始化服务会顺带恢复外站任务。
     path = contract.cover_root.parent / 'jav-discovery-metadata.json'
     try:
         if path.stat().st_size > 16 * 1024 * 1024:
