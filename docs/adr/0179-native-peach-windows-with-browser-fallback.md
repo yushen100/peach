@@ -1,6 +1,6 @@
 # ADR-0179：桌面原生主窗口与浏览器回退
 
-[ADR-0181](0181-windows-tray-opens-default-browser.md) 更新 Windows 托盘和启动器的打开方式。
+[ADR-0181](0181-windows-tray-opens-default-browser.md) 更新 Windows 托盘和启动器的打开方式。[ADR-0182](0182-macos-menu-opens-default-browser.md) 更新 macOS 菜单栏和访达打开 Peach 的方式。
 
 ## 背景
 

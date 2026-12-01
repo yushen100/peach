@@ -279,7 +279,7 @@ GitHub 同步参考 [BugDrop 的代发与图片分支](https://github.com/bugdro
 
 Windows 反馈截图宿主复用 [Microsoft WebView2 SDK 1.0.4370.26](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4370.26)（BSD-3-Clause）和已安装的 Evergreen Runtime。构建入口 `scripts/build_windows_webview.ps1` 校验 NuGet 包的 SHA-256，发行包携带截图宿主、SDK DLL 与许可。宿主只载入配置给出的本机 Peach 来源，通过 `Page.captureScreenshot` 获取自身视口。Windows 托盘和启动器的默认入口见 [ADR-0181](adr/0181-windows-tray-opens-default-browser.md)。
 
-macOS 菜单栏复用 AppKit 的窗口生命周期和系统 WebKit。`pyobjc-framework-WebKit 13.0`（MIT，CPython 3.14 通用架构 wheel 约 50 KiB）与已用的 Cocoa 绑定同版，下载地址和摘要由 `uv.lock` 固定。窗口用 [`WKWebView.takeSnapshot`](https://developer.apple.com/documentation/webkit/wkwebview/takesnapshot(with:completionhandler:)) 取当前视口，再走共用的截图附件和灯箱。用户主动添加图片时复用 AppKit 的 `NSOpenPanel`。
+macOS 菜单栏复用 AppKit 的运行循环，并和 Windows 共用调用系统默认浏览器的 `SetupGate.open()`。浏览器内的反馈复用标签页捕获和 SnapDOM。打开入口见 [ADR-0182](adr/0182-macos-menu-opens-default-browser.md)。
 
 反馈附件参考 [BoardUI Composer Attachments 的公开示例](reference-snapshots/boardui-composer-attachments.md)，使用 Peach 已有的 BoardUI Button 和 ModalFrame 实现缩略图条、移除按钮与大图预览。
 
