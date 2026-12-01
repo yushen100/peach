@@ -1,7 +1,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "c1cde529-6aab-405d-b0f3-8f1356a29eb0", e._sentryDebugIdIdentifier = "sentry-dbid-c1cde529-6aab-405d-b0f3-8f1356a29eb0");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "800ca6c1-57f8-4401-b9cb-c8cfb8b2e5c7", e._sentryDebugIdIdentifier = "sentry-dbid-800ca6c1-57f8-4401-b9cb-c8cfb8b2e5c7");
 	} catch {}
 })();
 import { Button as e, Checkbox as t, DUPLICATES_KEY as n, EmptyState as r, FilterActionButton as i, FilterGlassRows as a, FilterSearch as o, Gg as ee, H7 as te, ImageWithFallback as s, JZ as c, KEEP_LABELS as l, KEPT_DUPLICATES_KEY as u, LOC as d, M6 as ne, MEDIA_SOURCES_KEY as f, MEDIA_SOURCE_ICONS as p, Note as m, QueryErrorNote as h, SelectAllButton as g, SelectionDock as re, SortKeys as ie, SourceLabel as ae, SourceMark as _, TRASH_KEY as oe, __toESM as se, batchOperate as v, bulkCloudPreferences as ce, busyProps as le, cardClass as y, cloudLocations as ue, confirmModal as de, coverUrl as b, duplicateVictims as x, duplicatesSkeleton as fe, enterPageSelection as S, errorMessage as pe, exitPageSelection as me, fetchDuplicates as he, fetchKeptDuplicates as ge, fetchMediaSources as _e, fmtDur as ve, fmtSize as C, groupKey as w, keepGroup as ye, keepGroups as T, mixedCloudPreferences as be, queryClient as xe, qx as Se, require_jsx_runtime as E, require_react as D, runBulkAction as Ce, spriteGlyph as O, t as k, useMutation as we, usePageSelection as Te, useQuery as A, useQueueSort as Ee, useRectangleSelection as De, useWorkContextMenu as Oe, victimBytes as j } from "./peach-app.js";
@@ -30,7 +30,7 @@ var I = O("play"), L = O("file-stack"), ke = y({
 	padding: "none",
 	radius: "surface",
 	className: "mb-6 overflow-hidden dark:bg-background-primary-default"
-}), R = "rounded-sm px-1.5 py-px text-caption-1-regular leading-5", z = "rounded-sm px-2 py-0.5 text-caption-1-regular leading-5", B = "font-mono text-caption-1-regular leading-5 text-text-secondary", V = () => {
+}), R = "inline-flex h-6 items-center rounded-sm px-1.5 text-caption-1-regular", z = "rounded-sm px-2 py-0.5 text-caption-1-regular leading-5", B = "font-mono text-caption-1-regular leading-5 text-text-secondary", V = () => {
 	xe.invalidateQueries({ queryKey: n }), xe.invalidateQueries({
 		queryKey: oe,
 		exact: !0
@@ -190,13 +190,14 @@ function Ne({ file: n, reference: r, openItem: i, selected: a, onSelect: o, onKe
 						c ? /* @__PURE__ */ (0, P.jsx)(e, {
 							size: "xs",
 							variant: "secondary",
-							className: "h-auto shrink-0 py-0.5 text-caption-1-regular",
+							className: "shrink-0",
 							"data-duplicate-keep-file": "",
 							"data-copy-interact": "",
 							disabled: u,
 							onClick: c,
 							"aria-label": k("cleanup:duplicates.keepNamedFile", { name: n.name }),
 							children: /* @__PURE__ */ (0, P.jsx)("span", {
+								className: "text-caption-1-regular",
 								"data-copy-key": "cleanup.duplicates.keepThisFile",
 								children: k("cleanup:duplicates.keepThisFile")
 							})
@@ -699,4 +700,4 @@ function W({ openItem: ee, toast: s, failure: p }) {
 }
 export { W as DuplicatesPage };
 
-//# debugId=c1cde529-6aab-405d-b0f3-8f1356a29eb0
+//# debugId=800ca6c1-57f8-4401-b9cb-c8cfb8b2e5c7

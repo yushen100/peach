@@ -98,7 +98,12 @@ export function ModalFrame({ isOpen, onOpenChange, width, label, children, surfa
   );
 }
 
-export function ModalClose({ label = t('catalog:shared.close'), icon = RiCloseLine, ...props }: Omit<ComponentProps<typeof IconButton>, 'aria-label' | 'size'> & { label?: string }) {
+type ModalCloseProps = Omit<ComponentProps<typeof IconButton>, 'aria-label' | 'size' | 'icon'> & {
+  label?: string;
+  icon?: ComponentProps<typeof IconButton>['icon'];
+};
+
+export function ModalClose({ label = t('catalog:shared.close'), icon = RiCloseLine, ...props }: ModalCloseProps) {
   return <IconButton {...props} data-modal-close="" size="small" icon={icon} aria-label={label} />;
 }
 

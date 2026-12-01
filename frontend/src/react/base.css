@@ -293,3 +293,11 @@
 .peach-react :is([class~="overflow-x-auto"], [data-horizontal-scroll])::-webkit-scrollbar {
   display: none;
 }
+
+[data-ai-provider-logo="opencode"]::before {
+  content: '';
+  height: 80%;
+  aspect-ratio: 4 / 5;
+  background-color: currentColor;
+  mask: url('./components/logos/opencode-logo-transparent-light.svg') center / contain no-repeat;
+}

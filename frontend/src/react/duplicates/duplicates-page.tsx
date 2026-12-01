@@ -56,7 +56,7 @@ const GROUP = cardClass({
   padding: 'none', radius: 'surface',
   className: 'mb-6 overflow-hidden dark:bg-background-primary-default',
 });
-const MARK = 'rounded-sm px-1.5 py-px text-caption-1-regular leading-5';
+const MARK = 'inline-flex h-6 items-center rounded-sm px-1.5 text-caption-1-regular';
 const FLAG = 'rounded-sm px-2 py-0.5 text-caption-1-regular leading-5';
 const MONO = 'font-mono text-caption-1-regular leading-5 text-text-secondary';
 
@@ -167,9 +167,9 @@ function FileRow({ file, reference, openItem, selected, onSelect, onKeep, onTras
                 {file.is_longest ? <i className={`${MARK} not-italic bg-(--keep)/22 text-(--keep)`}>{t('cleanup:duplicates.longest')}</i> : null}
               </span>
             : null}
-          {onKeep ? <Button size="xs" variant="secondary" className="h-auto shrink-0 py-0.5 text-caption-1-regular" data-duplicate-keep-file="" data-copy-interact=""
+          {onKeep ? <Button size="xs" variant="secondary" className="shrink-0" data-duplicate-keep-file="" data-copy-interact=""
             disabled={busy} onClick={onKeep} aria-label={t('cleanup:duplicates.keepNamedFile', { name: file.name })}>
-            <span data-copy-key="cleanup.duplicates.keepThisFile">{t('cleanup:duplicates.keepThisFile')}</span>
+            <span className="text-caption-1-regular" data-copy-key="cleanup.duplicates.keepThisFile">{t('cleanup:duplicates.keepThisFile')}</span>
           </Button> : null}
         </span>
       </span>
