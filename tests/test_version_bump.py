@@ -42,8 +42,7 @@ class BumpPartTests(unittest.TestCase):
         self.assertTrue(runtime_inputs_changed(["scripts/build_app_entry.py"]))
         for path in ("scripts/build_macos_app.py", "scripts/build_macos_standalone.py",
                      "scripts/peach_macos.spec", "scripts/package_windows_release.py",
-                     "scripts/installer/peach.iss", "scripts/ci_windows.ps1",
-                     "scripts/ci_macos.sh", ".gitlab-ci.yml"):
+                     "scripts/installer/peach.iss"):
             with self.subTest(path=path):
                 self.assertTrue(runtime_inputs_changed([path]))
         self.assertTrue(runtime_inputs_changed(["pyproject.toml"]))
@@ -162,11 +161,6 @@ class ReleasePlanTests(unittest.TestCase):
     def test_macos_disk_image_changes_plan_a_patch(self):
         self.tag()
         self.commit("fix(macos): 保留镜像资源签名", self.write("scripts/build_macos_standalone.py"))
-        self.assertEqual(plan_bump(self.root)["version"], "0.7.15")
-
-    def test_gitlab_release_build_changes_plan_a_patch(self):
-        self.tag()
-        self.commit("fix(packaging): 使用项目要求的解释器", self.write(".gitlab-ci.yml"))
         self.assertEqual(plan_bump(self.root)["version"], "0.7.15")
 
     def test_planning_writes_nothing(self):

@@ -198,8 +198,8 @@ jobs:
     needs: windows
     runs-on: windows-latest
     timeout-minutes: 25
-    # 验收脚本核对随包 amane 运行时要读发行锁与桥脚本；与 scripts/ci_windows.ps1 一样，验收宿主
-    # 从同一检出加载辅助模块，被测应用启动时清除 PYTHONPATH。
+    # 验收脚本核对随包 amane 运行时要读发行锁与桥脚本；验收宿主从同一检出加载辅助模块，
+    # 被测应用启动时清除 PYTHONPATH。
     env:
       PYTHONPATH: ${{ github.workspace }}\source\scripts
     steps:

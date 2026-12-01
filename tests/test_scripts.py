@@ -25,7 +25,6 @@ from peach.follow_sources import FollowCandidate, SourceFetch
 from peach.follow_store import FollowStore
 from peach.http import HttpResponse
 from peach.metadata import relayed
-from peach.user_messages import UserOSError
 from peach.migrations import upgrade
 from peach.scan import medium_of
 from support.ledger import fresh_ledger
@@ -293,28 +292,20 @@ class UpdateTaskSmokeTests(unittest.TestCase):
         with mock.patch.dict(sys.modules, {'smoke_desktop': load_script('smoke_desktop')}):
             cls.script = load_script('smoke_update_tasks')
 
-    def test_protected_gitlab_release_and_actions_require_an_unregistered_host(self):
-        gitlab = {'GITLAB_CI': 'true', 'CI_JOB_NAME': 'smoke-windows',
-                  'CI_COMMIT_REF_PROTECTED': 'true', 'CI_COMMIT_TAG': 'v1.2.3'}
-        rehearsal = {**gitlab, 'CI_COMMIT_TAG': '', 'PEACH_RELEASE_REHEARSAL': '1'}
-        for environment in ({'GITHUB_ACTIONS': 'true'}, gitlab, rehearsal):
-            with self.subTest(environment=environment), mock.patch.dict(os.environ, environment, clear=True):
-                registry = SimpleNamespace(HKEY_CURRENT_USER=object(),
-                                           OpenKey=mock.Mock(side_effect=FileNotFoundError))
-                with mock.patch.dict(sys.modules, {'winreg': registry}):
-                    self.script.validate_installer_host()
-                registry.OpenKey.assert_called_once()
-                registry.OpenKey = mock.MagicMock()
-                with mock.patch.dict(sys.modules, {'winreg': registry}), \
-                        self.assertRaisesRegex(AssertionError, '已有 Peach 安装登记'):
-                    self.script.validate_installer_host()
+    def test_actions_require_an_unregistered_host(self):
+        with mock.patch.dict(os.environ, {'GITHUB_ACTIONS': 'true'}, clear=True):
+            registry = SimpleNamespace(HKEY_CURRENT_USER=object(),
+                                       OpenKey=mock.Mock(side_effect=FileNotFoundError))
+            with mock.patch.dict(sys.modules, {'winreg': registry}):
+                self.script.validate_installer_host()
+            registry.OpenKey.assert_called_once()
+            registry.OpenKey = mock.MagicMock()
+            with mock.patch.dict(sys.modules, {'winreg': registry}), \
+                    self.assertRaisesRegex(AssertionError, '已有 Peach 安装登记'):
+                self.script.validate_installer_host()
 
-    def test_unprotected_or_unrecognized_jobs_cannot_run_installer_acceptance(self):
-        gitlab = {'GITLAB_CI': 'true', 'CI_JOB_NAME': 'smoke-windows',
-                  'CI_COMMIT_REF_PROTECTED': 'true', 'CI_COMMIT_TAG': 'v1.2.3'}
-        for environment in ({}, {**gitlab, 'CI_COMMIT_REF_PROTECTED': 'false'},
-                            {**gitlab, 'CI_JOB_NAME': 'verify-windows'},
-                            {**gitlab, 'CI_COMMIT_TAG': ''}):
+    def test_hosts_outside_actions_cannot_run_installer_acceptance(self):
+        for environment in ({}, {'GITLAB_CI': 'true', 'CI_JOB_NAME': 'smoke-windows'}):
             with self.subTest(environment=environment), mock.patch.dict(os.environ, environment, clear=True), \
                     self.assertRaisesRegex(AssertionError, '安装包验收仅允许'):
                 self.script.validate_installer_host()
@@ -4977,21 +4968,7 @@ class ScriptingConventionTests(unittest.TestCase):
         self.assertFalse(scripting.host_under("", ("x.com",)))
 
 
-class R2ArtifactTransferTests(unittest.TestCase):
-    def tools(self, root):
-        path = root / "build/release-tools" / ("rclone.exe" if os.name == "nt" else "rclone")
-        path.parent.mkdir(parents=True)
-        path.write_bytes(b"test double; subprocess calls are mocked")
-
-    def environment(self):
-        # 清空环境后补回运行器固定的语言，否则报错文字跟系统语言走，英文 CI 上对不上中文断言。
-        return {"CI_PROJECT_ID": "123", "CI_PIPELINE_ID": "456", "CI_COMMIT_SHA": "a" * 40,
-                "CI_COMMIT_TAG": "v1.2.3", "CI_COMMIT_REF_PROTECTED": "true", "CI_JOB_ID": "789",
-                "PEACH_LANGUAGE": "zh-CN"}
-
-    def rclone_environment(self):
-        return {"PEACH_RCLONE": "rclone", "PEACH_R2_BUCKET": "peach-releases"}
-
+class ReleaseToolFetchTests(unittest.TestCase):
     def test_platform_cli_archives_use_native_architecture_and_binary(self):
         module = load_script("fetch_release_tools")
         for system, machine, archive, member in (
@@ -5055,244 +5032,6 @@ class R2ArtifactTransferTests(unittest.TestCase):
             install({"trust_env": True}, "0" * 64)
         with self.assertRaisesRegex(ValueError, "SOCKS"):
             install({"trust_env": False, "proxy": "socks5://127.0.0.1:1080"}, good)
-
-    def test_round_trip_restores_only_verified_files_from_current_pipeline(self):
-        module = load_script("ci_r2_artifacts")
-        objects = {}
-
-        def run(command, **_kwargs):
-            if command[1] == "copyto":
-                objects[command[3]] = Path(command[2]).read_bytes()
-                return
-            self.assertEqual(command[1], "copy")
-            names = Path(command[command.index("--files-from-raw") + 1]).read_text().splitlines()
-            source, destination = command[2:4]
-            if destination.startswith("peach:"):
-                for name in names:
-                    objects[destination + "/" + name] = (Path(source) / name).read_bytes()
-            else:
-                for name in names:
-                    path = Path(destination) / name
-                    path.parent.mkdir(parents=True, exist_ok=True)
-                    path.write_bytes(objects[source + "/" + name])
-
-        def read(command, **_kwargs):
-            if command[0] == "git":
-                return "a" * 40 if "rev-parse" in command else ""
-            if command[1] == "cat":
-                return objects[command[2]].decode()
-            return json.dumps([{"Path": key.split("peach:peach-releases/", 1)[1], "Size": len(value)}
-                               for key, value in objects.items()])
-
-        with tempfile.TemporaryDirectory() as temporary, mock.patch.dict(os.environ, self.environment(), clear=True), \
-                mock.patch.object(module, "rclone_environment", side_effect=self.rclone_environment), \
-                mock.patch.object(module.subprocess, "check_output", side_effect=read), \
-                mock.patch.object(module.subprocess, "run", side_effect=run):
-            root = Path(temporary).resolve()
-            self.tools(root)
-            (root / "release").mkdir()
-            artifact = root / "release/Peach-1.2.3-windows-x64.zip"
-            artifact.write_bytes(b"verified executable archive")
-            result = module.transfer(root, "windows-release", "push")
-            self.assertEqual(result["files"], 1)
-            manifest_path = root / "build/ci-artifacts/windows-release.json"
-            self.assertLess(manifest_path.stat().st_size, 2000)
-            artifact.unlink()
-            module.transfer(root, "windows-release", "pull")
-            self.assertEqual(artifact.read_bytes(), b"verified executable archive")
-            artifact.unlink()
-            manifest_path.unlink()
-            with mock.patch.dict(os.environ, {"CI_JOB_ID": "790"}):
-                self.assertTrue(module.restore(root, "windows-release")["restored"])
-            self.assertEqual(artifact.read_bytes(), b"verified executable archive")
-            key, = [name for name in objects if name.endswith("/release/Peach-1.2.3-windows-x64.zip")]
-            self.assertTrue(key.startswith("peach:peach-releases/_ci/123/456/" + "a" * 40 + "/"))
-            objects[key] = b"corrupted"
-            with self.assertRaisesRegex(ValueError, "SHA-256"):
-                module.transfer(root, "windows-release", "pull")
-            self.assertEqual(artifact.read_bytes(), b"verified executable archive")
-
-    def test_manifest_rejects_other_pipeline_path_traversal_and_duplicates(self):
-        module = load_script("ci_r2_artifacts")
-        with mock.patch.dict(os.environ, self.environment(), clear=True):
-            build = module.identity()
-        item = {"path": "release/version.txt", "size": 5, "sha256": "b" * 64}
-        manifest = {"format": 1, "identity": build, "group": "windows-release", "producer_job": "789", "files": [item]}
-        self.assertEqual(module.validate_manifest(manifest, "windows-release", build), [item])
-        with self.assertRaises(ValueError):
-            module.validate_manifest(manifest, "windows-release", {**build, "pipeline": "789"})
-        with self.assertRaises(ValueError):
-            module.validate_manifest({**manifest, "producer_job": "../other"}, "windows-release", build)
-        self.assertNotEqual(module.prefix(build, "windows-release", "789"),
-                            module.prefix(build, "windows-release", "790"))
-        for name in ("release/../../secrets/token", "release/Peach.exe:token", "release\\version.txt",
-                     "/release/version.txt", "release/private-config.toml", "src/peach/__init__.py"):
-            with self.subTest(name=name), self.assertRaises(ValueError):
-                module.validate_manifest({**manifest, "files": [{**item, "path": name}]}, "windows-release", build)
-        with self.assertRaises(ValueError):
-            module.validate_manifest({**manifest, "files": [item, {**item, "path": "release/VERSION.txt"}]},
-                                     "windows-release", build)
-
-    def test_partial_upload_retry_recovers_built_bytes_and_original_remote_prefix(self):
-        module = load_script("ci_r2_artifacts")
-        objects, fail = {}, [True]
-        def run(command, **_kwargs):
-            if command[1] == "copyto":
-                objects[command[3]] = Path(command[2]).read_bytes()
-                return
-            names = Path(command[command.index("--files-from-raw") + 1]).read_text().splitlines()
-            source, destination = command[2:4]
-            for name in names:
-                if destination.startswith("peach:"):
-                    objects[destination + "/" + name] = (Path(source) / name).read_bytes()
-                else:
-                    path = Path(destination) / name
-                    path.parent.mkdir(parents=True, exist_ok=True)
-                    path.write_bytes(objects[source + "/" + name])
-            if destination.startswith("peach:") and fail[0]:
-                fail[0] = False
-                raise subprocess.CalledProcessError(1, command)
-        def read(command, **_kwargs):
-            if command[0] == "git":
-                return "a" * 40 if "rev-parse" in command else ""
-            if command[1] == "cat":
-                return objects[command[2]].decode()
-            return json.dumps([{"Path": key.split("peach:peach-releases/", 1)[1], "Size": len(value)}
-                               for key, value in objects.items()])
-        with tempfile.TemporaryDirectory() as directory, \
-                mock.patch.object(module, "rclone_environment", side_effect=self.rclone_environment), \
-                mock.patch.object(module.subprocess, "check_output", side_effect=read), \
-                mock.patch.object(module.subprocess, "run", side_effect=run):
-            root = Path(directory).resolve() / "checkout"
-            root.mkdir()
-            environment = {**self.environment(), "CI_BUILDS_DIR": str(Path(directory).resolve() / "builds")}
-            with mock.patch.dict(os.environ, environment, clear=True):
-                self.tools(root)
-                artifact = root / "release/Peach-1.2.3-windows-x64.zip"
-                artifact.parent.mkdir()
-                artifact.write_bytes(b"same built archive")
-                with self.assertRaises(subprocess.CalledProcessError):
-                    module.transfer(root, "windows-release", "push")
-                backup = module.upload_backup(root, module.identity(), "windows-release")
-                self.assertTrue((backup / "upload.json").is_file())
-                artifact.unlink()
-                with mock.patch.dict(os.environ, {"CI_JOB_ID": "790"}):
-                    result = module.restore(root, "windows-release")
-                    self.assertTrue(result["restored"])
-                    self.assertFalse(result["uploaded"])
-                    module.transfer(root, "windows-release", "push")
-                self.assertEqual(artifact.read_bytes(), b"same built archive")
-                self.assertFalse(backup.exists())
-                self.assertFalse(any("/windows-release/790/" in key for key in objects))
-
-    def test_capacity_failure_preserves_completed_build_for_retry(self):
-        module = load_script("ci_r2_artifacts")
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory).resolve() / "checkout"
-            root.mkdir()
-            environment = {**self.environment(), "CI_BUILDS_DIR": str(Path(directory).resolve() / "builds")}
-            with mock.patch.dict(os.environ, environment, clear=True), \
-                    mock.patch.object(module, "rclone_environment", side_effect=self.rclone_environment), \
-                    mock.patch.object(module.subprocess, "check_output", side_effect=["a" * 40, "", "[]"]), \
-                    mock.patch.object(module, "require_capacity", side_effect=ValueError("capacity")), \
-                    mock.patch.object(module.subprocess, "run") as upload:
-                self.tools(root)
-                artifact = root / "release/Peach-1.2.3-windows-x64.zip"
-                artifact.parent.mkdir()
-                artifact.write_bytes(b"completed build")
-                with self.assertRaisesRegex(ValueError, "capacity"):
-                    module.transfer(root, "windows-release", "push")
-                backup = module.upload_backup(root, module.identity(), "windows-release")
-                self.assertEqual((backup / artifact.relative_to(root)).read_bytes(), b"completed build")
-                self.assertTrue((backup / "upload.json").is_file())
-                upload.assert_not_called()
-
-    def test_macos_inventory_keeps_signed_images_and_checks_build_identity(self):
-        module = load_script("ci_r2_artifacts")
-        with tempfile.TemporaryDirectory() as temporary, mock.patch.dict(os.environ, self.environment(), clear=True):
-            root = Path(temporary).resolve()
-            for arch in ("arm64", "x86_64"):
-                folder = root / "dist/macos.noindex" / arch
-                folder.mkdir(parents=True)
-                image = folder / f"Peach-1.2.3-macos-{arch}.dmg"
-                image.write_bytes(b"signed application image")
-                (folder / "Peach.app").mkdir()
-                (folder / "Peach.app/app").write_bytes(b"expanded application")
-                (folder / "build-info.json").write_text(json.dumps({"version": "1.2.3", "commit": "a" * 40,
-                                                                    "architecture": arch, "dirty": False}))
-                sources = [folder / f"{tool}-macos-{arch}-corresponding-source.zip" for tool in ("ffmpeg", "untrunc")]
-                for source in sources:
-                    source.write_bytes(b"corresponding source " + source.name.encode())
-                # 与 `ci_macos.sh` 写出的清单同形：镜像一行，对应源码各一行。
-                (folder / "SHA256SUMS.txt").write_text(
-                    "".join(f"{module.checksum(path)}  {path.name}\n" for path in (image, *sources)))
-            items = module.inventory(root, "macos-release")
-            self.assertEqual(len(items), 10)
-            self.assertFalse(any(".app/" in item["path"] for item in items))
-            sources[0].write_bytes(b"tampered source")
-            with self.assertRaisesRegex(ValueError, "SHA-256"):
-                module.inventory(root, "macos-release")
-            sources[0].unlink()
-            with self.assertRaisesRegex(ValueError, "对应源码"):
-                module.inventory(root, "macos-release")
-
-    def test_rclone_path_requires_installed_project_tool(self):
-        module = load_script("ci_r2_artifacts")
-        with tempfile.TemporaryDirectory() as temporary, mock.patch.dict(os.environ, {"PEACH_RCLONE": "arbitrary-cli"}):
-            root = Path(temporary).resolve()
-            with self.assertRaisesRegex(ValueError, "项目内"):
-                module.rclone_executable(root)
-            self.tools(root)
-            self.assertTrue(module.rclone_executable(root).startswith(str(root)))
-
-    def test_capacity_failure_prevents_upload_and_manifest_creation(self):
-        module = load_script("ci_r2_artifacts")
-        with tempfile.TemporaryDirectory() as temporary, mock.patch.dict(os.environ, self.environment(), clear=True), \
-                mock.patch.object(module, "rclone_environment", side_effect=self.rclone_environment), \
-                mock.patch.object(module.subprocess, "check_output", side_effect=["a" * 40, "", '[{"Path":"v1.0.0/a.zip","Size":8000000000}]']), \
-                mock.patch.object(module.subprocess, "run") as upload:
-            root = Path(temporary).resolve()
-            self.tools(root)
-            (root / "release").mkdir()
-            (root / "release/version.txt").write_text("1.2.3")
-            with self.assertRaisesRegex(ValueError, "停止上传"):
-                module.transfer(root, "windows-release", "push")
-            upload.assert_not_called()
-            self.assertFalse((root / "build/ci-artifacts/windows-release.json").exists())
-
-    def test_cleanup_requires_published_commit_and_only_purges_own_prefix(self):
-        module = load_script("ci_r2_artifacts")
-        with tempfile.TemporaryDirectory() as temporary, mock.patch.dict(os.environ, self.environment(), clear=True), \
-                mock.patch.object(module, "rclone_environment", side_effect=self.rclone_environment), \
-                mock.patch.object(module.subprocess, "check_output", return_value="[]") as read, \
-                mock.patch.object(module.subprocess, "run") as purge:
-            root = Path(temporary).resolve()
-            self.tools(root)
-            with self.assertRaisesRegex(ValueError, "保留暂存"):
-                module.cleanup(root)
-            purge.assert_not_called()
-            read.return_value = json.dumps([{"tag_name": "v1.2.3", "commit_sha": "a" * 40}])
-            module.cleanup(root)
-            command = purge.call_args.args[0]
-            self.assertEqual(command[1:3], ["purge", "peach:peach-releases/_ci/123/456/" + "a" * 40])
-
-    def test_unprotected_or_incomplete_build_identity_is_rejected(self):
-        module = load_script("ci_r2_artifacts")
-        for patch in ({"CI_COMMIT_REF_PROTECTED": "false"}, {"CI_PIPELINE_ID": "../other"}, {"CI_COMMIT_TAG": "master"},
-                      {"CI_COMMIT_TAG": ""}):
-            with mock.patch.dict(os.environ, {**self.environment(), **patch}, clear=True), self.assertRaises(ValueError):
-                module.identity()
-
-    def test_a_release_rehearsal_stages_under_the_version_of_its_commit(self):
-        """版本提交演练（ADR-0121）还没有标签：暂存身份取提交里的版本号，受保护的要求不变。"""
-        module = load_script("ci_r2_artifacts")
-        rehearsal = {**self.environment(), "CI_COMMIT_TAG": "", "PEACH_RELEASE_REHEARSAL": "1"}
-        with mock.patch.dict(os.environ, rehearsal, clear=True):
-            self.assertEqual(module.identity()["tag"], module.rehearsal_tag())
-        self.assertRegex(module.rehearsal_tag(), r"^v\d+\.\d+\.\d+$")
-        with mock.patch.dict(os.environ, {**rehearsal, "CI_COMMIT_REF_PROTECTED": "false"}, clear=True), \
-                self.assertRaises(ValueError):
-            module.identity()
 
 
 class DownloadOnlySmokeCheckoutTests(unittest.TestCase):
@@ -5590,22 +5329,6 @@ class ReleaseDownloadNotesTests(unittest.TestCase):
             self.assertIn('`longmeidao/peach:1.0.0`', tables[0])
         self.assertIsNone(re.search(r'[\u4e00-\u9fff]', english.replace('macos-独立测试包', '')))
 
-    def test_r2_release_notes_point_downloads_at_the_mirror_and_docs_at_the_tag(self):
-        from scripts.package_windows_release import download_sections
-        from scripts.publish_gitlab_release import r2_release_notes
-        english, chinese = download_sections('1.0.0', lite_installer=True)
-        body = ('### Added\n\n- **Updates**: Public downloads.\n\n'
-                '[Guide](https://github.com/peach-mitao/peach/blob/master/docs/OPERATIONS.md)\n\n' + english + chinese)
-        result = r2_release_notes(body, '1.0.0', 'https://downloads.peach.video',
-                                  'https://gitgud.io/peach-mitao/peach')
-        links = re.findall(r'https://[^\s)]+', result)
-        self.assertIn('### Added\n\n- **Updates**: Public downloads.', result)
-        self.assertEqual(links[0], 'https://gitgud.io/peach-mitao/peach/-/blob/v1.0.0/docs/OPERATIONS.md')
-        self.assertNotIn('github.com/peach-mitao/peach/releases/download', result)
-        downloads = {url for url in links[1:] if '/docs/' not in url}
-        self.assertEqual(len(downloads), 9)
-        self.assertTrue(all(url.startswith('https://downloads.peach.video/v1.0.0/') for url in downloads))
-
 
 class GitGudPackageMirrorTests(unittest.TestCase):
     def fixture(self, root):
@@ -5663,39 +5386,6 @@ class GitGudPackageMirrorTests(unittest.TestCase):
             self.assertEqual(run.call_count, 1)
             self.assertEqual(sleep.call_count, 2)
 
-    def test_dual_publication_keeps_cloudflare_primary_and_includes_gitgud_links(self):
-        from scripts import publish_gitlab_release as module
-        sha = '1' * 40
-        asset = {'name': 'app.zip', 'size': 3, 'sha256': 'a' * 64, 'state': 'uploaded',
-                 'browser_download_url': 'https://downloads.example/v1.2.3/app.zip'}
-        release = {'tag_name': 'v1.2.3', 'commit_sha': sha, 'assets': [asset]}
-        backup = {'name': 'app.zip · GitGud', 'url': 'https://gitgud.io/package/app.zip',
-                  'link_type': 'package', 'direct_asset_path': '/gitgud/app.zip'}
-        response = mock.MagicMock()
-        response.__enter__.return_value.read.return_value = json.dumps(release).encode()
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory).resolve()
-            (root / 'RELEASE_NOTES.md').write_text(
-                '### Added\n\n- Downloads.\n\n[Installer](https://github.com/peach-mitao/peach/releases/download/'
-                'v1.2.3/Peach-1.2.3-windows-x64-setup.exe)\n', encoding='utf-8')
-            with mock.patch.dict(os.environ, {'CI_COMMIT_TAG': 'v1.2.3', 'CI_COMMIT_SHA': sha,
-                    'CI_PROJECT_URL': 'https://gitgud.io/owner/repo', 'PEACH_DOWNLOAD_BACKEND': 'both',
-                    'PEACH_R2_PUBLIC_BASE': 'https://downloads.example'}), \
-                    mock.patch.object(module.subprocess, 'check_output', return_value=sha), \
-                    mock.patch.object(module.subprocess, 'run') as run, \
-                    mock.patch.object(module, 'read_url', return_value=json.dumps(release).encode()), \
-                    mock.patch('scripts.release_r2.inventory', return_value=[asset]), \
-                    mock.patch.object(module, 'gitgud_package_links', return_value=[backup]) as mirror:
-                module.publish(root)
-            mirror.assert_called_once_with(root, release, 'https://gitgud.io/owner/repo')
-            command = run.call_args.args[0]
-            links = json.loads(command[command.index('--assets-links') + 1])
-            self.assertEqual(links[0]['url'], asset['browser_download_url'])
-            self.assertEqual(links[0]['direct_asset_path'], '/app.zip')
-            self.assertEqual(links[1], backup)
-            self.assertIn('https://downloads.example/v1.2.3/',
-                          (root / 'RELEASE_NOTES.md').read_text(encoding='utf-8'))
-
     def test_gitgud_backup_stores_signed_sums_unchanged_and_links_packages(self):
         from scripts import publish_gitlab_release as module
         sha = '1' * 40
@@ -5708,14 +5398,13 @@ class GitGudPackageMirrorTests(unittest.TestCase):
             signed = [root / 'SHA256SUMS.txt', root / 'SHA256SUMS.txt.sig']
             signed[0].write_bytes(b'a' * 64 + b'  app.zip\n')
             signed[1].write_bytes(b'signature bytes')
-            with mock.patch.dict(os.environ, {'CI_COMMIT_TAG': 'v1.2.3', 'CI_COMMIT_SHA': sha,
-                    'CI_PROJECT_URL': 'https://gitgud.io/owner/repo', 'PEACH_DOWNLOAD_BACKEND': 'gitgud'}), \
+            with mock.patch.dict(os.environ, {'CI_PROJECT_URL': 'https://gitgud.io/owner/repo'}), \
                     mock.patch.object(module.subprocess, 'check_output', return_value=sha), \
                     mock.patch.object(module.subprocess, 'run') as run, \
                     mock.patch('scripts.release_r2.inventory', return_value=[asset]), \
                     mock.patch('scripts.release_r2.release_sums', return_value=signed) as sums, \
                     mock.patch.object(module, 'gitgud_package_links', return_value=[link]) as mirror:
-                module.publish(root)
+                module.publish(root, 'v1.2.3', sha)
             sums.assert_called_once_with(root, [asset], root)
             mirrored = mirror.call_args.args[1]['assets']
             self.assertEqual([item['name'] for item in mirrored], ['app.zip', 'SHA256SUMS.txt', 'SHA256SUMS.txt.sig'])
@@ -5767,27 +5456,24 @@ class GitGudPackageMirrorTests(unittest.TestCase):
                     mock.patch.object(module, 'http_client', client), self.assertRaises(ValueError):
                 module.download_github_release('v1.2.3', Path(directory))
 
-    def test_backup_from_github_publishes_the_downloaded_tag_through_the_gitgud_backend(self):
+    def test_backup_from_github_publishes_the_downloaded_tag_at_its_commit(self):
         from scripts import publish_gitlab_release as module
         sha = '2' * 40
-        with tempfile.TemporaryDirectory() as directory, mock.patch.dict(os.environ, {}, clear=False):
+        with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             with mock.patch.object(module, 'download_github_release') as download, \
                     mock.patch.object(module.subprocess, 'run') as run, \
                     mock.patch.object(module.subprocess, 'check_output', return_value=sha + '\n'), \
                     mock.patch.object(module, 'publish') as publish:
                 module.backup_from_github('v1.2.3', root)
-                environment = {key: os.environ[key] for key in ('CI_COMMIT_TAG', 'CI_COMMIT_SHA', 'PEACH_DOWNLOAD_BACKEND')}
             download.assert_called_once_with('v1.2.3', root)
             self.assertEqual(run.call_args.args[0][1:], ['scripts/changelog.py', '--notes', '1.2.3',
                                                          '--to', str(root / 'RELEASE_NOTES.md')])
-            self.assertEqual(environment, {'CI_COMMIT_TAG': 'v1.2.3', 'CI_COMMIT_SHA': sha,
-                                           'PEACH_DOWNLOAD_BACKEND': 'gitgud'})
-            publish.assert_called_once_with(root)
+            publish.assert_called_once_with(root, 'v1.2.3', sha)
 
 
-class MainlineScopeTests(unittest.TestCase):
-    """主线推送只跑改动域与平台敏感用例；基线取不稳就退回全量（ADR-0119）。"""
+class VerifiedBaseTests(unittest.TestCase):
+    """主线选测的基线取不稳就不缩小范围：调用方拿到 None 时退回全量（ADR-0119）。"""
 
     @staticmethod
     def git(root, *args):
@@ -5810,19 +5496,17 @@ class MainlineScopeTests(unittest.TestCase):
             commits.append(self.git(root, "rev-parse", "HEAD"))
         return root, commits
 
-    def plan(self, root, pipelines, current):
+    def base(self, root, runs, current):
         from scripts import ci_scope
-        source = pipelines if callable(pipelines) else (lambda _environ: pipelines)
-        return ci_scope.plan("linux", root, {"CI_COMMIT_SHA": current}, pipelines=source)[0]
+        return ci_scope.verified_base(runs, current, ci_scope.ancestor_of_head(root))
 
     def test_the_base_is_the_newest_verified_ancestor_so_a_red_push_is_retested(self):
-        from scripts import ci_scope
         root, (first, second, head) = self.repository()
-        pipelines = [{"sha": head, "status": "success"}, {"sha": second, "status": "failed"},
-                     {"sha": first, "status": "success"}]
-        self.assertEqual(self.plan(root, pipelines, head), [first, *ci_scope.PLATFORM_TESTS["linux"]])
+        runs = [{"sha": head, "status": "success"}, {"sha": second, "status": "failed"},
+                {"sha": first, "status": "success"}]
+        self.assertEqual(self.base(root, runs, head), first)
 
-    def test_without_a_reachable_verified_base_the_suite_is_full(self):
+    def test_without_a_reachable_verified_base_there_is_none(self):
         root, (first, _second, head) = self.repository()
         self.git(root, "checkout", "-q", "-b", "rewritten", first)
         (root / "docs" / "other.md").write_text("强推前的提交\n", encoding="utf-8")
@@ -5830,49 +5514,14 @@ class MainlineScopeTests(unittest.TestCase):
         self.git(root, "commit", "-q", "-m", "docs: 被改写的历史")
         rewritten = self.git(root, "rev-parse", "HEAD")
         self.git(root, "checkout", "-q", "master")
-
-        def unavailable(_environ):
-            raise UserOSError("errors.peachProxy.requestFailed", {"kind": "ConnectError"})
-        for name, pipelines in (("首次推送", []), ("强推后旧提交不是祖先", [{"sha": rewritten, "status": "success"}]),
-                                ("克隆里没有这个提交", [{"sha": "f" * 40, "status": "success"}]),
-                                ("只有本提交自己", [{"sha": head, "status": "success"}]),
-                                ("接口取不到", unavailable)):
+        for name, runs in (("首次推送", []), ("强推后旧提交不是祖先", [{"sha": rewritten, "status": "success"}]),
+                           ("克隆里没有这个提交", [{"sha": "f" * 40, "status": "success"}]),
+                           ("只有本提交自己", [{"sha": head, "status": "success"}])):
             with self.subTest(name):
-                self.assertEqual(self.plan(root, pipelines, head), ["full"])
-
-    def test_changes_that_need_the_full_suite_skip_the_platform_subset(self):
-        root, (_first, _second, base) = self.repository()
-        (root / ".gitlab-ci.yml").write_text("stages: [verify]\n", encoding="utf-8")
-        self.git(root, "add", ".gitlab-ci.yml")
-        self.git(root, "commit", "-q", "-m", "ci: 新流水线")
-        head = self.git(root, "rev-parse", "HEAD")
-        self.assertEqual(self.plan(root, [{"sha": base, "status": "success"}], head), ["full"])
-
-    def test_every_platform_subset_resolves_through_the_focus_entry(self):
-        from scripts import ci_scope, test_focus
-        for platform, selectors in ci_scope.PLATFORM_TESTS.items():
-            with self.subTest(platform=platform):
-                suite, browsers, _islands = test_focus.selection(ROOT, list(selectors))
-                self.assertGreater(suite.countTestCases(), 0)
-                self.assertIn("e2e/setup.test.ts", browsers)
-                self.assertEqual(len(selectors), len(set(selectors)))
-
-    def test_the_pipeline_list_is_read_anonymously(self):
-        from scripts import ci_scope
-        environ = {"CI_API_V4_URL": "https://gitgud.io/api/v4", "CI_PROJECT_ID": "42", "CI_JOB_TOKEN": "不该被带上"}
-        with mock.patch("peach.peach_proxy.read_url", return_value=b'[{"sha": "a", "status": "success"}]') as fetch:
-            self.assertEqual(ci_scope.successful_pipelines(environ), [{"sha": "a", "status": "success"}])
-        url = fetch.call_args.args[0]
-        self.assertTrue(url.startswith("https://gitgud.io/api/v4/projects/42/pipelines?"), url)
-        self.assertIn("ref=master", url)
-        self.assertIn("status=success", url)
-        headers = {key.lower(): value for key, value in fetch.call_args.kwargs["headers"].items()}
-        self.assertFalse({"job-token", "private-token", "authorization"} & headers.keys())
+                self.assertIsNone(self.base(root, runs, head))
 
 
-class GitLabReleaseTests(unittest.TestCase):
-    SHA = "1" * 40
-
+class GitGudApiTests(unittest.TestCase):
     def test_public_ci_metadata_does_not_require_expanding_token_permissions(self):
         from scripts import release_forge
         forge = self.forge()
@@ -5897,154 +5546,13 @@ class GitLabReleaseTests(unittest.TestCase):
         from scripts.release_forge import GitLabForge
         return GitLabForge("gitgud.io", mock.Mock())
 
-    def pipeline(self, **changes):
-        return {"id": 7, "sha": self.SHA, "ref": "master", "source": "push",
-                "status": "success", "web_url": "https://gitgud.io/pipeline/7", **changes}
-
-    def jobs(self):
-        from scripts.release_forge import REQUIRED_TEST_JOBS
-        return [{"id": index, "name": name, "status": "success", "allow_failure": False,
-                 "commit": {"id": self.SHA}} for index, name in enumerate(sorted(REQUIRED_TEST_JOBS), 1)]
-
-    def test_release_requires_native_system_jobs_for_the_same_commit(self):
-        forge = self.forge()
-        for change in ({"status": "skipped"}, {"status": "failed"}, {"allow_failure": True},
-                       {"commit": {"id": "other"}}):
-            jobs = self.jobs()
-            jobs[0] = {**jobs[0], **change}
-            with self.subTest(change=change), mock.patch.object(forge, "api", side_effect=[
-                [self.pipeline()], jobs
-            ]), self.assertRaisesRegex(ValueError, "必需成功任务"):
-                forge.test_runs("owner/repo", self.SHA)
-        with mock.patch.object(forge, "api", side_effect=[[self.pipeline()], self.jobs()]) as api:
-            checked = forge.test_runs("owner/repo", self.SHA)
-        self.assertEqual(checked[0]["html_url"], "https://gitgud.io/pipeline/7")
-        self.assertEqual(checked[0]["conclusion"], "success")
-        self.assertEqual(api.call_count, 2)
-
-    def test_latest_push_pipeline_is_required_and_failed_retries_block_release(self):
-        forge = self.forge()
-        pipelines = [self.pipeline(), self.pipeline(id=8, status="failed"),
-                     self.pipeline(id=9, ref="feature"), self.pipeline(id=10, source="web")]
-        with mock.patch.object(forge, "api", return_value=pipelines):
-            checked = forge.test_runs("owner/repo", self.SHA)
-        self.assertEqual(checked[0]["id"], 8)
-        self.assertEqual(checked[0]["conclusion"], "failed")
-
-    def test_missing_native_jobs_cannot_be_replaced_by_linux_success(self):
-        forge = self.forge()
-        jobs = [job for job in self.jobs() if job["name"] != "verify-macos"]
-        with mock.patch.object(forge, "api", side_effect=[[self.pipeline()], jobs]), \
-                self.assertRaisesRegex(ValueError, "verify-macos"):
-            forge.test_runs("owner/repo", self.SHA)
-
-    def running(self, jobs, runners):
-        """流水线还在跑；`runners` 按 tag 组合给出 runner 列表，异常就当读不到。"""
-        forge = self.forge()
-        calls = []
-
-        def answer(_repo, endpoint, **options):
-            calls.append((endpoint, options))
-            if endpoint.startswith("pipelines?"):
-                return [self.pipeline(status="running")]
-            if endpoint.startswith("pipelines/7/jobs"):
-                return jobs
-            if endpoint.startswith("runners?"):
-                tags = endpoint.split("tag_list=")[1].split("&")[0].replace("%2C", ",")
-                answer_for = runners[tags]
-                if isinstance(answer_for, Exception):
-                    raise answer_for
-                return answer_for
-            raise AssertionError(f"没预料到的调用：{endpoint}")
-        with mock.patch.object(forge, "api", side_effect=answer):
-            run = forge.test_runs("owner/repo", self.SHA)[0]
-        return run, calls
-
-    def job(self, index, name, status, tags=("docker",), **changes):
-        return {"id": index, "name": name, "status": status, "tag_list": list(tags),
-                "started_at": None, "runner": None, "allow_failure": False,
-                "queued_duration": 400.0, "commit": {"id": self.SHA}, **changes}
-
-    def test_pending_jobs_report_whether_any_runner_with_their_tags_is_online(self):
-        jobs = [self.job(1, "verify-linux", "running", started_at="t", runner={"id": 1}),
-                self.job(2, "verify-windows", "pending", ("peach-windows",)),
-                self.job(3, "verify-macos", "pending", ("peach-macos",))]
-        run, calls = self.running(jobs, {
-            "peach-windows": [{"status": "offline", "paused": False}],
-            "peach-macos": [{"status": "online", "paused": False}],
-        })
-        self.assertEqual(run["status"], "in_progress")
-        self.assertEqual(run["failed_jobs"], [])
-        self.assertEqual(run["queued_jobs"], [{"id": 2, "name": "verify-windows", "tags": ["peach-windows"],
-                                               "queued": 400.0, "runners": "offline"}])
-        runner_calls = [options for endpoint, options in calls if endpoint.startswith("runners?")]
-        self.assertEqual(runner_calls, [{"public": False}] * 2, "runner 列表不走匿名回退")
-
-    def test_paused_runners_and_unreadable_lists_are_told_apart(self):
-        jobs = [self.job(2, "verify-windows", "pending", ("peach-windows",)),
-                self.job(3, "verify-macos", "pending", ("peach-macos",)),
-                self.job(4, "wheel-smoke", "pending")]
-        run, _ = self.running(jobs, {
-            "peach-windows": [{"status": "online", "paused": True}],
-            "peach-macos": subprocess.CalledProcessError(1, ["glab"], stderr="glab: 401 Unauthorized"),
-            "docker": [],
-        })
-        self.assertEqual({job["name"]: job["runners"] for job in run["queued_jobs"]},
-                         {"verify-windows": "offline", "verify-macos": "unknown", "wheel-smoke": "unknown"})
-
-    def test_jobs_waiting_on_people_or_earlier_stages_are_not_queued(self):
-        jobs = [self.job(1, "verify-linux", "running", started_at="t", runner={"id": 1}),
-                self.job(2, "verify-windows", "manual", ("peach-windows",)),
-                self.job(3, "verify-macos", "waiting_for_resource", ("peach-macos",)),
-                self.job(4, "wheel-smoke", "created"),
-                self.job(5, "later", "scheduled"),
-                self.job(6, "skipped", "skipped")]
-        run, calls = self.running(jobs, {})
-        self.assertEqual(run["queued_jobs"], [])
-        self.assertFalse([endpoint for endpoint, _ in calls if endpoint.startswith("runners?")])
-
-    def test_a_failed_required_job_is_reported_while_others_still_run(self):
-        jobs = [self.job(1, "verify-linux", "failed"),
-                self.job(2, "verify-windows", "running", ("peach-windows",), started_at="t", runner={"id": 2}),
-                self.job(3, "verify-macos", "failed", ("peach-macos",), allow_failure=True),
-                self.job(4, "wheel-smoke", "canceled"),
-                self.job(5, "wheel-smoke", "running", started_at="t", runner={"id": 1})]
-        run, _ = self.running(jobs, {})
-        self.assertEqual(run["failed_jobs"], ["verify-linux"], "重试过的以最新一次为准")
-
-    def test_a_failed_rehearsal_build_stops_the_wait_too(self):
-        """版本提交的流水线里有发布演练：构建红了整条也不会转绿，不能只盯四个必需任务。"""
-        jobs = [self.job(1, "verify-linux", "running", started_at="t", runner={"id": 1}),
-                self.job(2, "build-macos", "failed", ("peach-macos",))]
-        run, _ = self.running(jobs, {})
-        self.assertEqual(run["failed_jobs"], ["build-macos"])
-
-    def test_tagging_requires_every_rehearsal_job_to_have_passed(self):
-        from scripts.release_forge import REHEARSAL_JOBS
-        forge = self.forge()
-        passed = [self.job(index, name, "success") for index, name in enumerate(sorted(REHEARSAL_JOBS), 1)]
-        with mock.patch.object(forge, "api", return_value=passed):
-            forge.require_rehearsal("owner/repo", 7)
-        for broken in (passed[1:], [{**passed[0], "status": "failed"}, *passed[1:]]):
-            with self.subTest(jobs=len(broken)), mock.patch.object(forge, "api", return_value=broken), \
-                    self.assertRaisesRegex(ValueError, "发布演练没有全部通过"):
-                forge.require_rehearsal("owner/repo", 7)
-
-    def test_mainline_membership_uses_the_git_commit_graph(self):
-        forge = self.forge()
-        forge.command.side_effect = ["", self.SHA, "ancestor"]
-        with mock.patch.object(forge, "master_sha", return_value=self.SHA), \
-                self.assertRaisesRegex(ValueError, "不属于"):
-            forge.require_ancestor("owner/repo", "divergent")
-        self.assertEqual(forge.remote_url("owner/repo"), "https://gitgud.io/owner/repo.git")
-
     def test_glab_is_scoped_to_the_selected_host_without_inline_credentials(self):
         forge = self.forge()
-        forge.command.return_value = '{"commit":{"id":"sha"}}'
+        forge.command.return_value = '[{"id":7}]'
         with mock.patch.dict(os.environ, {"PEACH_GLAB": "glab"}):
-            self.assertEqual(forge.master_sha("owner/repo"), "sha")
+            self.assertEqual(forge.api("owner/repo", "packages?package_type=generic"), [{"id": 7}])
         forge.command.assert_called_once_with("glab", "api", "--hostname", "gitgud.io", "--method", "GET",
-                                              "projects/owner%2Frepo/repository/branches/master")
+                                              "projects/owner%2Frepo/packages?package_type=generic")
 
 
 class ReleaseTagTests(unittest.TestCase):
@@ -6501,24 +6009,11 @@ class ShipTests(unittest.TestCase):
                 if args[:2] in {("git", "add"), ("git", "commit"), ("git", "push"), ("git", "-c")}
                 or args[:3] == ("git", "tag", "-a")]
 
-    def test_an_incomplete_release_rehearsal_stops_before_the_tag(self):
-        """GitLab 上版本提交的流水线带发布演练：Test 绿了但演练缺作业或没过，不打标签。"""
-        forge = mock.Mock()
-        forge.require_rehearsal.side_effect = ValueError("版本提交的发布演练没有全部通过，不打标签：build-macos")
-        with self._shell() as command, self._version(), self._document(), \
-                mock.patch.object(self.release, "GITLAB", forge), \
-                mock.patch.object(self.release, "master_sha", return_value="abc"), \
-                mock.patch.object(self.release, "await_test", return_value={**self.SUCCESS, "id": 7}), \
-                self.assertRaisesRegex(ValueError, "发布演练"):
-            self.release.ship("owner/repo", apply=True)
-        forge.require_rehearsal.assert_called_once_with("owner/repo", 7)
-        self.assertFalse([args for args in self._writes(command) if args[:3] == ("git", "tag", "-a")])
-
-    def test_on_github_a_red_release_rehearsal_stops_before_the_tag(self):
-        """迁回 GitHub 时演练是同一提交推送触发的 Release 工作流：它没过同样不打标签。"""
+    def test_a_red_release_rehearsal_stops_before_the_tag(self):
+        """演练是同一提交推送触发的 Release 工作流：Test 绿了但它没过，不打标签。"""
         red = {**self.SUCCESS, "conclusion": "failure", "html_url": "rehearsal-url"}
         with self._shell() as command, self._api(remote="abc", rehearsal=(red,)), self._version(), \
-                self._document(), mock.patch.object(self.release, "GITLAB", None), \
+                self._document(), \
                 self.assertRaisesRegex(ValueError, "发布演练没有通过.*rehearsal-url"):
             self.release.ship("owner/repo", apply=True)
         self.assertFalse([args for args in self._writes(command) if args[:3] == ("git", "tag", "-a")])
@@ -6818,13 +6313,6 @@ class AwaitTestTests(unittest.TestCase):
                                               sleep=naps.append, clock=lambda: len(naps) * 30)
         self.assertEqual(checked["html_url"], "test-url")
 
-    def test_a_failed_required_job_fails_before_the_rest_of_the_pipeline_finishes(self):
-        red = {**self.RUNNING, "failed_jobs": ["verify-linux"]}
-        message, naps = self._wait((red,))
-        self.assertEqual(naps, [])
-        self.assertIn("verify-linux", message)
-        self.assertIn("test-url", message)
-
     def test_a_push_that_never_starts_a_test_run_fails_after_the_stall_window(self):
         message, naps = self._wait(*[()] * 10)
         self.assertEqual(len(naps) * 60, self.release.STALL_SECONDS)
@@ -6843,8 +6331,7 @@ class AwaitTestTests(unittest.TestCase):
                     raise runners
                 return {"runners": runners}
             raise AssertionError(f"没预料到的调用：{endpoint}")
-        with mock.patch.object(self.release, "GITLAB", None), \
-                mock.patch.object(self.release, "api", side_effect=answer) as api:
+        with mock.patch.object(self.release, "api", side_effect=answer) as api:
             latest = self.release.latest_run(self.release.test_runs("owner/repo", "abc"), "abc")
         return latest["queued_jobs"], [call.args[1] for call in api.call_args_list]
 
@@ -6860,7 +6347,7 @@ class AwaitTestTests(unittest.TestCase):
     def _github_runner(status):
         return {"status": status, "labels": [{"name": "self-hosted"}, {"name": "Peach-Windows"}]}
 
-    def test_github_self_hosted_jobs_queue_like_gitlab_ones(self):
+    def test_self_hosted_jobs_without_an_online_runner_are_reported_as_queued(self):
         queued, _ = self._github(self.GITHUB_JOBS, [self._github_runner("offline")])
         self.assertEqual(queued, [{"id": 3, "name": "verify-windows", "tags": ["peach-windows", "self-hosted"],
                                    "queued": None, "runners": "offline"}])
