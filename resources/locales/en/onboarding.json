@@ -100,8 +100,8 @@
     "askTitle": "Search in natural language",
     "connectBody": "Choose a provider and save the connection. Use an API key or authorize a ChatGPT subscription. You can return to the AI Assistant to view its built-in demo before connecting.",
     "input": "Message box",
-    "summary": "Connect AI, search in natural language, and review results from Library tools.",
-    "toolsBody": "Open Library tools below the message box to translate, suggest tags, edit metadata, or organize your collection. Review any draft changes before applying them."
+    "summary": "Connect AI, search in natural language, and review results from Collection tools.",
+    "toolsBody": "Open Collection tools below the message box to translate, suggest tags, edit metadata, or organize your collection. Review any draft changes before applying them."
   },
   "guideAppearance": {
     "contrastBody": "Turn on for clearer separation between text and background.",
@@ -278,7 +278,7 @@
     "playerTitle": "Player controls",
     "subtitlesBody": "Open Subtitles from the player's gear menu to pick an existing subtitle, load a local subtitle file, or search for subtitles. Playback speed and quality are in the same menu.",
     "subtitlesTitle": "Subtitles and playback options",
-    "summary": "Libraries, filters, folders, video details, and the player.",
+    "summary": "Libraries, filters, directories, video details, and the player.",
     "title": "Find and play"
   },
   "guideFollow": {
@@ -378,7 +378,7 @@
     "policyLocalBody": "Uses local NFO files and images, and reads video info under the read policy; local videos can get contact sheet previews.",
     "policyLocalTitle": "Local metadata only",
     "policyTitle": "Library processing",
-    "previewBody": "Generating previews reads videos and creates cache, and also follows the library's processing and read policy. The seek preview switch and interval control thumbnails for videos on local disks; frame decoding sets which decoder previews use.",
+    "previewBody": "Generating previews reads videos and creates cache, and also follows the library's processing and read policy. The timeline previews switch and interval control thumbnails for videos on local disks; frame decoding sets which decoder previews use.",
     "previewTitle": "Previews",
     "proxyAuthBody": "Fill in only if the proxy requires authentication.",
     "proxyAuthTitle": "Username and password",
@@ -391,7 +391,7 @@
     "readStandardBody": "Allows reading video info and generating previews under the processing rules; suits local disks or unmetered mounts.",
     "readStandardTitle": "Standard",
     "seekPreviewBody": "Shows thumbnails on the playback timeline for videos on local disks.",
-    "seekPreviewTitle": "Seek preview",
+    "seekPreviewTitle": "Timeline previews",
     "storageBody": "Whether the directory is on a local disk or a cloud drive mount, used to choose suitable read behavior.",
     "storageTitle": "Storage",
     "summary": "Libraries, directories, reading, and processing.",
