@@ -1,4 +1,4 @@
-<!-- translated-from: docs/dev/DEPENDENCY_POLICY.md sha256:c3206397f327 -->
+<!-- translated-from: docs/dev/DEPENDENCY_POLICY.md sha256:e9711ba8d0dd -->
 
 # Dependency and reuse policy
 
@@ -43,7 +43,7 @@ Each row of the table below is one capability. New code must use the implementat
 
 | Capability | What to use | Peach's responsibility |
 | --- | --- | --- |
-| HTTP | HTTPX; curl_cffi when a browser fingerprint is needed | Source policy, DTOs, redaction, site restriction, size limits, a uniform User-Agent; GET retries belong to the connector, and POST isn't replayed |
+| HTTP | HTTPX; curl_cffi when a browser fingerprint is needed | Source policy, DTOs, redaction, site restriction, size limits, a uniform User-Agent; GET retries belong to the connector (HTTPX's built-in retries only cover connection failures, not read timeouts or transient HTTP statuses), and POST isn't replayed |
 | Web service | FastAPI, Starlette, uvicorn | Access policy, response header policy, disconnect listening |
 | HTML parsing | Beautiful Soup 4 | Source-specific selectors and source records |
 | Bitmaps and SVG | Pillow; resvg-py for SVG | Quality checks for avatars and marks, candidate cache, fallback |
@@ -107,7 +107,7 @@ The following are infrastructure rather than product behavior; the rejected cand
 | `downloads_pikpak.py` PikPak cloud download | PikPakAPI, direct p115client | PikPakAPI is GPL-3.0-only, async-only, and swallows the verification page URL, so only its protocol constants are borrowed; p115client competes with the CloudDrive2 mount for authorization slots (ADR-0089) |
 | `organize.py` folder organizing | amane's organizing templates | Only its placeholders and grouping semantics are borrowed; Peach's media stays in place, and organizing is started by the user (ADR-0039) |
 | `wants.py` Wanted list | SakuraMedia's wants and subscriptions | Used only as behavioral evidence; import reconciles automatically by code (ADR-0090) |
-| `jobs.PidFileLock` batch process lock | portalocker | A consumer never landed, so it isn't introduced under the rule that candidate dependencies must not sit idle |
+| `jobs.PidFileLock` batch process lock | portalocker | It has no consumer, so it isn't introduced under the rule that candidate dependencies must not sit idle |
 | `record_rehome.py` reattaching personal records to new files | Reattaching by file fingerprint, changing foreign keys to `ON DELETE SET NULL` | A vanished file can't be fingerprinted; the code is the only key stable across versions (ADR-0087) |
 | `mount_reachability.py` mount reachability | APScheduler thread executor, TCP 445 probing | The scheduler can't cancel blocking file system calls; a reachable port doesn't prove a share is readable |
 | `keyboard-shortcut.ts` keyboard shortcuts | tinykeys, hotkeys-js, react-hotkeys-hook | The first two could replace only a few lines of matching, while recording and per-platform display would still be custom; the last one's recording hook works only in React, and global listening is in the legacy layer |
@@ -135,6 +135,9 @@ Keeping an in-house implementation isn't a permanent exemption: when the constra
 | Fluid Functionalism Registry | The extra Radix, fonts, and context don't fit BoardUI composition |
 | npm `history` | No new version since 2022, and it brings `@babel/runtime`; react-router's built-in history is used |
 | `unstable_HistoryRouter` | Wraps updates in `startTransition`, merging two consecutive changes into one render |
+| `@testing-library/react` | `createRoot` plus `querySelector` is enough, and the assertions are against the real DOM anyway |
+| Human segmentation models | On collage images they label almost the whole frame as a person, so they can't pick a framing subject |
+| ffmpegthumbnailer | GPL-licensed; by default it takes the frame at the 10% position, while Peach picks frames by black-pixel ratio |
 | Frontend QR code libraries | The page already has server data; another npm dependency and vendor manifest isn't worth it |
 | Starlette `SessionMiddleware` | A single uniform duration can't support each device choosing its own deadline |
 | Hishel | Works by source URL and cache headers, can't avoid signed URL updates, and doesn't keep successful media permanently |

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/dev/MEDIA_CACHE.md sha256:672efba83c0a -->
+<!-- translated-from: docs/dev/MEDIA_CACHE.md sha256:cdc156e9d4f8 -->
 
 # Media cache
 
@@ -25,5 +25,5 @@ The remote media cache lives in `generated/remote-media/` under the data directo
 
 ## Transport
 
-- If a public preview hits a TLS connection error, streaming switches to the installed `curl_cffi` browser transport. HTTP rejection statuses don't trigger a switch; both transports share the same per-hop target checks.
+- If a public preview hits a TLS connection error, streaming switches to the `curl_cffi` browser transport. HTTP rejection statuses don't trigger a switch; both transports share the same per-hop target checks.
 - Leaving playback closes the upstream response and the connection pool for that session.

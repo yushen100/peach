@@ -120,7 +120,7 @@
 | `revert_auto_landing.py --source <来源>` | 整批撤回某一来源自动写入的结果，例如 `--source upgrade:quality-resolution` 撤回画质分档的自动修正；尺寸或画质已变化的行不还原 | 是 | 用 `--backup` 的备份恢复 |
 | `trash_junk.py` | 默认生成垃圾文件候选清单；`--apply --backup` 把达到分数线的文件移入回收站；`--purge --review-csv` 只永久删除复核 CSV 里 `decision=delete` 且置信度至少 0.95 的行，执行同样需要 `--apply --backup` | 是 | 移入回收站可还原；`--purge` 不可撤回 |
 | `clean_names.py` | 按数据库里已确认的番号保守地规范文件名，先出 CSV，`--apply` 才改名并同步路径 | 是 | 用 `--backup` 的备份与改名日志恢复 |
-| `prune_follow_compilations.py` | 按收紧后的合集规则清退追更里的跨作者合集条目；默认只列清单并写复核 CSV | `--apply` 时删除，先备份成 `ledger.pre-follow-compilations-*.db` | 用该备份恢复；已保存成资产的条目不动 |
+| `prune_follow_compilations.py` | 按当前的合集规则清退追更里的跨作者合集条目；默认只列清单并写复核 CSV | `--apply` 时删除，先备份成 `ledger.pre-follow-compilations-*.db` | 用该备份恢复；已保存成资产的条目不动 |
 | `build_entity_thumbs.py` | 提前生成头像缩小版 `generated/avatar-thumbs`；可反复运行 | 否 | 派生文件，删掉即可 |
 | `fetch_jav_covers.py --restore-successes` | 按成功记录 `generated/cover-fetch-log.csv` 里的原 URL 恢复丢失的封面并原子替换；失败的仍记失败，不拿缩略图顶替 | 否 | 封面文件被替换，无自动撤回 |
 | `scrape_codes.py` | 批量采集元数据，写可续跑的复核 CSV | 否 | 不涉及 |

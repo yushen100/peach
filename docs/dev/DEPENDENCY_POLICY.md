@@ -41,7 +41,7 @@ Peach 以 AGPL-3.0-or-later 发布。现行做法：
 
 | 能力 | 用什么 | Peach 负责 |
 | --- | --- | --- |
-| HTTP | HTTPX；需要浏览器指纹时用 curl_cffi | 来源策略、DTO、脱敏、站点限定、大小上限、统一 User-Agent；GET 重试归连接器，POST 不重放 |
+| HTTP | HTTPX；需要浏览器指纹时用 curl_cffi | 来源策略、DTO、脱敏、站点限定、大小上限、统一 User-Agent；GET 重试归连接器（HTTPX 原生重试只覆盖连接失败，管不了读超时和临时 HTTP 状态），POST 不重放 |
 | Web 服务 | FastAPI、Starlette、uvicorn | 访问策略、响应头策略、断连监听 |
 | HTML 解析 | Beautiful Soup 4 | 来源专用选择器与来源记录 |
 | 位图与 SVG | Pillow；SVG 用 resvg-py | 头像与标识的质量判定、候选缓存、回退 |
@@ -105,7 +105,7 @@ Peach 以 AGPL-3.0-or-later 发布。现行做法：
 | `downloads_pikpak.py` PikPak 云下载 | PikPakAPI、p115client 直连 | PikPakAPI 是 GPL-3.0-only、只有 async 接口且吞掉验证页地址，只借协议常量；p115client 与 CloudDrive2 挂载争授权名额（ADR-0089） |
 | `organize.py` 目录收纳 | amane 整理模板 | 只借占位符与分组语义；Peach 的媒体原地不动，收纳由用户发起（ADR-0039） |
 | `wants.py` 想要清单 | SakuraMedia 的想要与订阅 | 只作行为证据；入库按番号自动对账（ADR-0090） |
-| `jobs.PidFileLock` 批处理进程锁 | portalocker | 一直没有消费者落地，按「候选依赖不得空转」不引入 |
+| `jobs.PidFileLock` 批处理进程锁 | portalocker | 没有消费者，按「候选依赖不得空转」不引入 |
 | `record_rehome.py` 个人记录接回新文件 | 文件指纹接回、外键改 `ON DELETE SET NULL` | 消失的文件算不出指纹；番号是唯一跨版本稳定的键（ADR-0087） |
 | `mount_reachability.py` 挂载可达性 | APScheduler 线程执行器、TCP 445 探测 | 调度器不能取消阻塞的文件系统调用；端口连通不能证明共享目录可读 |
 | `keyboard-shortcut.ts` 快捷键 | tinykeys、hotkeys-js、react-hotkeys-hook | 前两者只能替掉匹配几行，录制与按平台显示仍要自写；后者的录制钩子只给 React，全局监听在遗留层 |
@@ -133,6 +133,9 @@ Peach 以 AGPL-3.0-or-later 发布。现行做法：
 | Fluid Functionalism Registry | 额外的 Radix、字体与上下文不合 BoardUI 组合 |
 | npm `history` | 2022 年后没有新版本，另带 `@babel/runtime`；用 react-router 内置的历史 |
 | `unstable_HistoryRouter` | 把更新包进 `startTransition`，接连两次变化并成一次渲染 |
+| `@testing-library/react` | `createRoot` 加 `querySelector` 已经够用，断言的本来就是真实 DOM |
+| 人体分割模型 | 在拼贴图上几乎整张都标成人，定不出取景主体 |
+| ffmpegthumbnailer | GPL 许可；默认取 10% 位置的帧，Peach 要按黑色像素比例选帧 |
 | 前端二维码库 | 页面已有服务端数据，多一个 npm 依赖和 vendor 清单不值得 |
 | Starlette `SessionMiddleware` | 统一时长，满足不了每台设备自选截止时间 |
 | Hishel | 按来源 URL 与缓存头工作，避不开签名 URL 更新，也不永久保留成功媒体 |

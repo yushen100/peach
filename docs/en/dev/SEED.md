@@ -1,4 +1,4 @@
-<!-- translated-from: docs/dev/SEED.md sha256:bcc332be6842 -->
+<!-- translated-from: docs/dev/SEED.md sha256:6f3b729766cb -->
 
 # Entity fact seed
 
@@ -33,8 +33,6 @@ Rules:
 - A content change must use a higher version and revision than the current pack. Exporting the same facts again under the same version produces identical bytes; different content under the same version is rejected.
 - At runtime, structural validation and the persistent import history reject corrupted content, same-version replacement, and revision rollback.
 - A record missing from the pack doesn't mean the local record is deleted; only incorrect facts explicitly listed in `withdrawals` are withdrawn.
-
-Structural validation uses Pydantic, and the digest uses SHA-256 from the standard library.
 
 ## Loading
 

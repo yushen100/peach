@@ -1,4 +1,4 @@
-<!-- translated-from: docs/deploy/DOCKER.md sha256:3a2e3b08640d -->
+<!-- translated-from: docs/deploy/DOCKER.md sha256:c7ff27c510e9 -->
 
 # Docker deployment
 
@@ -185,7 +185,7 @@ If you already have videos, `[media.locations]` must keep matching the path pref
 
 - FFmpeg, FFprobe, OpenSSL, the Mesa VAAPI driver, the Intel iHD driver (`intel-media-va-driver`, amd64 image only), and `vainfo`.
 - OpenCV and the face models used for avatar framing and matching (YuNet under MIT, SFace under Apache-2.0; licenses are in the same folder), located at `/app/tools/face-models` and pointed to by `PEACH_FACE_MODELS`. They work without network access in the container.
-- The scraping runtime amane, located at `/app/amane-runtime` and found through `PEACH_AMANE_RUNTIME`. A fresh `/data` volume can use the scraping sites right away; the first run doesn't need to install dependencies. Site requests go through the connection method you choose. The version is pinned by [`tools/amane-bridge/uv.lock`](../../../tools/amane-bridge/uv.lock), and `manifest.json` in that folder records the version and the pinned revision. The image build runs an offline self-check of the runtime without sending site requests; whether sources are reachable has to be checked in your deployment. If the runtime is damaged, pull the image again and recreate the container, keeping the `/data` volume.
+- The scraping runtime amane, located at `/app/amane-runtime` and found through `PEACH_AMANE_RUNTIME`. A fresh `/data` volume can use the scraping sites right away; the first run doesn't need to install dependencies. Site requests go through the connection method you choose. The version is pinned by [`tools/amane-bridge/uv.lock`](../../../tools/amane-bridge/uv.lock), and `manifest.json` in that folder records the version and the pinned revision. Whether sources are reachable has to be checked in your deployment. If the runtime is damaged, pull the image again and recreate the container, keeping the `/data` volume.
 - That folder also contains the GPL-3.0 license, a source notice, and `amane-corresponding-source.zip` (the complete amane source, the Peach bridge, the lock file, the build entry point, and the pinned certifi source). For other third-party components, see [Third-party notices](../../../THIRD_PARTY_NOTICES.md).
 
 The Linux container doesn't read the browsing history on your computer and doesn't include an interactive browser. Sources that need you to complete verification in a local browser aren't available in this kind of deployment.

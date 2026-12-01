@@ -1,4 +1,4 @@
-<!-- translated-from: docs/guide/SMB.md sha256:6dd9f55fbd62 -->
+<!-- translated-from: docs/guide/SMB.md sha256:e869c92abfdd -->
 
 # SMB media sources
 
@@ -32,13 +32,12 @@ Reads and writes use the share account's permissions:
 Limitations:
 
 - Moves across shares or across library directories aren't supported.
-- Media tools such as FFmpeg read files randomly through a read-only URL that Peach provides locally. That URL only allows reads and can't be used to write back to the share.
 - Repairing videos with a missing index needs a local mount path; Peach doesn't automatically download a whole remote video to a temporary directory.
 - When a share is offline or has no read permission, library records are kept, and files aren't judged as deleted because of it.
 - SMB sources find new files by scanning and aren't added to the local file watcher.
 - DFS and reparse points aren't supported; Peach connects only to the share you explicitly enter.
 
-When the network drops: each read uses its own connection, and when a request times out, that connection is closed. Start the operation again after the network recovers. When Peach scans a source, the whole traversal shares one connection. If the connection drops or times out, Peach retries once with a new connection; directories that still fail are recorded as problem items, and the scan continues.
+When the network drops: a read in progress fails when its request times out; start the operation again after the network recovers. If the connection drops or times out during a scan, Peach retries once with a new connection; directories that still fail are recorded as problem items, and the scan continues.
 
 Confirm authentication policies, throughput, long playback sessions, and recovery after network loss on a real NAS in your own environment.
 

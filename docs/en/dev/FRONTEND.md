@@ -1,4 +1,4 @@
-<!-- translated-from: docs/dev/FRONTEND.md sha256:048c8d77f864 -->
+<!-- translated-from: docs/dev/FRONTEND.md sha256:a80302d74b1d -->
 
 # Frontend structure and development
 
@@ -204,6 +204,7 @@ There is no dev server: `index.html` belongs to the Python service, and you open
 - `npm run lint` checks `src/`, `test/`, and `e2e/`; the design system rules apply only to `src/react/` and exclude the upstream copies of BoardUI and EvilCharts. When `shadcn/no-restyle` reports spacing or appearance on a BoardUI component, wrap the component in a plain element.
 - The six `design-system/*` rules from `outtrue` check patterns the shadcn rules don't read: `no-rebuilt-primitives` reports bare `<button>`, `<input>`, and `<textarea>` (BoardUI already has components for them), `no-reach-in-selectors` reports class names such as `[&_svg]:size-4` that restyle a component's internals from outside, `no-important` reports `!`, `semantic-tokens-only` reports raw palette class names (including ones reached through a lookup table), `no-theme-overrides` reports `dark:` colors at the call site, and `prefer-shorthand` reports paired `w-*` and `h-*`.
 - The violations that existed when outtrue was adopted are recorded in `frontend/lint-baseline.json` by rule, file, and count, and `frontend/oxlint.config.ts` wires the baseline into the rules: each file's violation count must equal the baseline, and one more or one fewer is an error, so the baseline only shrinks. After you fix existing violations, run `npm --prefix frontend run lint:baseline` to rewrite the baseline, in the same commit as the fix. For a pattern that really must stay, write `oxlint-disable-next-line` with the reason on that line; don't add to the baseline.
+- Every entry on the allow lists in `.oxlintrc.json` has an owner; check it before adding or removing one. `ui-configpage`, `ui-configgroup`, and `ui-board-local-nav` are class names shared by the configuration page skeleton and the React page. The four that start with `swiper` are structural class names Swiper looks for; without them it can't find the carousel container. `mono` is the tabular-figure monospace font stack in `01-base.css`, a different set of fonts from Tailwind's `font-mono`. `javedition`, `censored`, `chip`, `geist-button`, `primary`, `popmenu`, and `geist-input` are legacy control class names still used by React pages, and they are taken back when their owners move to React. `shadow-dropdown`, allowed by `no-raw-colors`, is a `--shadow-*` token in the BoardUI theme; the rule only recognizes `--color-*` and would treat it as an undeclared color.
 - The browser baseline is Chrome 111, Firefox 128, and Safari 16.4. For values that change with the theme, use `.dark` and custom properties, not `light-dark()`.
 
 Two hard constraints hold across frontend and backend:
@@ -211,7 +212,7 @@ Two hard constraints hold across frontend and backend:
 - Metadata from the database must not be interpolated into inline JavaScript event attributes: an apostrophe in a real studio name is enough to cause a syntax error.
 - Frontend API wrappers must check the HTTP status before reading JSON. Write endpoints return `409` and an error JSON on a read-only conflict; treating that as an ordinary success clears the selection and reloads, and the user only sees the items come back unchanged. Batch actions and details feedback must keep the current selection and show the reason for the failure.
 
-Tests go only through the repository's unified entry point. The `web` domain includes type checking, lint, vitest, and real-browser cases; for usage, see [Testing](TESTING.md).
+Tests go only through the repository's unified entry point. The `web` domain includes type checking, lint, vitest, and real-browser cases; for usage, see [Testing](TESTING.md). Vitest only strips types when it transpiles and doesn't check them, so type errors are caught by the type check; a passing vitest run alone isn't enough.
 
 ## Adding a page
 
@@ -299,4 +300,4 @@ Repository root `package.json`:
 | `@fontsource-variable/inter` | Interface font Inter |
 | `lucide-static`, `@phosphor-icons/core`, `healthicons`, `remixicon` | SVG icons inlined into `web/index.html` |
 
-`@testing-library/react` is not used: `createRoot` plus `querySelector` is enough, and the assertions target the real DOM anyway.
+React tests assert against the real DOM with `createRoot` plus `querySelector` and don't use `@testing-library/react`; see [Dependency policy](DEPENDENCY_POLICY.md#evaluated-candidates-not-adopted) for the reason.

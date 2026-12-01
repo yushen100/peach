@@ -1,4 +1,4 @@
-<!-- translated-from: docs/dev/SCRAPING_INTERNALS.md sha256:0cfcbe45200c -->
+<!-- translated-from: docs/dev/SCRAPING_INTERNALS.md sha256:6273ccb2ab20 -->
 
 # How the source chain works
 
@@ -24,7 +24,7 @@ Which sites to ask, in what order, and when to stop are decided by a single tabl
 Rules:
 
 - **Amateur is recognized only by a three-digit numeric prefix and the three MGS letter prefixes.** `ABF`, `ABW`, and `ABP` are Prestige censored codes. The mgstage home page lists both censored and amateur codes, so classifying by site would mark all of Prestige as amateur.
-- **一本道 (1pondo) needs local evidence.** Both 一本道 and カリビアンコム (Caribbeancom) number releases as `MMDDYY_nnn`, and the separator comes from the encoding group's file name, not from a studio identifier. Only when `1pon` or 一本道 appears in the path, file name, or ledger label is the official site asked; otherwise the code goes straight to the aggregate indexes.
+- **一本道 (1pondo) needs local evidence.** Date-style codes don't carry the studio name, and `_` is shared by 一本道, パコパコママ (Pacopacomama), and カリビアンコムPR (Caribbeancom Premium), so the code alone can't tell whose release it is (see [Names, identity, and codes](IDENTITY.md) for what the separator means). Only when `1pon` or 一本道 appears in the path, file name, or ledger label is the official site asked; otherwise the code goes straight to the aggregate indexes.
 - **The three studio sites are asked only about their own codes.** Prestige, FALENO, and DAHLIA send a request for any code, so a site is asked only when the letter prefix is in `MAKER_EVIDENCE`, or the ledger label and path name that studio. Once one of them recognizes the code, `makers` isn't asked. `makers` routes by amane's built-in studio table; when the prefix isn't in the table, the bridge makes zero HTTP requests and costs only one subprocess.
 - **Domestic Chinese and Western releases go to `other`.** Western publishers have separate fetching entry points (Vixen Media Group, StashDB, ThePornDB) and don't use this table.
 - The chain choices draw on amane's `docs/dev/content-routes.md`, with the evidence registered as `amane-content-routes` in `docs/reference-sources.json`. Each site has exactly one owner ([ADR-0048](../../adr/0048-each-site-has-one-owner-amane-makers-in-official-stage.md)); sites in the upstream table that Peach hasn't integrated aren't written in as placeholders.
@@ -140,7 +140,7 @@ The alias fill-in, the actress profile fill-in (`MinnanoPages`), and the maintai
 
 The **HD cover** card on the **Sources** page and `scripts/fetch_jav_covers.py` share `peach.jav_cover_fetch`.
 
-- Each GUI cover job accepts only one code that matches the collection. It reuses `BackgroundJob`, has caps on request count, bytes, and deadline, and checks the deadline before each request is sent.
+- Each GUI cover job accepts only one code that matches the collection. It has caps on request count, bytes, and deadline, and checks the deadline before each request is sent.
 - The cover is replaced atomically only when the full image matches the probed dimensions, decodes completely, and is larger in area. Original bytes aren't downsampled. A success sidecar records the original image and the installation digest; while the digest matches, the image isn't downloaded again for a while.
 - Label evidence obtained on the spot from r18.dev uses the same source routing as local snapshots, and both Prestige and MGS take part in the comparison.
 - When every candidate fails at the connection and no site responded at all, `best_cover` raises `CoverConnectError`. It describes the route, resumed runs retry as usual, and the interface points to the DMM / FANZA connection method instead of reporting that the official site has no image.

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/dev/CLOUDDRIVE_API.md sha256:d3f628cdcfef -->
+<!-- translated-from: docs/dev/CLOUDDRIVE_API.md sha256:e99effae1fd3 -->
 
 # CloudDrive official API integration
 
@@ -21,7 +21,7 @@ The protocol is based on the [official gRPC guide](https://www.clouddrive2.com/a
 
 - Account matching reuses the cloud path prefixes used to discover new files automatically and the CloudDrive mount points, and only shows accounts that correspond to libraries you've added.
 - Reading the cache directory is read-only: Peach doesn't change CloudDrive settings or clean up its cache. Paths returned by the remote service aren't inferred as local paths; manual mapping is kept.
-- Credentials reuse the local credential store (`CredentialStore`) and don't go into the settings file.
+- Credentials are stored in the local credential store (`CredentialStore`) and don't go into the settings file.
 
 ## Constraints
 

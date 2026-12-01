@@ -2,7 +2,7 @@
 kind: reference
 ---
 
-<!-- translated-from: docs/dev/ONBOARDING.md sha256:6b9c64608d73 -->
+<!-- translated-from: docs/dev/ONBOARDING.md sha256:8569ce1a81ae -->
 
 # Guided tour
 
@@ -69,4 +69,4 @@ The tutorial center brings together "Get started", "Interface tour", and "Settin
 - `src/peach/web_tutorial.py`: server-side progress reads and writes, and `CAMPAIGN`.
 - Tests: `tests/test_web_tutorial.py`, `tests/test_onboarding.py`.
 
-Verification covers starting directly, exiting, missing routes and targets, switching candidates on mobile, scrolling, node replacement, and positioning cleanup. Interface preview and confirmation follow [Interface acceptance preview](UI_PREVIEW.md).
+Interface preview and confirmation follow [Interface acceptance preview](UI_PREVIEW.md).

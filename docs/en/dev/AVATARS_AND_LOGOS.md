@@ -1,4 +1,4 @@
-<!-- translated-from: docs/dev/AVATARS_AND_LOGOS.md sha256:b11d647d6ae1 -->
+<!-- translated-from: docs/dev/AVATARS_AND_LOGOS.md sha256:a24961df983d -->
 
 # Avatars and logos
 
@@ -152,7 +152,7 @@ The output of both paths is adjusted once more (`refit_plate`), because the smal
 2. Too much content outside the inscribed circle (a solid square mark touching the edges): pad the canvas to the content's circumscribed circle.
 3. Output under 64 physical pixels (32 CSS px on a 2x screen): pad to that size with its own background color. This judges the output, not the original.
 
-- Pixels are never scaled: cropped images are smaller but sharper, and padded images are larger with unchanged sharpness. Each breakpoint was set by looking at actual icons one by one, and the values are the `PLATE_*` constants in `peach.images`.
+- Pixels are never scaled: cropped images are smaller but sharper, and padded images are larger with unchanged sharpness. The breakpoint values are the `PLATE_*` constants in `peach.images`; when you adjust them, look at actual icons one by one before deciding.
 - The content box is computed from row and column statistics, and rows and columns with only a few stray pixels don't count as content, so faint lossy compression speckles don't stretch the bounding box to the full canvas.
 - The background color is chosen by content brightness, with the same rule for bitmaps and vectors: white strokes get a dark background, not white. Logos with their own solid background don't get an extra dark background.
 - Vectors aren't rasterized: an outer SVG provides the square background, and the original document is placed whole inside a nested `<svg>` without rewriting a single node. The outer root element carries `data-peach-plate="1"` and is skipped on reruns. Vectors with neither `viewBox` nor width and height can't be measured for aspect ratio and keep the original file. The installation entry point accepts only bitmaps; vectors are handled by the normalization script.

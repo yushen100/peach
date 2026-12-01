@@ -10,7 +10,7 @@
 
 视图：「Board」展示全部项目需求；「Maintainer tasks」和「Community feedback」按 `Source` 筛选；「Needs reply」列出等维护者回复的反馈；「Roadmap」按优先级展示开放事项；「Awaiting verification」列出已发布待验收的事项。README 顶部和仓库 Projects 提供入口。视图不改变公开范围，同一事项只维护一份。
 
-全部 Issue 都在[应用仓库](https://github.com/peach-mitao/peach/issues)。规划仓库 `peach-mitao/peach-roadmap` 已归档，其开放事项经 GitHub 原生转移进入应用仓库，原 URL 自动跳转。
+全部 Issue 都在[应用仓库](https://github.com/peach-mitao/peach/issues)。已归档的规划仓库 `peach-mitao/peach-roadmap` 里的 Issue 链接自动跳转到应用仓库。
 
 公开仓库的 Issue 始终按仓库权限可见，加入私有看板不会隐藏原 Issue。正式事项使用 GitHub Issue 编号；草稿保留已确认的范围与优先级，相关事项用可访问的链接说明关联。
 
@@ -65,4 +65,4 @@ PR 合入表示代码已集成。开放的需求进入 `Needs verification`；�
 - App 只有 Contents、Issues、Pull requests 与 Metadata 的读取权限和组织 Projects 的写权限，安装在应用仓库。
 - 私钥不得写入代码、日志或事件正文。
 
-本地运行 `scripts/project_board.py` 默认只预览差异，显式传入 `--apply` 才写入。回归覆盖开关、合入、待验收、发布祖先关系和跨仓库引用；线上验收用手动触发并读回实际看板。
+本地运行 `scripts/project_board.py` 默认只预览差异，显式传入 `--apply` 才写入。线上验收用手动触发并读回实际看板。

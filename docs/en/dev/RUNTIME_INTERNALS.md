@@ -1,4 +1,4 @@
-<!-- translated-from: docs/dev/RUNTIME_INTERNALS.md sha256:584f4aa4031c -->
+<!-- translated-from: docs/dev/RUNTIME_INTERNALS.md sha256:8bc4378dedf4 -->
 
 # Runtime internals
 
@@ -163,7 +163,7 @@ Transcoding constraints:
 
 - At most 2 whole-file transcodes and probes run at the same time. A single run lasts at most 1 hour, and the probe before first playback lasts at most 20 seconds. Closing the playback page cancels the corresponding tasks by session. Only one FFmpeg is started per segment.
 - Keep streams whenever possible: H.264 (`yuv420p`, `yuvj420p`) video isn't re-encoded, and AAC audio is copied directly.
-- The hardware backend only keeps device selection, a one-time synthetic frame probe, the order of command attempts, and failure fallback; probe results are shared by the whole-file and HLS services. Automatic mode tries hardware decode plus hardware encode, then software decode plus hardware encode, then all software. On Windows it probes NVENC, AMF, and QSV encoding in turn, and if none is available it uses D3D11VA decoding feeding libx264. Linux uses the first available VAAPI render node. macOS uses VideoToolbox and forbids system software encoding from posing as hardware. Actual capabilities depend on the device and the system and aren't inferred from the graphics card or chip model.
+- The hardware backend handles device selection, a one-time synthetic frame probe, the order of command attempts, and failure fallback; probe results are shared by the whole-file and HLS services. Automatic mode tries hardware decode plus hardware encode, then software decode plus hardware encode, then all software. On Windows it probes NVENC, AMF, and QSV encoding in turn, and if none is available it uses D3D11VA decoding feeding libx264. Linux uses the first available VAAPI render node. macOS uses VideoToolbox and forbids system software encoding from posing as hardware. Actual capabilities depend on the device and the system and aren't inferred from the graphics card or chip model.
 - AMF only accepts D3D11 devices on AMD graphics cards and is probed card by card by index: on hybrid graphics machines, the default index is often the other card. The full QSV hardware chain can't be built in Session 0, where Windows services and SSH run, so it is probed separately once; on failure it switches to D3D11VA decoding feeding QSV encoding. D3D11VA decoding is enabled only for H.264, HEVC, VP9, and AV1.
 - AV1 hardware decoding explicitly uses FFmpeg's native `av1` decoder, and falls back to dav1d software decoding when the device doesn't support it.
 - "Quality limit" only applies to re-encoded whole files and HLS segments: measured on the short side, video is scaled down only when it exceeds the limit, and peak bitrate is capped at the same time. Videos played directly or only remuxed keep their original quality. After a tier change, newly cached file names include the tier.
@@ -183,6 +183,7 @@ Transcoding constraints:
 - A long-running task may only stop Python and FFmpeg process trees that it owns and whose command lines match; ending every FFmpeg on the machine is forbidden. Before switching services, check ports 80, 443, and 8900 and the actual process ownership.
 - Resource sync uses a background job and reports progress per source. Each directory is enumerated only once, directory metadata concurrency is fixed at 8, and the whole library isn't rerun.
 - Per-Monitor V2 DPI must be enabled before any Win32 window is created. Normal operations don't pop up modal MessageBoxes; update checks run on a background thread and report through pystray's native non-modal notifications.
+- Always pass the UTC time zone explicitly when creating an APScheduler scheduler: without it, APScheduler reads the machine's IANA time zone, and the scheduler can't be created when that can't be read.
 - Metadata from the database must not be interpolated into inline JavaScript event attributes: an apostrophe in a label name causes a syntax error right away.
 - The frontend API wrapper must check the HTTP status before returning JSON. On a read-only conflict, write endpoints return 409 with an error JSON; treating it as an ordinary success clears the selection and reloads. Bulk actions and detail feedback must keep the current selection and show the failure reason.
 - Report verification results separately: static, unit, and API; desktop browser; 390×844 phone; and whether the production service has been restarted.

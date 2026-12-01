@@ -1,4 +1,4 @@
-<!-- translated-from: docs/deploy/OPERATIONS.md sha256:95c2e8f3fc84 -->
+<!-- translated-from: docs/deploy/OPERATIONS.md sha256:e70fe19f86a4 -->
 
 # Daily use and maintenance
 
@@ -258,7 +258,7 @@ After you reorganize directories in CloudDrive2 or a file manager, reconcile onc
 - Items moved to the trash can be restored with **Restore** in the trash.
 - **Selecting items and choosing Delete permanently in the trash, or choosing Empty trash, permanently deletes the media files and their collection records. They can't be recovered.**
 - Media on rclone FUSE mounts is deleted directly, because some backends turn a remote rename into a copy. If the media was deleted but writing to the database failed, the trash record is kept; emptying the trash again removes this leftover record. Remote deletions that have completed can't be rolled back.
-- The 115 remote mount built into the fnOS file manager shows up as `fuse.rclone` in the Linux mount table, so the previous item applies to it too. rclone here is the underlying file system type of that environment. It doesn't mean rclone, CloudDrive2, or OpenList is deployed separately, and it doesn't mean other mount methods have been verified.
+- The 115 remote mount built into the fnOS file manager shows up as `fuse.rclone` in the Linux mount table, so the previous item applies to it too. rclone here is the underlying file system type of that environment. It doesn't mean rclone, CloudDrive2, or OpenList is deployed separately.
 
 ### Other ways to delete
 

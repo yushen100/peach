@@ -67,4 +67,4 @@ AI 助手顶部的「使用说明」可以直接查常见问题，也可以输�
 - `src/peach/web_tutorial.py`：服务端进度读写与 `CAMPAIGN`。
 - 测试：`tests/test_web_tutorial.py`、`tests/test_onboarding.py`。
 
-验证覆盖直接开始、退出、路由及目标缺失、移动端候选切换、滚动、节点替换与定位清理。界面预览与确认遵守[界面验收预览](UI_PREVIEW.md)。
+界面预览与确认遵守[界面验收预览](UI_PREVIEW.md)。

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/dev/PARSER_CONTRACT.md sha256:3a6c2ddb74f5 -->
+<!-- translated-from: docs/dev/PARSER_CONTRACT.md sha256:22f5106d00b4 -->
 
 # Writing a source parser
 
@@ -209,7 +209,7 @@ DMM's own GraphQL catalog ([ADR-0059](../../adr/0059-dmm-graphql-backs-up-r18dev
 - The date Prestige returns is the MGS distribution start date, not the release date. It's recorded only in `extra['delivery_date']`; the release date is left to r18.dev.
 - Community stage (`COMMUNITY_SITES`, stage `amane`): AVSOX, plus FC2Club, FreeJavBT, and AIRAV, which can only be named by replacing a whole chain. Date-style codes on AVSOX and FreeJavBT must match including the separator. AVSOX underscore date codes also require the local label to match the source label; with insufficient evidence, identity is recorded as unconfirmed.
 - `SITE_CONFIGS` holds only the site name, display name, and stage; amane manages primary domains and cookies. For the bridge protocol and runtime environment, see [How the source chain works](SCRAPING_INTERNALS.md#sites-through-the-amane-bridge).
-- dmm, giga, and kin8 aren't in the official stage ([ADR-0048](../../adr/0048-each-site-has-one-owner-amane-makers-in-official-stage.md)). The old fc2ppvdb.com domain has shut down; fc2ppv-db.com is handled again by a self-written parser ([ADR-0060](../../adr/0060-fc2-archives-behind-cloudflare-take-the-browser-cookie.md)) and doesn't go through the bridge.
+- dmm, giga, and kin8 aren't in the official stage ([ADR-0048](../../adr/0048-each-site-has-one-owner-amane-makers-in-official-stage.md)). fc2ppv-db.com is handled by a self-written parser ([ADR-0060](../../adr/0060-fc2-archives-behind-cloudflare-take-the-browser-cookie.md)) and doesn't go through the bridge.
 
 ## Parser fixtures and the harvest script page cache
 

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/dev/DIAGNOSTICS_INTERNALS.md sha256:be2e80e724a7 -->
+<!-- translated-from: docs/dev/DIAGNOSTICS_INTERNALS.md sha256:e53f01b1faa8 -->
 
 # Diagnostics implementation
 
@@ -249,7 +249,7 @@ Merge rules:
 - Manual tags take visible `web-user` evidence and actively favorited tags, limited to the canonical content names in `genre_taxonomy.CONTENT_GENRES`; custom notes stay local.
 - Files with the same ID merge into one video: like and watch later take the choice from any file; play counts add up; the watch ratio takes the largest of the saved watch ratio, the furthest playback position, and the cumulative playback duration ratio, capped at 1; feedback takes the most recent explicit mark.
 - Ratings stay on the 0–100 scale, and empty values and 0 don't count. Different valid ratings on different copies are averaged, and each video contributes only one rating per snapshot.
-- URLs, absolute paths, and credential-like strings in tags and canonical names go through the existing redaction functions. `research_instance` is an event tag and isn't added to the per-video list.
+- URLs, absolute paths, and credential-like strings in tags and canonical names are redacted. `research_instance` is an event tag and isn't added to the per-video list.
 
 ### Sending rules
 

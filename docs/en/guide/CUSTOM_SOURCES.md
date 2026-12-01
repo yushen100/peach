@@ -1,4 +1,4 @@
-<!-- translated-from: docs/guide/CUSTOM_SOURCES.md sha256:40792fd74a8b -->
+<!-- translated-from: docs/guide/CUSTOM_SOURCES.md sha256:3108f027d0a7 -->
 
 # Custom metadata sources
 
@@ -42,10 +42,6 @@ Peach already includes 一本道, so this example only shows how to fill in the 
 ## Network and security limits
 
 - Only the default port 443 on public HTTPS domains is allowed. The URL can't contain a username, password, or fragment, redirects aren't followed, and domains that resolve to private network addresses are rejected.
-- Each query has at most about 15 seconds and a response of at most 1 MiB. The system's DNS resolution can't be canceled midway, so the actual wait can exceed 15 seconds; if the time is already up when resolution returns, no request is sent.
+- Each query has at most about 15 seconds and a response of at most 1 MiB. When DNS resolution is slow, the actual wait can exceed 15 seconds.
 - The connection mode can be direct or the Peach proxy. The Peach proxy reuses the saved connection settings and doesn't store separate credentials. TLS certificates are strictly verified as usual.
 - The configuration is stored in `secrets/custom-metadata.json` in the credentials directory on this computer, not in the library database.
-
-## Design reference
-
-The declarative configuration, public address checks, and code matching are modeled on OpenAver (commit `502278a3e09c7520838ffb00b2ff080323a4cdcb`), without copying its implementation. Upstream supports many page rules and one- or two-step fetching; Peach keeps only single-step JSON.

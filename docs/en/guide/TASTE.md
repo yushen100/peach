@@ -1,4 +1,4 @@
-<!-- translated-from: docs/guide/TASTE.md sha256:aedcd65d24f9 -->
+<!-- translated-from: docs/guide/TASTE.md sha256:f1324e4d3b26 -->
 
 # Taste
 
@@ -51,7 +51,7 @@ A few rules:
 
 On Windows, browsers are found through the current device's `APPDATA` and `LOCALAPPDATA`; on Linux, through `XDG_CONFIG_HOME`.
 
-Data source cards show a brand icon based on the browser name, covering all automatically discovered browsers and common manual sources. The icons ship with the app, and their sources are recorded in `resources/browser-icons/manifest.json`; the page doesn't request icons from third parties. If the name doesn't match or the icon fails to load, a generic browser icon is shown. Having an icon doesn't mean the browser's history format is supported.
+Data source cards show a brand icon based on the browser name, covering all automatically discovered browsers and common manual sources. The icons ship with the app, and the page doesn't request icons from third parties. If the name doesn't match or the icon fails to load, a generic browser icon is shown. Having an icon doesn't mean the browser's history format is supported.
 
 ### Where to find the profile directory when adding manually
 
@@ -116,6 +116,6 @@ The browser ranking is sorted by signal count. The combined score is the Peach b
 
 ## Limits
 
-- Browser databases are read from a consistent snapshot before parsing. If Chrome's optional visit duration or Firefox's optional description and preview image are missing, reading continues as usual.
+- If Chrome's optional visit duration or Firefox's optional description and preview image are missing, reading continues as usual.
 - Raw URLs and titles are saved only in the local private history database. They don't appear in API responses or review reports.
 - Directory support doesn't mean it has been tested on the current version of every browser.

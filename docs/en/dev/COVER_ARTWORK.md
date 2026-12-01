@@ -1,4 +1,4 @@
-<!-- translated-from: docs/dev/COVER_ARTWORK.md sha256:11b12a36d14d -->
+<!-- translated-from: docs/dev/COVER_ARTWORK.md sha256:4640aa6b60c2 -->
 
 # Cover framing and official covers
 
@@ -59,7 +59,7 @@ After classification, the cut point is decided in the following order; if an ear
 
 1. **Spine code** (`peach.spine_label`): read the code in a vertical band near the standard front cover position. Where it's recognized is on the spine, and the spine's right edge is the first full-height edge to its right. Geometry can't tell the spine apart from vertical title bars and glitter frames inside the front cover that look like spines, but the code printed on the spine can. The code box that was recognized and set the cut point is recorded in the sidecar's `spine`. Within the tolerance to the left of the box's right edge, only obvious edges are accepted (`LABEL_SLACK_COVERAGE`), because the right edge of a photo inside the spine often falls there. When the spine's right edge can't be measured (spine and front cover in the same color), the fold criteria are used if they agree with the cut point inferred from samples with the same prefix; otherwise it falls back to the standard position, records `spine_edge: false`, and isn't used to learn templates.
 2. **Same-template jackets** (`learn_templates`): if at least two jackets with the same code prefix and aspect ratio have had their cut point set by the spine code and agree with each other, cut by their front cover aspect ratio. When text on a small image can't be read, the spine width learned from large images of the same label still applies.
-3. **Existing criteria**: DMM's cut from the table above, or the fold criteria below.
+3. **Fallback criteria**: DMM's cut from the table above, or the fold criteria below.
 
 After the cut point is set, check once more: if no spine code was recognized but at least two large horizontal text runs span the cut line (`spine_label.count_across`), there's no spine there, and the image is shown whole. This stops full-frame promo images with standard jacket proportions, which geometry and proportions can't stop but titles and taglines can. Vertical text boxes don't count: vertical text on the spine often joins with a vertical title on the front cover into one box.
 
@@ -89,7 +89,6 @@ When front cover framing is judged full-frame, faces are searched for in the who
 
 - When the face is small, a body part larger than the main face is recorded as `subject` in the face sidecar, and the card frames horizontally by it (`peach.body_parts`, NudeNet part detection). Covers that feature body parts therefore get their subject framed, not a small face in a corner.
 - `face` itself doesn't change; avatar changes still crop by the face.
-- Human segmentation labels almost the whole image as a person on collages, so it isn't used.
 - The part model ships with the installer, like the spine recognition models.
 
 ## How pages display covers

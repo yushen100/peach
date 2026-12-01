@@ -207,7 +207,7 @@ DMM 自己的 GraphQL 目录（[ADR-0059](../adr/0059-dmm-graphql-backs-up-r18de
 - Prestige 回的日期是 MGS 配信开始日，不是发行日，只记在 `extra['delivery_date']`，发行日留给 r18.dev。
 - 社区档（`COMMUNITY_SITES`，档位 `amane`）：AVSOX，以及只能由整条替换点名的 FC2Club、FreeJavBT、AIRAV。AVSOX 与 FreeJavBT 的日期式番号必须连分隔符一起匹配；AVSOX 的下划线日期号还要本机厂牌与来源厂牌一致，证据不足记身份未确认。
 - `SITE_CONFIGS` 只持有站名、界面名与档位，主域与 Cookie 由 amane 管。桥的协议与运行环境见 [来源链如何运作](SCRAPING_INTERNALS.md#经-amane-桥的站)。
-- dmm、giga、kin8 不进官方档（[ADR-0048](../adr/0048-each-site-has-one-owner-amane-makers-in-official-stage.md)）。fc2ppvdb.com 旧域已关，fc2ppv-db.com 由自写解析器接回（[ADR-0060](../adr/0060-fc2-archives-behind-cloudflare-take-the-browser-cookie.md)），不经桥。
+- dmm、giga、kin8 不进官方档（[ADR-0048](../adr/0048-each-site-has-one-owner-amane-makers-in-official-stage.md)）。fc2ppv-db.com 由自写解析器负责（[ADR-0060](../adr/0060-fc2-archives-behind-cloudflare-take-the-browser-cookie.md)），不经桥。
 
 ## 解析夹具与采集脚本的页缓存
 

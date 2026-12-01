@@ -202,6 +202,7 @@ npm --prefix frontend run lint
 - `npm run lint` 检查 `src/`、`test/`、`e2e/`；设计系统规则只作用于 `src/react/`，排除 BoardUI 与 EvilCharts 的上游副本。`shadcn/no-restyle` 报在 BoardUI 组件上的间距或外观，处理办法是在组件外套一层普通元素。
 - `outtrue` 的六条 `design-system/*` 规则检查 shadcn 规则不读的写法：`no-rebuilt-primitives` 报裸 `<button>`、`<input>`、`<textarea>`（BoardUI 已有对应组件），`no-reach-in-selectors` 报 `[&_svg]:size-4` 这类从外面改组件内部的类名，`no-important` 报 `!`，`semantic-tokens-only` 报原始色板类名（经常量表下标取到的也报），`no-theme-overrides` 报调用处的 `dark:` 颜色，`prefer-shorthand` 报成对的 `w-*`、`h-*`。
 - 接入 outtrue 时的存量违规按「规则、文件、条数」记在 `frontend/lint-baseline.json`，由 `frontend/oxlint.config.ts` 接到规则上：每个文件的违规数必须等于基线，多一条或少一条都报错，所以基线只会缩小。修掉存量后运行 `npm --prefix frontend run lint:baseline` 重写基线，与修复放在同一个提交。确需保留的写法在那一行写 `oxlint-disable-next-line` 和原因，不给基线加数。
+- `.oxlintrc.json` 的放行名单各有主人，增删前先核对：`ui-configpage`、`ui-configgroup`、`ui-board-local-nav` 是配置页骨架与 React 页共用的类名；`swiper` 开头的四个是 Swiper 认的结构类名，去掉就找不到轮播容器；`mono` 是 `01-base.css` 的等宽数字字体栈，和 Tailwind 的 `font-mono` 不是同一组字体；`javedition`、`censored`、`chip`、`geist-button`、`primary`、`popmenu`、`geist-input` 是 React 页沿用的遗留控件类名，主人迁到 React 时一起收回。`no-raw-colors` 放行的 `shadow-dropdown` 是 BoardUI 主题的 `--shadow-*`，规则只认 `--color-*`，会把它当成未声明的颜色。
 - 浏览器基线是 Chrome 111、Firefox 128、Safari 16.4。随主题变化的值用 `.dark` 与自定义属性，不写 `light-dark()`。
 
 两条跨前后端都成立的硬约束：
@@ -209,7 +210,7 @@ npm --prefix frontend run lint
 - 数据库里的元数据不得插值进 inline JavaScript 事件属性：真实厂牌名里的撇号就会造成语法错误。
 - 前端 API 封装必须先检查 HTTP 状态再读 JSON。写端点在只读冲突时回 `409` 和错误 JSON，当成普通成功处理会清空选择并重载，用户只看到条目原样回来。批量处置和详情反馈要保留当前选择并显示失败原因。
 
-测试只走仓库的统一入口，`web` 域包含类型检查、lint、vitest 与真浏览器用例，用法见 [测试](TESTING.md)。
+测试只走仓库的统一入口，`web` 域包含类型检查、lint、vitest 与真浏览器用例，用法见 [测试](TESTING.md)。vitest 转译时只剥掉类型、不做检查，类型错误由类型检查拦住，不能只看 vitest 通过。
 
 ## 新增一个页面
 
@@ -297,4 +298,4 @@ npm --prefix frontend run build:agentation   # 在要用它的那份检出里构
 | `@fontsource-variable/inter` | 界面字体 Inter |
 | `lucide-static`、`@phosphor-icons/core`、`healthicons`、`remixicon` | 内联进 `web/index.html` 的 SVG 图标 |
 
-没有引入 `@testing-library/react`：`createRoot` 加 `querySelector` 已经够用，断言的本来就是真实 DOM。
+React 用例用 `createRoot` 加 `querySelector` 断言真实 DOM，不用 `@testing-library/react`，理由见 [依赖政策](DEPENDENCY_POLICY.md#已评估未采用的候选)。

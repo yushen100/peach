@@ -1,6 +1,6 @@
 # Stash 遗留数据
 
-这份文档写给处理旧 Stash 导入数据的贡献者：数据库里还留着哪些 Stash 痕迹、它们带着哪些已知缺陷。Peach 的代码不连接 Stash，适配层与离线导入脚本都已移除，决策见 [ADR-0021](../adr/0021-close-stash-adapter.md)。项目术语见[术语表](GLOSSARY.md)。
+这份文档写给处理旧 Stash 导入数据的贡献者：数据库里还留着哪些 Stash 痕迹、它们带着哪些已知缺陷。Peach 的代码不连接 Stash，也不提供 Stash 导入，决策见 [ADR-0021](../adr/0021-close-stash-adapter.md)。项目术语见[术语表](GLOSSARY.md)。
 
 ## 保留的遗留数据
 

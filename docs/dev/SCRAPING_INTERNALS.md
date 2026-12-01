@@ -22,7 +22,7 @@
 规则：
 
 - **素人只认三位数字前缀与 MGS 那三个字母前缀。** `ABF`、`ABW`、`ABP` 是 Prestige 的有码号；mgstage 首页同时挂有码号与素人号，按站点归类会把整个 Prestige 判成素人。
-- **一本道要本机证据。** 一本道与カリビアンコム 都按 `MMDDYY_nnn` 编号，分隔符是压制组的文件名带进来的，不是片商标识。只有路径、文件名或账本厂牌里出现 `1pon`、「一本道」时才问官网，否则直接落到综合索引。
+- **一本道要本机证据。** 日期式番号不带片商名，`_` 由一本道、パコパコママ、カリビアンコムPR 共用，光看番号分不出是谁家的（分隔符的含义见 [名称、身份与番号](IDENTITY.md)）。只有路径、文件名或账本厂牌里出现 `1pon`、「一本道」时才问官网，否则直接落到综合索引。
 - **三家片商站只问自家番号。** Prestige、FALENO、DAHLIA 对任何番号都会发请求，所以只有字母前缀在 `MAKER_EVIDENCE` 里、或账本厂牌与路径写着这一家时才问它；有一家认了就不再问 `makers`。`makers` 按 amane 自带的片商表路由，前缀不在表里时桥内零 HTTP，只花一次子进程。
 - **国产、欧美归 `other`。** 欧美发行方另有独立采集入口（Vixen Media Group、StashDB、ThePornDB），不走这张表。
 - 链的取舍参考了 amane 的 `docs/dev/content-routes.md`，证据登记在 `docs/reference-sources.json` 的 `amane-content-routes`。每个站只有一个归属（[ADR-0048](../adr/0048-each-site-has-one-owner-amane-makers-in-official-stage.md)），上游表里 Peach 没接的站不写进来占位。
@@ -138,7 +138,7 @@ javdb 的 403 判的是「这个出口发得太快」，是按出口 IP 计的�
 
 「来源和凭证」的高清封面卡片与 `scripts/fetch_jav_covers.py` 共用 `peach.jav_cover_fetch`。
 
-- GUI 封面任务每次只接受馆藏命中的一个番号，复用 `BackgroundJob`，请求数、字节数与截止时间都有上限，请求发出前检查截止时间。
+- GUI 封面任务每次只接受馆藏命中的一个番号，请求数、字节数与截止时间都有上限，请求发出前检查截止时间。
 - 只在完整图与探测尺寸相同、能完整解码且面积更大时原子替换，原始字节不降采样。成功边车记录原图与安装摘要，摘要匹配时一段时间内不重复下载。
 - 即时取得的 r18.dev 厂牌证据与本机快照用同一套来源路由，Prestige 与 MGS 都参加比较。
 - 每张候选都断在连接上、没有一家回过话时，`best_cover` 抛 `CoverConnectError`：说的是线路，续跑照常重试，界面指向 DMM / FANZA 的连接方式，不报成官方没有图。

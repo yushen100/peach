@@ -127,7 +127,7 @@
 ### 缺口审计与补图
 
 - `scripts/audit_performer_portraits.py`：找出缺头像的女优和 Gfriends 图库里的最优来源，逐张下载实测，合格图放进候选缓存，另列合并后遗留在旧 id 下的孤立头像。没有写库路径。尺寸要求可用 `--min-long-side`、`--min-short-side` 调整，默认 500、300；`--resume` 续跑。
-- `scripts/fill_portrait_gaps.py --sheet <对照表>`：没装过头像的人里，名字链在图库只命中一张的直接装上；命中好几张的一张都不装，产出对照表，候选图并排、旁边是她的作品链接。装图复用资料页换头像的三步，证据、缓存与取景记录和手工换图一致。默认 dry-run，`--apply` 才写头像文件，不写数据库。
+- `scripts/fill_portrait_gaps.py --sheet <对照表>`：没装过头像的人里，名字链在图库只命中一张的直接装上；命中好几张的一张都不装，产出对照表，候选图并排、旁边是她的作品链接。装图与资料页手工换头像一致，证据、缓存与取景记录相同。默认 dry-run，`--apply` 才写头像文件，不写数据库。
 - `scripts/harvest_social_avatars.py`：从已核实的 X 账号走到集链页，扩展社媒链接并取最高清头像；产出链接安装队列、复核 CSV 和头像候选 CSV。`--apply` 只把脸更宽的赢家写进头像目录，`--force` 让已有头像也参加竞选，但脸没有更大就不覆盖。不写数据库，链接仍由 `install_entity_links.py` 装。
 - `scripts/detect_avatar_faces.py`：补齐头像的取景记录（`--redo` 重算）；检测与记录格式由 `peach.avatar_face` 定义。封面对应的是 `scripts/detect_cover_faces.py`。
 

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/guide/CLOUDDRIVE.md sha256:e04ef5d36fe6 -->
+<!-- translated-from: docs/guide/CLOUDDRIVE.md sha256:add24cae4590 -->
 
 # CloudDrive setup and tuning
 
@@ -35,7 +35,7 @@ Other rules:
 
 - Uploading, creating folders, renaming, and moving on Guangya Cloud need CloudDrive2 v1.1.0 or later, app write permission, and an active membership. Deleting and copying aren't available yet; see the [CloudDrive release notes](https://www.clouddrive2.com/download.html). OneDrive and other mounted sources also need the matching write permissions.
 - When a 115 mount on Linux rejects the exclusive rename used by "Browse files", Peach confirms and performs move, rename, move to trash, and restore through CloudDrive2. This requires CloudDrive2 v1.1.0 or later, and a CloudDrive2 URL and API token saved in "Downloads → Cloud download", where the token has list, rename, and move permissions. When the token can see the mount point and the paths match on both sides, Peach links them automatically. When the mount paths inside and outside Docker differ, set the cloud path prefix for this library directory in [Detect new files](#have-new-files-on-the-cloud-drive-added-automatically).
-- OneDrive account types and access paths vary, so being able to open the website doesn't mean downloads connect directly. Choose the read policy based on the actual path on the machine that runs the mount tool. Real-account compatibility for OneDrive and Guangya Cloud: not obtained.
+- OneDrive account types and access paths vary, so being able to open the website doesn't mean downloads connect directly. Choose the read policy based on the actual path on the machine that runs the mount tool.
 
 Peach's file organizing supports preview, run, and rollback.
 
@@ -63,7 +63,7 @@ The cache size shown in your file manager is the logical size, not the disk spac
 
 Set the cache limit and cleanup method in CloudDrive2's "Settings". Choose LRU as the cleanup method, so the least recently used cache is deleted first when space runs low.
 
-**Don't set the limit to 0.** With 0, the cache once grew to about 911 GB. Overruns have also happened with a limit set (the cause was not obtained), so check the actual usage.
+**Don't set the limit to 0.** With 0, the cache can grow to hundreds of GB; it can also exceed the limit when one is set, so check the actual usage.
 
 Keep at least 40 GiB free on the system drive. After setting the values:
 
@@ -81,7 +81,7 @@ Change the read length and download threads in each cloud drive's own download s
 
 Direct links and the proxy are two independent switches. When connections are slow, try both combinations and compare, rather than only checking whether the switch is on.
 
-There's no cold-cache comparison data on how much data a smaller read length saves. Judge by actual data counters, not by scaling the read length.
+To see how much data a smaller read length saves, judge by actual data counters, not by scaling the read length.
 
 ## Bitrate and speed use different units
 
@@ -97,7 +97,6 @@ While you watch, pause batch frame extraction first and close playback pages you
 
 The capacities and concurrency in "CloudDrive setup help" are estimated from the disk the cache is on and from memory. They're starting values, not measured fastest settings; adjust them based on actual usage and playback.
 
-- The combination of a 256 / 128 KB read length, direct links on, and a 30 GiB limit has shown no problems in long-term use.
 - A single 115 download's speed varies a lot with time and route, so one speed test can't serve as a baseline.
 - The values you currently use are whatever the CloudDrive2 settings page shows.
 
@@ -199,7 +198,6 @@ Task cards show the status and failure reason. You can cancel tasks running remo
 - When CloudDrive2 or PikPak doesn't respond at submission time, the task shows "Waiting to resubmit", and Peach resubmits automatically at intervals starting at 30 seconds and up to 15 minutes. It's marked failed only if it hasn't been submitted within 1 hour. You can cancel while it waits.
 - Before submitting, Peach drops trackers that can't be decoded or don't look like addresses, and keeps the other parameters as they are. Magnet links from torrent sites occasionally include garbled trackers; 115 reports 10004 "invalid link" for these, and sometimes creates no task without reporting an error.
 - If the task never appears in the offline list within 15 minutes of submission and there's no file in the target directory, Peach reports "The downloader didn't accept the task". If it appeared in the list and later disappeared, Peach reports "The task was deleted from the downloader". Both are problems on the cloud drive side, and you can resubmit as is.
-- Offline task limits for free and member PikPak accounts: not obtained.
 - When the API stops working, the task reports an error. Copy the magnet link and add it manually in the cloud drive client.
 
 ## Adding from the browser says no channel is available

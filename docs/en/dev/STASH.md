@@ -1,8 +1,8 @@
-<!-- translated-from: docs/dev/STASH.md sha256:439370fd7317 -->
+<!-- translated-from: docs/dev/STASH.md sha256:6717f9e66980 -->
 
 # Legacy Stash data
 
-This document is for contributors who handle data imported from Stash in the past: which Stash traces remain in the database and which known defects they carry. Peach's code doesn't connect to Stash; the adapter layer and the offline import scripts have been removed. For the decision, see [ADR-0021](../../adr/0021-close-stash-adapter.md). For project terms, see the [Glossary](GLOSSARY.md).
+This document is for contributors who handle data imported from Stash in the past: which Stash traces remain in the database and which known defects they carry. Peach's code doesn't connect to Stash and provides no Stash import. For the decision, see [ADR-0021](../../adr/0021-close-stash-adapter.md). For project terms, see the [Glossary](GLOSSARY.md).
 
 ## Retained legacy data
 
