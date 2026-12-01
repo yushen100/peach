@@ -12,6 +12,7 @@ import { useLayoutEffect, useReducer, useRef, type MouseEvent, type ReactNode } 
 import { createPortal } from 'react-dom';
 import { VisuallyHidden } from 'react-aria-components';
 import { ButtonLink } from '@/components/base/buttons/button';
+import { LinkButton } from '@/components/base/buttons/link-button';
 import { avatarInner, cardIdentity, entityAvatar } from '@peach/card-art';
 
 import { apiGet, apiSend, errorMessage } from '../../api';
@@ -689,7 +690,9 @@ function Row({ entry, active, helpers, onPick, onPeek, onRemove, onOpenCredit, o
         <div data-search-option="work" data-open-item={kind === 'asset' ? item.id : undefined} {...shared} onMouseDown={keep}>
           <Cover card={item.card} helpers={helpers} />
           <div data-search-meta="">
-            <button type="button" data-search-name="" data-search-work-title="" title={title || undefined}><span>{item.value}</span></button>
+            <LinkButton variant="secondary" data-search-name="" data-search-work-title="" title={title || undefined}>
+              {item.value}
+            </LinkButton>
             {byline}
           </div>
         </div>
