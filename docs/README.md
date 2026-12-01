@@ -28,6 +28,7 @@
 | [JAV 发现与想要](guide/JAV_DISCOVERY.md) | 按口味推荐作品，用「想要」清单定时查资源 |
 | [管理标签](guide/TAG_MANAGEMENT.md) | 合并、改名与隐藏标签 |
 | [口味](guide/TASTE.md) | 口味画像读哪些记录，怎么导入浏览器历史 |
+| [AI 功能](guide/AI.md) | 连接 AI 服务，用 AI 助手查问题、搜索和处理馆藏，会发给 AI 服务的内容 |
 | [诊断与数据分享](guide/DIAGNOSTICS.md) | 反馈入口、诊断报告内容、可选遥测与怎么关闭 |
 | [故障排查](guide/TROUBLESHOOTING.md) | 页面打不开、设置文件出错、数据库恢复 |
 

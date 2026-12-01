@@ -12,7 +12,7 @@
     "storage": "deploy/OPERATIONS.md#存储空间与迁移数据目录",
     "cloud": "guide/CLOUDDRIVE.md#配置步骤",
     "playback": "deploy/OPERATIONS.md#播放与转码",
-    "assistant": "adr/0180-ai-library-tasks-and-official-connections.md#决策",
+    "assistant": "guide/AI.md#使用-ai-助手",
     "troubleshoot": "deploy/INSTALL_WINDOWS.md#开始使用",
     "feedback": "guide/DIAGNOSTICS.md#反馈入口",
     "app_home": "deploy/OPERATIONS.md#首次设置页",

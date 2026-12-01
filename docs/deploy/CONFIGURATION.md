@@ -158,6 +158,7 @@ Docker 的卷映射与路径示例见 [Docker 部署](DOCKER.md#配置文件与�
 | `PEACH_BROWSER` | 指定来源登录验证使用的 Chromium 系浏览器 |
 | `PEACH_SENTRY_DSN`、`PEACH_LIBRARY_SENTRY_DSN` | 远程诊断与群体研究的接收地址，见 [遥测与反馈后台](../maintain/TELEMETRY_BACKEND.md#配置接收端) |
 | `PEACH_FEEDBACK_*` | 自托管反馈接收，见 [反馈后端](../maintain/TELEMETRY_BACKEND.md) |
+| `OPENAI_ADMIN_KEY`、`ANTHROPIC_ADMIN_KEY` | 可选。设置后「AI 用量」能读取 OpenAI、Claude 账户的组织用量，见 [AI 功能](../guide/AI.md#查看用量) |
 
 Docker 镜像专属的 `PEACH_UID`、`PEACH_GID`、`PEACH_VAAPI_PREPARE` 等见 [Docker 部署](DOCKER.md)。
 

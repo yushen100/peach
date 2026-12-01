@@ -55,6 +55,6 @@ README、教程与官网的截图取自演示库，不取自真实馆藏。用�
 
 - **结构**：参照 Immich、Bruno、Hoppscotch 的 README，采用短定位、小尺寸具象 Logo、集中下载导航和精简能力分组。只用 Peach 自有图标，不复制外部商标、截图、功能承诺或宣传内容。
 - **信息顺序**：参照映库、OpenAver、amane、Stash、MetaTube、MDCx 等同类项目，页头链接行、视频与截图靠前、功能一行一条、下载三步走、常见问题、反馈要附什么。不借文案、截图和附加使用条款，Peach 的边界以 AGPL 与 [安全说明](../../SECURITY.zh-CN.md) 为准。
-- **篇幅**：参照 amane 的一行一功能与安装入口、SakuraMedia 的主图与折叠截图。README 保留六条特色、安装表、文档导航和必要限制；参数、缓存、任务恢复、诊断与升级细节由专题文档承载。
+- **篇幅**：参照 amane 的一行一功能与安装入口、SakuraMedia 的主图与折叠截图。README 保留一行一条的特色、安装表、文档导航和必要限制；参数、缓存、任务恢复、诊断与升级细节由专题文档承载。
 - **截图**：五张电影演示库截图，首页主图直接展示，其余四张折叠；WebP 均链接 PNG 原图。
 - **Star 历史**：由 `scripts/render_star_history.py` 按逐日记录生成，横轴从第一个 Star 开始，蜜桃色霓虹描边、线性绝对值坐标，分深浅主题。独立的 GitHub Actions（`.github/workflows/star-history.yml`）每日生成 SVG，只写入 `star-history` 分支，README 不承诺即时刷新。

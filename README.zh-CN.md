@@ -44,11 +44,12 @@
 ## 能做什么
 
 - **影片刮削**：识别影片编号，读取 NFO，多来源补齐标题、演员、厂牌和封面，保留人工修改。
-- **本地与网盘**：统一浏览本地硬盘、SMB、已挂载网盘和 PikPak 媒体库。
-- **播放与记录**：网页与外部播放器、字幕、倍速、旋转、续播和时间轴预览。
+- **本地与网盘**：统一浏览本地硬盘、SMB、已挂载网盘和 PikPak 媒体库，也可以按文件夹浏览，搜索、重命名和移动文件。
+- **播放与记录**：网页与外部播放器、字幕、倍速、旋转、续播、画中画和时间轴预览。
 - **关注与发现**：订阅人物与创作者更新，发现作品，管理「想要」清单。
 - **云下载与本地下载**：按影片编号查找或提交磁力，可交给 115、PikPak 或 qBittorrent，下载完成后整理入库。
-- **馆藏管理**：管理标签、重复文件、多版本与分卷；按女优批量永久删除影片，保留人物档案和照片。资料和观看记录保存在本机。
+- **馆藏管理**：新建人物、厂牌、系列和标签并批量归类影片；管理重复文件、多版本与分卷；按女优批量永久删除影片，保留人物档案和照片。资料和观看记录保存在本机。
+- **AI 助手**：连接自己的 AI 服务账户（Claude、OpenAI、DeepSeek、OpenCode 或兼容接口），用自然语言搜索馆藏、翻译标题和简介、给出待确认的标签建议，并在同一对话里解答使用问题。
 - **任务中心**：暂停、继续或取消本机后台任务，查看可取得的各任务 CPU、GPU 与下载活动。
 
 ## 下载与使用
@@ -67,7 +68,7 @@
 - [使用帮助](https://peach.video/help/)按任务查找安装、网络访问、存储、网盘和排障说明。
 - [文档地图](docs/README.md)按读者列出仓库里的全部文档。
 - [日常使用与维护](docs/deploy/OPERATIONS.md)涵盖首次设置、扫描、播放、备份和升级，[配置参考](docs/deploy/CONFIGURATION.md)和[网络访问](docs/deploy/NETWORK_ACCESS.md)说明设置项与访问方式。
-- [支持的来源](docs/guide/SOURCES.md)、[本地下载](docs/guide/LOCAL_DOWNLOAD.md)和[外部播放器](docs/guide/EXTERNAL_PLAYERS.md)说明各项功能的用法。
+- [支持的来源](docs/guide/SOURCES.md)、[本地下载](docs/guide/LOCAL_DOWNLOAD.md)、[AI 助手](docs/guide/AI.md)和[外部播放器](docs/guide/EXTERNAL_PLAYERS.md)说明各项功能的用法。
 - [故障排查](docs/guide/TROUBLESHOOTING.md)和[诊断与数据分享](docs/guide/DIAGNOSTICS.md)说明出问题时怎么办、反馈时如何收集信息，版本变更见[更新日志](CHANGELOG.md)。
 
 参与开发：[贡献说明](CONTRIBUTING.zh-CN.md) · [开发上手](docs/dev/DEVELOPING.md) · [测试](docs/dev/TESTING.md)
