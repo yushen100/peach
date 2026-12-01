@@ -748,7 +748,7 @@ class TestPlanningTests(unittest.TestCase):
             # 共享测试设施导入的模块影响所有用例。
             self.assertEqual(scopes('src/peach/shared.py'), ('full',))
         self.assertEqual(scopes('tests/test_ledger_revision.py'), ('core',))
-        self.assertEqual(scopes('.gitlab-ci.yml'), ('tooling', 'packaging'))
+        self.assertEqual(scopes('MANIFEST.in'), ('tooling', 'packaging'))
         self.assertEqual(scopes('src/peach/not_a_module.py'), ('full',))
 
     def test_relative_and_absolute_imports_name_the_peach_module(self):

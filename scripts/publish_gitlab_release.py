@@ -1,4 +1,4 @@
-"""发布通过验收的制品，在 GitGud 与 R2 保存可校验的下载副本。"""
+"""把 GitHub 上已发布的版本备份到 GitGud：制品进包仓库，Release 只登记包链接。"""
 from __future__ import annotations
 
 import hashlib
@@ -89,17 +89,8 @@ def gitgud_package_links(root: Path, release: dict, project_url: str) -> list[di
              'link_type': 'package', 'direct_asset_path': '/gitgud/' + asset['name']} for asset in assets]
 
 
-def r2_release_notes(body: str, version: str, base: str, project_url: str) -> str:
-    """镜像源的 Release 正文：同一份正文，下载地址换成镜像目录，文档链接指向标签上的副本。"""
-    text = body.replace(f'https://github.com/peach-mitao/peach/releases/download/v{version}/',
-                        f'{base.rstrip("/")}/v{version}/')
-    return text.replace('https://github.com/peach-mitao/peach/blob/master/',
-                        f'{project_url.rstrip("/")}/-/blob/v{version}/')
-
-
-def publish(root: Path = Path('release')) -> None:
-    tag = os.environ["CI_COMMIT_TAG"]
-    sha = os.environ["CI_COMMIT_SHA"]
+def publish(root: Path, tag: str, sha: str) -> None:
+    """登记 GitGud Release：签过名的摘要与签名原样存进包仓库（ADR-0137）。"""
     if not re.fullmatch(r"v\d+\.\d+\.\d+", tag) or not re.fullmatch(r"[0-9a-f]{40}", sha):
         raise ValueError(t("publish_gitlab_release.releaseNeedsTagAndSha"))
     actual = subprocess.check_output(["git", "rev-parse", f"refs/tags/{tag}^{{commit}}"],
@@ -113,35 +104,11 @@ def publish(root: Path = Path('release')) -> None:
                     "--repo", os.environ["CI_PROJECT_URL"], "--ref", sha,
                     "--name", tag,
                     "--notes-file", str(notes), "--no-close-milestone"]
-    backend = os.environ.get("PEACH_DOWNLOAD_BACKEND", "gitgud")
-    if backend in {"r2", "both"}:
-        subprocess.run([sys.executable, "scripts/release_r2.py", "--root", str(root), "--version", tag[1:], "--apply"], check=True)
-        base = os.environ["PEACH_R2_PUBLIC_BASE"].rstrip("/")
-        release = json.loads(read_url(f"{base}/{tag}/release.json", headers={"User-Agent": USER_AGENT}, timeout=60))
-        if (release["tag_name"] != tag or release.get("commit_sha") != sha or not release["assets"]
-                or any(item["state"] != "uploaded" or not item["browser_download_url"].startswith(f"{base}/{tag}/")
-                       for item in release["assets"])):
-            raise ValueError(t("publish_gitlab_release.r2NotReady"))
-        links = [{"name": item["name"], "url": item["browser_download_url"], "link_type": "package",
-                  "direct_asset_path": "/" + item["name"]} for item in release["assets"]]
-        if backend == 'both':
-            from .release_r2 import inventory
-            files = inventory(root, tag[1:])
-            (root / 'SHA256SUMS.txt').write_text(''.join(
-                f"{item['sha256']}  {item['name']}\n" for item in files), encoding='utf-8')
-            links.extend(gitgud_package_links(root, release, os.environ['CI_PROJECT_URL']))
-        notes.write_text(r2_release_notes(notes.read_text(encoding='utf-8'), tag[1:], base,
-                                         os.environ['CI_PROJECT_URL']), encoding='utf-8')
-        command.extend(["--assets-links", json.dumps(links)])
-    elif backend == "gitgud":
-        # GitHub 发版后的备份走这里：签过名的摘要与签名原样存进包仓库（ADR-0137），Release 只登记包链接。
-        from .release_r2 import describe, inventory, release_sums
-        files = inventory(root, tag[1:])
-        assets = files + [describe(path) for path in release_sums(root, files, root)]
-        links = gitgud_package_links(root, {'tag_name': tag, 'assets': assets}, os.environ['CI_PROJECT_URL'])
-        command.extend(["--assets-links", json.dumps(links)])
-    else:
-        raise ValueError(t("publish_gitlab_release.unknownBackend"))
+    from .release_r2 import describe, inventory, release_sums
+    files = inventory(root, tag[1:])
+    assets = files + [describe(path) for path in release_sums(root, files, root)]
+    links = gitgud_package_links(root, {'tag_name': tag, 'assets': assets}, os.environ['CI_PROJECT_URL'])
+    command.extend(["--assets-links", json.dumps(links)])
     subprocess.run(command, check=True)
 
 
@@ -180,12 +147,10 @@ def backup_from_github(tag: str, root: Path = Path('release')) -> None:
     subprocess.run([sys.executable, 'scripts/changelog.py', '--notes', tag[1:], '--to', str(root / 'RELEASE_NOTES.md')],
                    check=True)
     sha = subprocess.check_output(['git', 'rev-parse', f'refs/tags/{tag}^{{commit}}'], text=True, encoding='utf-8').strip()
-    os.environ.update(CI_COMMIT_TAG=tag, CI_COMMIT_SHA=sha, PEACH_DOWNLOAD_BACKEND='gitgud')
-    publish(root)
+    publish(root, tag, sha)
 
 
 if __name__ == "__main__":
-    if sys.argv[1:2] == ['--github-release'] and len(sys.argv) == 3:
-        backup_from_github(sys.argv[2])
-    else:
-        publish()
+    if sys.argv[1:2] != ['--github-release'] or len(sys.argv) != 3:
+        raise SystemExit(t("publish_gitlab_release.usage"))
+    backup_from_github(sys.argv[2])

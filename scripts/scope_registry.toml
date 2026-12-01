@@ -332,9 +332,6 @@ follow = [
 # 一键更新的用例和镜像仓库核对一起放在 `test_release_updates.py`。
 "src/peach/docker_update.py" = ["tooling"]
 "scripts/smoke_docker.py" = ["packaging", "tooling"]
-# GitLab 流水线：构建、发布与 CI 验证的编排，本机测试不执行它；`test_version_bump.py`
-# 读它判补丁版本。主线 CI 改它时由 `ci_scope` 让三个平台跑全量。
-".gitlab-ci.yml" = ["packaging", "tooling"]
 # 源码分发包的文件清单，由打包测试与发布脚本使用。
 "MANIFEST.in" = ["packaging", "tooling"]
 # 浏览器文件的实测秒数：CI 浏览器矩阵（tooling）与本机浏览器冒烟的排队顺序（web）共用。

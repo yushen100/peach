@@ -401,12 +401,11 @@
     "projectUrlUnsafe": "GitGud 项目必须使用无凭据的 HTTPS 地址",
     "tooManyPackageFiles": "GitGud 制品文件超过核对上限",
     "packageConflict": "GitGud 已有同名制品内容不同，保留原文件：{{name}}",
-    "packagesNotRegistered": "GitGud 制品尚未全部登记，保留 R2 文件并停止登记 Release",
+    "packagesNotRegistered": "GitGud 制品尚未全部登记，不登记 Release",
     "releaseNeedsTagAndSha": "Release 必须使用明确的版本标签与完整提交 SHA",
     "tagMismatch": "标签不指向当前已验收的提交",
     "notesMissing": "缺少发行说明",
-    "r2NotReady": "R2 发布清单尚未就绪",
-    "unknownBackend": "未知的下载后端"
+    "usage": "用法：publish_gitlab_release.py --github-release <版本标签>"
   },
   "taste_history": {
     "description": "增量采集并分析 Firefox、Zen、Chrome、Safari 浏览记录",
@@ -2124,34 +2123,6 @@
     "reusedSummary": "本次合并提交的内容树已在 PR 上通过验证，沿用该运行的测试证明：{{url}}",
     "description": "按已验证基线与提交影响生成 CI 矩阵，未知范围与手动验证使用全量。"
   },
-  "ci_r2_artifacts": {
-    "protectedTagOnly": "R2 暂存仅允许受保护版本标签与明确的项目、流水线和提交",
-    "jobIdRequired": "产物暂存需要明确的生成作业 ID",
-    "pathOutsideOutput": "产物路径不属于本任务输出目录",
-    "pathUnsafe": "产物路径包含软链接或越出工作目录",
-    "rcloneUnverified": "CI 中转仅使用项目内已核对官方 SHA-256 的 rclone",
-    "noSymlinks": "CI 产物不允许软链接",
-    "manifestEmptyOrClash": "产物清单为空或包含跨平台同名文件",
-    "macosIncomplete": "每种 macOS 架构须包含 DMG、两份对应源码、构建身份与 SHA-256 清单",
-    "macosMismatch": "macOS 构建身份或镜像 SHA-256 不符",
-    "manifestNotCurrent": "产物清单不属于当前版本、提交或流水线",
-    "manifestMissingFiles": "产物清单缺少文件",
-    "manifestInvalidEntry": "产物清单的路径、大小或 SHA-256 无效",
-    "unknownGroup": "未知的产物组",
-    "invalidResumeIdentity": "无效的构建续传身份",
-    "resumeOutsideNamespace": "续传目录必须位于 CI 构建根的独立命名空间",
-    "resumeSymlinks": "续传目录不能包含软链接",
-    "invalidMetadataPath": "无效的 CI 元数据路径",
-    "resumeFileMismatch": "本机续传文件的大小或 SHA-256 不符",
-    "promotionMismatch": "晋级产物必须属于同一项目、版本与提交",
-    "cleanBuildRequired": "暂存需要当前提交的干净构建目录",
-    "cleanupMismatch": "回收范围必须属于同一项目、版本与提交",
-    "indexNotUpdated": "公开版本索引尚未登记当前提交，保留暂存产物",
-    "groupRequired": "上传和下载须指定产物组",
-    "missingBuildOutput": "缺少构建产物目录或文件：{{path}}",
-    "stagedMismatch": "R2 暂存产物的大小或 SHA-256 不符：{{path}}",
-    "description": "通过 R2 传递演练大产物并晋级至标签，GitLab 只保存带 SHA-256 的清单。"
-  },
   "ci_scope": {
     "pipelinesNotArray": "流水线列表不是数组",
     "noVerifiedAncestor": "最近的成功主线流水线里没有本提交的祖先",
@@ -2230,24 +2201,6 @@
     "hookEventFailed": "自动交接事件记录失败：{{error}}",
     "dryRun": "未加 --write，只打印未改文档。"
   },
-  "release_candidate": {
-    "sameNameDiffers": "发行文件同名但内容不一致",
-    "publicationPeakNote": "构建清单齐备后精确核对；不按未知新版体积伪造剩余容量",
-    "protectedOnly": "只有受保护主线的发布演练可以登记候选",
-    "dockerMismatch": "Docker 候选镜像不属于同一提交与演练",
-    "protectedTagOnly": "候选晋级只接受受保护版本标签",
-    "rehearsalNotSuccessful": "同一提交的主线发布演练尚未成功",
-    "manifestNotCurrent": "候选清单不属于当前项目、提交、版本与演练",
-    "jobsMismatch": "候选的验证记录与演练最新成功任务不一致",
-    "otherCandidate": "本标签已选择另一份候选，保留原回执并停止",
-    "receiptNotCurrent": "回收回执不属于当前标签流水线",
-    "noSuccessfulRehearsal": "回收前未取得成功演练",
-    "receiptMismatch": "回收回执与成功演练不一致",
-    "missingVerification": "演练缺少同一提交的成功验证：{{jobs}}",
-    "missingUpload": "缺少完整上传的演练产物：{{group}}",
-    "overBudget": "发布桶当前占用 {{current}} 字节，预算 {{limit}}；先审阅暂存清理方案",
-    "description": "核对受保护演练的产物清单；标签发布同一份已验收字节。"
-  },
   "release_due": {
     "due": "该发下一版了：{{reasons}}。",
     "advice": "起草：`python scripts/release_tag.py --bump auto --apply`，措辞定了再 `--ship --apply`。这次不发就不用管，master 前进后会再问一次。",
@@ -2257,13 +2210,7 @@
   },
   "release_forge": {
     "badHost": "GitLab 主机必须是域名，可附端口",
-    "glabRequired": "GitLab 发布需要官方 glab；可用 PEACH_GLAB 指定其路径",
-    "masterMoved": "检查期间 GitLab master 已更新，请重新执行",
-    "notOnMaster": "发布提交不属于远端 master 历史",
-    "tooManyJobs": "流水线任务超过可核对上限，发布检查未完成",
-    "tagExists": "{{tag}} 已存在，不覆盖；发布新版本请先推进 __version__",
-    "missingTestJobs": "GitLab 发布验证缺少同一提交的必需成功任务：{{jobs}}",
-    "rehearsalFailed": "版本提交的发布演练没有全部通过，不打标签：{{jobs}}。检查 .gitlab-ci.yml 的演练规则是否匹配版本提交，修好后再跑一次 --ship --apply"
+    "glabRequired": "GitLab 发布需要官方 glab；可用 PEACH_GLAB 指定其路径"
   },
   "release_r2": {
     "versionFormat": "发布版本必须是三段数字",
@@ -2304,7 +2251,6 @@
     "jobStalledOffline": "{{job}}（tags：{{tags}}）排队 {{minutes}} 分钟未开始，带这些 tags 的 runner 都不在线或已暂停",
     "jobStalledUnknown": "{{job}}（tags：{{tags}}）排队 {{minutes}} 分钟未开始；确认不了有没有带这些 tags 的在线 runner（列表要维护者权限，共享 runner 也未必列出），runner 不在线或一直被占着都会这样",
     "noTestRunAfterPush": "推送后 {{minutes}} 分钟仍没有 {{sha}} 的 master Test 记录，CI 没有被触发；检查流水线触发规则与项目的 CI 开关，Test 跑起来后再跑一次 --ship --apply",
-    "requiredJobsFailed": "{{sha}} 的 Test 必需任务已失败：{{jobs}}，整条流水线不会转绿：{{url}}；版本提交已在 master 上，修好或重试这些任务、Test 转绿后再跑一次 --ship --apply",
     "testStalled": "已等 {{minutes}} 分钟，{{sha}} 的 Test 等不到结果：{{jobs}}。{{url}}\n版本提交已在 master 上：启动对应 runner（或等它空出来）、这些任务开始运行后，再跑一次 --ship --apply",
     "testTimedOut": "等了 {{minutes}} 分钟，{{sha}} 的 Test 还没有结果；版本提交已在 master 上，等它跑完再跑一次 --ship --apply",
     "rehearsalFailed": "版本提交的发布演练没有通过，不打标签：{{url}}",
@@ -2332,7 +2278,6 @@
     "releaseShaCommit": "--release-sha 必须指向提交对象",
     "noVersion": "选定提交没有有效的 __version__",
     "selectedSectionMissing": "选定提交的 {{file}} 缺少 {{version}} 一节",
-    "helpGitlabHost": "使用此 GitLab 主机发布，例如 gitgud.io；默认使用 GitHub",
     "helpReferenceEvidence": "为 --bump 明确提供本次参考正文，报告保留用户取证渠道",
     "helpApply": "真的动手：带 --bump 时写版本号与变更日志，带 --ship 时走完发布，都不带时创建并推送标签",
     "helpTimeout": "--ship 等 Test 工作流的秒数上限，默认 {{seconds}}",

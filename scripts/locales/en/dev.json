@@ -401,12 +401,11 @@
     "projectUrlUnsafe": "The GitGud project must use an HTTPS URL without credentials",
     "tooManyPackageFiles": "GitGud package files exceed the verification limit",
     "packageConflict": "GitGud already has a package file with this name but different content; keeping the original: {{name}}",
-    "packagesNotRegistered": "Not all GitGud package files are registered; keeping the R2 files and not creating the Release",
+    "packagesNotRegistered": "Not all GitGud package files are registered; not creating the Release",
     "releaseNeedsTagAndSha": "A Release needs an explicit version tag and a full commit SHA",
     "tagMismatch": "The tag does not point to the accepted commit",
     "notesMissing": "Release notes are missing",
-    "r2NotReady": "The R2 release manifest is not ready",
-    "unknownBackend": "Unknown download backend"
+    "usage": "Usage: publish_gitlab_release.py --github-release <version tag>"
   },
   "taste_history": {
     "description": "Incrementally collect and analyze Firefox, Zen, Chrome and Safari browsing history",
@@ -2124,34 +2123,6 @@
     "reusedSummary": "This merge commit's content tree already passed on the pull request; reusing that run's test proof: {{url}}",
     "description": "Build the CI matrix from the verified baseline and the commit's impact; unknown scope and manual runs use the full suite."
   },
-  "ci_r2_artifacts": {
-    "protectedTagOnly": "R2 staging only allows a protected version tag with an explicit project, pipeline and commit",
-    "jobIdRequired": "Artifact staging needs an explicit producing job ID",
-    "pathOutsideOutput": "The artifact path is outside this job's output directory",
-    "pathUnsafe": "The artifact path contains a symlink or leaves the working directory",
-    "rcloneUnverified": "CI transfers only use the project's rclone checked against the official SHA-256",
-    "noSymlinks": "CI artifacts may not contain symlinks",
-    "manifestEmptyOrClash": "The artifact manifest is empty or has same-named files across platforms",
-    "macosIncomplete": "Each macOS architecture must include the DMG, both matching source archives, the build identity and the SHA-256 list",
-    "macosMismatch": "The macOS build identity or image SHA-256 does not match",
-    "manifestNotCurrent": "The artifact manifest does not belong to the current version, commit or pipeline",
-    "manifestMissingFiles": "The artifact manifest is missing files",
-    "manifestInvalidEntry": "The artifact manifest has an invalid path, size or SHA-256",
-    "unknownGroup": "Unknown artifact group",
-    "invalidResumeIdentity": "Invalid build resume identity",
-    "resumeOutsideNamespace": "The resume directory must be in its own namespace under the CI build root",
-    "resumeSymlinks": "The resume directory may not contain symlinks",
-    "invalidMetadataPath": "Invalid CI metadata path",
-    "resumeFileMismatch": "The size or SHA-256 of a local resume file does not match",
-    "promotionMismatch": "Promoted artifacts must belong to the same project, version and commit",
-    "cleanBuildRequired": "Staging needs a clean build directory for the current commit",
-    "cleanupMismatch": "The cleanup scope must belong to the same project, version and commit",
-    "indexNotUpdated": "The public version index has not recorded the current commit yet; keeping the staged artifacts",
-    "groupRequired": "Uploads and downloads need an artifact group",
-    "missingBuildOutput": "Missing build output directory or file: {{path}}",
-    "stagedMismatch": "Size or SHA-256 of a staged R2 artifact does not match: {{path}}",
-    "description": "Pass large rehearsal artifacts through R2 and promote them to the tag; GitLab keeps only a manifest with SHA-256."
-  },
   "ci_scope": {
     "pipelinesNotArray": "The pipeline list is not an array",
     "noVerifiedAncestor": "No recent successful master pipeline is an ancestor of this commit",
@@ -2230,24 +2201,6 @@
     "hookEventFailed": "Recording the automatic handoff event failed: {{error}}",
     "dryRun": "No --write given; printed only, the document was not changed."
   },
-  "release_candidate": {
-    "sameNameDiffers": "Release files share a name but differ in content",
-    "publicationPeakNote": "Checked exactly once the build manifest is complete; no remaining capacity is invented from the unknown size of the new version",
-    "protectedOnly": "Only a release rehearsal on the protected master can add a candidate",
-    "dockerMismatch": "The Docker candidate image does not belong to the same commit and rehearsal",
-    "protectedTagOnly": "Candidate promotion only accepts a protected version tag",
-    "rehearsalNotSuccessful": "The master release rehearsal for the same commit has not succeeded yet",
-    "manifestNotCurrent": "The candidate manifest does not belong to the current project, commit, version and rehearsal",
-    "jobsMismatch": "The candidate's verification records do not match the rehearsal's latest successful jobs",
-    "otherCandidate": "This tag already chose another candidate; keeping the original receipt and stopping",
-    "receiptNotCurrent": "The cleanup receipt does not belong to the current tag pipeline",
-    "noSuccessfulRehearsal": "No successful rehearsal found before cleanup",
-    "receiptMismatch": "The cleanup receipt does not match the successful rehearsal",
-    "missingVerification": "The rehearsal lacks successful verification for the same commit: {{jobs}}",
-    "missingUpload": "Missing fully uploaded rehearsal artifacts: {{group}}",
-    "overBudget": "The release bucket currently uses {{current}} bytes against a {{limit}} budget; review the staging cleanup plan first",
-    "description": "Check the artifact manifest of a protected rehearsal; the tag releases the same accepted bytes."
-  },
   "release_due": {
     "due": "Time for the next release: {{reasons}}.",
     "advice": "Draft: `python scripts/release_tag.py --bump auto --apply`, then `--ship --apply` once the wording is settled. If you skip this release, do nothing; it asks again after master moves on.",
@@ -2257,13 +2210,7 @@
   },
   "release_forge": {
     "badHost": "The GitLab host must be a domain name, optionally with a port",
-    "glabRequired": "Releasing on GitLab needs the official glab; set its path with PEACH_GLAB",
-    "masterMoved": "GitLab master was updated during the check; run it again",
-    "notOnMaster": "The release commit is not in the remote master history",
-    "tooManyJobs": "Pipeline jobs exceed the checkable limit; the release check is incomplete",
-    "tagExists": "{{tag}} already exists and will not be overwritten; bump __version__ first to release a new version",
-    "missingTestJobs": "GitLab release verification lacks required successful jobs for the same commit: {{jobs}}",
-    "rehearsalFailed": "The release rehearsal for the version commit did not fully pass; not tagging: {{jobs}}. Check that the rehearsal rules in .gitlab-ci.yml match the version commit, fix them, then run --ship --apply again"
+    "glabRequired": "Releasing on GitLab needs the official glab; set its path with PEACH_GLAB"
   },
   "release_r2": {
     "versionFormat": "The release version must be three numbers",
@@ -2304,7 +2251,6 @@
     "jobStalledOffline": "{{job}} (tags: {{tags}}) has been queued {{minutes}} minutes without starting; every runner with these tags is offline or paused",
     "jobStalledUnknown": "{{job}} (tags: {{tags}}) has been queued {{minutes}} minutes without starting; cannot confirm whether an online runner has these tags (the list needs maintainer access and may omit shared runners). An offline or constantly busy runner both look like this",
     "noTestRunAfterPush": "{{minutes}} minutes after the push there is still no master Test run for {{sha}}, so CI was not triggered. Check the pipeline trigger rules and the project's CI switch, and run --ship --apply again once Test is running",
-    "requiredJobsFailed": "Required Test jobs for {{sha}} failed: {{jobs}}, so the pipeline will not turn green: {{url}}. The version commit is already on master; fix or retry these jobs, and once Test is green run --ship --apply again",
     "testStalled": "Waited {{minutes}} minutes; Test for {{sha}} will not produce a result: {{jobs}}. {{url}}\nThe version commit is already on master: start the matching runner (or wait for it to free up), and once these jobs are running, run --ship --apply again",
     "testTimedOut": "Waited {{minutes}} minutes and Test for {{sha}} still has no result. The version commit is already on master; run --ship --apply again once it finishes",
     "rehearsalFailed": "The release rehearsal for the version commit failed; not tagging: {{url}}",
@@ -2332,7 +2278,6 @@
     "releaseShaCommit": "--release-sha must point to a commit object",
     "noVersion": "The selected commit has no valid __version__",
     "selectedSectionMissing": "{{file}} in the selected commit has no {{version}} section",
-    "helpGitlabHost": "Release through this GitLab host, such as gitgud.io; GitHub by default",
     "helpReferenceEvidence": "Explicitly supply reference text for this --bump; the report keeps how the user obtained it",
     "helpApply": "Actually do it: with --bump, write the version and changelog; with --ship, complete the release; with neither, create and push the tag",
     "helpTimeout": "Maximum seconds --ship waits for the Test workflow; default {{seconds}}",

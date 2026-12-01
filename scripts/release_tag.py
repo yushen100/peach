@@ -34,7 +34,6 @@ from peach.interface_text import dev as t
 from . import changelog, github_release_candidate, version_bump
 
 ROOT = Path(__file__).resolve().parents[1]
-GITLAB = None
 
 #: 主检出的 master 上该落提交的只有本脚本与 `agent_worktree.py integrate`。它们调用 git 时
 #: 带上这个配置，`scripts/githooks/pre-commit` 据此放行，别的提交与手工 merge 一律拒收。
@@ -53,9 +52,9 @@ ANNOUNCEMENT_SCRIPT = "peach.releaseAnnouncementScript"
 #: 演练（macOS 两个架构从源码编译，作业时限 2 小时），所以按整条演练定。
 TEST_TIMEOUT = 4 * 3600.0
 TEST_POLL = 30.0
-#: 任务排队多久仍没开始就判定等不到。空闲 runner 几秒内轮询接单，GitLab Runner 默认
-#: 3 秒一轮，平台创建流水线也只要几秒；五分钟还没动静就不是正常排队，而是 runner
-#: 不在线或一直被占着，继续等只会把总超时耗完。推送后迟迟没有 Test 记录也按这个数判。
+#: 任务排队多久仍没开始就判定等不到。空闲 runner 几秒内轮询接单，平台创建运行也只要几秒；
+#: 五分钟还没动静就不是正常排队，而是 runner 不在线或一直被占着，继续等只会把总超时耗完。
+#: 推送后迟迟没有 Test 记录也按这个数判。
 STALL_SECONDS = 300.0
 
 
@@ -72,15 +71,15 @@ def api(repo: str, endpoint: str):
 
 
 def master_sha(repo: str) -> str:
-    return GITLAB.master_sha(repo) if GITLAB else api(repo, "git/ref/heads/master")["object"]["sha"]
+    return api(repo, "git/ref/heads/master")["object"]["sha"]
 
 
 def remote_url(repo: str) -> str:
-    return GITLAB.remote_url(repo) if GITLAB else f"https://github.com/{repo}.git"
+    return f"https://github.com/{repo}.git"
 
 
 def release_url(repo: str, tag: str) -> str:
-    return GITLAB.release_url(repo, tag) if GITLAB else f"https://github.com/{repo}/releases/tag/{tag}"
+    return f"https://github.com/{repo}/releases/tag/{tag}"
 
 
 def latest_run(runs: list[dict], sha: str) -> dict | None:
@@ -102,8 +101,6 @@ def require_success(runs: list[dict], sha: str) -> dict:
 
 
 def test_runs(repo: str, sha: str) -> list[dict]:
-    if GITLAB:
-        return GITLAB.test_runs(repo, sha)
     endpoint = f"actions/workflows/test.yml/runs?head_sha={sha}&event=push&per_page=100"
     runs = api(repo, endpoint)["workflow_runs"]
     latest = latest_run(runs, sha)
@@ -113,7 +110,7 @@ def test_runs(repo: str, sha: str) -> list[dict]:
 
 
 def github_queued_jobs(repo: str, run_id: int) -> list[dict]:
-    """GitHub 上排着队、没有 runner 接走的自建 runner 任务，字段与 GitLab 一侧一致。
+    """排着队、没有 runner 接走的自建 runner 任务。
 
     只看 `queued` 且没有 `runner_id` 的；`waiting` 是在等环境审批。托管 runner
     （`ubuntu-latest`、`macos-15` 这类）排队是平台容量问题，迟早会接，不在这里下结论。
@@ -158,9 +155,8 @@ def await_test(repo: str, sha: str, *, timeout: float = TEST_TIMEOUT, poll: floa
                sleep=time.sleep, clock=time.monotonic) -> dict:
     """等这个提交的 Test 出结果。
 
-    能确定等不到结果的立刻抛，不耗到超时：跑完了但不是绿的、必需任务已经失败的、
-    任务排着队却没有 runner 能接的、推送后迟迟没有 Test 记录的。正常运行中的继续等，
-    超时也抛。无论哪种，版本提交都已经在 master 上，处理好之后再跑一次
+    能确定等不到结果的立刻抛，不耗到超时：跑完了但不是绿的、任务排着队却没有 runner 能接的、
+    推送后迟迟没有 Test 记录的。正常运行中的继续等，超时也抛。无论哪种，版本提交都已经在 master 上，处理好之后再跑一次
     `--ship --apply` 就接着走。
     """
     start = clock()
@@ -177,9 +173,6 @@ def await_test(repo: str, sha: str, *, timeout: float = TEST_TIMEOUT, poll: floa
             return require_success(runs, sha)
         else:
             url = latest.get("html_url", "")
-            if latest.get("failed_jobs"):
-                raise ValueError(t("release_tag.requiredJobsFailed", sha=sha[:8],
-                                   jobs=list(latest['failed_jobs']), url=url))
             stalled = _stalled(latest.get("queued_jobs") or [], first_seen, now)
             if stalled:
                 raise ValueError(t("release_tag.testStalled", minutes=f"{(now - start) / 60:.0f}", sha=sha[:8],
@@ -189,16 +182,12 @@ def await_test(repo: str, sha: str, *, timeout: float = TEST_TIMEOUT, poll: floa
         sleep(poll)
 
 
-def require_rehearsal(repo: str, sha: str, checked: dict, *, timeout: float = TEST_TIMEOUT,
+def require_rehearsal(repo: str, sha: str, *, timeout: float = TEST_TIMEOUT,
                       poll: float = TEST_POLL, sleep=time.sleep, clock=time.monotonic) -> None:
     """版本提交的发布演练全部通过才打标签（ADR-0121）。
 
-    GitGud 上演练就在版本提交自己的主线流水线里，Test 绿了以后再核对演练作业都在、都成功；
-    GitHub 上演练是同一提交推送触发的 Release 工作流（不带标签时只构建、验收不发布），等它跑完。
+    演练是同一提交推送触发的 Release 工作流（不带标签时只构建、验收不发布），等它跑完。
     """
-    if GITLAB:
-        GITLAB.require_rehearsal(repo, checked["id"])
-        return
     start = clock()
     while True:
         runs = api(repo, f"actions/workflows/release.yml/runs?head_sha={sha}&event=push&per_page=100")["workflow_runs"]
@@ -216,12 +205,9 @@ def require_rehearsal(repo: str, sha: str, checked: dict, *, timeout: float = TE
 
 
 def verify(repo: str, sha: str) -> dict:
-    if GITLAB:
-        GITLAB.require_ancestor(repo, sha)
-    else:
-        comparison = api(repo, f"compare/master...{sha}")
-        if comparison["status"] not in {"identical", "behind"}:
-            raise ValueError(t("release_tag.notOnMaster"))
+    comparison = api(repo, f"compare/master...{sha}")
+    if comparison["status"] not in {"identical", "behind"}:
+        raise ValueError(t("release_tag.notOnMaster"))
     checked = require_success(test_runs(repo, sha), sha)
     return {"sha": sha, "test": checked["html_url"]}
 
@@ -234,9 +220,6 @@ def _require_clean_master() -> None:
 
 
 def _require_free_tag(repo: str, tag: str) -> None:
-    if GITLAB:
-        GITLAB.require_free_tag(repo, tag)
-        return
     # matching-refs 返回空列表代表不存在；网络或权限错误不能被当成空列表。
     if any(ref["ref"] == f"refs/tags/{tag}" for ref in api(repo, f"git/matching-refs/tags/{tag}")):
         raise ValueError(t("release_tag.tagExists", tag=tag))
@@ -336,7 +319,7 @@ def prepare(repo: str, part: str, *, apply: bool,
         return result
     require_clean_dependencies()
     from .release_review import review
-    options = {"public_github": True} if GITLAB else {}
+    options = {}
     if reference_evidence:
         options["reference_evidence"] = reference_evidence
     result["upstream_review"] = review(ROOT, repo, **options)
@@ -410,7 +393,7 @@ def ship(repo: str, *, apply: bool, timeout: float = TEST_TIMEOUT) -> dict:
     if master_sha(repo) != sha:
         command("git", "push", remote_url(repo), "refs/heads/master")
     checked = await_test(repo, sha, timeout=timeout)
-    require_rehearsal(repo, sha, checked, timeout=timeout)
+    require_rehearsal(repo, sha, timeout=timeout)
     require_clean_dependencies()
     command("git", "tag", "-a", tag, sha, "-m", f"Peach {tag} Windows 测试版")
     command("git", "push", remote_url(repo), f"refs/tags/{tag}")
@@ -523,15 +506,13 @@ def plan_commit(repo: str, sha: str) -> dict:
 
 def require_candidate(repo: str, sha: str) -> dict:
     """补打标签沿用标签工作流的晋级判据，取不到演练产物时不留下无法发布的标签。"""
-    if GITLAB:
-        return {}
     run = github_release_candidate.select(repo, sha)
     return {"rehearsal": f"https://github.com/{repo}/actions/runs/{run['run_id']}"}
 
 
 def finish_release(repo: str, result: dict, *, timeout: float, require_announcement: bool = False) -> int:
     """给本机公告程序传入本次标签，并随发版结果返回独立回执。"""
-    if result["applied"] and not GITLAB:
+    if result["applied"]:
         try:
             try:
                 configured = command("git", "config", "--local", "--get", ANNOUNCEMENT_SCRIPT)
@@ -559,11 +540,9 @@ def finish_release(repo: str, result: dict, *, timeout: float, require_announcem
 
 
 def main(argv=None) -> int:
-    global GITLAB
     parser = argparse.ArgumentParser(description=t("release_tag.description"),
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--repo", default="peach-mitao/peach")
-    parser.add_argument("--gitlab-host", help=t("release_tag.helpGitlabHost"))
     parser.add_argument("--reference-evidence", action="append", default=[], metavar="SOURCE=FILE",
                         help=t("release_tag.helpReferenceEvidence"))
     parser.add_argument("--apply", action="store_true",
@@ -583,8 +562,6 @@ def main(argv=None) -> int:
     mode.add_argument("--release-sha", help=t("release_tag.helpReleaseSha"))
     args = parser.parse_args(argv)
     try:
-        from .release_forge import GitLabForge
-        GITLAB = GitLabForge(args.gitlab_host, command) if args.gitlab_host else None
         if args.reference_evidence and not args.bump:
             raise ValueError(t("release_tag.referenceEvidenceBumpOnly"))
         if args.verify_sha:
@@ -604,7 +581,7 @@ def main(argv=None) -> int:
             result = point_readme(args.repo, apply=args.apply, timeout=args.timeout)
             return finish_release(args.repo, result, timeout=args.timeout)
         if args.announce_tag is not None:
-            if GITLAB or not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", args.announce_tag):
+            if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", args.announce_tag):
                 raise ValueError(t("release_tag.announceTagFormat"))
             result = {"tag": args.announce_tag, "release": release_url(args.repo, args.announce_tag),
                       "applied": args.apply}
@@ -629,8 +606,6 @@ def main(argv=None) -> int:
         detail = exc.stderr if isinstance(exc, subprocess.CalledProcessError) else str(exc)
         print(t("release_tag.checkFailed", detail=detail))
         return 1
-    finally:
-        GITLAB = None
 
 
 if __name__ == "__main__":
