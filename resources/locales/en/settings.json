@@ -333,8 +333,8 @@
     "token": "Add-from-browser token",
     "tokenIssued": "Dedicated token generated",
     "turnedOff": "Add from browser turned off",
-    "wantOnNoMatch": "Add to Wants when nothing is found",
-    "wantOnNoMatchHelp": "When adding from the browser finds no downloadable magnet, add the code to JAV Wants."
+    "wantOnNoMatch": "Add to Wanted when nothing is found",
+    "wantOnNoMatchHelp": "When adding from the browser finds no downloadable magnet, add the code to Wanted under JAV."
   },
   "certificateTrust": {
     "androidSteps": "After downloading, go to Settings → Security → Encryption & credentials → Install a certificate → CA certificate and choose the downloaded file. Menu names vary by manufacturer.",
@@ -374,8 +374,8 @@
     "directoryCreated": "Directory created",
     "directoryMissing": "This directory doesn't exist.",
     "editionPreferences": "Preferred download versions",
-    "editionPreferencesDefault": "Resources are ranked by quality, seeders and other criteria. Drag editions and save to set an order for one-click adding and the Want list.",
-    "editionPreferencesHelp": "One-click adding prioritizes versions at the top. The Want list shows resources in the same order. When none match, quality and seeders guide the ranking.",
+    "editionPreferencesDefault": "Resources are ranked by quality, seeders and other criteria. Drag editions and save to set an order for one-click adding and Wanted.",
+    "editionPreferencesHelp": "One-click adding prioritizes versions at the top. Wanted shows resources in the same order. When none match, quality and seeders guide the ranking.",
     "filledPending": "Filled in {{path}} from library directories; takes effect after you save",
     "filledSaved": "Filled in {{path}} from library directories",
     "maxWait": "Max wait (hours)",
@@ -530,7 +530,7 @@
     "description": "Share feature usage statistics, library and preference research, and public metadata candidates. Review the scope before enabling.",
     "enable": "Send optional telemetry",
     "partial": "Peach is sharing the data you previously authorized. Review the full scope or turn off sharing.",
-    "productUsageScope": "Daily totals for attempts, successes, and failures in search, filters, library scans, metadata collection, playback, and adding subscriptions go to PostHog. They include the Peach version, environment, and a separate random installation ID. Search terms, file paths, and individual actions stay on this device.",
+    "productUsageScope": "Daily totals for attempts, successes, and failures in search, filters, library scans, metadata fetching, playback, and adding subscriptions go to PostHog. They include the Peach version, environment, and a separate random installation ID. Search terms, file paths, and individual actions stay on this device.",
     "productDelivery": {
       "accepted": "Feature statistics accepted",
       "partial": "Some feature statistics accepted",
@@ -708,7 +708,7 @@
     "pathPlaceholder": "Media directory path",
     "pickDirectory": "Choose directory",
     "readDataSaver": "Data saver",
-    "readNormal": "Normal",
+    "readNormal": "Standard",
     "readPolicy": "Read policy",
     "readPolicyHelp": "With Data saver, Peach limits automatic video reads.",
     "readPolicyNumbered": "Read policy {{index}}",
@@ -735,7 +735,7 @@
     "consecutiveFailures_one": "Failed {{count, number}} time in a row",
     "consecutiveFailures_other": "Failed {{count, number}} times in a row",
     "faviconRefresh": "Yearly",
-    "feedScheduleHelp": "Each subscription is fetched at this interval; Wants are searched for in the same run.",
+    "feedScheduleHelp": "Each subscription is fetched at this interval; wanted videos are searched for in the same run.",
     "feedScheduleInterval": "Subscription fetch interval",
     "fetchingFeeds": "Fetching subscriptions",
     "initialRangeSaved": "Initial fetch range saved",
@@ -902,7 +902,7 @@
     "disable": "Turn off adding from browser",
     "enable": "Enable and generate token",
     "title": "Add JAV from browser",
-    "updateChannelToken": "Save channel and token"
+    "updateChannelToken": "Update channel and token"
   },
   "libraryColor": {
     "choose": "Choose color",
@@ -1391,7 +1391,7 @@
       "files": "Library files",
       "catalog": "Titles and metadata",
       "people": "People and studios",
-      "follow": "Follows, new releases, and wants",
+      "follow": "Follows, new releases, and wanted videos",
       "records": "Downloads and task records"
     },
     "history": "History",
@@ -1534,7 +1534,7 @@
     "selectMode": "Select mode",
     "density": "Card density",
     "notifications": "Notification center",
-    "tutorial": "Getting started",
+    "tutorial": "Guided tour",
     "pickButton": "Choose a button to add",
     "allShown": "All buttons are shown"
   },
@@ -1805,7 +1805,7 @@
     "interval": "Recheck older releases",
     "intervalHelp": "How often to search again for releases over 90 days old that weren't found.",
     "never": "Never",
-    "title": "Wants search"
+    "title": "Wanted search"
   },
   "sourceBudget": {
     "gigabyteCount": "{{count, number}} GB",
@@ -1815,14 +1815,14 @@
     "hours": "Time per run",
     "requestCount": "{{count, number}} requests",
     "requests": "Requests per run",
-    "requestsHelp": "How much one scan and collection run asks of online sources; it stops at whichever limit comes first and the next run picks up the rest.",
-    "saved": "Per-run collection limits saved"
+    "requestsHelp": "How much one scan-and-fetch run asks of online sources; it stops at whichever limit comes first and the next run picks up the rest.",
+    "saved": "Per-run fetch limits saved"
   },
   "scrapingBrowser": {
     "headless": "No window",
-    "mode": "Background collection browser",
+    "mode": "Background scraping browser",
     "modeHelp": "With a window, switch to the scraping browser on the computer running Peach to verify manually. In headless mode, a failed check pauses the source.",
-    "title": "Collection browser",
+    "title": "Scraping browser",
     "window": "Keep a window"
   },
   "coverFallback": {

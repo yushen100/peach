@@ -244,7 +244,7 @@
           "title": "Sync by library"
         },
         "new-releases-multiselect": {
-          "body": "Add several to Want or search torrents at once",
+          "body": "Add several to Wanted or search torrents at once",
           "title": "Select multiple new releases"
         },
         "reorder": {
@@ -362,7 +362,7 @@
       "headline": "Choose which editions come first",
       "items": {
         "download-edition-order": {
-          "body": "Drag editions into order in download settings, then save to prioritize matching results in one-click adding and Wants",
+          "body": "Drag editions into order in download settings, then save to prioritize matching results in one-click adding and Wanted",
           "title": "Preferred download editions"
         }
       }
@@ -417,7 +417,7 @@
       "alias-flat-names": "Label and series names",
       "tag-vocabulary": "Retired tags",
       "feed-bluray-duplicates": "Duplicate Blu-ray releases",
-      "want-image-acquired": "Wants marked acquired by a cover",
+      "want-image-acquired": "Wanted videos marked acquired by a cover",
       "download-text-codes": "Cloud download notes",
       "unconfirmed-fc2-cast": "Unverified cast on FC2 titles",
       "descriptive-performers": "Descriptions saved as performers",
@@ -513,8 +513,8 @@
         "summary": "Blu-ray editions listed next to their DMM streaming edition in New releases are removed."
       },
       "want-acquired": {
-        "title": "Wants marked acquired by a cover",
-        "summary": "Wants marked acquired because a cover image arrived first point to the video, or go back to wanted."
+        "title": "Wanted videos marked acquired by a cover",
+        "summary": "Wanted videos marked acquired because a cover image arrived first point to the video, or go back to Searching."
       },
       "download-text": {
         "title": "Cloud download notes",
@@ -691,8 +691,8 @@
     "timeline-thumbnails": "Video thumbnail fetch",
     "upgrade-library": "Metadata auto-repair",
     "upgrade-repairs": "Auto-repair",
-    "want-scrape": "Want metadata fetch",
-    "want-search": "Want resource search"
+    "want-scrape": "Wanted metadata fetch",
+    "want-search": "Wanted resource search"
   },
   "taskRun": {
     "progress": {
@@ -1418,7 +1418,7 @@
       "tagsChanged": "Tags have changed. Preview the scope again."
     },
     "wants": {
-      "missingId": "Missing Want item ID."
+      "missingId": "Missing Wanted item ID."
     },
     "resourceSearch": {
       "downloadsDisabled": "Cloud download service isn't enabled.",
@@ -1450,7 +1450,7 @@
     },
     "ledger": {
       "writeBusy": "The local database is busy: this write waited more than {{seconds}} s and was not saved. Try again later.",
-      "writeCorrupt": "The local database is damaged. Restore a verified copy in Settings → App & Maintenance → Database backups."
+      "writeCorrupt": "The local database is damaged. Restore a verified copy in Settings → Maintenance → Backups."
     },
     "hardwareTranscode": {
       "backendInvalid": "PEACH_TRANSCODE_BACKEND must be one of {{backends}}"
@@ -1838,7 +1838,7 @@
       "alreadyInLibrary": "{{code}} is already in the library",
       "feedItemMissing": "Cannot find this new release",
       "followItemMissing": "Cannot find this followed item",
-      "wantMissing": "Cannot find this want"
+      "wantMissing": "Cannot find this wanted video"
     },
     "mediaProcessingPolicy": {
       "previewStateRequired": "Choose whether to generate previews",
@@ -1942,14 +1942,14 @@
       "timeBudgetSpent": "This run's fetch time limit is used up. Run it again to continue; existing images are kept",
       "downloadBudgetSpent": "This run's download limit is used up. Run it again to continue; existing images are kept",
       "coolingDown": "Peach has temporarily paused requests to the source. Try again later. Existing images are kept",
-      "challengeTimedOut": "Verification timed out. Existing images are kept. Retry after the source recovers. For manual verification, select Keep window and switch to the scraping browser on the computer running Peach",
+      "challengeTimedOut": "Verification timed out. Existing images are kept. Retry after the source recovers. For manual verification, select Keep a window and switch to the scraping browser on the computer running Peach",
       "rateLimited": "The source is limiting requests. Try again later. Existing images are kept",
       "coolingDownNamed": "{{label}} is paused. Try again in about {{minutes}} min",
       "rateLimitedNamed": "{{label}} is rate limiting. Try again in about {{minutes}} min",
       "refusedNamed": "{{label}} refused requests from the current exit, most likely too many requests or a blocked exit. Paused for about {{minutes}} min; you can also give it another exit in the proxy",
       "refusedCookieNamed": "{{label}} refused the request: too many requests, a blocked exit, or the saved cookie has expired. Paused for about {{minutes}} min; try another exit or paste a fresh cookie",
       "refused": "The source refused access, so requests to it are paused for a while. Existing images are kept",
-      "browserModeInvalid": "The collection browser mode must be one of {{choices}}"
+      "browserModeInvalid": "The scraping browser mode must be one of {{choices}}"
     },
     "downloadPostprocess": {
       "noLandingPath": "The download service did not provide a location for the files",
@@ -2239,7 +2239,7 @@
       "revisionConflict": "The asset has changed: expected revision {{expected}}, current value in the database {{current}}"
     },
     "coverArtwork": {
-      "userCoverKept": "This video uses a cover you set, so automatic collection won't replace it"
+      "userCoverKept": "This video uses a cover you set, so automatic fetching won't replace it"
     },
     "itemCover": {
       "tooLarge": "The image is too large, 32 MB at most",
@@ -3132,8 +3132,8 @@
       "unusableCandidate": "The candidate covers failed the checks: the image wasn't found, couldn't be decoded, or is narrower than 700px."
     },
     "webWants": {
-      "scrapeStopped": "Want metadata task stopped",
-      "searchStopped": "Want resource search stopped"
+      "scrapeStopped": "Wanted metadata task stopped",
+      "searchStopped": "Wanted resource search stopped"
     },
     "webFolders": {
       "rulesChanged": "The directory rules have changed. Open the settings again."
@@ -4428,7 +4428,7 @@
         "mounts": "Uses the same storage keys as [media.locations]; values are the directories Peach actually reads files from.\nIn Docker, use paths inside the container, for example local = '/media'; set the host directory in the Compose volumes.\nLinux and macOS also use absolute paths on this device, for example /mnt/media or /Volumes/Media.\nWhen a storage has several directories, write arrays in both tables with the same number and order of directories.\nDocker, Linux and macOS must provide the real directory, or that storage's media files can't be read; media records are kept.\nWindows reads the directories in [media.locations] directly and doesn't need this table.",
         "server": "In Docker the server always listens on 0.0.0.0:8900; Compose sets the host address and port.\nhost and port here apply when running peach serve directly; Docker entry arguments take priority.\nmdns_name must be unique on the LAN: two machines with the same name take it from each other.\nreview_writer_origin is the address of the device allowed to change the database; read-only devices get items to review through it.\nLeave it empty to not show the other device's items to review on this device.",
         "replication": "Database replication between two computers (ADR-0017): only one may change the database, the other is read-only.\nSingle-machine and standalone Docker deployments keep enabled = false.\nWhen off, the sync watcher doesn't start, SMB isn't probed, and the desktop tray hides the database menu items.\nshared_root is where the two computers exchange database copies; empty uses peach-sync next to the Peach data directory.\nsmb_* connects to the other computer's shared directory; leave them empty to not connect.",
-        "tunnel": "Cloudflare Tunnel is off by default; set an access password before turning it on.\nWith binary empty, cloudflared is looked up in the bundled package, PEACH_CLOUDFLARED, then PATH.\nmode = \"quick\" is a temporary link with a random address; \"named\" uses your own named tunnel, only in a source\ncheckout, and needs hostname (the public hostname bound in Cloudflare) and token (the tunnel token).\ntoken is a credential: this file is the only place it's kept. Don't copy it elsewhere or commit it to Git."
+        "tunnel": "Cloudflare Tunnel is off by default; set an access password before turning it on.\ncloudflared is looked up in this order: the PEACH_CLOUDFLARED environment variable, binary, the bundled\npackage, then PATH. When the variable is set, binary is not read.\nmode = \"quick\" is a temporary link with a random address; \"named\" uses your own named tunnel, only in a source\ncheckout, and needs hostname (the public hostname bound in Cloudflare) and token (the tunnel token).\ntoken is a credential: this file is the only place it's kept. Don't copy it elsewhere or commit it to Git."
       }
     },
     "mountReachability": {

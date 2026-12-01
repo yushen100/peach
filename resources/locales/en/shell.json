@@ -121,8 +121,8 @@
     "restoreSelected": "Restore selected"
   },
   "batchFollow": {
-    "confirmIgnore_one": "Ignores the {{count, number}} selected video from Following. If it's on your wants and not in the collection yet, it's removed from wants.",
-    "confirmIgnore_other": "Ignores the {{count, number}} selected videos from Following. Any on your wants that aren't in the collection yet are removed from wants.",
+    "confirmIgnore_one": "Ignores the {{count, number}} selected video from Following. If it's in Wanted and not in the collection yet, it's removed from Wanted.",
+    "confirmIgnore_other": "Ignores the {{count, number}} selected videos from Following. Any in Wanted that aren't in the collection yet are removed from Wanted.",
     "confirmSave_one": "Saves the {{count, number}} selected video from Following to the database.",
     "confirmSave_other": "Saves the {{count, number}} selected videos from Following to the database.",
     "confirmSeen_one": "Marks the {{count, number}} selected video from Following as seen.",
@@ -133,7 +133,7 @@
     "doneSave_other": "Saved {{count, number}} items to the database",
     "doneSeen_one": "Marked {{count, number}} item as seen",
     "doneSeen_other": "Marked {{count, number}} items as seen",
-    "ignoreRecovery": " You can undo this, but removed wants won't come back.",
+    "ignoreRecovery": " You can undo this, but videos removed from Wanted won't come back.",
     "ignoreSelected": "Ignore selected videos",
     "saveSelected": "Save selected videos"
   },
@@ -194,7 +194,7 @@
     "immersiveTitle": "Immersive mode · Shuffle play",
     "navigationTitle": "Navigation and filters",
     "openPreferences": "Open preferences",
-    "openTutorial": "Open tutorial",
+    "openTutorial": "Open guided tour",
     "openWall": "Open video wall",
     "searchLabel": "Search videos, actresses, studios, or tags",
     "selectMode": "Selection mode",
@@ -802,7 +802,7 @@
     "continue": "Continue",
     "dataDirectory": "Data directory",
     "fieldRequired": "Fill in this field.",
-    "librarySharingHelp": "After setup, go to Maintenance > Contribute to Peach to preview both sets of data and join the full program.",
+    "librarySharingHelp": "After setup, go to Maintenance > Data and privacy > Send optional telemetry to preview what's shared and turn it on.",
     "dataSaverHint": "Directories with Data saver on don't read videos or make previews automatically; videos are read only when played.",
     "defaultLibraryName": "My library",
     "diagnostics": "Diagnostics",

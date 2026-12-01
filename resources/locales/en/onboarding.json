@@ -78,7 +78,7 @@
     "launchAtStartupTitle": "Start Peach at sign-in",
     "moveDataBody": "Changes where metadata and cache are stored; follow the steps to move them and restart. Media directories are set separately.",
     "moveDataTitle": "Move data directory",
-    "reportingBody": "Preview both the research data and the public metadata candidates, then confirm to join the program.",
+    "reportingBody": "Preview both the research data and the public metadata candidates, then confirm to turn on optional telemetry.",
     "startupBody": "Set launch at startup, tray only, and a desktop shortcut. Available options vary by platform.",
     "startupTitle": "Startup",
     "storageBody": "See what's using space and clean up cache and old backups as needed. Moving the data directory moves metadata and cache; media directories are managed separately.",
@@ -310,10 +310,10 @@
     "qualityBody": "Upgrade cards list the current edition's details and why it was flagged; you can view editions or search torrents. With no targets, this shows an empty state.",
     "qualityTitle": "HD upgrades",
     "releasesBody": "See new releases found through your subscriptions that are still outside the collection. Filter by performer, label, or tag, and choose cards or the list.",
-    "summary": "Collection, new releases, want list, recommendations, online catalog, and HD upgrades.",
+    "summary": "Collection, new releases, wanted videos, recommendations, online catalog, and HD upgrades.",
     "title": "JAV and new releases",
     "wantsBody": "Add videos from New releases or Discover. Track the search for sources and the import status here.",
-    "wantsTitle": "View your want list"
+    "wantsTitle": "View your Wanted list"
   },
   "guideJavSettings": {
     "compilationsBody": "Hides large compilations from new releases. This only affects new releases; you can still find them in your collection.",
@@ -595,7 +595,7 @@
     "quickTourDone": "Quick tour complete. The tour button is now hidden on all devices; reopen it from Preferences → Settings → Maintenance → Guided tour.",
     "reload": "Reload",
     "reloadFirst": "Reload tour progress before starting a tour.",
-    "reopenHint": "Finishing hides the compass. Reopen the tour in App and maintenance.",
+    "reopenHint": "Finishing hides the compass. Reopen the tour in Maintenance.",
     "saveError": "Couldn't save tour progress, so other devices won't see it. {{reason}} Reload to continue.",
     "settingsTour": "Settings tour",
     "title": "Guided tour",

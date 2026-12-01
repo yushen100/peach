@@ -741,7 +741,7 @@
     "continue": "继续",
     "dataDirectory": "数据目录",
     "fieldRequired": "请填写此项。",
-    "librarySharingHelp": "完成设置后，可在「应用与维护 → Peach 共建计划」预览两类资料并参加完整计划。",
+    "librarySharingHelp": "完成设置后，可在「应用与维护 → 数据与隐私 → 发送可选遥测」预览发送范围并开启。",
     "dataSaverHint": "开启流量保护的目录不会自动读取视频或生成预览，播放时才读取。",
     "defaultLibraryName": "我的媒体库",
     "diagnostics": "诊断反馈",
