@@ -258,7 +258,7 @@ export function DuplicatesPage({ openItem, toast, failure }: DuplicatesProps) {
   if (!data) {
     /* 第一次切到「已保留」要读一趟：沿用整页那张骨架，不让浮层连同下面的分组一起空掉。 */
     if (active.isPending) return <div role="status" aria-label={t('shell:spinner.loading')} aria-busy="true">
-      <div aria-hidden="true" inert dangerouslySetInnerHTML={{ __html: duplicatesSkeleton() }} />
+      <div aria-hidden="true" inert dangerouslySetInnerHTML={{ __html: duplicatesSkeleton(view) }} />
     </div>;
     return (
       <div className="mx-auto w-full max-w-board">

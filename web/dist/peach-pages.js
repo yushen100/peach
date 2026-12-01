@@ -2,7 +2,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "8b3e4c8c-ccbd-49e1-bcd2-8b98c8280001", e._sentryDebugIdIdentifier = "sentry-dbid-8b3e4c8c-ccbd-49e1-bcd2-8b98c8280001");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "5025e11b-a25d-4f90-88a2-77a82a3aa777", e._sentryDebugIdIdentifier = "sentry-dbid-5025e11b-a25d-4f90-88a2-77a82a3aa777");
 	} catch {}
 })();
 var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescriptor, r = Object.getOwnPropertyNames, i = Object.getPrototypeOf, a = Object.prototype.hasOwnProperty, o = (e, t, n) => () => {
@@ -40685,7 +40685,8 @@ function G0(e, t, n) {
 }
 ({
 	medium: "h-9 rounded-2lg p-2 text-body-medium",
-	small: "h-8 rounded-lg px-2 py-1.5 text-body-medium"
+	small: "h-8 rounded-lg px-2 py-1.5 text-body-medium",
+	xs: "h-6 rounded-sm px-2 text-caption-1-semibold"
 }).medium;
 // src/ui-kit/markup.ts
 function K0(e = V("shell:spinner.loading")) {
@@ -60752,4 +60753,4 @@ Lt(), DF();
 var kF = document.getElementById("peach-page"), AF = kF ? OF[kF.dataset.page ?? ""] : void 0;
 kF && AF && (0, Kt.createRoot)(kF).render(/* @__PURE__ */ (0, K.jsx)(S3, { children: /* @__PURE__ */ (0, K.jsx)(AF, { data: { ...kF.dataset } }) }));
 
-//# debugId=8b3e4c8c-ccbd-49e1-bcd2-8b98c8280001
+//# debugId=5025e11b-a25d-4f90-88a2-77a82a3aa777

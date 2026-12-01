@@ -78,10 +78,19 @@ export function tasteSkeleton(): string {
 }
 
 /** 重复文件首屏：筛选浮层（上排批量保留，下排读数）、组头和两行文件，尺寸跟正文一致。 */
-export function duplicatesSkeleton(): string {
+export function duplicatesSkeleton(view: 'pending' | 'kept' = 'pending'): string {
+  const pending = view === 'pending';
+  const keepLabel = `<span class="text-caption-1-regular">${t('cleanup:duplicates.keepThisFile')}</span>`;
   const row = `<div class="duplicate-row items-center gap-3 border-t border-separator-border px-5 py-4 max-compact:p-4">
     <span class="${placeholder} row-span-2 inline-grid aspect-16/10 w-full rounded-2lg"></span>
-    <span class="text-body-regular max-duplicate-narrow:col-start-2 max-duplicate-narrow:-col-end-1">${text('70%')}</span>
+    <span class="flex min-w-0 items-start gap-2 max-duplicate-narrow:col-start-2 max-duplicate-narrow:-col-end-1">
+      ${pending ? check() : ''}
+      <span class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+        <span class="text-body-regular">${text('6rem')}</span>
+        <span class="${placeholder} h-6 w-9 rounded-sm"></span>
+        ${pending ? islandButton({ variant: 'secondary', size: 'xs', label: keepLabel, attrs: wait }) : ''}
+      </span>
+    </span>
     ${Array.from({ length: 3 }, () => `<span class="font-mono text-caption-1-regular leading-5">${text('3em')}</span>`).join('')}
     <span class="col-start-2 -col-end-1 min-w-0 pt-0.5 font-mono text-caption-1-regular leading-5 max-duplicate-narrow:col-span-full">${text('75%')}</span>
   </div>`;
