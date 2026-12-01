@@ -208,7 +208,7 @@ class BrowserLoginTests(unittest.TestCase):
         self.assertFalse(login.available())
         with self.assertRaises(ValueError) as caught:
             login.start()
-        self.assertIn("账号密码", str(caught.exception))
+        self.assertEqual(str(caught.exception), interface_text.text("server:errors.downloadsPikpakBrowser.browserMissing"))
         self.assertEqual(made, [])
 
     def test_a_browser_that_does_not_start_is_a_failure_to_poll(self):

@@ -21,6 +21,7 @@ from pathlib import Path, PureWindowsPath
 from unittest import mock
 
 from peach import cli, onboarding, settings_file
+from peach.interface_text import cli as cli_text
 from peach.migrations import plan, upgrade
 from support.ledger import fresh_ledger
 
@@ -295,7 +296,7 @@ class InitCommandTests(unittest.TestCase):
         code, output = self._init("--from-existing", "--force")
         self.assertEqual(code, 0)
         self.assertIn("media.mounts", output)      # 原始错误里的升级提示
-        self.assertIn("没有**继承", output)
+        self.assertIn(cli_text("init.brokenRebuilt"), output)
         loaded = settings_file.load_config(environ={"PEACH_DATA_ROOT": str(self.root)})
         self.assertEqual(loaded.mounts, {})
 

@@ -280,10 +280,14 @@ const media = () => {
 
 /* ---------- 来源与订阅 ---------- */
 
+const scheduleRow = (label: string, description: string) => controlRow(label, description,
+  '<span class="flex shrink-0 items-center gap-2"><span class="skeleton ui-configuration-skeleton-toggle"></span><span class="skeleton ui-configuration-skeleton-input" style="width:96px"></span></span>');
+
 const subscriptions = () => configurationGroupsSkeleton([
   [t('follow:sourceCredentials.sectionTitle'), `<div class="flex min-w-0 flex-col gap-6"><div>${button(t('settings:sourceSettings.sourcesLink'), 'secondary')}</div>${credentialsSkeleton()}</div>`],
-  [t('settings:followFetch.title'), section(t('settings:followFetch.title'), controlRow(t('settings:followFetch.autoCheck'), '', `<span class="flex items-center gap-2"><span class="skeleton ui-configuration-skeleton-toggle"></span><span class="skeleton ui-configuration-skeleton-input" style="width:96px"></span></span>`)
-    + valueRow(t('settings:followFetch.feedSchedule')) + row(t('settings:followFetch.initialRange'), t('settings:followFetch.initialRangeHelp'), 'ui-configuration-skeleton-select')
+  [t('settings:followFetch.title'), section(t('settings:followFetch.title'), scheduleRow(t('settings:followFetch.autoCheck'), t('settings:followSchedule.autoCheckHelp'))
+    + scheduleRow(t('settings:followFetch.feedSchedule'), t('settings:followSchedule.feedScheduleHelp'))
+    + row(t('settings:followFetch.initialRange'), t('settings:followFetch.initialRangeHelp'), 'ui-configuration-skeleton-select')
     + valueRow(t('settings:followFetch.avatarRefresh'), t('settings:followFetch.avatarRefreshHelp')) + valueRow(t('settings:followFetch.faviconRefresh'), t('settings:followFetch.faviconRefreshHelp')))],
   [t('settings:scrapingBrowser.title'), section(t('settings:scrapingBrowser.title'), row(t('settings:scrapingBrowser.mode'), t('settings:scrapingBrowser.modeHelp'), 'ui-configuration-skeleton-select'))],
   [t('settings:coverFallback.title'), section(t('settings:coverFallback.title'), row(t('settings:coverFallback.javdb'), t('settings:coverFallback.javdbHelp')))],
