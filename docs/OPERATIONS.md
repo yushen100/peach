@@ -139,7 +139,7 @@ Windows 独立包使用内置公钥校验每个版本 `SHA256SUMS.txt` 的 Ed255
 
 ### 下载镜像与 GitGud 备份
 
-发布只走 GitHub Actions：演练、标签发布、R2 下载镜像和 GitGud 备份都由 `.github/workflows` 里的工作流完成，仓库里没有 GitLab 的构建或发布流水线（[ADR-0182](adr/0182-github-only-release-pipeline.md)）。GitGud 只保存代码与发布制品。
+发布只走 GitHub Actions：演练、标签发布、R2 下载镜像和 GitGud 备份都由 `.github/workflows` 里的工作流完成，仓库里没有 GitLab 的构建或发布流水线（[ADR-0183](adr/0183-github-only-release-pipeline.md)）。GitGud 只保存代码与发布制品。
 
 自建的 GitGud Runner 不接任何作业，备份由 GitGud 的 Linux runner 执行。机器上若还注册着调用 `scripts/run_gitlab_runner.py` 的计划任务，可以停用并删除；这个启动器只服务该计划任务。
 

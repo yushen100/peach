@@ -1,4 +1,4 @@
-# ADR-0182：发布只走 GitHub Actions，GitGud 只做备份
+# ADR-0183：发布只走 GitHub Actions，GitGud 只做备份
 
 - 状态：已采纳
 - 日期：2026-12-01

@@ -5087,7 +5087,7 @@ class ReleaseRehearsalGateTests(unittest.TestCase):
     """演练产出的制品到标签上原样发布，不再构建：发布门槛要在演练的构建作业里拦下。"""
 
     def test_each_gate_reads_the_built_artifact_before_it_is_handed_on(self):
-        """每道检查排在它要读的制品产出之后、交出候选制品之前（ADR-0182 第二条）。"""
+        """每道检查排在它要读的制品产出之后、交出候选制品之前（ADR-0183 第二条）。"""
         gates = {"scripts/update_compat.py": "scripts/package_windows_release.py",
                  "scripts/smoke_macos_media.py": "scripts/build_macos_standalone.py",
                  "reporting_identity.distribution()": "docker/build-push-action"}

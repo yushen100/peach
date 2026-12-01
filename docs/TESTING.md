@@ -129,7 +129,7 @@ Test 的计划任务导出内容树、实际检出提交、基线、范围、完
 
 Python 分片上传完整测试输出；浏览器分片上传 TAP、服务日志及已脱敏网络日志，保留 14 天。npm 审计遇到未经补丁核对的 high 或任意 critical 漏洞直接失败。临时网络错误最多请求三次，在前两次失败后分别等待 15 与 30 秒，未知响应不当成通过。
 
-版本提交（`chore(release): 版本 X`）触发 Release 工作流的发布演练：媒体构建、桌面安装升级与镜像验收都成功才有候选制品，`--ship` 等同一提交的 Test 与演练都成功才打标签。标签核对同一提交、验证任务和产物 SHA-256，发布已验收的相同文件与镜像，不重新构建。候选身份见 [ADR-0127](adr/0127-verified-release-artifact-promotion.md)，发布只走 GitHub Actions 的依据见 [ADR-0182](adr/0182-github-only-release-pipeline.md)。
+版本提交（`chore(release): 版本 X`）触发 Release 工作流的发布演练：媒体构建、桌面安装升级与镜像验收都成功才有候选制品，`--ship` 等同一提交的 Test 与演练都成功才打标签。标签核对同一提交、验证任务和产物 SHA-256，发布已验收的相同文件与镜像，不重新构建。候选身份见 [ADR-0127](adr/0127-verified-release-artifact-promotion.md)，发布只走 GitHub Actions 的依据见 [ADR-0183](adr/0183-github-only-release-pipeline.md)。
 
 媒体缓存身份绑定固定源码、构建脚本、工具链、平台与架构；GitHub 外层键和包内回执使用同一身份，两平台二进制和对应源码均逐文件校验。缓存未取得或校验不符时重新构建，缓存不代替独立制品验收。Docker 发布核对演练记录的 image ID、提交与版本，在桌面包和 Release 就绪后推送。版本发布与覆盖升级验收不取消进行中的同目标运行；覆盖升级需明确选择目标版本及完整构建提交。
 
