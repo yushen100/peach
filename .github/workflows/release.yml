@@ -348,6 +348,19 @@ jobs:
           .venv/bin/python scripts/fetch_sparkle_macos.py --destination "build/media-macos/${{ matrix.arch }}/sparkle"
       - name: 构建独立应用与拖放安装镜像
         run: .venv/bin/python scripts/build_macos_standalone.py --target-arch '${{ matrix.arch }}' --destination release --require-reporting
+      # 包内媒体工具在不带 Homebrew 的 PATH 下实际跑一遍探测、抽帧、转码、AV1 与缺索引修复，并核对它们
+      # 只链接系统库、架构和清单摘要相符。脚本要导入应用模块，所以放在带构建环境的这个作业里。
+      - name: 验收镜像内的媒体工具
+        shell: bash
+        run: |
+          set -euo pipefail
+          image=(release/*-macos-${{ matrix.arch }}.dmg)
+          test "${#image[@]}" -eq 1
+          mount="$RUNNER_TEMP/Peach-media"
+          mkdir -p "$mount"
+          hdiutil attach "${image[0]}" -readonly -nobrowse -mountpoint "$mount"
+          trap 'hdiutil detach "$mount"' EXIT
+          .venv/bin/python scripts/smoke_macos_media.py "$mount/Peach.app" --arch '${{ matrix.arch }}'
       - name: 上传 macOS 构建的浏览器 source maps
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
@@ -634,6 +647,11 @@ jobs:
           cache-to: type=gha,mode=max,scope=docker-${{ matrix.arch }}
       - name: 验收临时容器
         run: python3 scripts/smoke_docker.py longmeidao/peach:candidate-${{ matrix.arch }}
+      - name: 核对镜像内的上报配置与分发标记
+        run: >-
+          docker run --rm --entrypoint python longmeidao/peach:candidate-${{ matrix.arch }} -c
+          "from peach import library_sharing, remote_reporting, reporting_identity;
+          assert remote_reporting.dsn() and library_sharing.target() and reporting_identity.distribution() == 'docker'"
       - name: 保存已验收镜像与摘要
         run: |
           python scripts/github_release_candidate.py image-record --version '${{ steps.version.outputs.version }}' --arch ${{ matrix.arch }} --destination docker-image-${{ matrix.arch }}.json

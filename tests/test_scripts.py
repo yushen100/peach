@@ -5347,20 +5347,20 @@ def release_workflow_jobs() -> dict[str, dict]:
 class ReleaseRehearsalGateTests(unittest.TestCase):
     """演练产出的制品到标签上原样发布，不再构建：发布门槛要在演练的构建作业里拦下。"""
 
-    def test_split_windows_packages_pass_the_old_client_gate_before_upload(self):
-        """ADR-0120 的核对要读拆分后的真实制品，并排在交出候选制品之前。"""
-        packaging = [job["steps"] for job in release_workflow_jobs().values()
-                     if "scripts/package_windows_release.py" in job["body"]]
-        self.assertEqual(len(packaging), 1)
-
-        def positions(needle):
-            return [index for index, step in enumerate(packaging[0]) if needle in step]
-
-        split, gate, upload = (positions(needle) for needle in (
-            "scripts/package_windows_release.py", "scripts/update_compat.py", "actions/upload-artifact"))
-        self.assertEqual((len(split), len(gate), len(upload)), (1, 1, 1))
-        self.assertLessEqual(split[0], gate[0])
-        self.assertLess(gate[0], upload[0])
+    def test_each_gate_reads_the_built_artifact_before_it_is_handed_on(self):
+        """每道检查排在它要读的制品产出之后、交出候选制品之前（ADR-0182 第二条）。"""
+        gates = {"scripts/update_compat.py": "scripts/package_windows_release.py",
+                 "scripts/smoke_macos_media.py": "scripts/build_macos_standalone.py",
+                 "reporting_identity.distribution()": "docker/build-push-action"}
+        jobs = release_workflow_jobs()
+        for gate, producer in gates.items():
+            with self.subTest(gate=gate):
+                steps, = [job["steps"] for job in jobs.values() if producer in job["body"]]
+                built, checked, uploaded = ([index for index, step in enumerate(steps) if needle in step]
+                                            for needle in (producer, gate, "actions/upload-artifact"))
+                self.assertEqual((len(built), len(checked), len(uploaded)), (1, 1, 1))
+                self.assertLess(built[0], checked[0])
+                self.assertLess(checked[0], uploaded[0])
 
     def test_every_release_build_requires_the_reporting_targets(self):
         """缺 DSN 的构建照常产出安装包，只是不再上报；三个平台的发行构建都要带上强制开关。"""
