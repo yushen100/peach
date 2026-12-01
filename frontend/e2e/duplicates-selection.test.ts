@@ -39,9 +39,9 @@ describe('重复文件逐份回收', () => {
         const { backgroundColor, textDecorationLine } = getComputedStyle(element);
         return { backgroundColor, textDecorationLine };
       }), { backgroundColor: 'rgba(0, 0, 0, 0)', textDecorationLine: 'underline' });
-      await page.waitForFunction(expected => document.querySelector(`button[title="${expected}"]`)?.textContent === expected, names[0]);
+      assert.equal(await name.textContent(), names[0]);
       const identical = page.getByRole('region', { name: 'SSNI-677', exact: true });
-      assert.deepEqual(await identical.locator('button[title="ssni-677-C.mp4"]').allTextContents(),
+      assert.deepEqual(await identical.getByRole('button', { name: 'ssni-677-C.mp4', exact: true }).allTextContents(),
         ['ssni-677-C.mp4', 'ssni-677-C.mp4']);
       assert.ok(await identical.locator('mark[data-review-difference]').count() > 0);
       await page.setViewportSize({ width: 390, height: 844 });
@@ -75,7 +75,7 @@ describe('重复文件逐份回收', () => {
       assert.ok(narrow.scrollWidth <= narrow.viewportWidth);
       await page.setViewportSize({ width: 1280, height: 800 });
       await settle(page);
-      await page.waitForFunction(expected => document.querySelector(`button[title="${expected}"]`)?.textContent === expected, names[0]);
+      assert.equal(await name.textContent(), names[0]);
       assert.ok(await name.locator('mark[data-review-difference]').count() > 0);
       const dimensions = await layout(page);
       assert.ok(dimensions.scrollWidth <= dimensions.viewportWidth);
@@ -149,7 +149,9 @@ describe('重复文件逐份回收', () => {
         assert.deepEqual(batches.at(-1), { ids: [2], operation: 'restore' });
         assert.equal(await selected.isChecked(), false);
 
-        await group.getByRole('button', { name: '保留此文件 ABC-2.mp4', exact: true }).click();
+        const keepFile = group.getByRole('button', { name: '保留此文件 ABC-2.mp4', exact: true });
+        assert.equal(await keepFile.locator('[data-copy-key]').evaluate(label => getComputedStyle(label).fontWeight), '400');
+        await keepFile.click();
         assert.match(await dialog.innerText(), /保留「ABC-2\.mp4」，将同组其余 2 个文件移入回收站/);
         await confirm.press('Enter', { delay: 2100 });
         await group.waitFor({ state: 'detached' });
