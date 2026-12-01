@@ -121,6 +121,13 @@ describe('沉浸模式', () => {
       const { wide, tall } = await pickClips(page);
       await pinQueue(page, [tall, wide]);
       await muteVideos(page);
+      await page.evaluate(() => {
+        const key = 'peach.settings.v1';
+        localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key) || '{}'), playbackLoudness: true }));
+      });
+      await page.route(url => url.pathname === '/api/playback-loudness', route =>
+        route.fulfill({ json: { gain_db: 0, status: 'ready' } }));
+      const loudness = page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/playback-loudness');
       const details = new Map<number, number>();
       const plans: { id: number; session: string }[] = [];
       const cancels: string[] = [];
@@ -134,6 +141,7 @@ describe('沉浸模式', () => {
       const landed = (id: number) => page.waitForFunction((want) => location.search === `?id=${want}`, id);
 
       await openImmerse(page, tall.id);
+      assert.equal(new URL((await loudness).url()).searchParams.get('id'), String(tall.id));
       assert.equal(plans[0]?.id, tall.id);
       const depth = await page.evaluate(() => history.length);
       await page.keyboard.press('ArrowDown');

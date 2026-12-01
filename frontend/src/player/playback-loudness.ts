@@ -1,6 +1,6 @@
 import { api } from '@peach/legacy/core';
 import { clientPlatform } from './external-schemes';
-import { playerHost } from './host';
+import { appSettingsStore } from '../appearance/settings';
 
 let context: AudioContext | undefined;
 
@@ -32,7 +32,7 @@ export function mountPlaybackLoudness(video: HTMLVideoElement, signal: AbortSign
   if (typeof AudioContext === 'undefined' || clientPlatform() === 'ios' || navigator.vendor === 'Apple Computer, Inc.') {
     return () => {};
   }
-  const host = playerHost();
+  const settings = appSettingsStore();
   let factor = 1;
   let source: MediaElementAudioSourceNode | undefined;
   let gain: GainNode | undefined;
@@ -43,7 +43,7 @@ export function mountPlaybackLoudness(video: HTMLVideoElement, signal: AbortSign
   let inFlight = false;
   let status: LoudnessStatus | undefined;
   let checkTimer: number | undefined;
-  const enabled = () => host.settings().playbackLoudness === true;
+  const enabled = () => settings.value.playbackLoudness;
   const connect = (audio: AudioContext) => {
     if (signal.aborted || gain || audio.state !== 'running' || !enabled() || factor === 1) return;
     try {
@@ -106,7 +106,7 @@ export function mountPlaybackLoudness(video: HTMLVideoElement, signal: AbortSign
     window.clearTimeout(checkTimer);
     checkTimer = undefined;
   };
-  const unsubscribe = host.subscribeSettings?.(() => {
+  const unsubscribe = settings.subscribe(() => {
     updateOutput();
     if (!lookup) read();
     advance();
@@ -114,7 +114,7 @@ export function mountPlaybackLoudness(video: HTMLVideoElement, signal: AbortSign
   video.addEventListener('playing', () => { started = true; advance() }, { signal });
   signal.addEventListener('abort', () => {
     resetRequest();
-    unsubscribe?.();
+    unsubscribe();
     source?.disconnect();
     gain?.disconnect();
   }, { once: true });
