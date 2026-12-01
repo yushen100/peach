@@ -25,7 +25,6 @@ from peach.follow_sources import FollowCandidate, SourceFetch
 from peach.follow_store import FollowStore
 from peach.http import HttpResponse
 from peach.metadata import relayed
-from peach.user_messages import UserOSError
 from peach.migrations import upgrade
 from peach.scan import medium_of
 from support.ledger import fresh_ledger
@@ -5473,8 +5472,8 @@ class GitGudPackageMirrorTests(unittest.TestCase):
             publish.assert_called_once_with(root, 'v1.2.3', sha)
 
 
-class MainlineScopeTests(unittest.TestCase):
-    """主线推送只跑改动域与平台敏感用例；基线取不稳就退回全量（ADR-0119）。"""
+class VerifiedBaseTests(unittest.TestCase):
+    """主线选测的基线取不稳就不缩小范围：调用方拿到 None 时退回全量（ADR-0119）。"""
 
     @staticmethod
     def git(root, *args):
@@ -5497,19 +5496,17 @@ class MainlineScopeTests(unittest.TestCase):
             commits.append(self.git(root, "rev-parse", "HEAD"))
         return root, commits
 
-    def plan(self, root, pipelines, current):
+    def base(self, root, runs, current):
         from scripts import ci_scope
-        source = pipelines if callable(pipelines) else (lambda _environ: pipelines)
-        return ci_scope.plan("linux", root, {"CI_COMMIT_SHA": current}, pipelines=source)[0]
+        return ci_scope.verified_base(runs, current, ci_scope.ancestor_of_head(root))
 
     def test_the_base_is_the_newest_verified_ancestor_so_a_red_push_is_retested(self):
-        from scripts import ci_scope
         root, (first, second, head) = self.repository()
-        pipelines = [{"sha": head, "status": "success"}, {"sha": second, "status": "failed"},
-                     {"sha": first, "status": "success"}]
-        self.assertEqual(self.plan(root, pipelines, head), [first, *ci_scope.PLATFORM_TESTS["linux"]])
+        runs = [{"sha": head, "status": "success"}, {"sha": second, "status": "failed"},
+                {"sha": first, "status": "success"}]
+        self.assertEqual(self.base(root, runs, head), first)
 
-    def test_without_a_reachable_verified_base_the_suite_is_full(self):
+    def test_without_a_reachable_verified_base_there_is_none(self):
         root, (first, _second, head) = self.repository()
         self.git(root, "checkout", "-q", "-b", "rewritten", first)
         (root / "docs" / "other.md").write_text("强推前的提交\n", encoding="utf-8")
@@ -5517,44 +5514,11 @@ class MainlineScopeTests(unittest.TestCase):
         self.git(root, "commit", "-q", "-m", "docs: 被改写的历史")
         rewritten = self.git(root, "rev-parse", "HEAD")
         self.git(root, "checkout", "-q", "master")
-
-        def unavailable(_environ):
-            raise UserOSError("errors.peachProxy.requestFailed", {"kind": "ConnectError"})
-        for name, pipelines in (("首次推送", []), ("强推后旧提交不是祖先", [{"sha": rewritten, "status": "success"}]),
-                                ("克隆里没有这个提交", [{"sha": "f" * 40, "status": "success"}]),
-                                ("只有本提交自己", [{"sha": head, "status": "success"}]),
-                                ("接口取不到", unavailable)):
+        for name, runs in (("首次推送", []), ("强推后旧提交不是祖先", [{"sha": rewritten, "status": "success"}]),
+                           ("克隆里没有这个提交", [{"sha": "f" * 40, "status": "success"}]),
+                           ("只有本提交自己", [{"sha": head, "status": "success"}])):
             with self.subTest(name):
-                self.assertEqual(self.plan(root, pipelines, head), ["full"])
-
-    def test_changes_that_need_the_full_suite_skip_the_platform_subset(self):
-        root, (_first, _second, base) = self.repository()
-        (root / ".gitlab-ci.yml").write_text("stages: [verify]\n", encoding="utf-8")
-        self.git(root, "add", ".gitlab-ci.yml")
-        self.git(root, "commit", "-q", "-m", "ci: 新流水线")
-        head = self.git(root, "rev-parse", "HEAD")
-        self.assertEqual(self.plan(root, [{"sha": base, "status": "success"}], head), ["full"])
-
-    def test_every_platform_subset_resolves_through_the_focus_entry(self):
-        from scripts import ci_scope, test_focus
-        for platform, selectors in ci_scope.PLATFORM_TESTS.items():
-            with self.subTest(platform=platform):
-                suite, browsers, _islands = test_focus.selection(ROOT, list(selectors))
-                self.assertGreater(suite.countTestCases(), 0)
-                self.assertIn("e2e/setup.test.ts", browsers)
-                self.assertEqual(len(selectors), len(set(selectors)))
-
-    def test_the_pipeline_list_is_read_anonymously(self):
-        from scripts import ci_scope
-        environ = {"CI_API_V4_URL": "https://gitgud.io/api/v4", "CI_PROJECT_ID": "42", "CI_JOB_TOKEN": "不该被带上"}
-        with mock.patch("peach.peach_proxy.read_url", return_value=b'[{"sha": "a", "status": "success"}]') as fetch:
-            self.assertEqual(ci_scope.successful_pipelines(environ), [{"sha": "a", "status": "success"}])
-        url = fetch.call_args.args[0]
-        self.assertTrue(url.startswith("https://gitgud.io/api/v4/projects/42/pipelines?"), url)
-        self.assertIn("ref=master", url)
-        self.assertIn("status=success", url)
-        headers = {key.lower(): value for key, value in fetch.call_args.kwargs["headers"].items()}
-        self.assertFalse({"job-token", "private-token", "authorization"} & headers.keys())
+                self.assertIsNone(self.base(root, runs, head))
 
 
 class GitGudApiTests(unittest.TestCase):

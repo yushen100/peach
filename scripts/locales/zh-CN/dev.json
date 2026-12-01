@@ -2123,16 +2123,6 @@
     "reusedSummary": "本次合并提交的内容树已在 PR 上通过验证，沿用该运行的测试证明：{{url}}",
     "description": "按已验证基线与提交影响生成 CI 矩阵，未知范围与手动验证使用全量。"
   },
-  "ci_scope": {
-    "pipelinesNotArray": "流水线列表不是数组",
-    "noVerifiedAncestor": "最近的成功主线流水线里没有本提交的祖先",
-    "noVerifiedPipeline": "取不到已验证的主线流水线（{{error}}）",
-    "cannotCompare": "无法比较 {{base}}（{{error}}）",
-    "pipelineChanged": "流水线定义有改动：{{files}}",
-    "baseline": "基线 {{base}}；{{explanation}}",
-    "selection": "主线选测：{{reason}}",
-    "description": "GitGud 主线流水线的选测：相对上一次已验证主线的改动域，加上各平台的平台敏感用例。\n\n输出给 CI 脚本逐行读：第一行是 `full`，或已验证基线的提交；基线可用时，其后每行一个\n`-Focus` 选择器。取不到基线、基线不在当前历史上、改动落到必须 full 的面，一律 `full`。\n标签流水线不经过这里，直接跑全量（ADR-0119）。\n"
-  },
   "ci_test_evidence": {
     "planJobOnly": "测试证明仅由 Test 计划任务生成",
     "noFreshProof": "当前运行尝试缺少未过期测试证明",
