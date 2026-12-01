@@ -32,7 +32,7 @@ SECTION = {
         "corresponding source of third-party tools; `SHA256SUMS.txt` verifies the files.\n\n"
         "### Updating an existing install\n\n"
         "| Platform | How |\n| --- | --- |\n"
-        "| Windows | Settings → App and maintenance → Check for updates, then confirm the restart; or run the new "
+        "| Windows | Settings → Maintenance → Check for updates, then confirm the restart; or run the new "
         "installer |\n"
         "| macOS | Menu bar → Version and updates → Check for updates; 0.53.0 and earlier install the new DMG once by "
         "hand |\n"
