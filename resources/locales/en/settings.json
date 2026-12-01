@@ -20,7 +20,7 @@
       "permission_required": "Plan usage not authorized",
       "error": "Connection failed"
     },
-    "help": "Choose a service and model here, then pick a connection for each task in the work details. Model discovery and connection checks only query the service's model catalog.",
+    "help": "Choose a service and model here, then pick a connection for each task in the video details. Model discovery and connection checks only query the service's model catalog.",
     "servicesTitle": "Connections",
     "editOnHost": "Open AI Connections on the device running Peach to manage services, tasks, and prompts.",
     "keyPrivacy": "The Peach server stores your API key. After saving, this page shows only the connection status.",
@@ -46,24 +46,24 @@
       "scopes": {
         "system": "Global prompt",
         "search": "Search and task planning",
-        "translate": "Title and summary translation",
+        "translate": "Title and synopsis translation",
         "tags": "Text tags",
         "vision": "Cover and single-frame tags",
         "timeline": "Timeline preview tags",
         "official": "Promotional still tags",
         "metadata": "Metadata edit planning",
-        "organize": "Library organization planning"
+        "organize": "Collection organization planning"
       },
       "descriptions": {
         "system": "Set shared preferences for wording, tone, and how to handle uncertain evidence.",
-        "search": "Turn natural language into library filters, discovery keywords, or a task for a work.",
-        "translate": "Translate titles and summaries into Traditional Chinese (Taiwan), Simplified Chinese, or English. Review translations in the work details.",
+        "search": "Turn natural language into collection filters, discovery keywords, or a task for a video.",
+        "translate": "Translate titles and synopses into Traditional Chinese (Taiwan), Simplified Chinese, or English. Review translations in the video details.",
         "tags": "Suggest tags supported by the title, synopsis, or source tags.",
         "vision": "Suggest visual tags based on details visible in a cover or a single frame.",
         "timeline": "Compare nearby and distant preview frames to identify what's visible and what changes.",
         "official": "Suggest visual tags from publisher stills and cite their photo numbers.",
         "metadata": "Prepare a metadata draft from the request for review and editing.",
-        "organize": "Identify cleanup requests involving duplicate files, alternate cuts, or missing data and route them for review in the library tools."
+        "organize": "Identify cleanup requests involving duplicate files, alternate cuts, or missing data and route them for review in the collection tools."
       }
     },
     "usage": {
@@ -121,7 +121,7 @@
       "new": "New task",
       "name": "Task name",
       "prompt": "Task prompt",
-      "help": "Run from Library tools in the AI Assistant. You can add text to process",
+      "help": "Run from Collection tools in the AI Assistant. You can add text to process",
       "automatic": "Automatic (official services first)",
       "saved": "Task saved",
       "removed": "Task deleted",
@@ -214,13 +214,13 @@
     "description": "Share existing public metadata and proposed corrections weekly. Peach distributes reviewed contributions to cut down on repeated lookups.",
     "independent": "Personal display names and nicknames are not submitted automatically as translations.",
     "fields": "What is shared",
-    "works": "Work codes, original titles, performers, studios, series, release dates and field provenance.",
+    "works": "Codes, original titles, performers, labels, series, release dates and field provenance.",
     "entities": "Public source IDs, scraped aliases, profiles and relationships for performers, studios and agencies.",
     "decisions": "Manually edited public fields, controlled manual tags, tag mapping decisions, and explicitly submitted Chinese performer names with references.",
     "images": "Public cover references and manual crop image digests, dimensions and coordinates. No images are sent.",
     "sources": "Stored source matches, confirmed missing entries, failure categories, observation times and request durations.",
     "excluded": "Videos, images, filenames, paths, credentials, ratings, and viewing history stay local. The preview counts omitted values.",
-    "notice": "Maintainers review this data through Sentry. Work combinations may reveal library interests, and the receiver sees connection IPs. Peach distributes approved public metadata. Turning sharing off stops future uploads. You cannot recall uploads locally.",
+    "notice": "Maintainers review this data through Sentry. Video combinations may reveal collection interests, and the receiver sees connection IPs. Peach distributes approved public metadata. Turning sharing off stops future uploads. You cannot recall uploads locally.",
     "preview": "Preview local metadata",
     "previewData": "Public metadata candidates preview",
     "summary": "Public metadata · {{count, number}} candidates · {{omitted, number}} omitted · {{size}} KiB",
@@ -333,8 +333,8 @@
     "token": "Add-from-browser token",
     "tokenIssued": "Dedicated token generated",
     "turnedOff": "Add from browser turned off",
-    "wantOnNoMatch": "Add to Wants when nothing is found",
-    "wantOnNoMatchHelp": "When adding from the browser finds no downloadable magnet, add the code to JAV Wants."
+    "wantOnNoMatch": "Add to Wanted when nothing is found",
+    "wantOnNoMatchHelp": "When adding from the browser finds no downloadable magnet, add the code to Wanted under JAV."
   },
   "certificateTrust": {
     "androidSteps": "After downloading, go to Settings → Security → Encryption & credentials → Install a certificate → CA certificate and choose the downloaded file. Menu names vary by manufacturer.",
@@ -373,9 +373,9 @@
     "detectedAddress": "Detected {{address}}; takes effect after you save",
     "directoryCreated": "Directory created",
     "directoryMissing": "This directory doesn't exist.",
-    "editionPreferences": "Preferred download versions",
-    "editionPreferencesDefault": "Resources are ranked by quality, seeders and other criteria. Drag editions and save to set an order for one-click adding and the Want list.",
-    "editionPreferencesHelp": "One-click adding prioritizes versions at the top. The Want list shows resources in the same order. When none match, quality and seeders guide the ranking.",
+    "editionPreferences": "Preferred download editions",
+    "editionPreferencesDefault": "Resources are ranked by quality, seeders and other criteria. Drag editions and save to set an order for one-click adding and Wanted.",
+    "editionPreferencesHelp": "One-click adding prioritizes versions at the top. Wanted shows resources in the same order. When none match, quality and seeders guide the ranking.",
     "filledPending": "Filled in {{path}} from library directories; takes effect after you save",
     "filledSaved": "Filled in {{path}} from library directories",
     "maxWait": "Max wait (hours)",
@@ -503,12 +503,12 @@
     "sectionsLabel": "Settings sections",
     "contents": "On this page",
     "descriptions": {
-      "library": "Manage media libraries and folders, and configure scanning, imports, and preview generation.",
-      "sources": "Connect content sources and manage subscription fetching, metadata providers, and resource search.",
+      "library": "Manage media libraries and directories, and configure scanning, imports, and preview generation.",
+      "sources": "Connect content sources and manage subscription fetching, metadata providers, and torrent search.",
       "downloads": "Configure local and cloud download methods, destinations, and the browser script connection.",
       "network": "Manage access addresses, sign-in protection, HTTPS certificates, remote access, and the proxy.",
       "maintenance": "Manage app updates, automatic repairs, local operation, backups, and privacy.",
-      "diagnostics": "Check library health, system checks, and source sessions, or export diagnostic information."
+      "diagnostics": "Check collection health, system checks, and source sessions, or export diagnostic information."
     }
   },
   "maintenanceGroups": {
@@ -527,10 +527,10 @@
     "agree": "Agree and enable",
     "complete": "Review full scope",
     "deliveryStatus": "Delivery status",
-    "description": "Share feature usage statistics, library and preference research, and public metadata candidates. Review the scope before enabling.",
+    "description": "Share feature usage statistics, collection and preference research, and public metadata candidates. Review the scope before enabling.",
     "enable": "Send optional telemetry",
     "partial": "Peach is sharing the data you previously authorized. Review the full scope or turn off sharing.",
-    "productUsageScope": "Daily totals for attempts, successes, and failures in search, filters, library scans, metadata collection, playback, and adding subscriptions go to PostHog. They include the Peach version, environment, and a separate random installation ID. Search terms, file paths, and individual actions stay on this device.",
+    "productUsageScope": "Daily totals for attempts, successes, and failures in search, filters, library scans, metadata fetching, playback, and adding subscriptions go to PostHog. They include the Peach version, environment, and a separate random installation ID. Search terms, file paths, and individual actions stay on this device.",
     "productDelivery": {
       "accepted": "Feature statistics accepted",
       "partial": "Some feature statistics accepted",
@@ -697,10 +697,10 @@
     "cloudNotify": "Receive CloudDrive2 notifications",
     "cloudNotifyHelp": "CloudDrive2 notifies Peach when a cloud drive directory changes.",
     "monitorLocal": "Monitor local directories",
-    "monitorLocalHelp": "Watch local library folders and their subfolders.",
+    "monitorLocalHelp": "Watch local library directories and their subdirectories.",
     "rotateSecret": "Rotate secret",
     "title": "Detect new files",
-    "viewConfig": "View config",
+    "viewConfig": "View settings",
     "webhookConfig": "Webhook config"
   },
   "folderRow": {
@@ -708,7 +708,7 @@
     "pathPlaceholder": "Media directory path",
     "pickDirectory": "Choose directory",
     "readDataSaver": "Data saver",
-    "readNormal": "Normal",
+    "readNormal": "Standard",
     "readPolicy": "Read policy",
     "readPolicyHelp": "With Data saver, Peach limits automatic video reads.",
     "readPolicyNumbered": "Read policy {{index}}",
@@ -735,7 +735,7 @@
     "consecutiveFailures_one": "Failed {{count, number}} time in a row",
     "consecutiveFailures_other": "Failed {{count, number}} times in a row",
     "faviconRefresh": "Yearly",
-    "feedScheduleHelp": "Each subscription is fetched at this interval; Wants are searched for in the same run.",
+    "feedScheduleHelp": "Each subscription is fetched at this interval; wanted videos are searched for in the same run.",
     "feedScheduleInterval": "Subscription fetch interval",
     "fetchingFeeds": "Fetching subscriptions",
     "initialRangeSaved": "Initial fetch range saved",
@@ -869,7 +869,7 @@
     "spot3": "Glow 3"
   },
   "indexers": {
-    "loadFailed": "Couldn't load resource search indexers",
+    "loadFailed": "Couldn't load torrent search indexers",
     "add": "Add indexer",
     "apiKeyLabel": "Indexer {{index}} API key",
     "apiKeySaved": "API key saved",
@@ -902,7 +902,7 @@
     "disable": "Turn off adding from browser",
     "enable": "Enable and generate token",
     "title": "Add JAV from browser",
-    "updateChannelToken": "Save channel and token"
+    "updateChannelToken": "Update channel and token"
   },
   "libraryColor": {
     "choose": "Choose color",
@@ -964,7 +964,7 @@
     "wet": "Wet"
   },
   "libraryPolicy": {
-    "auto": "Auto fill-in",
+    "auto": "Fill in automatically",
     "autoHint": "Fetch whatever is missing online",
     "compare": "Compare processing modes",
     "coverNote": "When only a portrait poster exists locally, Auto fill-in fetches the full cover online (except FC2 product images), while Local only uses the portrait poster.",
@@ -1007,8 +1007,8 @@
     "pendingOn": "On status pending",
     "preview": "Preview upload",
     "previewLabel": "Collection and preference study preview",
-    "previewSummary_one": "Collection study · {{count, number}} work · {{uncoded, number}} uncoded summaries · {{size}} KiB",
-    "previewSummary_other": "Collection study · {{count, number}} works · {{uncoded, number}} uncoded summaries · {{size}} KiB",
+    "previewSummary_one": "Collection study · {{count, number}} video · {{uncoded, number}} uncoded summaries · {{size}} KiB",
+    "previewSummary_other": "Collection study · {{count, number}} videos · {{uncoded, number}} uncoded summaries · {{size}} KiB",
     "refreshStatus": "Refresh status",
     "resultUnknown": "Result unknown",
     "resultUnknownHelp": "No upload result was received. Nothing more will be sent this week.",
@@ -1022,8 +1022,8 @@
     "statusUnavailable": "Couldn't get the collection upload status.",
     "truncated": "Showing the first 24,000 characters. Download to see the full content.",
     "unavailable": "Upload service not configured",
-    "setupDescription": "Share work codes, ratings, viewing summaries, preferences, and storage data weekly to help Peach understand how people use their collections.",
-    "uploadDescription": "Share work codes, ratings, viewing summaries, preferences, and storage data weekly. You can preview your data before joining.",
+    "setupDescription": "Share codes, ratings, viewing summaries, preferences, and storage data weekly to help Peach understand how people use their collections.",
+    "uploadDescription": "Share codes, ratings, viewing summaries, preferences, and storage data weekly. You can preview your data before joining.",
     "uploadDetails": "Join the collection and preference study",
     "uploadFailed": "Upload failed",
     "waiting": "Waiting to send",
@@ -1106,7 +1106,7 @@
     "unavailable": "Couldn't read the name language from the database. Reopen preferences."
   },
   "sourceTags": {
-    "help": "Peach curated combines synonyms and standardizes tags. Source original keeps the site's wording for future scraping, the online catalog, Discover, New releases, and external work details.",
+    "help": "Peach curated combines synonyms and standardizes tags. Source original keeps the site's wording for future scraping, the online catalog, Discover, New releases, and external video details.",
     "original": "Source original",
     "peach": "Peach curated",
     "saveFailed": "Save scraped tag setting",
@@ -1184,7 +1184,7 @@
     "browserUnavailable": "Open Peach in a browser that supports notifications, over HTTPS or on a local loopback address.",
     "browserPermission": "Allow notifications in your browser's site settings.",
     "desktop": "Desktop fault alerts",
-    "desktopHelp": "The tray or menu bar alerts you to startup failures, prolonged service outages, and unavailable media folders."
+    "desktopHelp": "The tray or menu bar alerts you to startup failures, prolonged service outages, and unavailable media directories."
   },
   "pictureInPicture": {
     "title": "Picture-in-picture mode",
@@ -1388,10 +1388,10 @@
     "filesAndSize_one": "{{count, number}} file · {{size}}",
     "filesAndSize_other": "{{count, number}} files · {{size}}",
     "groups": {
-      "files": "Library files",
+      "files": "Collection files",
       "catalog": "Titles and metadata",
       "people": "People and studios",
-      "follow": "Follows, new releases, and wants",
+      "follow": "Follows, new releases, and wanted videos",
       "records": "Downloads and task records"
     },
     "history": "History",
@@ -1490,7 +1490,7 @@
     "name": "Name",
     "noLimit": "No limit",
     "notEnabled": "Not enabled",
-    "notFound": "Not found",
+    "notFound": "Unknown",
     "notSaved": "Not saved",
     "notSet": "Not set",
     "officialSite": "Official site",
@@ -1533,16 +1533,16 @@
     "videoWall": "Video wall",
     "selectMode": "Select mode",
     "density": "Card density",
-    "notifications": "Notification center",
-    "tutorial": "Getting started",
+    "notifications": "Notifications",
+    "tutorial": "Guided tour",
     "pickButton": "Choose a button to add",
     "allShown": "All buttons are shown"
   },
   "sidebarFilters": {
     "title": "Sidebar filters",
-    "catalog": "Library",
+    "catalog": "Collection",
     "follow": "Following",
-    "catalogOrder": "library filters",
+    "catalogOrder": "collection filters",
     "followOrder": "following filters",
     "choose": "Choose a filter to add",
     "allShown": "All filters are shown",
@@ -1743,7 +1743,7 @@
     "itemCount_other": "{{value}} items",
     "needsReview": "Needs review",
     "pending": "Pending",
-    "repairCenterLink": "Repairs and migrations",
+    "repairCenterLink": "Repairs",
     "repairing": "Repairing",
     "retryFailed": "Retry failed",
     "capacityReady": "The last storage check passed. Select Retry failed to check storage again and resume repairs.",
@@ -1805,7 +1805,7 @@
     "interval": "Recheck older releases",
     "intervalHelp": "How often to search again for releases over 90 days old that weren't found.",
     "never": "Never",
-    "title": "Wants search"
+    "title": "Wanted search"
   },
   "sourceBudget": {
     "gigabyteCount": "{{count, number}} GB",
@@ -1815,14 +1815,14 @@
     "hours": "Time per run",
     "requestCount": "{{count, number}} requests",
     "requests": "Requests per run",
-    "requestsHelp": "How much one scan and collection run asks of online sources; it stops at whichever limit comes first and the next run picks up the rest.",
-    "saved": "Per-run collection limits saved"
+    "requestsHelp": "How much one scan-and-fetch run asks of online sources; it stops at whichever limit comes first and the next run picks up the rest.",
+    "saved": "Per-run fetch limits saved"
   },
   "scrapingBrowser": {
     "headless": "No window",
-    "mode": "Background collection browser",
+    "mode": "Background scraping browser",
     "modeHelp": "With a window, switch to the scraping browser on the computer running Peach to verify manually. In headless mode, a failed check pauses the source.",
-    "title": "Collection browser",
+    "title": "Scraping browser",
     "window": "Keep a window"
   },
   "coverFallback": {

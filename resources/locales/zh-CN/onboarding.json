@@ -75,7 +75,7 @@
     "launchAtStartupTitle": "开机后启动 Peach",
     "moveDataBody": "更换资料与缓存的存放位置，按流程迁移并重启。媒体文件目录单独配置。",
     "moveDataTitle": "迁移数据目录",
-    "reportingBody": "预览馆藏研究数据和公开资料候选，确认后即可参加共建计划。",
+    "reportingBody": "预览馆藏研究数据和公开资料候选，确认后即可开启可选遥测。",
     "startupBody": "设置开机启动、仅启动托盘和桌面快捷方式。可用选项随平台变化。",
     "startupTitle": "开机自启",
     "storageBody": "查看占用，按需要清理缓存和旧备份。迁移数据目录会移动资料与缓存；媒体文件目录单独管理。",

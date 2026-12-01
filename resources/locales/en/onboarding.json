@@ -17,9 +17,9 @@
     "noStudios": "No studios yet",
     "noTags": "No tags yet",
     "noVideos": "No videos yet",
-    "onlineCreatorsHint": "Add follow sources and fetch content to see their creators here.",
-    "onlineHint": "Add follow sources and fetch content to see their metadata here.",
-    "onlineTagsHint": "Add follow sources and fetch content to see their tags here.",
+    "onlineCreatorsHint": "Add sources to follow and fetch content to see their creators here.",
+    "onlineHint": "Add sources to follow and fetch content to see their metadata here.",
+    "onlineTagsHint": "Add sources to follow and fetch content to see their tags here.",
     "startCollection": "Add a media directory or follow a source to start your collection.",
     "studios": "Studios",
     "viewAll": "View all content"
@@ -78,7 +78,7 @@
     "launchAtStartupTitle": "Start Peach at sign-in",
     "moveDataBody": "Changes where metadata and cache are stored; follow the steps to move them and restart. Media directories are set separately.",
     "moveDataTitle": "Move data directory",
-    "reportingBody": "Preview both the research data and the public metadata candidates, then confirm to join the program.",
+    "reportingBody": "Preview both the research data and the public metadata candidates, then confirm to turn on optional telemetry.",
     "startupBody": "Set launch at startup, tray only, and a desktop shortcut. Available options vary by platform.",
     "startupTitle": "Startup",
     "storageBody": "See what's using space and clean up cache and old backups as needed. Moving the data directory moves metadata and cache; media directories are managed separately.",
@@ -100,8 +100,8 @@
     "askTitle": "Search in natural language",
     "connectBody": "Choose a provider and save the connection. Use an API key or authorize a ChatGPT subscription. You can return to the AI Assistant to view its built-in demo before connecting.",
     "input": "Message box",
-    "summary": "Connect AI, search in natural language, and review results from Library tools.",
-    "toolsBody": "Open Library tools below the message box to translate, suggest tags, edit metadata, or organize your collection. Review any draft changes before applying them."
+    "summary": "Connect AI, search in natural language, and review results from Collection tools.",
+    "toolsBody": "Open Collection tools below the message box to translate, suggest tags, edit metadata, or organize your collection. Review any draft changes before applying them."
   },
   "guideAppearance": {
     "contrastBody": "Turn on for clearer separation between text and background.",
@@ -278,7 +278,7 @@
     "playerTitle": "Player controls",
     "subtitlesBody": "Open Subtitles from the player's gear menu to pick an existing subtitle, load a local subtitle file, or search for subtitles. Playback speed and quality are in the same menu.",
     "subtitlesTitle": "Subtitles and playback options",
-    "summary": "Libraries, filters, folders, video details, and the player.",
+    "summary": "Libraries, filters, directories, video details, and the player.",
     "title": "Find and play"
   },
   "guideFollow": {
@@ -310,10 +310,10 @@
     "qualityBody": "Upgrade cards list the current edition's details and why it was flagged; you can view editions or search torrents. With no targets, this shows an empty state.",
     "qualityTitle": "HD upgrades",
     "releasesBody": "See new releases found through your subscriptions that are still outside the collection. Filter by performer, label, or tag, and choose cards or the list.",
-    "summary": "Collection, new releases, want list, recommendations, online catalog, and HD upgrades.",
+    "summary": "Collection, new releases, wanted videos, recommendations, online catalog, and HD upgrades.",
     "title": "JAV and new releases",
     "wantsBody": "Add videos from New releases or Discover. Track the search for sources and the import status here.",
-    "wantsTitle": "View your want list"
+    "wantsTitle": "View your Wanted list"
   },
   "guideJavSettings": {
     "compilationsBody": "Hides large compilations from new releases. This only affects new releases; you can still find them in your collection.",
@@ -378,7 +378,7 @@
     "policyLocalBody": "Uses local NFO files and images, and reads video info under the read policy; local videos can get contact sheet previews.",
     "policyLocalTitle": "Local metadata only",
     "policyTitle": "Library processing",
-    "previewBody": "Generating previews reads videos and creates cache, and also follows the library's processing and read policy. The seek preview switch and interval control thumbnails for videos on local disks; frame decoding sets which decoder previews use.",
+    "previewBody": "Generating previews reads videos and creates cache, and also follows the library's processing and read policy. The timeline previews switch and interval control thumbnails for videos on local disks; frame decoding sets which decoder previews use.",
     "previewTitle": "Previews",
     "proxyAuthBody": "Fill in only if the proxy requires authentication.",
     "proxyAuthTitle": "Username and password",
@@ -391,7 +391,7 @@
     "readStandardBody": "Allows reading video info and generating previews under the processing rules; suits local disks or unmetered mounts.",
     "readStandardTitle": "Standard",
     "seekPreviewBody": "Shows thumbnails on the playback timeline for videos on local disks.",
-    "seekPreviewTitle": "Seek preview",
+    "seekPreviewTitle": "Timeline previews",
     "storageBody": "Whether the directory is on a local disk or a cloud drive mount, used to choose suitable read behavior.",
     "storageTitle": "Storage",
     "summary": "Libraries, directories, reading, and processing.",
@@ -595,7 +595,7 @@
     "quickTourDone": "Quick tour complete. The tour button is now hidden on all devices; reopen it from Preferences → Settings → Maintenance → Guided tour.",
     "reload": "Reload",
     "reloadFirst": "Reload tour progress before starting a tour.",
-    "reopenHint": "Finishing hides the compass. Reopen the tour in App and maintenance.",
+    "reopenHint": "Finishing hides the compass. Reopen the tour in Maintenance.",
     "saveError": "Couldn't save tour progress, so other devices won't see it. {{reason}} Reload to continue.",
     "settingsTour": "Settings tour",
     "title": "Guided tour",

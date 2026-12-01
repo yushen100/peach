@@ -44,7 +44,7 @@
     "javdbCards": "Actress cards on JavDB",
     "javdbSearchFailed": "JavDB search failed this time",
     "knownSources": "Linked subscription sources",
-    "librarySuggestions": "Library performers",
+    "librarySuggestions": "Collection performers",
     "noCardsThisTime": "Couldn't get actress cards this time.",
     "noMatch": "No matching performers found on JavDB or DMM.",
     "notCompleted": "Couldn't complete",
@@ -171,7 +171,7 @@
     "approxDate": "About {{date}}",
     "approxFutureDate": "About {{date}} · in the future",
     "creatorNotFound": "Creator not found",
-    "dateNotFound": "Date not found",
+    "dateNotFound": "Date unknown",
     "futureDate": "{{date}} · in the future",
     "includesWip": "Includes WIP",
     "mediaNeedF95": "Media not found: requires an F95 sign-in session",
@@ -192,7 +192,7 @@
     "colLastAdded": "Added last fetch",
     "colLastFetched": "Last fetched",
     "empty": "No subscriptions yet",
-    "emptyHint": "Add an actress by name in Add follow, or follow her new releases from her page.",
+    "emptyHint": "Add an actress by name in New follow, or follow her new releases from her page.",
     "enableMany": "Enable selected subscriptions",
     "enableManyBody_one": "Enables the {{count, number}} selected subscription. It's fetched on its own interval.",
     "enableManyBody_other": "Enables the {{count, number}} selected subscriptions. Each is fetched on its own interval.",
@@ -546,8 +546,8 @@
     "layout": "Follow list layout",
     "markAllWatched": "Mark all watched",
     "markIgnored": "Mark as ignored",
-    "markIgnoredBody_one": "Marks the {{count, number}} current unwatched video as ignored. If it's on your wants and not in the collection yet, it's removed from wants.",
-    "markIgnoredBody_other": "Marks the {{count, number}} current unwatched videos as ignored. Any on your wants that aren't in the collection yet are removed from wants.",
+    "markIgnoredBody_one": "Marks the {{count, number}} current unwatched video as ignored. If it's in Wanted and not in the collection yet, it's removed from Wanted.",
+    "markIgnoredBody_other": "Marks the {{count, number}} current unwatched videos as ignored. Any in Wanted that aren't in the collection yet are removed from Wanted.",
     "markSummary": "{{unwatched, number}} unwatched · {{watched, number}} watched · {{saved, number}} saved · {{ignored, number}} ignored",
     "markWatchedBody_one": "Marks the {{count, number}} current unwatched video as watched.",
     "markWatchedBody_other": "Marks the {{count, number}} current unwatched videos as watched.",
@@ -584,9 +584,9 @@
     "showDetails": "Show details"
   },
   "wantToggle": {
-    "added": "Added to Want",
-    "remove": "Remove from Want",
-    "removed": "Removed from Want",
+    "added": "Added to Wanted",
+    "remove": "Remove from Wanted",
+    "removed": "Removed from Wanted",
     "want": "Want"
   }
 }

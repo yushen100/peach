@@ -4,8 +4,8 @@
   "notInitialized": "This machine has not been initialized yet; run `peach init` first.",
   "serve": {
     "mdnsLoopback": "mDNS not published: --host {{host}} only allows local access, so publishing peach.local would point to an unreachable address. Use --host 0.0.0.0 for LAN access.",
-    "noAuthNotLoopback": "Refusing to start: --no-auth is only allowed when listening on a local address, and --host {{host}} is not.\nTurning off login on a LAN address hands the whole library and write APIs to any device on the network.",
-    "noToken": "Refusing to start: --host {{host}} allows other devices, and this machine has no access token yet.\nStarted like this, any device on the network could read the whole library and call write APIs.\nRun `peach token` to create and view the token (stored in {{path}}), then start again; for local use only, switch to --host 127.0.0.1."
+    "noAuthNotLoopback": "Refusing to start: --no-auth is only allowed when listening on a local address, and --host {{host}} is not.\nTurning off login on a LAN address hands the whole collection and write APIs to any device on the network.",
+    "noToken": "Refusing to start: --host {{host}} allows other devices, and this machine has no access token yet.\nStarted like this, any device on the network could read the whole collection and call write APIs.\nRun `peach token` to create and view the token (stored in {{path}}), then start again; for local use only, switch to --host 127.0.0.1."
   },
   "sync": {
     "disabled": "Database role: disabled · replication.enabled = false, this device may modify the database on its own",
@@ -151,7 +151,7 @@
     "scan": "Scan the directories of one storage and save file details to the database",
     "scanLocation": "Storage ID (asset.location), declared in [media.locations]",
     "scanRoot": "Media directory to scan; when omitted, uses the storage's configuration ([media.mounts] outside Windows)",
-    "process": "Scan files and fill in library metadata",
+    "process": "Scan files and fill in collection metadata",
     "token": "Show the LAN access token, creating one if needed",
     "rotate": "Replace the token; issued cookies stop working immediately",
     "tunnel": "Run or inspect the Cloudflare Tunnel (an access password must be set by default)",

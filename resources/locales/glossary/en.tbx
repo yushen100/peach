@@ -313,7 +313,15 @@
 <termEntry id="concept.want" weblate-flags="terminology">
 <descrip>标记想获取的外部作品，之后可以找资源下载。</descrip>
 <langSet xml:lang="zh-Hans"><tig><term>想要</term></tig></langSet>
-<langSet xml:lang="en"><tig><term>Want</term><note from="translator">卡片紧凑档里的按钮只放得下一个短词。按钮用 Want，状态用 Wanted，页面入口叫 Wanted；三者是同一个词族。</note></tig></langSet>
+<langSet xml:lang="en"><tig><term>Want</term><note from="translator">卡片紧凑档里的按钮只放得下一个短词。按钮用 Want，状态用 Wanted，页面入口叫 Wanted；三者是同一个词族。句子里指这份清单也写 Wanted，清单里的条目写 wanted videos。</note></tig></langSet>
+</termEntry>
+<termEntry id="concept.want.forbidden.2">
+<langSet xml:lang="zh-Hans"><tig><term>想要</term></tig></langSet>
+<langSet xml:lang="en"><tig><term>Wants</term><termNote type="administrativeStatus">forbidden</termNote></tig></langSet>
+</termEntry>
+<termEntry id="concept.want.forbidden.3">
+<langSet xml:lang="zh-Hans"><tig><term>想要</term></tig></langSet>
+<langSet xml:lang="en"><tig><term>Want list</term><termNote type="administrativeStatus">forbidden</termNote></tig></langSet>
 </termEntry>
 <termEntry id="concept.want.forbidden.0">
 <langSet xml:lang="zh-Hans"><tig><term>想要</term></tig></langSet>
@@ -691,6 +699,19 @@
 <termEntry id="nav.feeds.forbidden.0">
 <langSet xml:lang="zh-Hans"><tig><term>来源与订阅</term></tig></langSet>
 <langSet xml:lang="en"><tig><term>Sources and subscriptions</term><termNote type="administrativeStatus">forbidden</termNote></tig></langSet>
+</termEntry>
+<termEntry id="nav.maintenance" weblate-flags="terminology">
+<descrip>设置分区：更新与修复、运行与存储、备份与保留、数据与隐私。</descrip>
+<langSet xml:lang="zh-Hans"><tig><term>应用与维护</term></tig></langSet>
+<langSet xml:lang="en"><tig><term>Maintenance</term><note from="translator">分区名在导航里越短越好，「应用」不译出；句子里引用这个分区也写 Maintenance。</note></tig></langSet>
+</termEntry>
+<termEntry id="nav.maintenance.forbidden.0">
+<langSet xml:lang="zh-Hans"><tig><term>应用与维护</term></tig></langSet>
+<langSet xml:lang="en"><tig><term>App and maintenance</term><termNote type="administrativeStatus">forbidden</termNote></tig></langSet>
+</termEntry>
+<termEntry id="nav.maintenance.forbidden.1">
+<langSet xml:lang="zh-Hans"><tig><term>应用与维护</term></tig></langSet>
+<langSet xml:lang="en"><tig><term>App &amp; Maintenance</term><termNote type="administrativeStatus">forbidden</termNote></tig></langSet>
 </termEntry>
 <termEntry id="nav.sources" weblate-flags="terminology">
 <descrip>页面：采集来源、登录状态与连接检查。</descrip>
@@ -1123,6 +1144,14 @@
 <langSet xml:lang="zh-Hans"><tig><term>新手教程</term></tig></langSet>
 <langSet xml:lang="en"><tig><term>Tour</term><note from="translator">新手教程 = Guided tour，界面导览 = Interface tour。</note></tig></langSet>
 </termEntry>
+<termEntry id="ref.39.0.forbidden.0">
+<langSet xml:lang="zh-Hans"><tig><term>新手教程</term></tig></langSet>
+<langSet xml:lang="en"><tig><term>Getting started</term><termNote type="administrativeStatus">forbidden</termNote></tig></langSet>
+</termEntry>
+<termEntry id="ref.39.0.forbidden.1">
+<langSet xml:lang="zh-Hans"><tig><term>新手教程</term></tig></langSet>
+<langSet xml:lang="en"><tig><term>Tutorial</term><termNote type="administrativeStatus">forbidden</termNote></tig></langSet>
+</termEntry>
 <termEntry id="ref.39.1" weblate-flags="terminology">
 <langSet xml:lang="zh-Hans"><tig><term>导览</term></tig></langSet>
 <langSet xml:lang="en"><tig><term>Tour</term><note from="translator">新手教程 = Guided tour，界面导览 = Interface tour。</note></tig></langSet>
@@ -1174,6 +1203,123 @@
 <termEntry id="ref.51" weblate-flags="terminology">
 <langSet xml:lang="zh-Hans"><tig><term>来源原文</term></tig></langSet>
 <langSet xml:lang="en"><tig><term>Source original</term></tig></langSet>
+</termEntry>
+<termEntry id="ref.52" weblate-flags="terminology">
+<descrip>Peach 在后台打开、用来过来源站验证并取资料的那个浏览器。</descrip>
+<langSet xml:lang="zh-Hans"><tig><term>采集浏览器</term></tig></langSet>
+<langSet xml:lang="en"><tig><term>Scraping browser</term><note from="translator">「采集」平时译 Fetch，但 Fetch browser 不成词；Collection 已是「馆藏」。</note></tig></langSet>
+</termEntry>
+<termEntry id="ref.52.forbidden.0">
+<langSet xml:lang="zh-Hans"><tig><term>采集浏览器</term></tig></langSet>
+<langSet xml:lang="en"><tig><term>Collection browser</term><termNote type="administrativeStatus">forbidden</termNote></tig></langSet>
+</termEntry>
+<termEntry id="ref.53" weblate-flags="terminology">
+<descrip>关注管理里新建一条关注的页签，以及跳到它的按钮。</descrip>
+<langSet xml:lang="zh-Hans"><tig><term>添加关注</term></tig></langSet>
+<langSet xml:lang="en"><tig><term>New follow</term><note from="translator">页签名与按钮同名；句子里说「添加关注来源」时写 add sources to follow。</note></tig></langSet>
+</termEntry>
+<termEntry id="ref.53.forbidden.0">
+<langSet xml:lang="zh-Hans"><tig><term>添加关注</term></tig></langSet>
+<langSet xml:lang="en"><tig><term>Add follow</term><termNote type="administrativeStatus">forbidden</termNote></tig></langSet>
+</termEntry>
+<termEntry id="ref.54" weblate-flags="terminology">
+<descrip>媒体目录的读取策略之一，与「流量保护」(Data saver) 相对。</descrip>
+<langSet xml:lang="zh-Hans"><tig><term>正常读取</term></tig></langSet>
+<langSet xml:lang="en"><tig><term>Standard</term><note from="translator">Normal 读起来像「普通」，见「正常」。</note></tig></langSet>
+</termEntry>
+<termEntry id="ref.54.forbidden.0">
+<langSet xml:lang="zh-Hans"><tig><term>正常读取</term></tig></langSet>
+<langSet xml:lang="en"><tig><term>Normal</term><termNote type="administrativeStatus">forbidden</termNote></tig></langSet>
+</termEntry>
+<termEntry id="ref.55" weblate-flags="terminology">
+<descrip>管理菜单里的页面：升级后的自动修复与数据迁移。</descrip>
+<langSet xml:lang="zh-Hans"><tig><term>修复与迁移</term></tig></langSet>
+<langSet xml:lang="en"><tig><term>Repairs</term><note from="translator">页面名取短；指向它的链接与页面标题同名。</note></tig></langSet>
+</termEntry>
+<termEntry id="ref.55.forbidden.0">
+<langSet xml:lang="zh-Hans"><tig><term>修复与迁移</term></tig></langSet>
+<langSet xml:lang="en"><tig><term>Repairs and migrations</term><termNote type="administrativeStatus">forbidden</termNote></tig></langSet>
+</termEntry>
+<termEntry id="ref.56" weblate-flags="terminology">
+<descrip>列表里选中当前页全部条目的按钮。</descrip>
+<langSet xml:lang="zh-Hans"><tig><term>全选本页</term></tig></langSet>
+<langSet xml:lang="en"><tig><term>Select all on this page</term></tig></langSet>
+</termEntry>
+<termEntry id="ref.56.forbidden.0">
+<langSet xml:lang="zh-Hans"><tig><term>全选本页</term></tig></langSet>
+<langSet xml:lang="en"><tig><term>Select page</term><termNote type="administrativeStatus">forbidden</termNote></tig></langSet>
+</termEntry>
+<termEntry id="ref.57" weblate-flags="terminology">
+<descrip>视频旁边的 NFO、封面图、字幕等文件。</descrip>
+<langSet xml:lang="zh-Hans"><tig><term>配套文件</term></tig></langSet>
+<langSet xml:lang="en"><tig><term>Companion files</term><note from="translator">Sidecar 是开发者说法；配套图片 = Companion images。</note></tig></langSet>
+</termEntry>
+<termEntry id="ref.57.forbidden.0">
+<langSet xml:lang="zh-Hans"><tig><term>配套文件</term></tig></langSet>
+<langSet xml:lang="en"><tig><term>Sidecar</term><termNote type="administrativeStatus">forbidden</termNote></tig></langSet>
+</termEntry>
+<termEntry id="ref.58" weblate-flags="terminology">
+<descrip>用索引器搜下载资源这项功能和它的设置分区；动作见「查找资源」。</descrip>
+<langSet xml:lang="zh-Hans"><tig><term>资源搜索</term></tig></langSet>
+<langSet xml:lang="en"><tig><term>Torrent search</term></tig></langSet>
+</termEntry>
+<termEntry id="ref.58.forbidden.0">
+<langSet xml:lang="zh-Hans"><tig><term>资源搜索</term></tig></langSet>
+<langSet xml:lang="en"><tig><term>Resource search</term><termNote type="administrativeStatus">forbidden</termNote></tig></langSet>
+</termEntry>
+<termEntry id="ref.59" weblate-flags="terminology">
+<descrip>对一批选中的条目执行同一个操作。</descrip>
+<langSet xml:lang="zh-Hans"><tig><term>批量操作</term></tig></langSet>
+<langSet xml:lang="en"><tig><term>Bulk action</term><note from="translator">与「批量删除」= Bulk delete 同一个词。</note></tig></langSet>
+</termEntry>
+<termEntry id="ref.59.forbidden.0">
+<langSet xml:lang="zh-Hans"><tig><term>批量操作</term></tig></langSet>
+<langSet xml:lang="en"><tig><term>Batch action</term><termNote type="administrativeStatus">forbidden</termNote></tig></langSet>
+</termEntry>
+<termEntry id="ref.60" weblate-flags="terminology">
+<descrip>按间隔拉取各订阅源新作的任务与它的设置项。</descrip>
+<langSet xml:lang="zh-Hans"><tig><term>订阅源拉取</term></tig></langSet>
+<langSet xml:lang="en"><tig><term>Subscription fetch</term></tig></langSet>
+</termEntry>
+<termEntry id="ref.60.forbidden.0">
+<langSet xml:lang="zh-Hans"><tig><term>订阅源拉取</term></tig></langSet>
+<langSet xml:lang="en"><tig><term>Feed fetch</term><termNote type="administrativeStatus">forbidden</termNote></tig></langSet>
+</termEntry>
+<termEntry id="ref.61" weblate-flags="terminology">
+<descrip>拖动进度条时显示的缩略画面，以及生成它的设置项。</descrip>
+<langSet xml:lang="zh-Hans"><tig><term>时间轴预览</term></tig></langSet>
+<langSet xml:lang="en"><tig><term>Timeline previews</term></tig></langSet>
+</termEntry>
+<termEntry id="ref.61.forbidden.0">
+<langSet xml:lang="zh-Hans"><tig><term>时间轴预览</term></tig></langSet>
+<langSet xml:lang="en"><tig><term>Seek preview</term><termNote type="administrativeStatus">forbidden</termNote></tig></langSet>
+</termEntry>
+<termEntry id="ref.62" weblate-flags="terminology">
+<descrip>AI 助手里处理单部作品与整理馆藏的那组任务。</descrip>
+<langSet xml:lang="zh-Hans"><tig><term>馆藏工具</term></tig></langSet>
+<langSet xml:lang="en"><tig><term>Collection tools</term><note from="translator">Library tools 已是「数据管理」。</note></tig></langSet>
+</termEntry>
+<termEntry id="ref.62.forbidden.0">
+<langSet xml:lang="zh-Hans"><tig><term>馆藏工具</term></tig></langSet>
+<langSet xml:lang="en"><tig><term>Library tools</term><termNote type="administrativeStatus">forbidden</termNote></tig></langSet>
+</termEntry>
+<termEntry id="ref.63" weblate-flags="terminology">
+<descrip>数据管理概览里的一组：整理文件、修复媒体等工具。</descrip>
+<langSet xml:lang="zh-Hans"><tig><term>整理与维护</term></tig></langSet>
+<langSet xml:lang="en"><tig><term>Organize and maintain</term><note from="translator">Maintenance 已是设置分区「应用与维护」。</note></tig></langSet>
+</termEntry>
+<termEntry id="ref.63.forbidden.0">
+<langSet xml:lang="zh-Hans"><tig><term>整理与维护</term></tig></langSet>
+<langSet xml:lang="en"><tig><term>Maintenance</term><termNote type="administrativeStatus">forbidden</termNote></tig></langSet>
+</termEntry>
+<termEntry id="ref.64" weblate-flags="terminology">
+<descrip>视频的播放时长。</descrip>
+<langSet xml:lang="zh-Hans"><tig><term>时长</term></tig></langSet>
+<langSet xml:lang="en"><tig><term>Duration</term><note from="translator">Runtime 已用于「运行信息」。</note></tig></langSet>
+</termEntry>
+<termEntry id="ref.64.forbidden.0">
+<langSet xml:lang="zh-Hans"><tig><term>时长</term></tig></langSet>
+<langSet xml:lang="en"><tig><term>Runtime</term><termNote type="administrativeStatus">forbidden</termNote></tig></langSet>
 </termEntry>
 <termEntry id="concept.playback.swipeStep" weblate-flags="terminology">
 <descrip>播放器画面横滑每档对应的时长；滑动距离和视频总时长决定跨越多少档。</descrip>

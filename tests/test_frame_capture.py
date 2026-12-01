@@ -234,6 +234,12 @@ class FFmpegCaptureIntegrationTests(unittest.TestCase):
             choice = FFmpegResolver(root).ffmpeg()
             if choice is None:
                 missing_prerequisite('AV1 解码回归需要 FFmpeg')
+            # 门槛验的是随包 FFmpeg 的 libdav1d；本机自装的精简版只有 libaom-av1 时缺的是前置条件。
+            decoders = subprocess.run([str(choice.path), '-hide_banner', '-decoders'],
+                                      capture_output=True, text=True, encoding='utf-8', errors='replace',
+                                      timeout=30).stdout
+            if ' libdav1d ' not in decoders:
+                missing_prerequisite('AV1 解码回归需要带 libdav1d 的 FFmpeg')
             assert_av1_decoder(choice.path, root)
 
     def test_real_small_jpegs_and_unicode_paths_produce_a_grid(self):
