@@ -50,7 +50,6 @@ Optional groups from `[project.optional-dependencies]`, plus the isolated Linux 
 | Name | License | Used for | Source |
 | --- | --- | --- | --- |
 | pyobjc-framework-Cocoa | MIT | macOS menu bar (`macos` group) | [ronaldoussoren/pyobjc](https://github.com/ronaldoussoren/pyobjc) |
-| pyobjc-framework-WebKit | MIT | macOS feedback screenshots (`macos` group) | [ronaldoussoren/pyobjc](https://github.com/ronaldoussoren/pyobjc) |
 | opencv-python-headless | Apache-2.0 | Face, text and QR code detection (`vision` group, OCR environment) | [opencv/opencv-python](https://github.com/opencv/opencv-python) |
 | numpy | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | Image buffers for OpenCV (`vision` group, OCR environment) | [numpy/numpy](https://github.com/numpy/numpy) |
 | pyobjc-framework-Vision | MIT | macOS text recognition (`vision` group) | [ronaldoussoren/pyobjc](https://github.com/ronaldoussoren/pyobjc) |

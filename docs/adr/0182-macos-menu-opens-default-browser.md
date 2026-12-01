@@ -1,7 +1,8 @@
 # ADR-0182：macOS 菜单栏在默认浏览器中打开 Peach
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-12-01
+- 修订：[ADR-0179](0179-native-peach-windows-with-browser-fallback.md)（macOS 菜单栏和访达改在系统默认浏览器里打开 Peach）
 
 ## 背景
 

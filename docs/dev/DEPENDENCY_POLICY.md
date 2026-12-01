@@ -73,7 +73,7 @@ Peach 以 AGPL-3.0-or-later 发布。现行做法：
 | 公共后缀 | tldextract（使用随包后缀表） | — |
 | 会话、证书与签名 | ItsDangerous、`hashlib.scrypt`、OpenSSL 签发、cryptography 解析与 Ed25519 验签、qrcode | 截止时间与撤销、CA 生命周期与补签策略 |
 | 远程诊断 | sentry-sdk、`@sentry/vite-plugin`、`@sentry/cli` | 同意、字段白名单、聚合与每日上限 |
-| 反馈截图 | SnapDOM；Windows 用 WebView2，macOS 用 `WKWebView` | 排除区域与附件限制 |
+| 反馈截图 | 浏览器标签页捕获与 SnapDOM；Windows 截图宿主用 WebView2 | 排除区域与附件限制 |
 | 远程访问 | cloudflared | 下载校验与进程归属 |
 | 刮削片商官网与转载站 | amane，经进程边界 | 来源链、身份核对、冷却与候选 |
 | 桌面打包与更新 | PyInstaller、Inno Setup、dmgbuild；macOS 更新用 Sparkle | 数据目录、迁移拦截、目录替换、发布签名 |

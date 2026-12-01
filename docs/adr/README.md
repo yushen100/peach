@@ -95,8 +95,9 @@ ADR 是历史记录：合入后正文保持原样，后来的变化由新的 ADR
 | [0146](0146-background-writes-serve-the-previous-aggregate.md) | 后台任务写账本后，页面先拿上一份聚合 | 已采纳 | 后台任务写入账本后，页面请求先拿上一份聚合结果，不当场重算。 | — |
 | [0149](0149-docker-first-access-setup.md) | Docker 首次设置按请求来源开放 | 已采纳 | 全新 Docker 部署先进入首次设置页，按请求来源决定谁可以完成设置。 | — |
 | [0170](0170-dual-stack-listening-and-lan-ipv6.md) | 局域网监听改为双栈，IPv6 只收局域网来源 | 已采纳 | 局域网监听改为 IPv4/IPv6 双栈，IPv6 只接受局域网来源的连接。 | — |
-| [0179](0179-native-peach-windows-with-browser-fallback.md) | 桌面原生主窗口与浏览器回退 | 已采纳 | 桌面端用原生窗口（WebView2、WKWebView）打开 Peach，以便反馈时截取当前画面。 | 被 0181 修订 |
+| [0179](0179-native-peach-windows-with-browser-fallback.md) | 桌面原生主窗口与浏览器回退 | 已采纳 | 桌面端用原生窗口（WebView2、WKWebView）打开 Peach，以便反馈时截取当前画面。 | 被 0181、0182 修订 |
 | [0181](0181-windows-tray-opens-default-browser.md) | Windows 托盘在默认浏览器中打开 Peach | 已采纳 | Windows 托盘和启动器在系统默认浏览器里打开 Peach。 | 修订 0179 |
+| [0182](0182-macos-menu-opens-default-browser.md) | macOS 菜单栏在默认浏览器中打开 Peach | 已采纳 | macOS 菜单栏和访达在系统默认浏览器里打开 Peach，反馈改用标签页捕获与 SnapDOM。 | 修订 0179 |
 
 ### 媒体库、扫描与播放
 

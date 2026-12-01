@@ -1,4 +1,4 @@
-<!-- translated-from: docs/adr/README.md sha256:70e18869dfc6 -->
+<!-- translated-from: docs/adr/README.md sha256:5d917444fc6c -->
 
 # Architecture decision records (ADR)
 
@@ -97,8 +97,9 @@ Each ADR belongs to exactly one group. The "Relations" column only lists superse
 | [0146](../../adr/0146-background-writes-serve-the-previous-aggregate.md) | After background tasks write the ledger, pages get the previous aggregate first | Accepted | After a background task writes to the ledger, page requests get the previous aggregate result first instead of recomputing on the spot. | — |
 | [0149](../../adr/0149-docker-first-access-setup.md) | Docker first-run setup opens up by request source | Accepted | A fresh Docker deployment enters the first-run setup page first, and the request source decides who can complete setup. | — |
 | [0170](../../adr/0170-dual-stack-listening-and-lan-ipv6.md) | LAN listening becomes dual-stack, and IPv6 only accepts LAN sources | Accepted | LAN listening switches to IPv4/IPv6 dual-stack, and IPv6 only accepts connections from LAN sources. | — |
-| [0179](../../adr/0179-native-peach-windows-with-browser-fallback.md) | Native desktop main window with browser fallback | Accepted | The desktop app opens Peach in a native window (WebView2, WKWebView) so that it can capture the current screen for feedback. | Revised by 0181 |
+| [0179](../../adr/0179-native-peach-windows-with-browser-fallback.md) | Native desktop main window with browser fallback | Accepted | The desktop app opens Peach in a native window (WebView2, WKWebView) so that it can capture the current screen for feedback. | Revised by 0181, 0182 |
 | [0181](../../adr/0181-windows-tray-opens-default-browser.md) | The Windows tray opens Peach in the default browser | Accepted | The Windows tray and launcher open Peach in the system default browser. | Revises 0179 |
+| [0182](../../adr/0182-macos-menu-opens-default-browser.md) | The macOS menu bar opens Peach in the default browser | Accepted | The macOS menu bar and Finder open Peach in the system default browser; feedback uses tab capture and SnapDOM. | Revises 0179 |
 
 ### Library, scanning, and playback
 

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/dev/DEPENDENCY_POLICY.md sha256:e9711ba8d0dd -->
+<!-- translated-from: docs/dev/DEPENDENCY_POLICY.md sha256:c3856587fc75 -->
 
 # Dependency and reuse policy
 
@@ -75,7 +75,7 @@ Each row of the table below is one capability. New code must use the implementat
 | Public suffixes | tldextract (using the bundled suffix list) | — |
 | Sessions, certificates, and signatures | ItsDangerous, `hashlib.scrypt`, OpenSSL for issuing, cryptography for parsing and Ed25519 signature verification, qrcode | Deadlines and revocation, CA lifecycle and reissue policy |
 | Remote diagnostics | sentry-sdk, `@sentry/vite-plugin`, `@sentry/cli` | Consent, field allowlist, aggregation, and daily limits |
-| Feedback screenshots | SnapDOM; WebView2 on Windows, `WKWebView` on macOS | Excluded regions and attachment limits |
+| Feedback screenshots | Browser tab capture and SnapDOM; the Windows screenshot host uses WebView2 | Excluded regions and attachment limits |
 | Remote access | cloudflared | Download verification and process ownership |
 | Scraping studio official sites and reposting sites | amane, across a process boundary | Source chain, identity verification, cooldowns, and candidates |
 | Desktop packaging and updates | PyInstaller, Inno Setup, dmgbuild; Sparkle for macOS updates | Data directory, migration blocking, folder replacement, release signing |

@@ -18,7 +18,7 @@
 | 口味页三个面板标题 | Heading 20/26 | 同档，`text-title-2-medium`；卡面内边距统一 20 |
 | 复核「跳过」 | Chip blue：亮 200/800，暗 950@60%/300 | 采用 |
 | 交集条上已生效的筛选 | Chip subtle + neutral：tertiary 底配次文字色，不描边 | 主动偏离：全站标签以详情面板的标签为基底，走 `--tag-radius`、一圈 `--line` 与移除键，只有填充说明它已生效。上游 Chip 只标状态，Peach 的每一颗都要能就地撤掉，同一个词在卡片、详情、筛选条上要认得出是同一样东西 |
-| 侧栏收起键 | 36px、`rounded-2lg`、`foreground-icon-secondary`，收起时与品牌相隔 10px | 采用，图标沿用 `panel-left` |
+| 侧栏收起键 | 36px、`rounded-2lg`、`foreground-icon-secondary`，收起时与品牌相隔 10px | 使用同款 `RiSideBarFill`，展开时水平翻转，RTL 方向相反；首屏与运行态都用 20px，图标取自已安装的 Remix Icon 包。2026-12-01 复核 [BoardUI 侧栏注册表](https://www.boardui.com/r/sidebar.json)，SHA-256 `d87f4c70086186f81b7cd01790523c07f0d4bc427bc7a74b89891c97d0273dcd` |
 | 首页女优与厂牌两排 | 无 Avatar Group；PillTab gray 加 Avatar sm（24px） | 见下文 2026-09-09 |
 
 ## 排名列表、批量条与侧栏切换器（2026-09-08）

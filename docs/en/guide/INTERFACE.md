@@ -1,4 +1,4 @@
-<!-- translated-from: docs/guide/INTERFACE.md sha256:7623fcc85dcc -->
+<!-- translated-from: docs/guide/INTERFACE.md sha256:7ac8f26d92f7 -->
 
 # Interface: notifications, the guided tour, and customization
 
@@ -136,9 +136,9 @@ Toolbar and navigation settings are in **Preferences → Appearance → Navigati
 
 **Top toolbar** lists the **Immersive mode**, **Video wall**, **Select mode**, **Card density**, **Notification center**, and **Getting started** buttons:
 
-- Use the switch at the right of each row (**Show …**) to choose whether the button appears in the top toolbar.
-- Drag, or move up and down, to change the order of the buttons.
-- **Reset** restores the default order and shows all buttons again.
+- Drag, or move up and down, to change the order of the buttons. **Hide** removes a button from the top toolbar; you can hide all of them.
+- To put a hidden button back, choose it in **Choose a button to add** and click **Add**.
+- The more button next to the list has **Restore default order for Top toolbar**, which puts the shown buttons back in their default order. Hidden buttons aren't added back.
 
 If you hide the **Notification center** button, notifications are still created and alerts are unaffected; **Notification settings** is still in **Appearance**. If you hide the **Getting started** button, [reopening the tour](#finish-and-reopen-the-tour) won't bring it back; show it again here.
 
@@ -148,15 +148,23 @@ If you hide the **Notification center** button, notifications are still created 
 
 - Drag, or move up and down, to change the order. **Hide** removes a page from the sidebar; at least one page stays.
 - To put a hidden page back, choose it in **Choose a page to add** and click **Add**.
-- **Reset sidebar order** puts the pages currently in the sidebar back in their default order. Hidden pages aren't added back. You can **Undo** in the message that follows.
+- The more button next to the list has **Restore default order for Sidebar**, which puts the pages currently in the sidebar back in their default order. Hidden pages aren't added back. You can **Undo** in the message that follows.
 
-You can also drag entries directly in the sidebar. After you change the order, a more button appears in the sidebar, and its menu has **Reset this group's order**.
+You can also drag entries directly in the sidebar. After you change the order, a more button appears in the sidebar, and its menu also restores the default order.
+
+### Sidebar filters
+
+**Sidebar filters** has two cards, **Library** and **Following**. They decide which filters appear in the sidebar of the library and following pages (for example storage location, duration, and tags) and in what order:
+
+- Drag, or move up and down, to change the order. **Hide** removes a filter from the sidebar.
+- To put a hidden filter back, choose it in **Choose a filter to add** and click **Add**.
+- The more button restores the default order, rearranging only the filters that are shown.
 
 ### Menus and tabs
 
-In **Menus and tabs**, first pick a group in **Navigation group**, then change that group's order: **Manage menu**, **Library**, **Review categories**, **Settings**, **Favorites**, **JAV**, **Subscriptions**, **Tag vocabulary**, or **Preferences**. **Reset this group's order** resets only the current group.
+In **Menus and tabs**, first pick a group in **Navigation group**, then change that group's order: **Manage menu**, **Library**, **Review categories**, **Settings**, **Favorites**, **JAV**, **Subscriptions**, **Tag vocabulary**, or **Preferences**. Restoring the default order from the more button resets only the current group.
 
-You can also drag most tabs and the manage menu directly on their pages. Tabs whose order you changed get a more button next to them, with the same **Reset this group's order**. **All** in **Favorites** stays first.
+You can also drag most tabs and the manage menu directly on their pages. Tabs whose order you changed get a more button next to them, whose menu also restores the default order. **All** in **Favorites** stays first.
 
 ### Filters and sorting
 
@@ -231,5 +239,5 @@ Peach has no personal accounts. In the table below, "Current browser" means the 
 | Desktop fault alerts | The computer running Peach | Applies only to that computer's tray or menu bar |
 | Guided tour progress and whether it's finished | Peach database | Shared by all devices |
 | Top toolbar | Current browser | Not kept |
-| Sidebar, menus and tabs, library order, filters and sorting | Peach database, with a copy in the current browser | Shared by all devices; if syncing fails, the change applies only in the current browser |
+| Sidebar, sidebar filters, menus and tabs, library order, filters and sorting | Peach database, with a copy in the current browser | Shared by all devices; if syncing fails, the change applies only in the current browser |
 | Table column widths, visible columns, column order | Peach database, saved per table | Shared by all devices |

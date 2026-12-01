@@ -28,7 +28,7 @@
 
 GitHub 发行工作流 `.github/workflows/release.yml` 在顶层 `env` 从仓库变量 `vars.PEACH_SENTRY_DSN`、`vars.PEACH_LIBRARY_SENTRY_DSN`、`vars.POSTHOG_PROJECT_TOKEN`、`vars.POSTHOG_HOST` 读取，Windows、macOS 构建和 Docker 构建参数都用这几项。
 
-`write_reporting_config.py --require` 在变量缺失、格式不合法或两个 DSN 指向同一项目时让构建失败。`release.yml` 的 Windows、macOS 与 Docker 作业调用构建脚本时没有打开这项检查（`build_windows.ps1` 的 `-RequireReporting`、`build_macos_standalone.py` 的 `--require-reporting`、Docker 的 `PEACH_REQUIRE_REPORTING`），变量缺失时会写入空值，安装包照常产出、装好后不上报。发版前在仓库变量里核对这四项。
+`write_reporting_config.py --require` 在变量缺失、格式不合法或两个 DSN 指向同一项目时让构建失败。`release.yml` 的 Windows、macOS 与 Docker 作业都打开这项检查（`build_windows.ps1` 的 `-RequireReporting`、`build_macos_standalone.py` 的 `--require-reporting`、Docker 的 `PEACH_REQUIRE_REPORTING`），两个 DSN 有问题时发行构建失败。本地构建不打开时写入空值，安装包照常产出、装好后不上报。
 
 ## 上传浏览器 source maps
 

@@ -93,7 +93,7 @@ Docker 验收从 Docker Hub 实际发布的 `latest` 和 `edge` 取升级起点�
 
 已装的独立包用自己的代码读新版本的发布条目与更新包，发版时改不了。`scripts/update_compat.py` 用支持范围内每个已发布版本标签里的更新代码原样读这一版：选不中新版本、读不了工具清单，或清单里有旧版不认得、运行时又补不齐的工具时失败（[ADR-0120](../adr/0120-standalone-update-client-compatibility.md)）。
 
-这道检查只在 `scripts/ci_windows.ps1 build` 里运行，也就是 GitLab 兼容流程；GitHub `release.yml` 的 `windows` 作业不调用它，当前发版路径上它不会拦下发布。`tests/test_standalone_update.py` 用合成制品覆盖同一套核对逻辑。需要对真实制品核对时，在带全部发布标签的检出里、对拆分后的发行目录手动运行：
+Release 工作流的 `windows` 作业在发行包拆分和增量包生成之后、上传候选制品之前运行这道检查；失败时作业中止，标签没有可发布的演练产物。作业为此做完整检出以取得全部版本标签，取不到标签时检查失败，不跳过。`tests/test_standalone_update.py` 用合成制品覆盖同一套核对逻辑。需要在本机对真实制品核对时，在带全部发布标签的检出里、对拆分后的发行目录运行：
 
 ```text
 python scripts/update_compat.py --packages release --version <版本>
@@ -270,7 +270,7 @@ R2 只留最近三个版本，GitHub Release 与 GitGud 保留全部版本。
 
 `release.yml` 在工作流级环境里从 GitHub 仓库变量读取 `PEACH_SENTRY_DSN` 与 `PEACH_LIBRARY_SENTRY_DSN`，PostHog 的 `POSTHOG_PROJECT_TOKEN` 与 `POSTHOG_HOST` 也从仓库变量读取。构建时由 `scripts/write_reporting_config.py` 写进包根的 `sentry.json`：Windows 由 `build_windows.ps1` 调用，macOS 由 `build_macos_standalone.py` 调用，Docker 镜像以同名构建参数传入，文件位于 wheel 的 `peach/_resources/`。
 
-Release 工作流的构建不带 `-RequireReporting`、`--require-reporting` 或 `PEACH_REQUIRE_REPORTING`：仓库变量缺失时构建写出空值，安装后显示上传服务未配置，发布不会因此失败。发布前要确认这两个仓库变量存在且是 Sentry 的公开 HTTPS DSN。接收端项目与查询方法见 [遥测后台](TELEMETRY_BACKEND.md)。
+Release 工作流的 Windows、macOS 与镜像三处构建都带强制开关（`-RequireReporting`、`--require-reporting`、`PEACH_REQUIRE_REPORTING`）：两个 DSN 缺失、不合法或指向同一项目时发行构建失败。在 fork 上手动运行 Release 工作流时，也要先配好这两个仓库变量。本地构建不带开关时写空值。接收端项目与查询方法见 [遥测后台](TELEMETRY_BACKEND.md)。
 
 ### Source maps
 
