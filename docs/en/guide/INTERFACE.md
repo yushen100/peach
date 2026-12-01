@@ -15,8 +15,8 @@ Notifications are grouped into **All**, **Needs attention**, **Updates**, and **
 | Category | What it shows | Actions on the card |
 | --- | --- | --- |
 | Needs attention | Background problems that need you, such as errors with cloud downloads, the network, media folders, source sign-in, or scheduled tasks. If devices on your local network can open Peach without a password, there is also a **Settings suggestion** | Open the related settings or page; problems that can be retried in place have **Retry now** |
-| Updates | Recent import results, results of tasks you started manually, the latest posts from sources you follow, and the result of the most recent startup diagnostics | **View work**, **View task**, **Open tasks**, **View post**, **View diagnostics** |
-| Watch | Works and follow posts you stopped partway through, and works recommended from your library's taste | **Resume** continues from where you left off; on a recommended card, click **View work** |
+| Updates | Recent import results, results of tasks you started manually, the latest posts from sources you follow, and the result of the most recent startup diagnostics | **View video**, **View task**, **Open tasks**, **View post**, **View diagnostics** |
+| Watch | Works and follow posts you stopped partway through, and works recommended from your library's taste | **Resume** continues from where you left off; on a recommended card, click **View video** |
 
 If part of the content can't be loaded, the list shows "Some updates could not be loaded." Click **Retry now** to load it again.
 
@@ -134,13 +134,13 @@ Toolbar and navigation settings are in **Preferences → Appearance → Navigati
 
 ### Top toolbar
 
-**Top toolbar** lists the **Immersive mode**, **Video wall**, **Select mode**, **Card density**, **Notification center**, and **Getting started** buttons:
+**Top toolbar** lists the **Immersive mode**, **Video wall**, **Select mode**, **Card density**, **Notifications**, and **Guided tour** buttons:
 
 - Drag, or move up and down, to change the order of the buttons. **Hide** removes a button from the top toolbar; you can hide all of them.
 - To put a hidden button back, choose it in **Choose a button to add** and click **Add**.
 - The more button next to the list has **Restore default order for Top toolbar**, which puts the shown buttons back in their default order. Hidden buttons aren't added back.
 
-If you hide the **Notification center** button, notifications are still created and alerts are unaffected; **Notification settings** is still in **Appearance**. If you hide the **Getting started** button, [reopening the tour](#finish-and-reopen-the-tour) won't bring it back; show it again here.
+If you hide the **Notifications** button, notifications are still created and alerts are unaffected; **Notification settings** is still in **Appearance**. If you hide the **Guided tour** button, [reopening the tour](#finish-and-reopen-the-tour) won't bring it back; show it again here.
 
 ### Sidebar
 
@@ -208,7 +208,7 @@ The menu for a work in your collection:
 | Open details | Opens the work details |
 | Watch later / Remove from watch later | Adds the work to, or removes it from, Watch later |
 | Select work / Deselect work | Adds the work to, or removes it from, the current selection |
-| Delete | Moves the work to the trash; you can **Undo** in the message. In the trash it shows as **Restore work** |
+| Delete | Moves the work to the trash; you can **Undo** in the message. In the trash it shows as **Restore video** |
 
 The action column in the collection list has the same buttons, except selection. Media files are deleted only when you permanently delete them from the trash; see [Trash](../deploy/OPERATIONS.md#trash).
 

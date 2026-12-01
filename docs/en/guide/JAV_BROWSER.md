@@ -22,7 +22,7 @@ CloudDrive2 reports separately for each cloud drive whether it can submit cloud 
 
 1. On the computer running Peach, open **Settings → Downloads → Add JAV from browser**.
 2. Click **Install Peach userscript** to have the userscript manager install the script bundled with the current Peach. The public install page is on [Sleazy](https://sleazyfork.org/zh-CN/scripts/600821).
-3. Choose the default download channel, click **Enable and generate token**, then click **Copy pairing info**. The token is shown only once, right after it is generated. If you leave the page, use **Save channel and token** to generate a new one.
+3. Choose the default download channel, click **Enable and generate token**, then click **Copy pairing info**. The token is shown only once, right after it is generated. If you leave the page, use **Update channel and token** to generate a new one.
 4. Open a supported site, click **Configure Peach** (配置 Peach) or the settings button in the lower-right corner, paste the pairing info into **Peach URL** (Peach 地址) (the URL and token are filled in automatically), and save the settings. You can also open the settings panel from the script menu with **Configure Peach URL and token** (配置 Peach 地址与令牌) and fill in the URL and token separately.
 5. Allow the userscript manager to connect to your Peach URL.
 
@@ -61,7 +61,7 @@ Peach queries four magnet sources directly, manko.fun, JavDB, sukebei, and JavBu
 
 - A code is recorded as **No resource found** (未找到资源) only when all four sources have answered (a site that doesn't have the code also counts as an answer) and there is still no downloadable magnet link.
 - If some source couldn't be queried (it requires sign-in, is cooling down, or the connection failed) and there are no usable results, the code isn't recorded as not found. Peach retries automatically according to the source's cooldown and intervals of 1 minute, 5 minutes, and 30 minutes, and the status names the sources that couldn't be queried. After three attempts, it is recorded as failed.
-- If **Add to Wants when nothing is found** under **Downloads → Add JAV from browser** is on (it is on by default), codes with no magnet links found are added to the JAV Wanted list, and this search counts as one search attempt. Codes already in the collection are skipped. For scheduled searches of the Wanted list, see [JAV discovery and Wanted](JAV_DISCOVERY.md#wanted).
+- If **Add to Wanted when nothing is found** under **Downloads → Add JAV from browser** is on (it is on by default), codes with no magnet links found are added to the JAV Wanted list, and this search counts as one search attempt. Codes already in the collection are skipped. For scheduled searches of the Wanted list, see [JAV discovery and Wanted](JAV_DISCOVERY.md#wanted).
 
 Failures are handled in two ways:
 
@@ -156,7 +156,7 @@ The script source is maintained in [peach-mitao/peach-userscript](https://github
 | The script is installed, but Settings shows "Not detected" | In Chrome, turn on "Allow User Scripts" or developer mode in the Tampermonkey extension details, and allow access to the current Peach site. Make sure the script is enabled and up to date, refresh the page, and click **Check again**. See [Tampermonkey permissions](https://www.tampermonkey.net/faq.php#Q209) |
 | Code conflict | Check the URL, title, and details fields. The script doesn't submit pages whose identity is inconsistent |
 | Can't connect to Peach | Check the Peach URL, certificate trust, whether the service is online, and the userscript manager's connection permission |
-| Invalid token or no permission | In **Add JAV from browser**, click **Save channel and token** and configure the script again. Read-only devices don't accept adds |
+| Invalid token or no permission | In **Add JAV from browser**, click **Update channel and token** and configure the script again. Read-only devices don't accept adds |
 | Download channel not configured | Save a cloud drive account or local downloader and a target directory, then enable it |
 | No resource found | Search manually or choose another version in Peach's cloud download dialog, then add it again |
 | Download or import failed | Check the reason in Tasks in Peach, and retry following the download flow |

@@ -116,7 +116,7 @@ Local-only restrictions:
 Each library can have a color and a processing mode:
 
 - **Color**: Adds a light tint to this library's cards and list rows. No tint by default.
-- **Processing**: **Auto fill-in** fetches whatever is missing online. **Local only** reads only local NFO files and images in the same directory; it still reads video information and generates contact sheets, but doesn't fetch metadata, covers, or people images online. **Custom** lets you choose each step. Scheduled scans, incremental imports, and retries all follow the processing mode of the library the video belongs to ([ADR-0116](../../adr/0116-library-processing-policy.md)).
+- **Processing**: **Fill in automatically** fetches whatever is missing online. **Local only** reads only local NFO files and images in the same directory; it still reads video information and generates contact sheets, but doesn't fetch metadata, covers, or people images online. **Custom** lets you choose each step. Scheduled scans, incremental imports, and retries all follow the processing mode of the library the video belongs to ([ADR-0116](../../adr/0116-library-processing-policy.md)).
 
 If a directory has moved, choose **Relocate this directory and keep file records**. To add a separate directory, choose **Add as another directory**. For the rules, see [Libraries and storage roots](CONFIGURATION.md#libraries-and-storage-roots).
 
@@ -312,7 +312,7 @@ After you reorganize directories in CloudDrive2 or a file manager, reconcile onc
 
 ### Other ways to delete
 
-- When you delete a person's profile, the dialog offers three scopes: **Delete profiles only**, **Move works to trash**, and **Delete everything**.
+- When you delete a person's profile, the dialog offers three scopes: **Delete profiles only**, **Move videos to trash**, and **Delete everything**.
 - **Library tools → Bulk delete** lets you select actresses and permanently delete their linked videos. A file with several performers counts once and disappears from the works of every linked person. Actress profiles, photos, and other people's separate videos are kept. Confirm the scope before you run it. If links or paths change after the list is generated, the deletion is refused.
 
 ### Junk files
@@ -346,7 +346,7 @@ Categories that can be cleaned up have a checkbox at the start of the row. Selec
 
 Thumbnails are scaled down from local covers and avatars. Each computer generates its own, and they don't need backing up. Previews include contact sheets, posters, and progress bar previews generated from video frames. Rebuilding them requires reading the media again, so they're only measured. Metadata source snapshots are measured separately; Peach reuses them in later fetches. Imported metadata and browsing records, task and review records, media tools, and sign-in state are also only measured.
 
-Follow fetch snapshots show their usage separately. Select **Review snapshots eligible for cleanup** to open **Repairs and migrations**, where you can see the expected space to free and confirm. Cleanup keeps the 3 most recent snapshots for each source, plus snapshots still referenced by follow entries.
+Follow fetch snapshots show their usage separately. Select **Review snapshots eligible for cleanup** to open **Repairs**, where you can see the expected space to free and confirm. Cleanup keeps the 3 most recent snapshots for each source, plus snapshots still referenced by follow entries.
 
 ### Retention
 

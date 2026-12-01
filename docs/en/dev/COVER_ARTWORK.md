@@ -104,7 +104,7 @@ The box expresses only the front cover itself. The page container is responsible
 
 ## Repairing installed covers
 
-After an existing user upgrades, existing covers are repaired automatically by the **Layout of installed covers** item in **Repairs and migrations** (`peach.cover_repair`, which shares the same logic with the three framing scripts). It only changes values the program computed, so it's handled as an automatic repair: a few minutes after the service starts it estimates the work, and if anything is pending it processes it in the background, cover by cover at the task center's speed level, resuming at the next start if it stopped midway.
+After an existing user upgrades, existing covers are repaired automatically by the **Layout of installed covers** item in **Repairs** (`peach.cover_repair`, which shares the same logic with the three framing scripts). It only changes values the program computed, so it's handled as an automatic repair: a few minutes after the service starts it estimates the work, and if anything is pending it processes it in the background, cover by cover at the task center's speed level, resuming at the next start if it stopped midway.
 
 - Code covers that may have been misjudged get their portrait image judged retroactively, and distribution promo images are replaced by a DVD jacket of similar size. Covers without a source record look up DMM by code.
 - Sidecars that don't record the current `CROP_RULES` get their cut point recomputed.

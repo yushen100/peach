@@ -164,7 +164,7 @@ def _write(root: Path, folder: Path | None, records: list[dict]) -> Path:
 
 
 def flaky_ranking(records, *, since: str = "") -> list[dict]:
-    """按偶发次数排行：同一文件反复出现，说明它的等待写法或时限要修（docs/dev/TESTING.md）。"""
+    """按偶发次数排行：同一文件反复出现，说明它的等待写法或时限要修（docs/TESTING.md）。"""
     ranks: dict[str, dict] = {}
     for record in records:
         if record.get("type") != "flaky" or str(record.get("time", "")) < since:

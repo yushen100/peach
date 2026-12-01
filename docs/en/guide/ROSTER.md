@@ -35,7 +35,7 @@ Agencies don't have **Add videos**.
 
 1. Choose how to add:
    - **Search videos**: Search by code, title, or file name, and select the videos to assign. Online content can't be selected; only videos in your library can be assigned.
-   - **Choose a folder**: Pick a folder in the directory tree. **Apply to subdirectories** controls whether videos in lower directories are included; it's on by default.
+   - **Choose directory**: Pick a folder in the directory tree. **Apply to subdirectories** controls whether videos in lower directories are included; it's on by default.
    You can use both methods together, and the scope is the combination of both. Expand "Video files selected: N" to review or clear selected videos.
 2. Click **Review assignment**. The window shows the total number of video files, how many will be added, and how many are already assigned. For studios and series, videos already assigned to another studio or series are skipped, and the window shows how many.
 3. Click **Confirm assignment**. To change the selection, click **Back to selection** first, then review again. If the library or assignments change after you review, confirming is refused and you're asked to review the assignment again.
@@ -68,7 +68,7 @@ Agencies don't have **Add videos**.
 
 - **Description**: Shown below the name on the profile page, up to 2,000 characters. Clearing it removes it from the page.
 - **Profile details**: For performers and sellers, you can change the kana reading, romaji, birthday, height, measurements, debut information, and more. For studios and agencies, you can change the company name, founding date, location, operator, and more. Your changes replace what the profile page shows; the originally fetched details are kept. Write dates as `YYYY-MM-DD`, and write URLs as complete HTTP or HTTPS addresses.
-- **Links**: Change the **Link label** and **URL**, add one with **Add link**, or remove one with **Remove link**. Removing a link that came from a source only hides it; removing a link you added deletes it. Tags don't have this section.
+- **Links**: Change the **Link name** and **URL**, add one with **Add link**, or remove one with **Remove link**. Removing a link that came from a source only hides it; removing a link you added deletes it. Tags don't have this section.
 
 ### Avatars and profile images
 

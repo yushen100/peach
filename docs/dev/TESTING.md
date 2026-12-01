@@ -340,6 +340,7 @@ uv add "包名==版本"
 - `pyproject.toml` 与 `uv.lock` 一起提交。CI 用 `--locked` 拒收过期的锁文件。
 - `uv pip install` 只用于临时环境或安装产物，不用来维护项目依赖。
 - 依赖更新由 Dependabot 提出；本地接管升级 PR 的流程见[发版](../maintain/RELEASING.md)。
+- CI 用到的容器镜像写在本地 Docker action 里（如 `.github/actions/actionlint/Dockerfile`）：工作流里 `uses: docker://…` 形式的引用 Dependabot 不会更新，版本会一直停在原处。
 - 前端安装脚本在 `frontend/package.json` 的 `allowScripts` 里逐项登记，未登记的由 `frontend/.npmrc`（`strict-allow-scripts`）拒绝安装。`@sentry/cli` 使用锁文件中的平台二进制包，`fsevents` 的可选原生构建也禁用。升级后核对实际安装、构建和 CLI 可用性，不批量放行脚本。
 - 版本号来自 `src/peach/__init__.py`，已纳入 uv 的缓存键（[uv 动态元数据](https://docs.astral.sh/uv/concepts/cache/#dynamic-metadata)）；源码版本变化后再次同步会刷新安装元数据。
 - 依赖精确固定、外部 import 声明归属与 Dependabot 覆盖由 `tests/test_dependency_policy.py` 检查。

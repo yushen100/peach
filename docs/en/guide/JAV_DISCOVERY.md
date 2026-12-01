@@ -77,7 +77,7 @@ The list is divided into stages such as **Searching**, **Unreleased**, and **On 
 
 ### Scheduled resource search
 
-Videos in Searching that have a code are searched for resources in the background on a schedule. Progress appears in Tasks as **Want resource search**:
+Videos in Searching that have a code are searched for resources in the background on a schedule. Progress appears in Tasks as **Wanted resource search**:
 
 - New videos released within 90 days are searched once a day. Older videos are searched once a week by default. If the last search failed because of a source error, it is tried again after 6 hours.
 - Each round searches up to 48 videos and shares the same queries, request intervals, and cache as the list cards.
@@ -91,7 +91,7 @@ Videos in Searching that have a code are searched for resources in the backgroun
 The resource area in the Wanted list and in details for videos not in your collection uses the same query: it searches four magnet sources directly, manko.fun, JavDB, sukebei, and JavBus, plus magnet links, ED2K links, and web links from the magnet section of the JavDB video page and its first 4 pages of comments. Results are sorted by quality and version, and each resource is listed only once.
 
 - During scheduled searches, if manko.fun already has a 1080p or 2160p resource, JavDB isn't asked; sukebei and JavBus are still searched. Manual searches aren't affected.
-- If **Preferred download versions** is set in **Settings → Downloads → Cloud download**, resources are shown in that order (see [Resource search configuration](RESOURCE_SEARCH.md#set-preferred-download-versions)).
+- If **Preferred download editions** is set in **Settings → Downloads → Cloud download**, resources are shown in that order (see [Resource search configuration](RESOURCE_SEARCH.md#set-preferred-download-versions)).
 - Long resource titles are truncated to one line; hover to see the full name. If the source didn't provide a size, **Unknown size** is shown. Copy and download use the original link.
 - If reading comments fails, the magnet section results are kept, and a message says which part wasn't fetched. **Refresh** refreshes both the magnet links and the comments.
 
