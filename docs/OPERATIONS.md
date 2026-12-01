@@ -137,53 +137,33 @@ Windows 独立包使用内置公钥校验每个版本 `SHA256SUMS.txt` 的 Ed255
 
 轮换时把新公钥追加进 `PUBLIC_KEYS`，secret 里一行一把放新旧两把私钥；仍要自动升级的客户端都认得新公钥后，再删旧私钥和旧公钥。
 
-### GitLab 发布与下载后端
+### 下载镜像与 GitGud 备份
 
-GitLab 兼容平台使用 `.gitlab-ci.yml`。唯一版本入口支持 `--gitlab-host` 指定主机，默认入口使用 GitHub。主线发布判据要求同一提交最新的 push 流水线成功，且 Linux、Windows、macOS 和 wheel 验收任务全部成功；缺少原生系统任务时拒绝打标签。主线上的三个平台验收只跑改动域与平台敏感用例（[ADR-0119](adr/0119-mainline-changed-scope-release-full-suite.md)）。版本提交 `chore(release): 版本 X` 的主线流水线同时是发布演练：三平台全量、媒体工具、Windows 与 macOS 构建、Windows 冒烟和 Docker 镜像都跑一遍，只是不发布。`--ship` 等演练全部成功才打标签；标签流水线核对同一提交的演练已通过，只重新构建并发布（[ADR-0121](adr/0121-release-rehearsal-and-atomic-publication.md)）。GitHub 的 `release.yml` 用同一套判据，迁回 GitHub 时不用改流程。CLI 传输复用官方 glab，不在仓库或命令参数里存访问令牌。
+发布只走 GitHub Actions：演练、标签发布、R2 下载镜像和 GitGud 备份都由 `.github/workflows` 里的工作流完成，仓库里没有 GitLab 的构建或发布流水线（[ADR-0182](adr/0182-github-only-release-pipeline.md)）。GitGud 只保存代码与发布制品。
 
-平台共享 Runner 的系统由管理员提供。注册页面列出 Windows 和 macOS，表示可以接入这些系统上的 Runner；不能据此判断平台提供相应云主机。临时原生 Runner 只接入受保护主线和版本标签，使用项目专属标签，验收后停止并注销。Mac 的 Intel 构建需要真实 x86_64 Python 和依赖；在 Apple Silicon 上通过 Rosetta 验收时，应明确记录未覆盖 Intel 真机。
+自建的 GitGud Runner 不接任何作业，备份由 GitGud 的 Linux runner 执行。机器上若还注册着调用 `scripts/run_gitlab_runner.py` 的计划任务，可以停用并删除；这个启动器只服务该计划任务。
 
-Windows 原生 Runner 在深目录中检出项目时，需为 Git 启用 `core.longpaths=true`，供检出与清理阶段处理 npm 缓存。设置可限定到 Runner 的任务环境，通过 `GIT_CONFIG_COUNT` 与对应的 `GIT_CONFIG_KEY_<索引>`、`GIT_CONFIG_VALUE_<索引>` 条目传递；已有条目按索引追加。宿主系统的长路径开关与 Git 设置分别核对。
+Windows 安装覆盖与任务恢复验收只允许在 GitHub Actions 里运行；主机已有 Peach 安装登记时拒绝执行。所有程序、账本与任务夹具均放在临时目录，安装与卸载完成后核对登记清理。`fetch_cloudflared.ps1` 的相对输出路径按 PowerShell 当前工作位置解析，下载仍须通过固定 SHA-256 校验。
 
-用计划任务常驻 Windows 原生 Runner 时，任务设置的 `Priority` 取 `4`，例如 `New-ScheduledTaskSettingsSet -Priority 4`；已注册的任务可以读出对象，把 `Settings.Priority` 改成 `4`，再用 `Set-ScheduledTask -InputObject` 写回。省略时默认 `7`，`gitlab-runner` 与所有作业子进程以 BelowNormal 的 CPU 优先级、Low 的 I/O 优先级和 2 级内存优先级运行。Runner 与开发会话共用这台机器，别的会话跑全量测试时，作业里的 vitest 工作进程、首次设置后的服务就绪探测和快捷方式 COM 调用拿不到 CPU 与磁盘，因等待超时失败，全量回归也会超过作业时限。设置只对新启动的进程生效：在没有作业运行时重启该任务，再核对 `gitlab-runner` 进程的优先级类为 `Normal`。
-
-计划任务的「失败后重启」（`RestartCount`、`RestartInterval`）只在任务启动失败时生效，`gitlab-runner` 进程自己退出后不会被拉起，主线的 Windows 作业就一直排着没人接。所以任务的动作是 runner 目录里的入口脚本 `run-runner.ps1`：它按可执行文件路径查找本目录的 `gitlab-runner.exe`，已经在跑就直接退出，没在跑才拉起，这样不会让同一个 token 跑两个 runner。触发器保留「登录时」，另加一个每 5 分钟重复、不设结束时间的时间触发器，`MultipleInstances` 设为 `IgnoreNew`。runner 退出后最多 5 分钟就会被拉回来。
-
-计划任务使用 `pythonw.exe` 调用 `scripts/run_gitlab_runner.py --root <runner目录>`，由启动器通过 `CREATE_NO_WINDOW` 运行原有 `run-runner.ps1`。PowerShell 的 `-WindowStyle Hidden` 不能保证不触发 Windows Terminal 托管，后台入口不直接以控制台程序作为计划任务动作。启动器日志保存在 runner 目录的 `runner-launcher.log`，runner 输出仍沿用 `runner.log`。
-
-版本标签须受保护。版本提交的演练完成三平台回归、固定来源媒体工具、Windows 完整包与拆分包、macOS 双架构 DMG、安装升级和镜像验收，再登记候选。标签核对相同提交、验证任务与文件摘要后发布已验收产物，不重新构建。`publish-release` 上传 R2 并创建 GitLab Release，`publish-docker` 排在它成功之后推送同一 image ID 的镜像；最终回收演练暂存。发布作业失败时重试同一作业，标签不动。项目流水线使用 `PEACH_DOWNLOAD_BACKEND=both`，同一份制品分别保存在 R2 与 GitGud Generic Package Registry；不把会过期的 job artifacts 当作永久下载地址。独立部署可明确选择 `r2` 或 `gitgud` 单后端。候选和发布顺序见 [ADR-0127](adr/0127-verified-release-artifact-promotion.md)。
-
-Linux 发布任务使用官方 uv Python 3.14 容器，并在获取制品工具前核对解释器版本；源码归档使用 `tarfile` 的 `data` 过滤器解压。CI 的 `.npm/` 与 `.uv-cache/` 属于生成缓存，不计入源码工作区变化。
-
-Windows 安装覆盖与任务恢复验收允许 GitHub Actions，以及受保护版本标签或版本提交演练上的 GitLab `smoke-windows` 作业；主机已有 Peach 安装登记时拒绝执行。所有程序、账本与任务夹具均放在临时目录，安装与卸载完成后核对登记清理。`fetch_cloudflared.ps1` 的相对输出路径按 PowerShell 当前工作位置解析，下载仍须通过固定 SHA-256 校验。
-
-GitGud 的 Linux 平台 Runner 不提供 Docker 守护进程，Docker 镜像由 `docker-build` 作业在 Windows 原生 Runner 构建，宿主须运行 Docker Desktop。作业核对标签与版本，用 `smoke_docker.py` 验收临时容器，镜像留在本机；演练里验收完就删除。标签流水线上，`publish-docker` 等 `publish-release` 成功后才推送版本号与 `edge` 两个标签，所以 `edge` 只会指向已经完整发布的版本。`DOCKERHUB_USERNAME` 与 `DOCKERHUB_TOKEN` 放入受保护且隐藏的 CI 变量，环境作用域为 `release`；令牌只授予仓库读写。登录写入作业专用的临时 `DOCKER_CONFIG`，结束时登出并删除，不改动宿主用户的 Docker 登录。
-
-媒体工具源码可通过 `PEACH_SOURCE_CACHE_BASE` 指定 HTTPS 缓存入口，按 `<SHA-256>/<归档名>` 定位文件。标签流水线使用发布桶的 `_sources/` 前缀；维护者填充缓存前须核对锁文件的原始 SHA-256，缓存同样计入桶容量预算。下载缓存失败时尝试锁定的上游地址；任一来源的哈希不符立即拒绝，不能放宽清单。未配置缓存的对应源码包直接使用上游。
+媒体工具源码可通过 `PEACH_SOURCE_CACHE_BASE` 指定 HTTPS 缓存入口，按 `<SHA-256>/<归档名>` 定位文件。Release 工作流使用发布桶的 `_sources/` 前缀；维护者填充缓存前须核对锁文件的原始 SHA-256，缓存同样计入桶容量预算。下载缓存失败时尝试锁定的上游地址；任一来源的哈希不符立即拒绝，不能放宽清单。未配置缓存的对应源码包直接使用上游。
 
 GitHub 发版时，`release.yml` 的 `r2-mirror` 作业在 Release 公开后下载它的制品、`SHA256SUMS.txt` 与签名，交给 `scripts/release_r2.py` 原样上传到 R2，逐个从 `https://downloads.peach.video` 完整下载核对后改写 `releases.json`。凭据用 `release` environment 里与 Sparkle appcast 相同的 R2 secret 和变量。镜像只留最新三个版本：新版本登记进索引后删除更老的版本目录，GitHub 上的同版本制品不受影响；比保留版本还旧的版本拒绝上传。连不上 GitHub 的客户端靠这份索引更新，作业失败时它们停在上一个镜像版本，重跑这个作业即可。
 
 GitGud 只做备份，不跑验收。`gitgud-mirror.yml` 在 master 和版本标签推送后，用 `ci.skip` 把同一个 ref 推到 GitGud，不强推，两边分叉就报错停下。Release 发布后，`release.yml` 的 `gitgud-backup` 按标签手动触发它。制品由 GitGud 自己的 Linux runner 上传，因为从 GitHub Actions 上传超过 100 MB 的文件会被 GitGud 前面的 Cloudflare 以 413 拒绝。工作流把 `.github/gitgud-backup.gitlab-ci.yml` 作为唯一的 `.gitlab-ci.yml` 推到 GitGud 的 `release-backup` 分支，用 API 带上 `PEACH_BACKUP_TAG` 触发流水线并等它结束。流水线从 GitGud 上同步过去的 master 取脚本，运行 `scripts/publish_gitlab_release.py --github-release <标签>`：下载 GitHub Release 的制品、`SHA256SUMS.txt` 与签名，按 GitHub 记录的 SHA-256 逐个核对，存进 GitGud 包仓库并登记 Release，摘要与签名原样保存。GitGud 上已有这一版的 Release 时直接跳过。旧版本在 Actions 里手动运行这个工作流补存，填写版本标签即可。凭据是仓库 secret `GITGUD_MIRROR_TOKEN`，即 GitGud 上带 `api` scope、Maintainer 角色的项目访问令牌，过期后两个作业都会失败。项目机器人令牌不能再建新的项目令牌，新建或续期要用项目所有者账号在网页上操作。R2 只留最近三个版本，GitHub Release 与 GitGud 保留全部版本。
 
-可选的 `r2` 后端使用独立 Standard 桶与 HTTPS 自定义域名。`PEACH_R2_ACCESS_KEY_ID`、`PEACH_R2_SECRET_ACCESS_KEY`、`PEACH_R2_ENDPOINT` 放入受保护且隐藏的 CI 变量，环境作用域为 `release`；`PEACH_R2_BUCKET` 和 `PEACH_R2_PUBLIC_BASE` 指定发布目标。S3 传输复用 rclone，版本文件禁止覆盖；每份文件必须从公开入口完整下载并核对大小及 SHA-256 后，才更新公开版本索引和 Release 链接。
+R2 镜像使用独立 Standard 桶与 HTTPS 自定义域名。`PEACH_R2_ACCESS_KEY_ID`、`PEACH_R2_SECRET_ACCESS_KEY`、`PEACH_R2_ENDPOINT` 是 `release` environment 的 secret，`PEACH_R2_BUCKET` 是仓库变量，公开入口写在工作流里。S3 传输复用 rclone，版本文件禁止覆盖；每份文件必须从公开入口完整下载并核对大小及 SHA-256 后，才更新公开版本索引。
 
-GitLab 演练通过 R2 暂存传递媒体工具、Windows 发行目录、macOS 镜像和 Docker 验收回执，job artifacts 保存 JSON 清单。中转需要上述 R2 变量；构建与验收任务使用 `release` 环境的 `prepare` 或 `verify` 动作，只有受保护版本标签与受保护 master 上的版本提交演练能取得凭据。候选保留到桌面与镜像都发布成功，由 `publication-cleanup` 回收；失败时保留供重试。构建期 rclone 按当前操作系统和 CPU 架构从官方固定版本归档安装并核对 SHA-256。
-
-暂存对象位于 `_ci/<项目 ID>/<流水线 ID>/<提交 SHA>/<产物组>/<作业 ID>/`，纳入同一桶预算。完整上传后在同一前缀的 `completed/` 登记不可变完成清单；重试优先恢复已经完成的同流水线产物，传输失败不当作未构建。`seal-release` 登记版本、提交、成功任务与文件摘要。标签通过 GitLab API 核对同一提交的成功主线演练，再下载其相同文件；路径限定在对应输出目录，不接收软链接或路径穿越。macOS 仅传两种架构的 DMG、对应源码、`build-info.json` 与 `SHA256SUMS.txt`，不传展开应用。所有构建和独立制品验收成功后才写正式版本目录和公开索引；桌面与镜像都发布成功后只回收该演练前缀。失败候选保留供重试，不覆盖已有公开版本。
-
-上传期间的完成构建保存在 `CI_BUILDS_DIR/.peach-upload-resume/` 的独立身份目录。R2 部分上传失败后，同机重试核对备份大小与 SHA-256，继续传到原作业前缀；完整上传清单登记后回收本组备份。机器更换且没有完整远端清单时需重新构建，不拼接未知来源文件。
-
-Windows 轻量安装器缺少本地工具包时，从 GitHub 或 R2 下载同版本工具。两个来源均须匹配安装器内置清单的大小与 SHA-256。新装会在首次使用时下载识别模型，更新时复用或更新已安装的模型。发布完成后，用 `scripts/smoke_split_update.py` 的 `--prepare-with-app --online --defer-face-models` 在空缓存中运行实际制品，核对必要工具和模型延迟安装。GitLab Release 的下载表使用 R2，资产区另列 GitGud 副本，文档链接指向对应版本标签。
+Windows 轻量安装器缺少本地工具包时，从 GitHub 或 R2 下载同版本工具。两个来源均须匹配安装器内置清单的大小与 SHA-256。新装会在首次使用时下载识别模型，更新时复用或更新已安装的模型。发布完成后，用 `scripts/smoke_split_update.py` 的 `--prepare-with-app --online --defer-face-models` 在空缓存中运行实际制品，核对必要工具和模型延迟安装。
 
 Windows 发布时从上一份公开应用更新包生成按文件复用的增量包，并逐文件核对重建内容。支持增量的版本优先下载和本机版本匹配、且比应用更新包更小的签名补丁。本机文件缺失或摘要不符时自动改下同版本应用更新包。首次升级到支持增量的版本仍用原有更新方式。
 
-已装的独立包用自己的代码读新版本的发布条目与更新包，发版时改不了。`release.yml` 的 `windows` 作业在发行包拆分和增量包生成之后运行 `scripts/update_compat.py`，用 0.48.0 起每个已发布版本标签里的更新代码原样读这一版：选不中新版本、读不了工具清单，或清单里有旧版不认得、运行时又补不齐的工具时，作业失败，不上传候选制品，标签也就没有可发布的演练产物。作业做完整检出以取得全部版本标签，取不到标签时核对失败，不跳过。GitLab 兼容流程的 `scripts/ci_windows.ps1 build` 在同一位置运行同一道核对。本机测试用合成制品跑同一道核对，检出须带发布标签。客户端只准备自己认得、清单里也有的工具；应用更新包用不了时改下同版本完整包。0.47.3 及更早的版本读不了 0.48 起的清单，需手动运行一次完整安装包。依据见 [ADR-0120](adr/0120-standalone-update-client-compatibility.md)。
+已装的独立包用自己的代码读新版本的发布条目与更新包，发版时改不了。`release.yml` 的 `windows` 作业在发行包拆分和增量包生成之后运行 `scripts/update_compat.py`，用 0.48.0 起每个已发布版本标签里的更新代码原样读这一版：选不中新版本、读不了工具清单，或清单里有旧版不认得、运行时又补不齐的工具时，作业失败，不上传候选制品，标签也就没有可发布的演练产物。作业做完整检出以取得全部版本标签，取不到标签时核对失败，不跳过。本机测试用合成制品跑同一道核对，检出须带发布标签。客户端只准备自己认得、清单里也有的工具；应用更新包用不了时改下同版本完整包。0.47.3 及更早的版本读不了 0.48 起的清单，需手动运行一次完整安装包。依据见 [ADR-0120](adr/0120-standalone-update-client-compatibility.md)。
 
-双后端发布复用官方 `glab packages upload`，将安装包、工具包、对应源码与 SHA-256 清单保存在 `peach-release/<版本标签>/`。上传前验证本地文件与 R2 发行清单一致，上传后检查 GitGud 服务端记录的大小与 SHA-256；同版本同名同内容直接复用，内容不同则保留原文件并停止。R2 保留原下载路径，GitGud Release 的备用直链使用 `/gitgud/<文件名>`，避免与主要下载入口冲突。两份存储均就绪后才登记 Release；官网继续优先从 Cloudflare 下载。
+GitGud 备份复用官方 `glab packages upload`，将安装包、工具包、对应源码、`SHA256SUMS.txt` 与签名保存在包仓库的 `peach-release/<版本标签>/`。上传后检查 GitGud 服务端记录的大小与 SHA-256；同版本同名同内容直接复用，内容不同则保留原文件并停止。备份 Release 的资产直链使用 `/gitgud/<文件名>`，全部文件登记后才创建 Release。
 
 R2 公网下载流量免费，存储与请求按账户共享额度计费。预算告警只通知，不会停止服务；R2 后端不提供零费用硬封顶。要求绝不产生按量费用的部署应使用不绑定按量计费的下载服务，不启用 R2 自动发布。
 
-演练入口读取本桶真实占用和暂存范围，构建清单齐备后、安装冒烟前计算暂存与公开副本的精确峰值，候选登记和上传时仍复查；默认超过 8 GB 时停止，保留已有文件。未知新版体积在构建前不视为已知容量。`PEACH_R2_MAX_BYTES` 可明确调整该桶预算；此检查不能限制同账户其他桶，也不代替请求量计费保护。版本文件设置长期缓存，公开版本索引只缓存一分钟。
+镜像作业上传前读取本桶真实占用，按保留的版本加上这一版的文件计算占用；默认超过 8 GB 时停止，保留已有文件。`PEACH_R2_MAX_BYTES` 可明确调整该桶预算；此检查不能限制同账户其他桶，也不代替请求量计费保护。版本文件设置长期缓存，公开版本索引只缓存一分钟。
 
 Mac 与 Windows 托盘的首层只显示简短状态与提醒数量，展开状态子菜单按行查看服务和媒体来源。长地址与路径会缩略，子菜单中的「查看完整配置」保留完整设置入口；提醒消失后会随下一轮健康检查更新。
 
@@ -928,10 +908,10 @@ Windows 托盘在取得单实例锁后启动独立监视器。监视器用 Win32
 - **依赖升级**：定版前完成[每次发版检查](TESTING.md#每次发版检查)的依赖升级批次，包括适用的兼容修改、派生产物、完整验证与本地集成；暂不能升级的保留具体原因和失败证据。定版后发现需要改依赖时，先保存发行说明草稿，撤回本轮尚未提交的版本修改，完成升级后重新定版。
 - **定版**：在干净的 master 主检出上运行 `python scripts/release_tag.py --bump auto --apply`。它按上一个版本标签到 HEAD 的区间定档（`bump_part_for()`：主题以 `feat` 开头、带破坏性标记 `!`，或 `migrations/` 有新文件时推 minor，其余推 patch；1.0 要手工 `--bump major` 并另立 ADR，见 ADR-0012），写入 `__version__`，并把 `CHANGELOG.md` 的 `Unreleased` 一节定成这个版本号（每行「English / 中文」，Release 正文英文在前、中文与下载段折叠，见 `scripts/changelog.py`）。区间只改了文档、技能和测试时直接拒绝，因为那样打出的包和上一个标签完全相同。minor 及以上的版本还须先在 `src/peach/release_notices.py` 写好这一版的更新公告，缺了也直接拒绝（[ADR-0152](adr/0152-release-notice-after-upgrade.md)）。公告的 `features` 连同 `refs` 里的 issue 或 PR 编号会写成 Release 正文开头的重点，旧版本检查更新时只显示这一组。`--bump` 只写文件不提交，并打印定版的那一节供人检查；不带 `--apply` 只打印计划。
 - **发布**：确认之后运行 `python scripts/release_tag.py --ship --apply`，一次完成剩下四步：提交 `src/peach/__init__.py` 与 `CHANGELOG.md`（消息 `chore(release): 版本 <新版本>`）、推送 master、每 30 秒查一次这个提交的 Test 工作流、变绿后创建并推送 annotated tag。打标签后继续等 GitHub Release 把 README 下载直链对应的制品全部上传完，再单独提交 `docs(readme): 下载直链指向 <标签>` 并推送；等待期间 README 仍指向上一版，中断后用 `--point-readme --apply` 补做。默认最多等 30 分钟，用 `--timeout` 修改。不带 `--apply` 只打印步骤。
-- **发布公告**。在 Git 本机配置中将 `peach.releaseAnnouncementScript` 设为受信任 Python 脚本的绝对路径，可随 GitHub 发版执行公告。正式发布、补打标签和补做 README 换链时，入口把本次 `--repo`、`--tag` 和 `--timeout` 交给该脚本。脚本负责等待发布完成、发送和去重，通过标准输出返回 JSON 回执。失败时，发布结果保留并附 `announcement_error`，进程返回非零。处理失败后可用 `release_tag.py --announce-tag vX.Y.Z --apply` 补做。预演、GitLab 和未配置的检出跳过公告。
+- **发布公告**。在 Git 本机配置中将 `peach.releaseAnnouncementScript` 设为受信任 Python 脚本的绝对路径，可随 GitHub 发版执行公告。正式发布、补打标签和补做 README 换链时，入口把本次 `--repo`、`--tag` 和 `--timeout` 交给该脚本。脚本负责等待发布完成、发送和去重，通过标准输出返回 JSON 回执。失败时，发布结果保留并附 `announcement_error`，进程返回非零。处理失败后可用 `release_tag.py --announce-tag vX.Y.Z --apply` 补做。预演和未配置的检出跳过公告。
 - `--ship` 在动手前检查：不在 master、变更日志缺这一节、标签已被占用、工作区除了那两份定版文件还有别的改动，任何一条成立就拒绝（标签指向发布提交，夹带什么就等于发布什么）。Test 结束不是绿色就立刻停，这时标签还没打。
 - 标签流水线第一步就跑仓库根与 `frontend` 两份 npm 审计；新公布的高危漏洞会让已打出的标签什么也发不了。所以 `--bump --apply` 写文件前、`--ship` 在 Test 转绿之后打标签之前，都先用 `scripts/npm_audit.py` 的同一判据复查一次，有高危漏洞就停，版本文件与标签都不动。
-- 等 Test 期间能确定等不到结果的也立刻停，不耗到超时：GitLab 必需任务（`verify-linux`、`verify-windows`、`verify-macos`、`wheel-smoke`）已失败；任务排着队没人接，且带这些 tags 的 runner 都不在线或已暂停（读 runner 列表要维护者权限；读不到，或列表里查不到带这些 tags 的 runner 时，按排队满 5 分钟仍未开始判停）；推送 5 分钟后仍没有 Test 记录。报错写明任务名、tags 和已等时长。GitHub 只对自建 runner 任务做同样判断，托管 runner 排队照常等。处理好之后再跑一次 `--ship --apply` 接着走。
+- 等 Test 期间能确定等不到结果的也立刻停，不耗到超时：自建 runner 的任务排着队没人接，且带这些标签的 runner 都不在线（读 runner 列表要仓库管理员权限；读不到，或列表里查不到带这些标签的 runner 时，按排队满 5 分钟仍未开始判停）；推送 5 分钟后仍没有 Test 记录。报错写明任务名、标签和已等时长。托管 runner 排队照常等。处理好之后再跑一次 `--ship --apply` 接着走。
 - 中途停下（断网、CI 还在跑、超时）就再运行一次同一条命令：每一步都先看当前状态，已提交的不重复提交，已推送的不重复推送，Test 没绿绝不打标签。
 - 单独补打标签用 `python scripts/release_tag.py`：默认只检查本地与 GitHub master 一致、这个提交最新的 Test 全绿、`CHANGELOG.md` 有这个版本的一节、标签不存在；加 `--apply` 才创建 annotated tag 并只推送这个标签。适用于发布提交已推送、只差标签的情况。变更日志那一节是硬性要求，缺了先用 `--bump` 起草。版本标签不覆盖，下一版先改 `__version__`。推送失败留下本地标签时，先确认归属再人工处理，不强推。Release 工作流会再检查标签提交在 master 历史里、同一提交的 Test 已通过，然后核对成功演练的产物并创建预发布。打标签代表公开预发布，不等于替换本机生产入口。
 - 已确认的发布提交推送后，若 master 继续推进，用 `python scripts/release_tag.py --release-sha <完整提交 SHA>` 核对固定提交的发布计划，确认输出后加 `--apply` 补打标签。这个模式从选定提交读取版本与变更日志，并在创建标签前再次核对主线归属、同一提交最新的绿色 Test 和标签占用；只推送标签，保留当前 master。它不能与 `--bump`、`--ship` 或 `--verify-sha` 合用。

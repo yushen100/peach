@@ -174,7 +174,7 @@ React 与应用层的 GET 入口共用 `frontend/src/core/library-scope.ts`：�
 
 测试结果继续复用 Python ≥3.14 标准库 `unittest`、`hashlib`、`json` 和项目的内容快照、影响域映射与外部测试结果。互斥复用既有 `filelock 4.2.0`，分片退出后回收其进程树复用开发依赖 `psutil 7.2.2`；版本与许可沿用锁定依赖及第三方许可清单，不新增运行时依赖。整机测试名额（ADR-0172）同样用 filelock 文件锁与全量锁的排队票实现，不另引入信号量库或调度服务。Peach 保留输入身份、逐文件覆盖、完成报告、批次来源和 `ready`／`integrate` 验收规则；串行、并行、浏览器与 Vitest 使用同一个恢复模型。
 
-CI 跨作业恢复使用 GitLab Runner 19.5 的原生 [缓存](https://docs.gitlab.com/ci/caching/) 与 [`cache:when`](https://docs.gitlab.com/ci/yaml/#cachewhen)，保存正式证明 JSON，按作业、分支及保护状态隔离。缓存可缺失，Peach 仍负责内容、环境、时效与全量批次校验；不引入缓存 SDK 或独立证明存储。GitLab 克隆地址使用标准库 `urllib.parse` 保留仓库身份并规范化认证值，作业令牌及其密码别名按存在性参与环境身份。
+CI 环境里的克隆地址使用标准库 `urllib.parse` 保留仓库身份并规范化认证值，作业令牌及其密码别名按存在性参与环境身份。
 
 候选比较包括官方 [pytest 缓存文档](https://doc.pytest.org/en/stable/how-to/cache.html) 与 [Turborepo 缓存文档](https://turborepo.dev/docs/crafting-your-repository/caching)。pytest 的失败项选择不能替代当前内容绑定的成功覆盖，不迁移测试框架；Turborepo 的任务缓存不能直接接管 Python 用例结果及集成门槛，不引入其运行时或源码。外部源码版本与许可证未作为采用依据，本次未复制这些项目的实现。
 
@@ -206,23 +206,23 @@ Windows 系统卷通过系统原生 `GetWindowsDirectoryW` 获取，其他平台
 
 厂牌与事务所标识按 ADR-0026 随应用分发，包括裸文件、`icon` 和 `logo` 变体；`scripts/sync_brand_marks.py` 同步文件与来源记录。本机缓存、实体来源链接和缺图时的文字／首字回退由既有预览服务处理。
 
-## GitLab 与 R2 发布
+## R2 镜像与 GitGud 备份
 
-Windows 构建路径解析复用 PowerShell 7 的原生 [`GetUnresolvedProviderPathFromPSPath`](https://learn.microsoft.com/en-us/dotnet/api/system.management.automation.pathintrinsics.getunresolvedproviderpathfrompspath)；以当前 PowerShell 工作位置解析尚未创建的文件，无新增依赖或安装体积。安装更新验收使用 GitLab 官方[预定义变量](https://docs.gitlab.com/ci/variables/predefined_variables/)识别受保护版本标签及指定作业，沿用 Windows 注册表的既有安装检查。离线 PowerShell 回归覆盖进程工作目录与脚本工作位置不同的输入；主机检查覆盖受保护作业、未知作业与既有安装登记。
+Windows 构建路径解析复用 PowerShell 7 的原生 [`GetUnresolvedProviderPathFromPSPath`](https://learn.microsoft.com/en-us/dotnet/api/system.management.automation.pathintrinsics.getunresolvedproviderpathfrompspath)；以当前 PowerShell 工作位置解析尚未创建的文件，无新增依赖或安装体积。安装更新验收只在 GitHub Actions 里运行，沿用 Windows 注册表的既有安装检查。离线 PowerShell 回归覆盖进程工作目录与脚本工作位置不同的输入；主机检查覆盖 Actions 之外的主机与既有安装登记。
 
-GitLab API、CI 认证和 Release 创建复用官方 [glab 1.124.0](https://gitlab.com/gitlab-org/cli)（MIT，维护中）；GitLab CI 的发布写入使用短期 `CI_JOB_TOKEN` 与官方 CI 自动登录。R2 的 S3 上传复用 [rclone 1.75.2](https://rclone.org/)（MIT，维护中），使用单桶对象读写凭据；版本文件不可覆盖，并由独立 HTTPS 下载校验 SHA-256。两者都是构建期 CLI，不进入应用运行时依赖。
+GitGud 备份的 API 调用、认证和 Release 创建复用官方 [glab 1.124.0](https://gitlab.com/gitlab-org/cli)（MIT，维护中）；备份流水线的写入使用短期 `CI_JOB_TOKEN` 与官方 CI 自动登录。R2 的 S3 上传复用 [rclone 1.75.2](https://rclone.org/)（MIT，维护中），使用单桶对象读写凭据；版本文件不可覆盖，并由独立 HTTPS 下载校验 SHA-256。两者都是构建期 CLI，不进入应用运行时依赖。
 
-演练产物晋级复用上述传输和 GitLab 作业 API；GitHub 通过官方 [Artifacts REST API](https://docs.github.com/en/rest/actions/artifacts)读取服务端摘要，再由标准库 `urllib.request`、`hashlib` 和 `zipfile` 下载、核验与展开。Peach 负责同一提交、版本、平台和验证任务的身份契约，以及已验收镜像的 image ID。媒体缓存沿用固定源码构建器，缓存二进制与对应源码，按实际构建输入和工具链核对，不新增缓存 SDK。协议与回收边界见 [ADR-0127](adr/0127-verified-release-artifact-promotion.md)。
+演练产物晋级通过 GitHub 官方 [Artifacts REST API](https://docs.github.com/en/rest/actions/artifacts)读取服务端摘要，再由标准库 `urllib.request`、`hashlib` 和 `zipfile` 下载、核验与展开。Peach 负责同一提交、版本、平台和验证任务的身份契约，以及已验收镜像的 image ID。媒体缓存沿用固定源码构建器，缓存二进制与对应源码，按实际构建输入和工具链核对，不新增缓存 SDK。协议与回收边界见 [ADR-0127](adr/0127-verified-release-artifact-promotion.md)。
 
-GitGud 双存储副本复用同一版 glab 的原生 `packages upload` 与官方 [Packages API](https://docs.gitlab.com/api/packages/)，不另写认证或上传协议。Peach 只核对版本、文件名、大小与 `file_sha256`，复用相同内容并拒绝覆盖冲突；登记未完成最多检查三次。R2 下载表与 GitGud 备用资产链接使用不同的 Release 路径。未新增运行时依赖，离线回归覆盖首次上传、重复执行、内容冲突、未登记终止与双来源链接。
+GitGud 备份副本复用同一版 glab 的原生 `packages upload` 与官方 [Packages API](https://docs.gitlab.com/api/packages/)，不另写认证或上传协议。Peach 只核对版本、文件名、大小与 `file_sha256`，复用相同内容并拒绝覆盖冲突；登记未完成最多检查三次。未新增运行时依赖，离线回归覆盖首次上传、重复执行、内容冲突与未登记终止。
 
 更新与轻量安装器共用 `standalone_update.download`、既有 HTTPX 和内置工具清单；GitHub 与 R2 可切换到同版本、同文件名，每个来源分别按同一份大小与 SHA-256 校验。新安装与同版本更新记录优先 GitHub，R2 保留灾备；工具下载不再另包一层来源重试。发布后空缓存验收复用 `smoke_split_update.py` 与实际冻结程序的 `--installer-tools` 入口，不新增下载器或依赖。
 
-`fetch_release_tools.py` 从固定版本官方发行站读取 SHA-256 清单，仅提取指定二进制。Python 标准库负责制品清单、版本与提交判据，不另实现 GitLab 认证、S3 签名或多段上传协议。Windows 与 macOS 的 CI 入口复用既有测试、构建和独立制品验收脚本。下载后端及费用边界见[运维说明](OPERATIONS.md#gitlab-发布与下载后端)。
+`fetch_release_tools.py` 从固定版本官方发行站读取 SHA-256 清单，仅提取指定二进制。Python 标准库负责制品清单、版本与提交判据，不另实现 GitLab 认证、S3 签名或多段上传协议。镜像与费用边界见[运维说明](OPERATIONS.md#下载镜像与-gitgud-备份)。
 
-CI 大产物中转复用相同的 rclone 1.75.2 与官方 [R2 S3 适配](https://developers.cloudflare.com/r2/examples/rclone/)，覆盖 Linux amd64、macOS arm64/x86_64 与 Windows amd64；MIT 许可，仅构建期使用。传输、校验和多段上传由 rclone 负责，Peach 只维护流水线身份、输出路径白名单、SHA-256 清单与桶容量预算。macOS 只传 DMG 和构建清单，展开应用保留在构建机器。GitLab job artifacts 只传 JSON 清单；Generic Package 的单文件配额不能保证前置代理接受同等大小的请求。官方 rclone 归档名称与校验清单按实际输入核验，大文件往返使用独立临时仓库验证，不将传输测试当作正式制品验收。无新增 Python 依赖。源码获取复用共享 User-Agent 与 Peach HTTPX 客户端，针对连接中断、超时及暂时性 HTTP 错误最多尝试三次，完成 SHA-256 校验后才登记缓存；可独立构建的对应源码包使用标准库 urllib，包含共享请求标识及其许可证。
+R2 镜像的传输复用相同的 rclone 1.75.2 与官方 [R2 S3 适配](https://developers.cloudflare.com/r2/examples/rclone/)，固定版本归档覆盖 Linux amd64、macOS arm64/x86_64 与 Windows amd64；MIT 许可，仅构建期使用。传输、校验和多段上传由 rclone 负责，Peach 只维护版本目录、SHA-256 清单与桶容量预算。Generic Package 的单文件配额不能保证前置代理接受同等大小的请求，所以 GitGud 备份在它自己的 runner 上传。官方 rclone 归档名称与校验清单按实际输入核验。无新增 Python 依赖。源码获取复用共享 User-Agent 与 Peach HTTPX 客户端，针对连接中断、超时及暂时性 HTTP 错误最多尝试三次，完成 SHA-256 校验后才登记缓存；可独立构建的对应源码包使用标准库 urllib，包含共享请求标识及其许可证。
 
-细粒度凭据缺少公开 CI 元数据的读取权限时，发版查询可在官方 API 上进行一次匿名 GET，复用 HTTPX、Peach 代理与项目共用 User-Agent；不扩大凭据权限，也不携带本机认证头。私有资源仍须通过服务端权限检查。
+细粒度凭据缺少公开项目元数据的读取权限时，GitGud 接口查询可在官方 API 上进行一次匿名 GET，复用 HTTPX、Peach 代理与项目共用 User-Agent；不扩大凭据权限，也不携带本机认证头。私有资源仍须通过服务端权限检查。
 
 外部 HTTP 请求的连接策略复用 `peach_proxy.client_options`，客户端使用固定的 HTTPX 0.28.1（BSD-3-Clause）与 curl_cffi 0.16.3（MIT），没有新增依赖。共享 `HttpxTransport`、浏览器指纹传输、字幕、PikPak、更新、模型与维护脚本使用同一策略；libcurl 通过 `NOPROXY` 明确表达直连及自定义代理，避免继承相反的环境例外。Sentry 2.72.0 的事件、限流与回执仍由 SDK 维护，最终请求复用 HTTPX，保持测试禁发、无重试和无重定向。临时本机代理验证两种传输的实际请求路径；下载大小、SHA-256、重试次数和独立源码归档继续由行为回归核对。无需引入额外代理库或全局改写第三方网络函数。来源显式直连、网盘挂载、本机控制接口和独立工具的边界见[来源连接设置](SOURCING.md)。
 

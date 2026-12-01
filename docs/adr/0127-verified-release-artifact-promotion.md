@@ -3,6 +3,7 @@
 - 状态：已采纳
 - 日期：2026-10-26
 - 关系：修订 [ADR-0121](0121-release-rehearsal-and-atomic-publication.md) 的标签重新构建与演练回收方式
+- 修订：GitLab 的产物暂存与晋级已删除，只保留 GitHub 的晋级方式，见 [ADR-0182](0182-github-only-release-pipeline.md)。
 
 ## 背景
 

@@ -1,6 +1,7 @@
 # ADR-0119：主线推送按改动选测，版本标签跑三平台全量
 
 - 状态：已采纳；第四条由 [ADR-0121](0121-release-rehearsal-and-atomic-publication.md) 修订：三平台全量移到版本提交的发布演练里跑，标签流水线只构建和发布
+- 修订：GitGud 主线流水线与平台敏感用例清单已删除，基线判定继续供 GitHub 的 Test 使用，见 [ADR-0182](0182-github-only-release-pipeline.md)。
 - 日期：2026-10-24
 - 关系：补充 [ADR-0012](0012-version-and-update-boundary.md)「版本号跟发布走」修订里「Test 没绿绝不打标签」一句：主线 Test 绿表示改动域与平台敏感用例通过，三平台全量改由标签流水线把关，其余照旧
 
