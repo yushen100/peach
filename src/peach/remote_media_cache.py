@@ -112,7 +112,7 @@ class RemoteMediaCache:
                     yield chunk
         return StreamingResponse(body(), status_code=206, headers=response_headers)
 
-    def stream(self, key: str, request, fetch, *, headers=None):
+    def stream(self, key: str, request, fetch, *, headers=None, on_complete=None):
         """流式写入不等待整片下载；中断、长度不符与错误页不成为缓存命中。"""
         hit = self.response(key, request, headers=headers)
         if hit is not None:
@@ -169,7 +169,7 @@ class RemoteMediaCache:
             def body():
                 try:
                     yield from self._capture_response(slot, upstream, forwarded, accepted=accepted,
-                        content_range=content_range, complete_range=complete_range)
+                        content_range=content_range, complete_range=complete_range, on_complete=on_complete)
                 finally:
                     close()
             return StreamingResponse(body(), status_code=upstream.status_code, headers=forwarded,
@@ -178,7 +178,7 @@ class RemoteMediaCache:
             close()
             raise
 
-    def _capture_response(self, slot, upstream, headers, *, accepted, content_range, complete_range):
+    def _capture_response(self, slot, upstream, headers, *, accepted, content_range, complete_range, on_complete=None):
         """安装一次完整传输的字节与范围信息，未完成的临时文件由原子写入清除。
 
         数据文件每次用新名字，sidecar 最后写并记下文件名：读者看到的要么是上一对完整的文件，
@@ -239,6 +239,9 @@ class RemoteMediaCache:
                 previous.unlink(missing_ok=True)
             except OSError:
                 pass
+        mime = headers.get("content-type", "").partition(";")[0].strip().lower()
+        if on_complete is not None and slot.name == "full" and mime.startswith("video/"):
+            on_complete()
 
     def stored_bytes(self, key: str) -> bytes | None:
         """读取已完整安装的图片字节，未命中时由调用方决定来源读取。"""

@@ -249,7 +249,7 @@ it('没有播放时间记录时看过那一层不出热力图，留一张说明�
   await click(tabNamed(host, '看过'));
   expect(host.querySelector('[role=tabpanel] svg[role=img]')).toBeNull();
   expect(host.querySelector('[role=tabpanel] section[aria-label="播放时间"] p')?.textContent)
-    .toBe('开始播放后，这里会显示播放落在一周的哪些时段。');
+    .toBe('播放视频后即可按时段统计。');
 });
 
 it('全是 0 的分布图与没有分段的径向图都换成说明卡', async () => {
@@ -259,8 +259,8 @@ it('全是 0 的分布图与没有分段的径向图都换成说明卡', async (
   }));
   const panel = host.querySelector('[role=tabpanel]')!;
   expect(panel.querySelector('section[aria-label="媒体库"] p')?.textContent)
-    .toBe('把媒体目录归进媒体库后，这里会按库显示视频数。');
-  expect(panel.querySelector('section[aria-label="画质"] p')?.textContent).toBe('读取视频分辨率后，这里会显示画质分布。');
+    .toBe('先将媒体目录分配给媒体库。');
+  expect(panel.querySelector('section[aria-label="画质"] p')?.textContent).toBe('需先读取视频分辨率。');
 });
 
 it('计数取不到时读「未知」，不白屏也不读成 NaN', async () => {

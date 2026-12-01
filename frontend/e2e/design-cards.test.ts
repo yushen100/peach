@@ -654,7 +654,7 @@ describe('设计决定：作品卡、管理页与复核', () => {
           }
         });
         const opener = page.locator('#tutorialBtn');
-        const invitation = page.locator('.peach-guide-popover').getByRole('heading', { name: '从这里打开新手教程' });
+        const invitation = page.locator('.peach-guide-popover').getByRole('heading', { name: '新手教程' });
         await invitation.waitFor();
         assert.ok(await opener.evaluate(node => node.classList.contains('driver-active-element')));
         await page.getByRole('button', { name: '反馈', exact: true }).click();

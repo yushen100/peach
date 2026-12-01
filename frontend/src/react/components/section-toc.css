@@ -17,7 +17,7 @@
 [data-section-page=inline]>[data-toc-content] [id]{scroll-margin-top:calc(44px + var(--settings-nav-offset, 0px))}
 [data-inline-toc-toggle]{display:none}
 @media(max-width:1100px){
-  [data-section-page=inline]>[data-section-toc]{position:static;overflow:visible;background:none}
+  [data-section-page=inline]>[data-section-toc]{position:static;z-index:auto;isolation:isolate;overflow:visible;background:none}
   [data-section-page=inline]>[data-section-toc] [data-section-toc-items]{width:100%;min-width:0;flex-wrap:wrap;gap:4px;margin-top:6px}
   [data-section-page=inline]>[data-section-toc] [data-section-toc-items]:not([data-inline-toc-expanded]){display:none}
   [data-section-page=inline]>[data-section-toc] a{white-space:normal}

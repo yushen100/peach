@@ -62,7 +62,7 @@
     "forceHint": "要重新生成就加 --force；它会覆盖这个文件，不动数据。",
     "forceHintInteractive": "要重新生成就跑 `peach init --force`；它会覆盖这个文件，不动数据。",
     "brokenNote": "注意：{{error}}",
-    "brokenRebuilt": "下面这份是按内建默认加环境变量重建的，**没有**继承旧文件里的值。",
+    "brokenRebuilt": "新设置文件使用内建默认值和环境变量。旧文件中的自定义值未保留。",
     "brokenRepeat": "旧文件里自定义过的坐标要在这次命令里用对应参数重新给一遍。",
     "settingsFile": "设置文件：{{path}}",
     "interviewIntro": "首次运行问答：每一题直接回车就接受方括号里的默认值。",
@@ -106,7 +106,7 @@
     "stopping": "正在停止临时链接…"
   },
   "blanks": {
-    "header": "以下坐标是空的（这不是错误，单机部署本来就该空）：",
+    "header": "未配置的项目（单机部署可留空）：",
     "row": "  {{field}} 留空 → {{effect}}；要填就重跑并加 {{flag}}",
     "writerOriginFlag": "--writer-origin https://<writer 的地址>",
     "writerOriginEffect": "reader 不做复核镜像",
@@ -117,7 +117,7 @@
   },
   "next": {
     "header": "\n下一步：",
-    "existing1": "  1. 打开上面那个文件核对一遍，尤其是 [media.mounts] 和 [replication]。",
+    "existing1": "  1. 核对设置文件中的 [media.mounts] 和 [replication]。",
     "existing2": "  2. 重启服务让它生效。这一步之前，运行行为和现在完全一样。",
     "existing3": "  3. `peach token` 取口令：绑局域网地址的服务读不到它就起不来，已经在用的设备也要重新登录一次。",
     "open": "  2. 浏览器打开 http://127.0.0.1:{{port}}/ 确认页面可用。",

@@ -35,7 +35,7 @@ export interface NetworkShape { port: boolean; addresses?: number; networkEditab
 /** 已登录的设备：行数，以及底栏有没有「撤销其他设备」。 */
 export interface DevicesShape { rows: number; manageable: boolean }
 export interface MaintenanceShape {
-  releaseFacts: number; releaseNotes: number; autoUpdateHelp: boolean; startupNote: boolean; desktopNote: boolean;
+  releaseFacts: number; releaseNotes: number; startupNote: boolean; desktopNote: boolean;
   storage: boolean; storageRows: number; storageNotes: number; reporting: boolean; reportingIdle: boolean;
   sharingIdle: boolean; facts: string[]; uninstall: boolean; uninstallHelp: boolean;
 }
@@ -269,7 +269,7 @@ const media = () => {
   const previews = section(t('settings:videoPreviews.title'), row(t('settings:videoPreviews.generate'), t('settings:videoPreviews.generateHelp'))
     + row(t('settings:videoPreviews.timeline'), t('settings:videoPreviews.timelineHelp'), 'ui-configuration-skeleton-select')
     + row(t('settings:videoPreviews.decoder'), t('settings:videoPreviews.decoderHelp'), 'ui-configuration-skeleton-select'));
-  const transcode = section(t('settings:transcoding.title'), row(t('settings:transcoding.mode'), t('settings:transcoding.modeHelp'), 'ui-configuration-skeleton-select')
+  const transcode = section(t('settings:transcoding.title'), row(t('settings:transcoding.mode'), '', 'ui-configuration-skeleton-select')
     + row(t('settings:transcoding.quality'), t('settings:transcoding.qualityHelp'), 'ui-configuration-skeleton-select'));
   const groups: [string, string][] = [[t('settings:libraryFolders.title'), folders]];
   if (shape.cloud) groups.push([t('settings:cloudProxy.title'), cloudProxySkeleton()]);
@@ -313,8 +313,8 @@ const downloads = () => {
     + inputField(t('settings:localDownload.savePath')) + selectField(marked(t('settings:localDownload.mediaRoot')))),
   button(t('settings:cloudDownload.testConnection'), 'secondary') + button(t('settings:shared.saveSettings'))) : '';
   const groups: [string, string][] = [];
-  if (cloud) groups.push([t('settings:cloudDownload.title'), cloud]);
   if (account) groups.push([t('settings:pikpakAccount.title'), account]);
+  if (cloud) groups.push([t('settings:cloudDownload.title'), cloud]);
   groups.push([t('settings:localDownload.title'), local], [t('settings:javBrowser.title'), javBrowserSkeleton()]);
   return configurationGroupsSkeleton(groups);
 };
@@ -410,10 +410,18 @@ const maintenance = () => {
     + footer(button(t('settings:communitySharing.preview'), 'secondary'), chip('5em'));
   const updates = section(t('settings:releaseUpdates.check'), facts(releaseFacts) + (releaseNotes ? stack(help(text('50%')).repeat(releaseNotes), true) : ''),
     button(t('settings:releaseUpdates.check')), { aside: chip('4em'), status: text('5em') })
-    + section(t('settings:autoUpdate.title'), row(t('settings:autoUpdate.autoCheck'), t('settings:autoUpdate.autoCheckHelp')) + row(t('settings:autoUpdate.autoDownload'), t('settings:autoUpdate.autoDownloadHelp')) +row(t('settings:autoUpdate.frequency'), on(shape?.autoUpdateHelp) ? text('12em') : '', 'ui-configuration-skeleton-select'), button(t('settings:shared.saveSettings')));
+    + section(t('settings:autoUpdate.title'),
+      row(t('settings:autoUpdate.autoCheck'), t('settings:autoUpdate.autoCheckHelp'))
+      + row(t('settings:autoUpdate.frequency'), '', 'ui-configuration-skeleton-select')
+      + row(t('settings:autoUpdate.autoDownload'), t('settings:autoUpdate.autoDownloadHelp')),
+    button(t('settings:shared.saveSettings')));
+  const backgroundTasks = section(t('settings:backgroundWork.title'),
+    controlRow(t('settings:backgroundWork.windowLabel'), t('settings:backgroundWork.windowHelp'), block('8em', '36px'))
+    + ['loudness', 'previews', 'timeline', 'images', 'idlePages', 'precompute'].map(key =>
+      row(t(`settings:backgroundWork.${key}`), t(`settings:backgroundWork.${key}Help`))).join(''));
   const runtimeCards = section(t('settings:startup.title'), row(t('settings:startup.launchAtStartup'), t('settings:startup.launchAtStartupHelp')) + row(t('settings:startup.trayOnly'), t('settings:startup.trayOnlyHelp')) +row(t('settings:startup.desktopShortcut'), on(shape?.desktopNote) ? text('12em') : '')
       + (on(shape?.startupNote) ? stack(help(text('60%')), true) : ''), button(t('settings:shared.saveSettings')))
-    + (storage ? section(t('settings:diskUsage.title'), facts([t('settings:shared.dataDirectory'), t('settings:diskUsage.disk')])
+    + (storage ? backgroundTasks + section(t('settings:diskUsage.title'), facts([t('settings:shared.dataDirectory'), t('settings:diskUsage.disk')])
       + (storageRows ? Array.from({ length: storageRows }, () => controlRow(text('6em'), '', text('4em'))).join('') : stack(help(t('settings:diskUsage.emptyHelp')), true))
       + (storageNotes ? stack(help(text('80%')).repeat(storageNotes), true) : ''),
     button(t('settings:diskUsage.changeLocation'), 'secondary') + button(storageRows ? t('settings:diskUsage.measureAgain') : t('settings:diskUsage.measure'))) : '')

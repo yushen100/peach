@@ -5,6 +5,7 @@ import type { PlayerEvents, PlayerSource, QualityLevelList, VideojsFactory, VjsP
 import { interfaceLanguage, t } from '../i18n';
 import { mountPlayerFullscreen } from './fullscreen';
 import { mountVolumeMemory } from './volume-memory';
+import { mountPlaybackLoudness } from './playback-loudness';
 import { mountAutoFullscreen } from './auto-fullscreen';
 import { wirePlayerInteractions } from './touch-controls';
 
@@ -96,6 +97,7 @@ export const createV10Player: VideojsFactory = (video, options) => {
   media.addEventListener('error', () => showError(media.error || video.error), { signal });
   const isFullscreen = mountPlayerFullscreen(root, video, () => emit('fullscreenchange'), signal);
   mountVolumeMemory(video, signal);
+  const setLoudnessSource = mountPlaybackLoudness(video, signal);
   mountAutoFullscreen(root, video, isFullscreen, signal);
   const levels = [] as unknown as QualityLevelList;
   const boundEngines = new WeakSet<HlsEngine>();
@@ -168,6 +170,7 @@ export const createV10Player: VideojsFactory = (video, options) => {
       cancel();
       resetPlaybackWait();
       source = next; failure = null; root.classList.remove('vjs-error');
+      setLoudnessSource(next.src);
       sourceGeneration++; playGeneration++; selectionQueued = false; enabledLevels = []; levels.length = 0;
       const tag = next.type.toLowerCase().includes('dash') ? 'dash-video' : 'hlsjs-video';
       if (media.localName !== tag) {

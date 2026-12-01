@@ -132,6 +132,8 @@ async def remember_subtitles(request: Request, video: str, auto: str = ""):
     try:
         value = json.loads(data)
         saved = await run_in_threadpool(memory.patch, value)
+        if "position" in value:
+            request.app.state.playback_loudness.note_activity()
         payload = await run_in_threadpool(_memory_payload, request, video, saved, auto)
         return JSONResponse(payload, headers={"Cache-Control": "no-store"})
     except (ValueError, TypeError) as error:

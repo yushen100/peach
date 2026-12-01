@@ -1,4 +1,4 @@
-<!-- translated-from: docs/deploy/OPERATIONS.md sha256:4d6ec61fd1b8 -->
+<!-- translated-from: docs/deploy/OPERATIONS.md sha256:8b8f580c2f08 -->
 
 # Daily use and maintenance
 
@@ -216,6 +216,20 @@ Playback and preview settings are under **Library** on the settings page. They'r
 Video quality is classified by the long side of the display size: 3000 and above is 4K, 2000–2999 is 2K, 1800–1999 is 1080P, 1200–1799 is 720P, and everything else is low quality.
 
 The player's progress bar can reuse existing Jellyfin Trickplay files, BIF files exported by Emby, Roku, or Plex, WebVTT image indexes, and HLS and DASH image tracks next to the video. These files are only read, never changed. If a usable preview already exists, Peach doesn't generate another one. For naming and read scope, see [Existing timeline previews](../dev/VIDEO_PREVIEWS.md).
+
+### Loudness normalization
+
+Turn on **Loudness normalization** in playback settings to use measurements for local videos and fully cached Following videos with a single mono or stereo audio track. When a file has no measurement, analysis starts after playback begins and the player applies the result smoothly as soon as it is ready. Changing the source or closing the player stops polling. Direct and compatibility playback use the same measurement for a given file version. Mounted cloud drives and partially cached online videos do not incur an extra read. Safari and browsers on iPhone and iPad play the original audio. External players use their own volume settings.
+
+Peach measures the whole track with FFmpeg’s `ebur128` and applies a fixed gain with the Web Audio `GainNode`, preserving dynamics and the user’s volume setting. It targets −18 LUFS, caps the boost at 6 dB, and accounts for measurement precision when limiting true peaks to −2 dBTP. [Folia playback gain](https://folia-site.cielaniska.top/guide/settings#声音与设备) · [Spotify loudness normalization](https://support.spotify.com/us/artists/article/loudness-normalization/) · [WebKit native HLS audio limitation](https://bugs.webkit.org/show_bug.cgi?id=306493)
+
+### Idle tasks
+
+In settings, under **Background tasks**, choose the tasks and their allowed hours. The schedule follows the Peach host’s clock and can span midnight. A task can start after one minute without web playback activity while library processing is idle. New tasks stop starting when the window closes. Pending work stays queued. The queue also checks whether updates have paused work and whether sufficient disk space is available.
+
+- **Loudness analysis** measures newly imported local videos and newly cached complete Following videos. Playback uses the same results. Playback or library processing interrupts an active measurement. The next idle period restarts that file’s measurement. The queue survives restarts.
+- **Video previews** generate contact sheets and timeline thumbnails for newly imported local videos using the existing frame extraction and cache. An existing usable timeline is kept.
+- **Image thumbnails** cover newly imported photos and new or updated covers and avatars. **Page preparation** uses the same caches as on-demand reads and can also run at startup.
 
 ## File organizing
 

@@ -489,7 +489,7 @@ export function DuplicatesPage({ openItem, toast, failure }: DuplicatesProps) {
           ? <EmptyState icon={STACK} title={t('cleanup:duplicates.noMatches')}
               actions={<Button size="small" onClick={() => setQuery('')}>{t('catalog:shared.clearFilters')}</Button>}>{null}</EmptyState>
         : keptView
-          ? <EmptyState icon={STACK} title={t('cleanup:duplicates.keptEmptyTitle')}>{t('cleanup:duplicates.keptEmptyBody')}</EmptyState>
+          ? <EmptyState icon={STACK} title={t('cleanup:duplicates.keptEmptyTitle')} />
           : <EmptyState icon={STACK} title={t('cleanup:duplicates.emptyTitle')}>{t('cleanup:duplicates.emptyBody')}</EmptyState>}
       {groups.length > 0 && data.total > groups.length
         ? <p className="text-center text-caption-1-regular text-text-secondary">

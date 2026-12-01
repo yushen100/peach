@@ -1091,7 +1091,9 @@ def restore_ledger(request: Request, body: dict[str, Any] = Body(default_factory
 def read_background_work(request: Request, _args=Depends(require_auth)):
     from . import background_work
     local_only(request)
-    return {"precompute": background_work.enabled(request.app.state.web_contract.follow_state_root)}
+    state = request.app.state
+    return {"precompute": background_work.enabled(state.web_contract.follow_state_root),
+            **state.loudness_queue.preferences()}
 
 
 @router.post("/api/configuration/background-work")
@@ -1100,8 +1102,18 @@ def save_background_work(request: Request, body: dict[str, Any] = Body(default_f
     from . import background_work
     local_only(request)
     same_origin(request)
-    value = background_work.save(request.app.state.web_contract.follow_state_root, body.get("precompute"))
-    return {"precompute": value}
+    state = request.app.state
+    root = state.web_contract.follow_state_root
+    idle = background_work.idle_preferences(body)
+    if "precompute" in body or not idle:
+        value = background_work.save(root, body.get("precompute"))
+    else:
+        value = background_work.enabled(root)
+    if idle:
+        state.loudness_queue.configure(idle)
+        if idle.get("loudness_idle") is False or ("window" in idle and not background_work.window_open(idle["window"])):
+            state.playback_loudness.interrupt_background()
+    return {"precompute": value, **state.loudness_queue.preferences()}
 
 
 @router.get("/api/configuration/retention")

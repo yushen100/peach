@@ -21,6 +21,7 @@ import { wirePlayerContextMenu } from './menu';
 import { detailPlayer, setDetailPlayer } from './registry';
 import { playbackKey, resolvePlaybackPosition, stopPlaybackPosition, trackPlaybackPosition } from './progress';
 import { mountVolumeMemory } from './volume-memory';
+import { mountPlaybackLoudness } from './playback-loudness';
 import {
   averageBitrate, bufferedAhead, createBufferMeter, fmtLoadRate, fmtSpeed, PLAYER_PANEL_EVENT,
   playerRequestWaterfall, playerSpeedBits, playerStatsOverlayHtml, playerStatsPlot, pushPlayerStat, streamEntries,
@@ -104,6 +105,7 @@ export async function mountDetailPlayer(
     if (options.nativeVolumeSignal) mountVolumeMemory(video, options.nativeVolumeSignal);
     source().then((next) => {
       if (options.released?.()) return;
+      if (options.nativeVolumeSignal) mountPlaybackLoudness(video, options.nativeVolumeSignal)(next.src);
       video.addEventListener('loadedmetadata', () => {
         if (resume && resume.time > 0) video.currentTime = Math.min(resume.time, realDuration(video.duration) || resume.time);
       }, { once: true });

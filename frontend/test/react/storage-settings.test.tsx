@@ -89,7 +89,7 @@ it('只对可清理类别显示勾选框，关注快照链接到专项清理，�
   expect(snapshots.querySelector('a')?.getAttribute('href')).toBe('/settings/maintenance/repairs#repair-item-follow-evidence');
   expect(snapshots.textContent).toContain('最近 3 份');
   expect(host.querySelector('[data-category="project_archives"]')).toBeNull();
-  expect(host.querySelector('[data-category="previews"]')!.textContent).toContain('不能清理：重建要重新读取整部影片');
+  expect(host.querySelector('[data-category="previews"]')!.textContent).toContain('不能清理：重新生成需读取整部影片');
   expect(box(host, 'logs').disabled).toBe(true);
   expect(host.querySelector('[data-category="logs"]')!.textContent).toContain('没有可以清理的文件');
   expect(host.querySelector('[data-category="playback"]')!.textContent).toContain('清理后再次播放时重新转码');

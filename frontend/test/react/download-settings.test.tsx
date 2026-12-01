@@ -425,7 +425,7 @@ it('PikPak 要人机验证时给出验证页，完成后再登录', async () => 
   await settle();
   const link = host.querySelector<HTMLAnchorElement>('a[href^="https://user.mypikpak.com/captcha"]');
   expect(link?.target).toBe('_blank');
-  expect(host.textContent).toContain('回到这里再点一次「登录」');
+  expect(host.textContent).toContain('在浏览器中完成验证，再点「登录」。');
 });
 
 it('登录之后只显示账号与密码保存与否，可以登出', async () => {
@@ -502,7 +502,7 @@ it('用浏览器登录拉起窗口后轮询，登好就显示登录方式并停�
   await settle();
   expect(receipt).toHaveBeenCalledWith('已登录 PikPak');
   expect(host.textContent).toContain('浏览器登录，由 Peach 续期');
-  expect(host.textContent).not.toContain('登录过期后需要回到这里重新登录');
+  expect(host.textContent).not.toContain('登录过期后需重新登录');
   expect(buttonNamed('登出', host)).not.toBeNull();
   await tick(6000);
   expect(fetcher).toHaveBeenCalledTimes(3);

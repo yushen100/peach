@@ -42,12 +42,10 @@ export function maintenanceShape(data: ConfigurationData): MaintenanceShape {
   const quiet = !updates || (updates.state === 'unchecked' && !updates.checked_at && job === 'idle');
   const releaseNotes = (updates?.package_kind ? 1 : 0)
     + (quiet ? 0 : (updates?.checked_at ? 1 : 0) + (updates?.state === 'unchecked' ? 0 : 1) + (job !== 'idle' ? 1 : 0));
-  const automatic = data.automatic_updates;
   const storage = data.storage;
   return {
     releaseFacts: updates?.package_kind ? 5 : 4,
     releaseNotes,
-    autoUpdateHelp: Boolean(automatic && (!automatic.available || automatic.download_available)),
     startupNote: Boolean(data.startup?.message),
     desktopNote: Boolean(data.startup?.desktop_message),
     storage: Boolean(storage),

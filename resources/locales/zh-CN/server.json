@@ -583,7 +583,7 @@
       "database": {
         "description": "影片、人物、标签与观看记录",
         "label": "数据库",
-        "note": "Peach 的全部资料都在这里，删除就是清空媒体库"
+        "note": "删除账本会清空媒体库的全部资料"
       },
       "downloads": {
         "description": "从资料站下载的封面、头像、厂牌标志与网页缓存",
@@ -601,7 +601,7 @@
         "note": "只清理已归档的日志与崩溃记录，正在写入的保留"
       },
       "other": {
-        "description": "数据目录里不属于以上各类的文件",
+        "description": "数据目录中未归类的文件",
         "label": "其他",
         "note": "Peach 无法判断它们的用途，请自行确认后手动处理"
       },
@@ -613,7 +613,7 @@
       "previews": {
         "description": "从视频抽帧生成的九宫格、海报与进度条预览",
         "label": "预览图",
-        "note": "重建要重新读取整部影片，网盘里的影片会重新下载，所以不在这里清理"
+        "note": "重新生成需读取整部影片，网盘影片还需重新下载"
       },
       "project_archives": {
         "description": "另行保存的项目资料，如构建产物、验收材料和运维备份",
@@ -1591,7 +1591,7 @@
     },
     "desktopUninstall": {
       "deleteDataChoiceRequired": "请选择是否删除 Peach 数据",
-      "sourceInstall": "源码安装请先退出托盘，再手动移除项目；数据目录见下方",
+      "sourceInstall": "源码安装请先退出托盘，再手动移除项目目录",
       "programDirectoryUnsuitable": "程序目录不适合自动卸载",
       "programDataOverlap": "程序与数据目录重叠，请手动卸载",
       "externalDataDirectories": "数据使用了外部或嵌套目录，请保留数据卸载后按目录清单手动清理",
@@ -1847,7 +1847,9 @@
       "qualityRequired": "画质上限只收 {{choices}}"
     },
     "backgroundWork": {
-      "invalidPrecompute": "后台计算设置必须为开启或关闭。"
+      "invalidPrecompute": "启动后准备页面只接受开启或关闭。",
+      "invalidLoudness": "闲时任务设置必须为开启或关闭。",
+      "invalidWindow": "请选择不同的开始与结束时间。"
     },
     "retentionSettings": {
       "choiceInvalid": "{{key}} 只收 {{choices}}",
@@ -1864,7 +1866,7 @@
       "siteMissing": "缺少 {{site}} 的设置",
       "hostNotText": "{{site}} 的地址必须是文字",
       "hostTooLong": "{{site}} 的地址请控制在 {{limit}} 个字符以内",
-      "hostShape": "{{site}} 这里只写域名本身，像 {{example}}"
+      "hostShape": "{{site}} 只需填写域名，例如 {{example}}"
     },
     "gpuLinux": {
       "clientIdMissing": "GPU 驱动未提供可去重的 DRM 客户端编号",
@@ -2544,7 +2546,7 @@
       "yesNo": "填 y 或 n",
       "tooManyAttempts": "「{{prompt}}」连续 {{attempts}} 次没有拿到有效值。",
       "inputEnded": "输入已结束。",
-      "mediaDirDuplicate": "和上面的 {{other}} 重复了",
+      "mediaDirDuplicate": "与 {{other}} 重复",
       "mediaDirNested": "已经在 {{other}} 里面，不用再加"
     },
     "pushDiscovery": {
@@ -2633,7 +2635,7 @@
       "noCacheDirectory": "CloudDrive 未返回缓存目录，请手动填写"
     },
     "downloadsPikpakBrowser": {
-      "browserMissing": "这台电脑上没有找到 Chrome 或 Edge，用不了浏览器登录。可以展开下方用账号密码登录",
+      "browserMissing": "未找到 Chrome 或 Edge。请改用账号和密码登录",
       "proxyWithCredentials": "浏览器登录不支持带凭据的代理地址，请选择系统代理或无需认证的本机代理"
     },
     "taskResources": {
@@ -3304,7 +3306,7 @@
         "lan": "同一局域网的设备"
       },
       "prompt": {
-        "dataRoot": "数据目录（Peach 数据库、缓存和设置文件都放在这里）",
+        "dataRoot": "数据目录（存放 Peach 数据库、缓存和设置文件）",
         "mediaDir": "媒体目录（必须已经存在，可以在外置硬盘上）",
         "moreMediaDir": "再加一个媒体目录（不加就直接回车）",
         "host": "谁可以访问：1 = {{thisDevice}}，2 = {{lan}}",
@@ -3340,7 +3342,7 @@
       "ffmpegToolsMissing": "未找到 {{first}}、{{second}}；转码、媒体信息与缩略图需要 FFmpeg 工具包。"
     },
     "configuration": {
-      "fileManagedNotice": "这个部署由配置文件管理服务；在本机编辑下方的设置文件。",
+      "fileManagedNotice": "请在运行 Peach 的设备上编辑服务配置文件。",
       "sectionUnavailable": "无法读取{{section}}",
       "sectionRetry": "请重新读取；持续失败时导出诊断报告。",
       "tunnelStoppedUnsaved": "临时远程链接已停止；设置文件未能写入，请在本机检查设置文件。",
@@ -4260,7 +4262,7 @@
       "cleanedThenFailed": "已清理{{labels}}，释放 {{size}}；{{error}}",
       "cleanedInUseThenFailed": "已清理{{labels}}，释放 {{size}}；{{failed}} 个文件正在使用，未能删除；{{error}}",
       "relocation": {
-        "docker": "容器的数据目录是宿主机上的数据卷，位置由 compose.yaml 的挂载决定，容器里改不了；在容器里搬走会离开数据卷，重建容器就丢失。请在宿主机上按下面几步迁移",
+        "docker": "数据目录由 compose.yaml 的挂载配置决定。请在宿主机上迁移。移出数据卷的文件会在重建容器时丢失",
         "unmanaged": "迁移要由托盘或无桌面服务（python -m peach.server）停止并重新启动 Peach，当前服务是直接启动的。请改用其中一种方式启动后再迁移；也可以退出 Peach，手动移动数据目录，再将 PEACH_DATA_ROOT 设为新位置",
         "outsideRoot": "部分数据设置在数据目录之外，请退出 Peach 后手动迁移",
         "linked": "部分数据使用了目录链接，请退出 Peach 后手动迁移"
@@ -5140,8 +5142,8 @@
         "mdnsName": {
           "label": "局域网访问地址",
           "help": "选了「同一局域网的设备」之后，其他设备在浏览器里输入这个地址就能打开 Peach。",
-          "standaloneHelp": "其他设备打开这个地址时要加上上面的端口，例如 http://peach.local:8900。",
-          "standaloneWindowsHelp": "其他设备打开这个地址时要加上上面的端口，例如 http://peach.local:8900。如果 Windows 防火墙弹出提示，请允许 Peach 在专用网络上通信。"
+          "standaloneHelp": "其他设备访问时需带上 Peach 的服务端口，例如 http://peach.local:8900。",
+          "standaloneWindowsHelp": "其他设备访问时需带上 Peach 的服务端口，例如 http://peach.local:8900。若 Windows 防火墙弹出提示，请允许 Peach 在专用网络上通信。"
         }
       },
       "posixMediaNote": "填写这台设备实际读取媒体的文件夹；Docker 部署填写容器内目录，例如 /media。",

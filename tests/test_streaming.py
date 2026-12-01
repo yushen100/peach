@@ -5,17 +5,116 @@ import sys
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
+from threading import Event
 from unittest.mock import Mock, patch
 
 from starlette.requests import Request
 
 from peach.streaming import CancellableFileResponse, StreamSessionRegistry
+from peach.background_work import window_open
+from peach.loudness_background import IdleLoudness, LoudnessQueue
 from peach.mp4index import segment_plan
+from peach.playback_loudness import PlaybackLoudness, playback_gain
 from peach.routes_media import hls_segment
 from peach.segments import HlsSegmentService, build_hls_playlist
 from test_mp4repair import DECODE_TO_DISPLAY, edit_list_of, entries, legacy_sidecar, tail_mp4
+
+
+class PlaybackLoudnessTests(unittest.TestCase):
+    def test_idle_window_includes_start_and_excludes_end_across_midnight(self):
+        window = {"start": "23:00", "end": "06:00"}
+        for hour, minute, expected in ((22, 59, False), (23, 0, True), (0, 0, True), (5, 59, True), (6, 0, False)):
+            with self.subTest(hour=hour, minute=minute):
+                self.assertIs(window_open(window, now=datetime(2026, 12, 1, hour, minute)), expected)
+        self.assertFalse(window_open({"start": "01:00", "end": "06:00"}, now=datetime(2026, 12, 1)))
+        self.assertTrue(window_open(None, now=datetime(2026, 12, 1)))
+
+    def test_fixed_gain_uses_target_and_respects_true_peak(self):
+        self.assertEqual(playback_gain(-12, -1), -6)
+        self.assertEqual(playback_gain(-24, -5), 3)
+        self.assertEqual(playback_gain(-30, -25), 6)
+
+    def test_first_play_schedules_measurement_and_reopening_uses_file_generation(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder).resolve() / "clip.mp4"
+            source.write_bytes(b"video")
+            executable = SimpleNamespace(path=Path("ffmpeg"))
+            resolver = SimpleNamespace(ffprobe=lambda: executable, ffmpeg=lambda: executable)
+            service = PlaybackLoudness(resolver, source.parent / "cache")
+            self.addCleanup(service.close)
+            with patch.object(service, "_run", side_effect=[
+                (b'{"streams":[{"channels":2}]}', b""),
+                (b"", b"Summary:\n Integrated loudness:\n I: -24.0 LUFS\n LRA: 0.0 LU\n"
+                      b"True peak:\n Peak: -5.0 dBFS\n"),
+            ]) as run:
+                self.assertEqual(service.result(1, source, source.stat()), (None, "unmeasured"))
+                run.assert_not_called()
+                self.assertEqual(service.result(1, source, source.stat(), prepare=True), (None, "measuring"))
+                service._worker.submit(lambda: None).result(timeout=5)
+                self.assertEqual(service.result(1, source, source.stat()), (2.95, "ready"))
+                self.assertEqual(run.call_count, 2)
+            source.write_bytes(b"replacement video")
+            self.assertEqual(service.result(1, source, source.stat()), (None, "unmeasured"))
+
+    def test_idle_queue_yields_to_playback_and_reuses_the_playback_result_after_retry(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            source = root / "clip.mp4"
+            source.write_bytes(b"video")
+            queue = LoudnessQueue(root / "ledger.db")
+            queue.enqueue((1,))
+            self.assertFalse(queue.path.exists())
+            queue.set_enabled(True)
+            queue.enqueue((1,))
+            queue = LoudnessQueue(root / "ledger.db")
+            clock = Mock(return_value=1000)
+            executable = SimpleNamespace(path=Path("ffmpeg"))
+            resolver = SimpleNamespace(ffprobe=lambda: executable, ffmpeg=lambda: executable)
+            available = Mock(return_value=True)
+            entered = Event()
+            cancelled = Event()
+            pending = Mock(returncode=1)
+
+            def communicate(**_kwargs):
+                entered.set()
+                if not cancelled.wait(5):
+                    raise TimeoutError("no playback interruption")
+                return b"", b""
+
+            pending.communicate.side_effect = communicate
+            pending.kill.side_effect = cancelled.set
+            with patch("peach.playback_loudness.monotonic", clock):
+                service = PlaybackLoudness(resolver, root / "cache")
+                self.addCleanup(service.close)
+                idle = IdleLoudness(queue, service, lambda _key: (source, source.stat()), available)
+                idle.step()
+                self.assertIsNone(idle.current)
+                clock.return_value += 60
+                available.return_value = False
+                idle.step()
+                self.assertIsNone(idle.current)
+                available.return_value = True
+                with patch("peach.playback_loudness.subprocess.Popen", return_value=pending):
+                    idle.step()
+                    self.assertTrue(entered.wait(5))
+                    service.note_activity()
+                    self.assertFalse(idle.current[1].result(timeout=5))
+                    idle.step()
+                self.assertIsNotNone(queue.first())
+                self.assertEqual(service.result(1, source, source.stat()), (None, "unmeasured"))
+                clock.return_value += 60
+                with patch.object(service, "_run", side_effect=[
+                    (b'{"streams":[{"channels":2}]}', b""),
+                    (b"", b"Integrated loudness:\n I: -24.0 LUFS\nTrue peak:\n Peak: -5.0 dBFS\n"),
+                ]):
+                    idle.step()
+                    self.assertTrue(idle.current[1].result(timeout=5))
+                    idle.step()
+                self.assertIsNone(queue.first())
+                self.assertEqual(service.result(1, source, source.stat()), (2.95, "ready"))
 
 
 async def _collect(response, requested: bytes | None, method: str = "GET"):
@@ -71,7 +170,7 @@ class HlsDisconnectTests(unittest.IsolatedAsyncioTestCase):
         self.addCleanup(executor.shutdown)
         self.state = SimpleNamespace(
             hls_service=self.service, stream_sessions=self.registry,
-            hls_plan_executor=executor,
+            hls_plan_executor=executor, playback_loudness=Mock(),
         )
         self.child_code = "import time; time.sleep(60)"
 

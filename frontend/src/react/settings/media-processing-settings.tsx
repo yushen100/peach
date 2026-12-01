@@ -77,7 +77,7 @@ export function PlaybackTranscodeSettings({ receipt }: { receipt(message: string
   return (
     <Section guide="transcode" title={t('settings:transcoding.title')}>
       <Rows>
-        <SettingsRow label={t('settings:transcoding.mode')} description={t('settings:transcoding.modeHelp')}>
+        <SettingsRow label={t('settings:transcoding.mode')}>
           <div id="playbackAccelerationSetting">
             <Select aria-label={t('settings:transcoding.mode')} selectedKey={policy.data?.playback_acceleration || 'auto'}
               isDisabled={blocked}

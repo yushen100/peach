@@ -15,6 +15,7 @@ export interface PlayerSettings {
   miniplayer: boolean;
   pictureInPictureMode?: PictureInPictureMode;
   detailAutoplay: boolean;
+  playbackLoudness?: boolean;
   afterPlayback?: AfterPlayback;
   /** 没手动选过字幕的影片，打开时自动选同目录的中文字幕（#428），默认关。 */
   autoChineseSubtitles?: boolean;

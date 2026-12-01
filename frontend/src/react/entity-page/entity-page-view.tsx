@@ -505,8 +505,6 @@ function WorksEmpty({ filtered, onShowAll, onOnline }: { filtered: boolean; onSh
   ) : (
     <EmptyState icon={spriteGlyph('film')} title={t('catalog:entityPage.noVideos')}
       actions={onOnline ? <Button size="small" onClick={onOnline}>{t('catalog:entityPage.viewOnline')}</Button>
-        : <ButtonLink size="small" href="/">{t('catalog:entityPage.browseCollection')}</ButtonLink>}>
-      {t('catalog:entityPage.noVideosHint')}
-    </EmptyState>
+        : <ButtonLink size="small" href="/">{t('catalog:entityPage.browseCollection')}</ButtonLink>} />
   );
 }

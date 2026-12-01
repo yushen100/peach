@@ -16,6 +16,7 @@ import { ensureVideojs } from './videojs';
 import { mountPlayerSubtitles } from './controls';
 import { playbackKey, playbackPosition, stopPlaybackPosition, trackPlaybackPosition } from './progress';
 import { mountVolumeMemory } from './volume-memory';
+import { mountPlaybackLoudness } from './playback-loudness';
 import { SubtitleSession } from './subtitle-memory';
 import { mountCaptionStyle } from './subtitle-style';
 import { mountPlaybackRate, playerMemory, qualityPixels, setAdaptiveQuality } from './memory';
@@ -60,7 +61,9 @@ export function mountImmersePlayer(video: HTMLVideoElement, options: ImmersePlay
     // 播放器脚本拉不到时退回原生 video；原生元素播不了分片，只能直读。
     if (!vjs) {
       mountVolumeMemory(video, playback.signal);
-      video.src = (segmented ? direct : source).src;
+      const nativeSource = (segmented ? direct : source).src;
+      mountPlaybackLoudness(video, playback.signal)(nativeSource);
+      video.src = nativeSource;
     }
     else {
       const mounted = vjs(video, BARE);

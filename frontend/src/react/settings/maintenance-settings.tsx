@@ -99,28 +99,24 @@ export function AutomaticUpdates({ initial, receipt }: { initial: AutomaticUpdat
       { mode, interval_hours: hours }, 'POST', signal), () => receipt(t('settings:shared.settingsSaved')));
   };
 
-  const help = !initial.available
-    ? t('settings:automaticUpdates.needsTray')
-    : initial.download_available
-      ? t('settings:automaticUpdates.confirmInstall')
-      : undefined;
+  const checkHelp = t(initial.available ? 'settings:autoUpdate.autoCheckHelp' : 'settings:automaticUpdates.needsTray');
   return (
     <Section id="automaticUpdates" guide="automatic-updates" title={t('settings:autoUpdate.title')} onSubmit={submit}>
       <Rows>
-        <SettingsRow label={t('settings:autoUpdate.autoCheck')} description={t('settings:autoUpdate.autoCheckHelp')}>
+        <SettingsRow label={t('settings:autoUpdate.autoCheck')} description={checkHelp}>
           <Switch aria-label={t('settings:autoUpdate.autoCheck')} isSelected={mode !== 'off'} isDisabled={!initial.available}
             onChange={(on) => setMode(on ? 'check' : 'off')} />
+        </SettingsRow>
+        <SettingsRow label={t('settings:autoUpdate.frequency')}>
+          <Select aria-label={t('settings:autoUpdate.frequency')} selectedKey={String(hours)} isDisabled={!initial.available || mode === 'off'}
+            onSelectionChange={(key) => { if (key !== null) setHours(Number(key)); }}>
+            {INTERVALS.map(([key, name]) => <SelectItem key={key} id={key}>{name}</SelectItem>)}
+          </Select>
         </SettingsRow>
         <SettingsRow label={t('settings:autoUpdate.autoDownload')} description={t('settings:autoUpdate.autoDownloadHelp')}>
           <Switch aria-label={t('settings:autoUpdate.autoDownload')} isSelected={mode === 'download'}
             isDisabled={!initial.available || !initial.download_available || mode === 'off'}
             onChange={(on) => setMode(on ? 'download' : 'check')} />
-        </SettingsRow>
-        <SettingsRow label={t('settings:autoUpdate.frequency')} description={help}>
-          <Select aria-label={t('settings:autoUpdate.frequency')} selectedKey={String(hours)} isDisabled={!initial.available || mode === 'off'}
-            onSelectionChange={(key) => { if (key !== null) setHours(Number(key)); }}>
-            {INTERVALS.map(([key, name]) => <SelectItem key={key} id={key}>{name}</SelectItem>)}
-          </Select>
         </SettingsRow>
       </Rows>
       {action.error ? <Stack divided><ErrorText>{action.error}</ErrorText></Stack> : null}

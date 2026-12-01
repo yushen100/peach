@@ -345,6 +345,40 @@ OPTIONAL_AGGREGATES = (("/api/taste", {"window": "all"}), ("/api/review", {}),
 WARMUP_STOP_SECONDS = 15.0
 
 
+def _idle_media_worker(state, config, resolver, stop):
+    """把闲时队列接到当前实例的媒体服务、播放活动和资料处理状态。"""
+    from .web_idle_work import IdleWork
+    from .library_processing import ProcessingBusy
+    from .loudness_background import IdleLoudness
+    from .playback_loudness import cached_video, local_video
+    from .remote_media_cache import cache_for
+    from .storage_budget import CapacityGuard
+    from .update_tasks import is_pausing
+
+    contract = state.web_contract
+    processing = ProcessingBusy(config)
+
+    def stopping():
+        return stop.is_set() or not state.ledger_background_ready
+
+    def locate(key):
+        if isinstance(key, int):
+            return local_video(state.media_engine, key)
+        return cached_video(cache_for(contract), key)
+
+    def available():
+        return (not stopping() and not is_pausing(contract.db_path) and processing.ready()
+                and resolver.ffmpeg() is not None and resolver.ffprobe() is not None)
+
+    derived = IdleWork(
+        state.loudness_queue, contract, config, state.media_engine, resolver, CapacityGuard(config),
+        idle=state.playback_loudness.background_ready, writable=lambda: _writer(state.sync),
+        stopping=stopping, aggregates=OPTIONAL_AGGREGATES, photo=state.photo_service,
+        cover=state.cover_small_thumb_service, avatar=state.entity_thumb_service,
+    )
+    return IdleLoudness(state.loudness_queue, state.playback_loudness, locate, available, other_work=derived)
+
+
 def _prune_ledger_backups(settings: PeachSettings) -> None:
     """账本旁的写入前备份按保留份数清退，规则与托盘启动时同一份（`ledger_backups.prune`）。
 
@@ -789,6 +823,10 @@ def create_app(
                                                     edge=COVER_SMALL_THUMB_EDGE,
                                                     quality=COVER_SMALL_THUMB_QUALITY)
     transcode_service = TranscodeService(resolver, settings.transcode_root, state_root=settings.follow_state_root)
+    from .loudness_background import LoudnessQueue
+    from .playback_loudness import PlaybackLoudness
+    playback_loudness = PlaybackLoudness(resolver, settings.follow_state_root / "playback-loudness-v1")
+    loudness_queue = LoudnessQueue(settings.db_path)
     header_repairs = HeaderRepairStore(settings.transcode_root, resolver, runs=contract.task_runs)
     # 分片计划按会话记住（`SessionPlans`），这里只跑没记过的那一次；一次可能要等 ffprobe，
     # 两个线程时两部探不动的片子就让所有会话的分片排队。
@@ -921,6 +959,9 @@ def create_app(
         warmup = asyncio.create_task(warm_startup_entries())
         aggregate_stop = asyncio.Event()
         aggregate_warmup = asyncio.create_task(_warm_ledger_aggregates(ledger_ready, contract, aggregate_stop))
+        loudness_stop = asyncio.Event()
+        idle_loudness = _idle_media_worker(_app.state, settings_file.active(), resolver, loudness_stop)
+        loudness_work = asyncio.create_task(idle_loudness.run(loudness_stop))
         if mdns is not None:
             try:
                 with startup_diagnostics.stage("mdns"):
@@ -933,6 +974,9 @@ def create_app(
         try:
             yield
         finally:
+            loudness_stop.set()
+            await loudness_work
+            await asyncio.to_thread(playback_loudness.close)
             resource_sampling.cancel()
             usage_reporting.cancel()
             await asyncio.gather(usage_reporting, return_exceptions=True)
@@ -1003,6 +1047,8 @@ def create_app(
     app.state.cover_thumb_service = cover_thumb_service
     app.state.cover_small_thumb_service = cover_small_thumb_service
     app.state.transcode_service = transcode_service
+    app.state.playback_loudness = playback_loudness
+    app.state.loudness_queue = loudness_queue
     app.state.header_repairs = header_repairs
     app.state.hls_plan_executor = hls_plan_executor
     from .segments import SessionPlans

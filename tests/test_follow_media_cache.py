@@ -81,6 +81,7 @@ class RemoteMediaCacheTests(unittest.IsolatedAsyncioTestCase):
         self.root = Path(self.temp.name).resolve()
         self.cache = RemoteMediaCache(self.root)
         self.calls = 0
+        self.completed = []
         self.status = 200
         self.headers = {"content-type": "video/mp4", "content-length": "10", "set-cookie": "origin=private", "server": "origin"}
         self.payload = b"0123456789"
@@ -88,7 +89,8 @@ class RemoteMediaCacheTests(unittest.IsolatedAsyncioTestCase):
             self.calls += 1
             return httpx.Response(self.status, headers=self.headers, stream=httpx.ByteStream(self.payload))
         def endpoint(request):
-            return self.cache.stream("follow:1:media:0", request, fetch)
+            return self.cache.stream("follow:1:media:0", request, fetch,
+                                     on_complete=lambda: self.completed.append(True))
         self.client = httpx.AsyncClient(transport=httpx.ASGITransport(app=Starlette(routes=[Route("/media", endpoint)])),
                                        base_url="http://test")
 
@@ -109,6 +111,7 @@ class RemoteMediaCacheTests(unittest.IsolatedAsyncioTestCase):
         head = await self.client.head("/media")
         self.assertEqual(head.content, b"")
         self.assertEqual(self.calls, 1)
+        self.assertEqual(self.completed, [True])
 
     async def test_metadata_write_recovers_after_the_cache_folder_keeps_disappearing(self):
         real = remote_media_cache.atomic_write_text
@@ -160,6 +163,7 @@ class RemoteMediaCacheTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.calls, 1)
         self.assertIsNone(self.cache.stored("follow:1:media:0", "bytes=6-9"))
         self.assertIsNone(self.cache.stored("follow:1:media:0"))
+        self.assertEqual(self.completed, [])
 
     async def test_content_encoding_is_preserved_for_disk_replay(self):
         self.payload = gzip.compress(b"0123456789")

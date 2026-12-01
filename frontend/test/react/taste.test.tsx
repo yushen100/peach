@@ -207,7 +207,7 @@ it('没有名次的榜给一句怎么补，不重复「暂无足够证据」', a
   await click([...host.querySelectorAll('[role=tab]')].find((tab) => tab.textContent === '创作者') ?? null);
   const panel = [...host.querySelectorAll('[role=tabpanel]')].at(-1)!;
   expect(panel.textContent).toContain('记录还不够');
-  expect(panel.textContent).toContain('在 Peach 里播放或评价作品后，这里会列出对应的创作者。');
+  expect(panel.textContent).toContain('在 Peach 中播放或评价作品后，可查看相关创作者。');
 });
 
 it('雷达半径按平方根刻度：最大的维度落在外圈，浮层读的仍是原始次数', async () => {

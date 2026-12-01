@@ -37,7 +37,8 @@
 | `typography` | `5b7eca25350829755eb15cb474ab009fd1f8b929e62d54182f648b4f2e97bf8e` | `styles/typography.css` |
 | `cx` | `d118c2ace1454a92fbfb69ad0d03b2916fece06ef5102ae26dcedaa6da2e390c` | `utils/cx.ts` |
 | `button` | `89cc2c176d1d94d481bbfc6e34f233ccf109c10d319533cc7c1e98923b6e7d69` | `components/base/buttons/button.tsx` |
-| `input` | `ac1e66c9ed15f9db2750dd528bc894c856ac84e79f72ff4acb96f14b1ab9c249` | `components/base/input/{input,label,hint-text}.tsx` |
+| `input`（2026-12-01） | `7d99eac9c1a33623257e410beaeb3af5a2bc261a1c7056742028bed6ecc12fd9` | `components/base/input/{input,label,hint-text}.tsx` |
+| `time-field`（2026-12-01） | `d46f0a4ed38ad926ecbcc1eea533abbf96c3add17576658970d6d61bf18d2f8a` | `components/base/time-field/time-field.tsx` |
 | `checkbox` | `6210fdb4c54aab6dd89db3ae1bc387596a2dbacde62896aecaa2a7e15ece859c` | `components/base/checkbox/{checkbox,checkbox-glyph}.tsx` |
 | `settings-modal` | `eb01742ca56daa473f042244176cd697fc20010ab18f680e3a3a8012d69f6c5b` | `components/application/settings/settings-rows.tsx` |
 | `switch` | `3412c1910b2fa7f5d17404bf50bd2503e9ca097cf9d741366379cf18e09ebeb6` | `components/base/switch/switch.tsx` |
@@ -59,6 +60,7 @@
 | Notification Center | `../components/board-notification-center.tsx` 采用上游分段筛选、计数、未读和卡片结构，留在 Peach 组件目录适配分类、本地化、通知动作、媒体库玻璃浮层与右对齐重试 | 上游通知类别与文案固定，Peach 统一处理续播、系统问题和任务回执。来源见 `docs/reference-sources.json` 的 `boardui-notification-center` |
 | PillTabList | `../components/pill-tab.tsx` 从公开 `tabs` 条目适配，保留上游测量与 300ms 过渡，增加外部集合宿主的 Portal；`pill-aria-tab-list.tsx` 对接 React Aria，灰色面、行高与焦点沿用 Peach 语义样式 | React Aria 的集合只接收选项；装饰层通过 Portal 加入同一宿主，不参与集合。来源、原始 SHA-256 与消费范围见 `docs/reference-snapshots/boardui-settings-tabs.md` |
 | 设置行分隔线 | 配置页与设置弹层沿用 `SettingsCard` 的左侧 12px 内缩、右侧通到卡片边缘；`../settings/section.tsx` 的行组标记由 `configuration-page.css` 连接相邻行组 | 设置项由独立组件组合时，组与组之间仍保留一条分隔线；底部操作栏使用通栏线 |
+| 闲时任务开关 | `../settings/background-work-settings.tsx` 以设置行的布局和 `Switch` 绑定文字编辑键 | 注册表的 `SettingsRow` 只接受字符串 |
 | `globals`（`693885494e6f229637fe118852efbfb3df820dd8d174a2a7e47f65dadfcd96bf`） | 不复制整份；用到的 `check-draw` 动画、根元素的字体平滑和 `.bui-table` 那一组规则逐字搬进 `../styles.css`，作用域是 `.peach-react` | 整份 `@import "tailwindcss"` 会把 Preflight 和 `html`、`body` 的底色铺到整页，未迁移页面仍由旧样式表绘制。`table` 条目的外观全在 `globals.css` 里（React Aria 的集合组件包不进自定义组件），不搬就只剩一张没有边线和字阶的裸表 |
 | `data-table`（`7bb73a6cd099b9b16390e5fe00f8ba2d55b5ef96c1e8f90a056168cd2e3235e6`） | 不复制；表格视图用 `table` 条目的 `Table` 配 `@tanstack/react-table`，列定义、排序、行选择与分页写在 `../follow-manage/` 里 | 该条目是 `registry:block`，只有一份 `docs/examples/data-table-example.tsx` 示例，依赖的 avatar、segmented-control、status-dot、tooltip 等条目 Peach 都没有；它演示的正是「`table` 加 TanStack Table」这套接法 |
 | Modal | `../components/modal-frame.tsx` 组合 React Aria，过渡取公开 `modal` 条目 | Peach 保留尺寸、遮罩色、Portal 与键盘瞬时关闭。版本见 `docs/reference-sources.json` 的 `boardui-modal` |

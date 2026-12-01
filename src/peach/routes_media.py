@@ -21,7 +21,7 @@ import time
 from functools import partial
 from dataclasses import replace
 from pathlib import Path
-from typing import Iterable
+from typing import Iterable, Literal
 from urllib.parse import quote, urlsplit
 
 import httpx
@@ -41,6 +41,7 @@ from . import (
     social_links, subtitles,
     taste_history, timeline_sheets, web_follow, web_timeline_thumbnails,
 )
+from .playback_loudness import cached_video, local_video
 from .config import GENERATED_DIR, PROJECT_ROOT
 from .entities import resolve_entity_id
 from .fsutil import atomic_path
@@ -391,6 +392,8 @@ def stream(request: Request, id: int, session: str = "", decode: str = "", origi
            args: dict[str, str] = Depends(require_auth)):
     started = time.monotonic()
     state = request.app.state
+    if session and request.method == "GET":
+        state.playback_loudness.note_activity()
     from .error_reporting import local_event
     byte_range = request.headers.get('range', '')
     initial = request.method == 'GET' and (not byte_range or byte_range.startswith('bytes=0-'))
@@ -459,6 +462,8 @@ def stream_plan(request: Request, id: int, session: str = "", mode: str = "", de
         return JSONResponse({"error": "invalid session"}, status_code=400)
     if session and state.stream_sessions.is_cancelled(session):
         return JSONResponse({"error": "stream cancelled"}, status_code=410)
+    if session:
+        state.playback_loudness.note_activity()
     asset = state.media_engine.asset(id)
     plan = state.media_engine.plan_for(asset, mode=mode or "auto")
     # 只有真的能读出关键帧才宣告 HLS，否则客户端会拿到一个必然 404 的播放列表。
@@ -529,6 +534,34 @@ def stream_plan(request: Request, id: int, session: str = "", mode: str = "", de
     return _record_stream_plan(state, id, source_path, result, started, located, capabilities)
 
 
+def _follow_cache_key(item_id: int, media: int | None = None, quality: int | None = None) -> str:
+    return f"follow:{item_id}:media:{media}:quality:{quality}"
+
+
+@router.get("/api/playback-loudness", name="read_playback_loudness")
+@router.post("/api/playback-loudness", name="prepare_playback_loudness")
+def playback_loudness(request: Request, response: Response, id: int, source: Literal["asset", "follow"] = "asset",
+                      media: int | None = None, quality: int | None = None,
+                      args: dict[str, str] = Depends(require_auth)):
+    state = request.app.state
+    response.headers["Cache-Control"] = "private, no-store"
+    unavailable = {"gain_db": None, "status": "unavailable"}
+    identity: str | int = id
+    if source == "follow":
+        with state.database.read_connection() as connection:
+            if FollowStore(lambda: connection).item(id) is None:
+                return unavailable
+        identity = _follow_cache_key(id, media, quality)
+        located = cached_video(cache_for(state.web_contract), identity)
+    else:
+        located = local_video(state.media_engine, id)
+    if located is None:
+        return unavailable
+    path, stat = located
+    gain, status = state.playback_loudness.result(identity, path, stat, prepare=request.method == "POST")
+    return {"gain_db": gain, "status": status}
+
+
 def _record_stream_plan(state, asset_id: int, source: Path, plan: dict, started: float, located: float,
                         decode: frozenset[str] = frozenset()) -> dict:
     from .error_reporting import local_event
@@ -595,6 +628,7 @@ async def hls_segment(request: Request, id: int, index: int, session: str = "", 
         return JSONResponse({"error": "invalid session"}, status_code=400)
     if state.stream_sessions.is_cancelled(session):
         return Response(status_code=410, headers={"Cache-Control": "no-store"})
+    state.playback_loudness.note_activity()
     started = time.monotonic()
     try:
         response = await run_until_disconnect(_hls_segment(request, id, index, session, transcode), request.receive)
@@ -1240,7 +1274,7 @@ def follow_qualities(request: Request, id: int, args: dict[str, str] = Depends(r
         item = FollowStore(lambda: connection).item(id)
     if item is None:
         return JSONResponse({"error": "no such follow item"}, status_code=404)
-    cached = cache_for(state.web_contract).stored(f'follow:{item.id}:media:None:quality:None')
+    cached = cache_for(state.web_contract).stored(_follow_cache_key(item.id))
     size = cached[1]['size'] if cached is not None and cached[1]['status'] == 200 else None
     try:
         resolved = state.follow_media_resolver.resolve(item)
@@ -1266,9 +1300,11 @@ def follow_stream(request: Request, id: int, media: int | None = None,
         item = FollowStore(lambda: connection).item(id)
     if item is None:
         return JSONResponse({"error": "no such follow item"}, status_code=404)
+    if request.method == "GET":
+        state.playback_loudness.note_activity()
     phase = "resolve"
     try:
-        key = f"follow:{item.id}:media:{media}:quality:{quality}"
+        key = _follow_cache_key(item.id, media, quality)
         cache = cache_for(state.web_contract)
         extra = {"content-disposition": _attachment_disposition(item.title, item.media_url or item.url)} if download else None
         cached = cache.response(key, request, headers=extra)
@@ -1281,7 +1317,7 @@ def follow_stream(request: Request, id: int, media: int | None = None,
         extra = {"content-disposition": _attachment_disposition(item.title, target.url)} if download else None
         return cache.stream(key, request,
             lambda: open_upstream(state.http_transport.client, request.method, target, incoming=request.headers),
-            headers=extra)
+            headers=extra, on_complete=lambda: state.loudness_queue.enqueue((key,)))
     except FollowMediaUnavailable as error:
         _report_follow_media_failure(item, error, operation="stream", phase=phase, media_index=media)
         return JSONResponse(error_fields(error), status_code=404)

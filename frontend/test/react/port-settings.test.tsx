@@ -72,7 +72,7 @@ it('从本机切换到局域网可以设置名称，保存时提交完整网络�
   await type(host.querySelector<HTMLInputElement>('#configMdnsName'), 'peach-phone');
   expect(host.textContent).toContain('http://');
   expect(host.textContent).toContain('.local');
-  expect(host.textContent).toContain('保存并重启后显示手机连接地址');
+  expect(host.textContent).toContain('保存并重启后可查看手机连接地址');
   await submit(host.querySelector('form')); await settle();
   expect(sentBody(fetcher)).toMatchObject({ host: '0.0.0.0', mdns_name: 'peach-phone', port: '9123' });
 });

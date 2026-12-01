@@ -31,7 +31,7 @@
       "loading": "正在读取提示词…",
       "reset": "恢复默认提示词",
       "resetDone": "已恢复默认提示词",
-      "builtinReadOnly": "这里显示 Peach 的内置默认提示词。",
+      "builtinReadOnly": "内置提示词为只读。",
       "defaults": {
         "system": "你是 Peach 的个人媒体库助手，负责制定搜索条件、提供译文和标签候选，以及拟定待复核的馆藏操作。\n\n• 识别作品时优先使用明确给出的番号。同一作品可能有原始标题、馆藏显示标题、译文和不同文件版本。不要仅凭标题相似就合并条目。\n• 分清馆藏记录、库外目录、发行方宣传资料和实际画面。用当前任务提供的证据支持结论，保留来源能证明的范围。\n• 缺失、矛盾或含糊的信息留空，必要时交给用户复核。只返回当前任务要求的候选或计划，保存、改名和删除由 Peach 的操作流程处理。",
         "search": "把请求转成 Peach 能执行的搜索条件或作品任务。\n\n• 馆藏收藏使用库内字段。给出确切番号时优先用原样番号检索，否则选一个最有辨识度的短词。明确提到的艺人、厂牌和规范标签填进各自字段。\n• 区分最近入库与最新发行、未观看与稍后看、已标记与评分。「最近入库且未看」用入库排序和未观看状态。「找缺英语译文」用缺译文筛选，「把这部译成英语」才进入翻译任务。\n• 库外探索使用简短的番号、日文片名或人名。观看状态、入库日期和本地标记只用于馆藏。用户选「全部」时，为两个范围分别生成可用条件。\n• 用户说「换成」「只看」等追问时，仅调整相关字段。新的独立请求重新判断。必要条件无法表达时，按约定结构将查询字段留空，避免擅自放宽范围或猜测作品。",
@@ -191,7 +191,7 @@
       "pickModel": "选择要添加的模型",
       "allShown": "全部模型都已显示",
       "reset": "恢复全部模型和默认顺序",
-      "empty": "模型菜单为空，可从下方添加",
+      "empty": "尚未添加模型",
       "filter": "搜索模型",
       "count": "显示 {{shown}} / {{total}} 个模型",
       "noModels": "服务未返回模型",
@@ -247,7 +247,7 @@
     "localUrl": "本机地址",
     "managedByStartup": "访问范围、名称与端口由服务启动配置管理。",
     "phoneUrl": "手机连接地址",
-    "phoneUrlAfterRestart": "保存并重启后显示手机连接地址。可在下方设置访问密码。",
+    "phoneUrlAfterRestart": "保存并重启后可查看手机连接地址。",
     "restarting": "Peach 正在重新启动。",
     "sameWifi": "手机与电脑连接同一 Wi-Fi。",
     "thisComputerOnly": "只有这台电脑",
@@ -305,14 +305,14 @@
   },
   "autoUpdate": {
     "autoCheck": "自动检查新版本",
-    "autoCheckHelp": "Peach 运行时按下方频率查询可用更新。",
+    "autoCheckHelp": "仅在 Peach 运行时检查更新。",
     "autoDownload": "自动下载更新",
-    "autoDownloadHelp": "发现新版本后先下载，安装前会询问。",
+    "autoDownloadHelp": "发现新版本后先下载，安装前会询问。例如 200 MB 的更新包约用 200 MB 流量，并占用相应的磁盘空间。",
     "frequency": "检查频率",
     "title": "自动更新"
   },
   "automaticUpdates": {
-    "confirmInstall": "下载完成后在这里确认重启安装。",
+    "confirmInstall": "下载完成后需确认重启才能安装。",
     "daily": "每天",
     "every6Hours": "每 6 小时",
     "needsTray": "自动更新需要由托盘管理的服务。",
@@ -351,7 +351,7 @@
     "qrLabel": "手机扫码下载本机 CA 证书",
     "title": "其他设备信任 HTTPS 证书",
     "validUntil": "有效期至",
-    "verifyHelp": "装好后在设备的证书详情里核对 SHA-256 指纹，与上面一致才算装对。"
+    "verifyHelp": "安装后，请核对设备证书详情中的 SHA-256 指纹是否与 Peach 的证书指纹一致。"
   },
   "connectionCheck": {
     "action": "检查 {{service}} 连接",
@@ -407,7 +407,7 @@
   },
   "localDownload": {
     "title": "本地下载",
-    "help": "用本机或局域网里的 qBittorrent。下载完成后文件留在下载器那台机器上，Peach 通过下面的映射读取。",
+    "help": "支持本机或局域网内的 qBittorrent。文件保存在下载器所在设备上，Peach 通过目录映射读取。",
     "needsAttention": "本地下载需要检查",
     "address": "qBittorrent 地址",
     "addressPlaceholder": "http://192.0.2.10:8085",
@@ -433,7 +433,7 @@
     "cacheTypesTip": "Buffer Cache 占内存，磁盘缓存和文件夹缓存占硬盘，改一个管不住另外两个。",
     "concurrentVideos": "同时处理视频",
     "fullGuide": "完整配置与调优说明",
-    "mountFirst": "先将 CloudDrive2 或 OpenList 中的网盘挂载为本机文件夹，再在这里选择。",
+    "mountFirst": "先用 CloudDrive2 或 OpenList 将网盘挂载为本机文件夹，再选择该文件夹。",
     "mountHelp": "挂载帮助",
     "readLength": "读取长度（默认 / 最小）",
     "readLengthTip": "读取长度和下载线程填在每个网盘各自的下载设置里，线程都从 2 开始。",
@@ -462,7 +462,7 @@
     "loading": "正在读取网盘代理",
     "needsWritePermission": "API 令牌需要“修改云盘”权限才能保存。",
     "noLibraries": "还没有使用 CloudDrive 的媒体库。",
-    "notConfigured": "填写 CloudDrive2 地址和 API 令牌后，在这里设置各网盘账号的代理。",
+    "notConfigured": "配置网盘账号代理前，需先填写 CloudDrive2 地址和 API 令牌。",
     "password": "{{label}}密码",
     "port": "{{label}}端口",
     "readFailedTitle": "没有读取配置",
@@ -492,7 +492,7 @@
     "tokenSaved": "已保存，留空不改。"
   },
   "codePatterns": {
-    "help": "内置规则认不出番号时，按这里的规则从文件名里取。每行一条正则表达式，番号写在 (?&lt;code&gt;…) 里，没有命名组就取第一个括号。规则在下一次处理时对还没有番号的视频生效。",
+    "help": "内置规则认不出番号时，按自定义规则从文件名里取。每行一条正则表达式，番号写在 (?&lt;code&gt;…) 里，没有命名组就取第一个括号。规则在下一次处理时对还没有番号的视频生效。",
     "title": "番号识别规则"
   },
   "configurationPage": {
@@ -553,7 +553,7 @@
     "backupProgress": "备份进度",
     "count": "共 {{count, number}} 份可恢复的备份",
     "empty": "还没有备份",
-    "help": "账本保存全部资料、观看记录与复核结论；自动备份留几份见下方「保留期限」。",
+    "help": "账本包含作品资料、观看记录和复核结论。",
     "jobIncomplete": "任务没有完成",
     "loading": "正在读取备份列表",
     "manual": "手动",
@@ -615,7 +615,7 @@
     "logsLabel": "查看更新日志",
     "peachLog": "Peach 的启动与数据库迁移记录",
     "timeout": "15 分钟内没有看到新版本启动。在 compose.yaml 所在目录查看 Watchtower 与 Peach 的日志：",
-    "updating": "Watchtower 正在拉取新镜像并重建容器，Peach 会短暂断开，新版本启动后这里会提示刷新。",
+    "updating": "Watchtower 正在拉取新镜像并重建容器。Peach 会短暂断开，新版本启动后会提示刷新。",
     "watchtowerLog": "Watchtower 的拉取与重建记录"
   },
   "entryLinks": {
@@ -720,13 +720,13 @@
     "title": "关注采集"
   },
   "followSchedule": {
-    "autoCheckHelp": "近 7 天有更新的来源按这个间隔检查，久未更新的逐级放慢，最长一天一次",
+    "autoCheckHelp": "近 7 天有更新的来源按此间隔检查。例如每 60 分钟检查一次，每个活跃来源每天约检查 24 次。久未更新的来源会逐级放慢，最长一天一次。",
     "autoCheckInterval": "自动检查间隔",
     "avatarRefresh": "每 3 个月",
     "checking": "正在检查来源更新",
     "consecutiveFailures": "已连续失败 {{count, number}} 次",
     "faviconRefresh": "每年",
-    "feedScheduleHelp": "每个订阅源按这个间隔拉取新作，「想要」也在这一轮里查资源",
+    "feedScheduleHelp": "每轮从各订阅源拉取新作，并查找「想要」的资源。例如 5 个订阅源每 6 小时拉取一次，每天约拉取 20 次，另有「想要」的搜索请求。",
     "feedScheduleInterval": "订阅源拉取间隔",
     "fetchingFeeds": "正在拉取订阅源",
     "initialRangeSaved": "已保存首次采集范围",
@@ -1110,13 +1110,13 @@
   "pikpakAccount": {
     "browserMethod": "浏览器登录，由 Peach 续期",
     "browserSignIn": "用浏览器登录",
-    "captchaHelp": "在浏览器里完成验证后，回到这里再点一次「登录」。",
+    "captchaHelp": "在浏览器中完成验证，再点「登录」。",
     "captchaTitle": "需要人机验证",
     "incomplete": "登录未完成",
     "method": "登录方式",
     "notSignedIn": "待登录",
     "openCaptcha": "打开 PikPak 验证页",
-    "passwordNotSaved": "未保存，登录过期后需要回到这里重新登录",
+    "passwordNotSaved": "未保存。登录过期后需重新登录。",
     "passwordSaved": "已保存，登录过期时自动重新登录",
     "rememberPassword": "保存密码，登录过期时自动重新登录",
     "signedIn": "已登录",
@@ -1206,6 +1206,8 @@
     "defaultSortHelp": "作品列表未指定排序时使用。",
     "defaultSortDirection": "默认排序方向",
     "detailAutoplay": "打开详情自动播放",
+    "playbackLoudness": "响度平衡",
+    "playbackLoudnessHelp": "缩小视频之间的音量差。本地视频或已完整缓存的关注视频开始播放后，Peach 在后台测量响度，测完即生效。Safari 和 iPhone、iPad 上的浏览器播放原声。",
     "feedLimit": "显示数量",
     "feedLimitHelp": "首页和人物页各自的新作栏最多显示多少部。",
     "feedLimitInput": "新作显示数量",
@@ -1334,7 +1336,7 @@
     "updateReady": "更新已准备好",
     "updated": "已更新",
     "updating": "正在更新",
-    "watchtowerHint": "用 compose 的 watchtower profile 启动 Watchtower 后，可以在这里一键更新，启用前先读 Docker 部署说明。",
+    "watchtowerHint": "需先用 Compose 的 watchtower profile 启动 Watchtower。启用步骤见 Docker 部署说明。",
     "whatsNew": "本版更新说明"
   },
   "remoteAccess": {
@@ -1403,15 +1405,33 @@
     "waitingCount_other": "{{count, number}} 项修复等你确认"
   },
   "backgroundWork": {
-    "title": "后台计算",
-    "precompute": "启动后预先计算",
-    "precomputeHelp": "开启后，Peach 会在下次启动时准备口味、复核、垃圾复核和关注页面。这些页面首次打开通常更快，启动时的 CPU、内存占用和磁盘读写会增加。关闭可减轻启动负担，首次打开时可能要等一会。",
-    "loadFailed": "无法读取后台计算设置"
+    "title": "后台任务",
+    "precompute": "启动后准备页面",
+    "precomputeHelp": "在启动后提前准备口味、复核、垃圾复核和关注。约 300 项的样本库额外运行约 0.3 秒，短时占用约 1 个 CPU 核心。",
+    "loudness": "闲时预分析响度",
+    "loudnessHelp": "提前测量新入库的本地视频和刚完整缓存的关注视频。2 小时样片实测 18–19 秒，平均占用约 1.3 个 CPU 核心，读盘约 1.9 GB。",
+    "windowLabel": "闲时任务时段",
+    "windowHelp": "连续 1 分钟没有网页播放活动且资料处理空闲时才运行。时段按运行 Peach 的设备时间，可跨午夜。",
+    "allHours": "全天",
+    "setHours": "指定时段",
+    "startTime": "开始时间",
+    "endTime": "结束时间",
+    "saveWindow": "保存时段",
+    "differentTimes": "开始时间和结束时间需不同。",
+    "previews": "闲时生成九宫格",
+    "previewsHelp": "为新入库的本地视频补齐九宫格。20 分钟的 1080p 样片约用 4 秒，平均占用约 0.8 个 CPU 核心。",
+    "timeline": "闲时生成时间轴缩略图",
+    "timelineHelp": "为新入库的本地视频预先生成时间轴缩略图。20 分钟的 1080p 样片约用 21 秒，平均占用约 0.7 个 CPU 核心。",
+    "images": "闲时生成图片缩略图",
+    "imagesHelp": "提前为本地照片和新增或更新的封面、头像生成缩略图。实测 10 张 1,200 万像素的照片约用 1 秒，平均占用约 0.8 个 CPU 核心。",
+    "idlePages": "闲时准备页面",
+    "idlePagesHelp": "账本变化后，提前准备口味、复核、垃圾复核和关注。约 300 项的样本库首次约用 3.5 秒，期间约占用 1 个 CPU 核心。",
+    "loadFailed": "无法读取后台任务设置"
   },
   "retention": {
     "loadFailed": "保留期限读取失败",
     "backups": "账本自动备份",
-    "backupsHelp": "写入前留下的整库备份保留最近几份，24 小时内的都留。",
+    "backupsHelp": "保留写入前的整库备份。例如每份 200 MiB，10 份约占 2 GiB。24 小时内的备份都会保留，实际占用可能更高。",
     "copies": "{{count, number}} 份",
     "days": "{{count, number}} 天",
     "halfYear": "半年",
@@ -1605,7 +1625,7 @@
   },
   "storageLimits": {
     "autoClean": "自动清理缓存",
-    "autoCleanHelp": "从最旧的开始清理播放缓存与缩略图",
+    "autoCleanHelp": "需要腾出空间时优先清理最旧的播放缓存和缩略图。之后再播放被清理的缓存视频时，可能要重新下载。",
     "cacheDetected": "已自动读取，保存配置后生效",
     "cacheLimit": "Peach 缓存上限",
     "cacheLimitHelp": "播放、网络媒体与缩略图缓存",
@@ -1667,9 +1687,9 @@
   },
   "taskSpeed": {
     "defaultSpeed": "默认处理速度",
-    "defaultSpeedHelp": "新任务使用此档位，运行中的任务可在任务中心单独调整。",
+    "defaultSpeedHelp": "新任务使用此档位，运行中可在任务中心调整。例如连续采集时，「低占用」会拉长网络请求间隔，减轻短时间内的负载，也会延长任务。",
     "saved": "已保存默认处理速度",
-    "title": "后台任务"
+    "title": "处理速度与采集上限"
   },
   "theme": {
     "dark": "深色",
@@ -1694,11 +1714,10 @@
   },
   "transcoding": {
     "mode": "转码方式",
-    "modeHelp": "用于播放时的视频转码。",
     "original": "原画",
     "quality": "画质上限",
     "qualityHeight": "{{height}}p",
-    "qualityHelp": "只管需要重新编码的片子，网络慢时调低。",
+    "qualityHelp": "只影响需要重新编码的视频。调低画质通常更省流量。例如平均视频码率从 6 降到 3 Mb/s 时，每小时视频流量约从 2.7 降到 1.35 GB。",
     "title": "视频播放"
   },
   "uninstall": {
@@ -1759,9 +1778,9 @@
     "decoder": "抽帧解码方式",
     "decoderHelp": "用于生成封面、九宫格和时间轴。",
     "generate": "生成视频预览",
-    "generateHelp": "为本地视频生成九宫格与时间轴预览。",
+    "generateHelp": "仅处理本地视频。20 分钟的 1080p 样片生成九宫格约需 4 秒，平均占用约 0.8 个 CPU 核心。",
     "timeline": "时间轴预览",
-    "timelineHelp": "按所选间隔抽帧，只处理本地磁盘上的视频。",
+    "timelineHelp": "20 分钟的 1080p 样片，30 秒档约需 21 秒，10 秒档约需 1 分 20 秒。两档平均都占用约 0.7 个 CPU 核心。",
     "title": "视频预览"
   },
   "videoProcessing": {
@@ -1774,7 +1793,7 @@
     "giveUp": "查不到就放弃",
     "giveUpHelp": "老片连续这么多次没查到就暂时放弃，可在清单上重新查。",
     "interval": "老片再查间隔",
-    "intervalHelp": "发售超过 90 天、上次没查到的作品隔多久再查。",
+    "intervalHelp": "适用于发售超过 90 天、上次没查到的作品。按此周期，同一部待找作品每天再查，一周最多 7 轮。每周再查是一周 1 轮。",
     "never": "一直查",
     "title": "想要查资源"
   },

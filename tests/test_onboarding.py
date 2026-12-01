@@ -296,7 +296,7 @@ class InterviewTests(_Case):
             port=8900, mdns_name="peach-two"))
         # 媒体目录问完一个就问「再加一个」，回车结束；追加的目录和第一个走同一套校验。
         self.assertEqual([prompt for prompt, _ in ask.seen], [
-            "数据目录（Peach 数据库、缓存和设置文件都放在这里）",
+            "数据目录（存放 Peach 数据库、缓存和设置文件）",
             "媒体目录（必须已经存在，可以在外置硬盘上）",
             "再加一个媒体目录（不加就直接回车）",
             "再加一个媒体目录（不加就直接回车）",
@@ -1487,7 +1487,7 @@ class StandaloneConfigurationTests(_Case):
             duplicate = codes["media_dirs"][1]
             self.assertEqual((duplicate["code"], list(duplicate["params"])), ("errors.onboarding.mediaDirDuplicate", ["other"]))
             self.assertEqual(interface_text.text(f"server:{duplicate['code']}", duplicate["params"], "en"),
-                             f"Duplicates {duplicate['params']['other']} above")
+                             f"Duplicates {duplicate['params']['other']}")
             self.assertEqual(codes["port"], {"code": "errors.onboarding.portInvalid", "params": {}})
         self.assertEqual(before, self.config.path.read_bytes())
 
