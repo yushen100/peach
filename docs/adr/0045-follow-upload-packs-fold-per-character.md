@@ -1,7 +1,8 @@
 # ADR-0045：关注页把同一批连传的短片按角色归成一包
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-09-23
+- 被修订：[ADR-0058](0058-follow-bursts-anchor-on-declared-origins.md)（决策第三条「id 间隔」）
 - 关系：与 [ADR-0028](0028-follow-groups-fold-within-an-author.md)、
   [ADR-0046](0046-follow-booru-bursts-fold-into-one-work.md) 同为读时计算
 

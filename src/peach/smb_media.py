@@ -386,7 +386,11 @@ def resolve(raw, config=None):
 
 
 def input_url(source):
-    """本机路径原样交给工具；SMB 资源生成进程内有效的回环地址。"""
+    """本机路径原样交给工具；SMB 资源生成进程内有效的回环地址。
+
+    不把 `smb://` 直接交给 FFmpeg：原生 SMB 协议要编译期带上，随包与系统的 FFmpeg 不一定有，
+    统一走回环 HTTP Range。
+    """
     resource = resolve(source)
     return _bridge().register(resource) if resource else str(source)
 

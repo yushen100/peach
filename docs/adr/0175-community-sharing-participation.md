@@ -2,7 +2,8 @@
 
 - 状态：已采纳
 - 日期：2026-11-24
-- 关系：修订 [ADR-0173](0173-public-metadata-contributions.md) 与 [ADR-0112](0112-complete-library-sharing.md) 的设置页交互。
+- 修订：[ADR-0112](0112-complete-library-sharing.md)（设置页交互：共建计划使用一个参与入口）
+- 修订：[ADR-0173](0173-public-metadata-contributions.md)（设置页交互：共建计划使用一个参与入口）
 
 设置页在「Peach 共建计划」使用一个参与开关。开启前在同一预览中显示馆藏与偏好研究、公开资料候选的分享范围、用途和本机实际内容。点击「同意并参与」同时确认两类用途，关闭开关停止两类分享。技术诊断单独设置。
 

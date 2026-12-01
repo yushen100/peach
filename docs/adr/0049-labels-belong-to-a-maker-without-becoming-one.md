@@ -1,7 +1,8 @@
 # ADR-0049：label 归属片商，但不当片商处理
 
-- 状态：Accepted；「只有一层」由 [ADR-0051](0051-labels-can-sit-under-a-label.md) 修订
+- 状态：已采纳
 - 日期：2026-09-23
+- 被修订：[ADR-0051](0051-labels-can-sit-under-a-label.md)（「只有一层」：label 可以挂在另一个 label 下面，其余各条不变）
 
 ## 背景
 

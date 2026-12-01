@@ -1,7 +1,8 @@
 # ADR-0006：外部元数据批处理边界
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-08-14
+- 被修订：[ADR-0044](0044-scraping-stack-converges-to-two.md)（「默认查询适配器」与 `REGISTERED_SOURCES` 登记位：登记改到 `SOURCE_SPECS`，链的成员由 `metadata_routes.ROUTES` 决定）
 
 ## 背景
 

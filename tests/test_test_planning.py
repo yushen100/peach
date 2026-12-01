@@ -1198,8 +1198,8 @@ class GateAndFlakyRerunTests(unittest.TestCase):
                   'DOCS = ROOT / "docs"\n'
                   '(worker / "README.zh-CN.md").write_text("fixture")\n'
                   '(ROOT / "README.md").write_text("fixture")\n'
-                  '(DOCS / "TESTING.md").read_text()\n')
-        self.assertEqual(runner.repository_paths_read_by(source), ('docs/TESTING.md',))
+                  '(DOCS / "TRADEMARKS.md").read_text()\n')
+        self.assertEqual(runner.repository_paths_read_by(source), ('docs/TRADEMARKS.md',))
 
     def test_focus_accepts_vitest_files_and_hands_them_to_the_island_suite(self):
         from scripts import test_focus

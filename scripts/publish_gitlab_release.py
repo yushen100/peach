@@ -85,6 +85,7 @@ def gitgud_package_links(root: Path, release: dict, project_url: str) -> list[di
             raise ValueError(t("publish_gitlab_release.packagesNotRegistered"))
         time.sleep(attempt + 1)
     prefix = f"https://{project.netloc}/api/v4/projects/{quote(repo, safe='')}/packages/generic/peach-release/{tag}"
+    # 直链路径带 `/gitgud/` 前缀：`both` 后端在同一 Release 里已登记 R2 的 `/<文件名>`，GitLab 拒收重名的直链路径。
     return [{'name': asset['name'] + ' · GitGud', 'url': prefix + '/' + quote(asset['name']),
              'link_type': 'package', 'direct_asset_path': '/gitgud/' + asset['name']} for asset in assets]
 

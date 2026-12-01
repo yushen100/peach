@@ -1,9 +1,12 @@
 # ADR-0111：私有上下文与账本导出保存在仓库外
 
-- 状态：已接受
+- 状态：已采纳
 - 日期：2026-10-18
-- 修订：ADR-0015 的记录分层、ADR-0073／0075／0106 的种子分发位置
-- 后续决策：实体事实种子的分发位置由 [ADR-0117](0117-public-entity-seed-distribution.md) 修订；私有上下文、账本与媒体的边界继续适用。
+- 修订：[ADR-0015](0015-agent-context-layering.md)（记录分层：公开项目约定与私有运行上下文分开保存）
+- 修订：[ADR-0073](0073-entity-facts-ship-as-a-seed-pack.md)（种子分发位置）
+- 修订：[ADR-0075](0075-seed-pack-refreshes-its-own-rows-and-lands-after-scans.md)（种子分发位置）
+- 修订：[ADR-0106](0106-seed-correction-history-and-explicit-withdrawals.md)（种子分发位置）
+- 被修订：[ADR-0117](0117-public-entity-seed-distribution.md)（实体事实种子的分发位置；私有上下文、账本与媒体的边界继续适用）
 
 ## 决策
 

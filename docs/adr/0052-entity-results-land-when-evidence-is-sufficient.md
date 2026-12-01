@@ -1,8 +1,10 @@
 # ADR-0052：实体层证据充分即落库
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-09-24
-- 修订：ADR-0040 第七条；AGENTS.md「AI 结果只产生候选」那一条
+- 修订：[ADR-0040](0040-tasks-declare-followups-at-the-end.md)（第七条「第一批后继只有补头像一种，只走已有判据」）
+- 被修订：[ADR-0122](0122-seed-performer-names-and-gallery-preparation.md)（自动改规范名的前置条件）
+- 关系：修订 AGENTS.md「AI 结果只产生候选」那一条
 
 ## 背景
 

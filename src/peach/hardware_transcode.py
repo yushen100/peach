@@ -23,6 +23,7 @@ VAAPI_DECODE_CODECS = CUDA_DECODE_CODECS
 D3D11_ADAPTER_PROBES = 4
 BACKENDS = ("auto", "software", "nvenc", "amf", "qsv", "vaapi", "videotoolbox")
 PROBE_TIMEOUT_SECONDS = 10
+#: 探测帧用 640×360：128×128 这类低于 NVENC 最低尺寸的输入会让探测失败，有卡也判成不可用。
 _SYNTHETIC_FRAME = ("-f", "lavfi", "-i", "color=size=640x360:rate=1", "-frames:v", "1")
 _WINDOWS_ENCODER_OUTPUT = {
     "amf": ("-c:v", "h264_amf", "-quality", "speed", "-rc", "cqp", "-qp_i", "21", "-qp_p", "21",

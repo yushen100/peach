@@ -1,7 +1,8 @@
 # ADR-0067：女优资料落 `performer_profile` 单表，avwikidb 只作编号与交叉核对
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-09-25
+- 被修订：[ADR-0074](0074-offsite-single-works-vouch-for-a-cover-face.md)（第六条「两站的图都不作头像」的适用范围）
 
 ## 背景
 

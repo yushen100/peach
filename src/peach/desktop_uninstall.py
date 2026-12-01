@@ -25,7 +25,7 @@ _GENERATED_BACKUP = re.compile(r"config\.toml\.[A-Za-z0-9._-]*?-\d{8}-\d{6}")
 def _generated_backups(root: Path) -> list[Path]:
     """Peach 数据目录里由 Peach 自己写下的设置备份。
 
-    `config.toml.bak` 是 `docs/OPERATIONS.md` 教用户在升级前自己复制的一份，删掉它
+    `config.toml.bak` 是 `docs/deploy/CONFIGURATION.md` 教用户在 `peach init --force` 覆盖前自己复制的一份，删掉它
     等于把回退的路一起删了；只认带时间戳的那种形态，其它未列名文件同样保留。
     """
     return [path.resolve() for path in root.glob("config.toml.*")

@@ -1,8 +1,8 @@
 # ADR-0126：升级时自动处理存量资料与派生缓存
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-10-25
-- 关联：[ADR-0040](0040-tasks-declare-followups-at-the-end.md)、[运行与配置](../OPERATIONS.md#升级后的自动处理)
+- 关联：[ADR-0040](0040-tasks-declare-followups-at-the-end.md)、[运行与配置](../dev/RUNTIME_INTERNALS.md#升级后的自动处理)
 
 ## 背景
 

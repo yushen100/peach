@@ -2,7 +2,8 @@
 
 - 状态：已采纳
 - 日期：2026-11-25
-- 关系：修订 [ADR-0166](0166-javdb-background-reads-are-anonymous.md) 的后台取页规则，沿用账号停用与出口冷却判据
+- 修订：[ADR-0166](0166-javdb-background-reads-are-anonymous.md)（可使用会话的后台入口：本机浏览器登录作为后台会话后备）
+- 关系：沿用账号停用与出口冷却判据
 
 ## 背景
 

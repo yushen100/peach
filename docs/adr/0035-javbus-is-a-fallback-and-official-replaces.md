@@ -1,7 +1,8 @@
 # ADR-0035：javbus 只当备选来源，官方来源单独说话时直接替换现值
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-09-16
+- 修订：[ADR-0033](0033-online-sources-only-fill-empty-fields.md)（「联网来源只补空」：只剩官方来源时直接替换账本现值）
 
 ## 背景
 

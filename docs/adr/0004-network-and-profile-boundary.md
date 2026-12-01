@@ -1,7 +1,8 @@
 # ADR-0004：本地默认、正式联网能力与远程访问边界
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-08-14
+- 被修订：[ADR-0009](0009-restore-verified-mdns-publication.md)（Windows 使用 `DnsServiceRegister` 发布 mDNS 的局部决策）
 
 ## 决策
 

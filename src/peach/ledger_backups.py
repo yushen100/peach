@@ -454,6 +454,7 @@ def _carry_operational(live: Path, saved: Path) -> None:
             names = ", ".join(f'"{name}"' for name in shared)
             connection.execute("DELETE FROM main.task_run")
             connection.execute(f"INSERT INTO main.task_run ({names}) SELECT {names} FROM saved.task_run")
+            # 只查编号存在不够：退回备份后同一编号可能是别的任务，要按任务类型与这条下载的互斥键、后继键核对。
             connection.execute(
                 "UPDATE main.download_task SET postprocess_run_id=NULL WHERE postprocess_run_id IS NOT NULL "
                 "AND NOT EXISTS(SELECT 1 FROM main.task_run t WHERE t.id=postprocess_run_id "

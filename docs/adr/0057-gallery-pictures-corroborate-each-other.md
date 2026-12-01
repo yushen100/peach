@@ -1,8 +1,9 @@
 # ADR-0057：图库两张照片可以替一张封面参照作证
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-09-24
-- 修订：ADR-0056 第二条（判据）
+- 修订：[ADR-0056](0056-gallery-avatars-are-matched-by-cover-faces.md)（第二条「判据」：图库两张照片可以替一张封面参照作证）
+- 被修订：[ADR-0062](0062-gallery-pictures-vouch-for-each-other-without-a-cover.md)（第三条「仍要封面」：没有封面参照时图库两家目录的照片互相作证）
 
 ## 背景
 

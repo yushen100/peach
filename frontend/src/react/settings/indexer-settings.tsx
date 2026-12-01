@@ -113,7 +113,7 @@ function IndexerForm({ initial, receipt }: { initial: State; receipt(message: st
       <Stack>
         <div className="flex min-w-0 flex-col gap-4">
         <Disclosure summary={t('settings:indexers.connectHelp')}><Help>{t('settings:indexers.helpText')}{' '}
-          <ExternalLink href="https://github.com/peach-mitao/peach/blob/master/docs/RESOURCE_SEARCH.md">{t('settings:indexers.setupGuide')}</ExternalLink></Help>
+          <ExternalLink href="https://github.com/peach-mitao/peach/blob/master/docs/guide/RESOURCE_SEARCH.md">{t('settings:indexers.setupGuide')}</ExternalLink></Help>
         </Disclosure>
         {/* 一个索引器收成一行摘要：名称、地址主机、启用与凭据状态；点开才是那几栏输入。
             新加的一行（还没有地址）默认展开。 */}

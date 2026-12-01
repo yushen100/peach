@@ -91,6 +91,7 @@ class RecoveryService:
     def __init__(self, contract, *, available):
         self.contract = contract
         self.available = available
+        # 显式给 UTC：不给时 APScheduler 要读本机 IANA 时区，读不出就连调度器都建不起来。
         self.scheduler = BackgroundScheduler(timezone=timezone.utc)
         self._running_since = None
         self._step = None

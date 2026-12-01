@@ -2,7 +2,8 @@
 
 - 状态：已采纳
 - 日期：2026-11-16
-- 关系：修订 [ADR-0065](0065-cloudflare-sources-load-in-the-local-browser.md) 第二条「自动过不了就把窗口放回屏幕内并顶到前面」与「后果」第三条，以及「不用无头模式」一句；主动登录窗口沿用 [ADR-0093](0093-pikpak-browser-login.md)，不受影响
+- 修订：[ADR-0065](0065-cloudflare-sources-load-in-the-local-browser.md)（第二条的上屏与「不用无头模式」、「后果」第三条：窗口不再自己上屏，另有无窗口模式可选）
+- 关系：主动登录窗口沿用 [ADR-0093](0093-pikpak-browser-login.md)，不受影响
 - 依据：#309 的反馈（验证窗口在用户干别的事时跳到前台）、社区 PR #310（后台采集一律用无窗口浏览器）
 
 ## 背景

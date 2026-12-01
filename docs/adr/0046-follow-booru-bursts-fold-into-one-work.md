@@ -1,9 +1,10 @@
 # ADR-0046：关注页把 booru 上同一作品的连发帖归成一组
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-09-23
-- 关系：放宽 [ADR-0019](0019-site-follow-connectors-and-variant-grouping.md)「booru 条目只靠
-  `group_hint` 合并」，与 [ADR-0028](0028-follow-groups-fold-within-an-author.md) 同为读时计算
+- 修订：[ADR-0019](0019-site-follow-connectors-and-variant-grouping.md)（放宽「booru 条目只靠 `group_hint` 合并」）
+- 被修订：[ADR-0058](0058-follow-bursts-anchor-on-declared-origins.md)（决策「只处理无出处条目、身份只看作品与角色标签」）
+- 关系：与 [ADR-0028](0028-follow-groups-fold-within-an-author.md) 同为读时计算
 
 ## 背景
 

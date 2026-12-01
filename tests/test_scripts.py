@@ -1998,7 +1998,7 @@ class OperationalScriptTests(unittest.TestCase):
         self.assertIn("full|auto|follow|catalog|media|sync|metadata|tooling|delivery|web|checks|core|packaging)", posix)
         # 文档里可以「提到」裸命令来说明它为什么不可信，但绝不能让它单独出现成为一条可照抄的指令。
         # 判据因此不是黑名单，而是：凡出现该命令的行，必须在同一行指向某个正式入口。
-        for relative in ("AGENTS.md", "docs/TESTING.md"):
+        for relative in ("AGENTS.md", "docs/dev/TESTING.md"):
             instructions = (ROOT / relative).read_text(encoding="utf-8")
             self.assertIn("scripts\\test.ps1", instructions)
             self.assertIn("scripts/test.sh", instructions)
@@ -5328,7 +5328,7 @@ class ReleaseDownloadNotesTests(unittest.TestCase):
             rows = [line.split(' | ')[0].lstrip('| ') for line in tables[0].splitlines()[2:]]
             self.assertEqual(rows, ['Windows x64'] * 3 + ['macOS Apple Silicon', 'macOS Intel', 'Docker / NAS'])
             self.assertIn('`longmeidao/peach:1.0.0`', tables[0])
-        self.assertIsNone(re.search(r'[\u4e00-\u9fff]', english.replace('macos-独立测试包', '')))
+        self.assertIsNone(re.search(r'[\u4e00-\u9fff]', english))
 
 
 class GitGudPackageMirrorTests(unittest.TestCase):

@@ -1,8 +1,8 @@
 # ADR-0125：安装包携带独立采集运行环境
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-10-24
-- 取代：[ADR-0043](0043-amane-sites-via-thin-bridge-subprocess.md) 的决策三在桌面与 Docker 分发中的运行环境定位；源码部署仍使用数据目录的独立 venv。
+- 修订：[ADR-0043](0043-amane-sites-via-thin-bridge-subprocess.md)（决策三在桌面与 Docker 分发中的运行环境定位；源码部署仍使用数据目录的独立 venv）
 
 ## 背景
 

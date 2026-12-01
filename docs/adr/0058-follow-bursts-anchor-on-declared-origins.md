@@ -1,8 +1,10 @@
 # ADR-0058：连发帖挂到同批有出处的那组，连发与连号都看站内 id
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-09-24
-- 修订：ADR-0046 决策（只处理无出处条目、身份只看作品与角色标签）、ADR-0045 决策第三条（id 间隔）
+- 修订：[ADR-0046](0046-follow-booru-bursts-fold-into-one-work.md)（决策「只处理无出处条目、身份只看作品与角色标签」）
+- 修订：[ADR-0045](0045-follow-upload-packs-fold-per-character.md)（决策第三条「id 间隔」）
+- 被修订：[ADR-0077](0077-follow-reuploads-join-on-a-work-specific-length.md)（「后果」里保持分开的隔天重传：按作品专属的毫秒时长归组）
 
 ## 背景
 

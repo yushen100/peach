@@ -1,7 +1,8 @@
 # ADR-0032：社区封面只有一个图源时照样用，JavBus 作第三个社区来源
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-09-15
+- 修订：[ADR-0030](0030-community-sources-need-cross-checks.md)（封面只有一个图源时的处理：照样用，JavBus 作第三个社区来源）
 
 ## 背景
 

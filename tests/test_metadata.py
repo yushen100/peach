@@ -105,7 +105,7 @@ class MetadataProviderTests(unittest.TestCase):
     def test_a_bare_403_does_not_tell_the_user_to_swap_credentials(self):
         """403 的成因不止一种，措辞就不许替用户断成因。
 
-        `docs/SOURCING.md` 记着 javbus 与 minnano-av 的实测：那些 403 是出口 IP 被封，
+        javbus 与 minnano-av 的实测里，那些 403 是出口 IP 被封，
         javdb 那次封了 3～7 日，换 Cookie 一点用没有。「本批停止该来源」这个动作对两种
         403 都对，「换一份凭据」这句话只对其中一种，说出口就是把人引去做错事。
         判据明确的那三种没有这个歧义，仍然直说。

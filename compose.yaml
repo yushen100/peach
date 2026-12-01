@@ -1,6 +1,6 @@
 # 快速开始：同目录 .env 写 PEACH_MEDIA_ROOT（宿主机媒体目录）；NAS 再写 PEACH_BIND=<NAS 局域网 IP>，
 # 否则只有宿主机能打开。docker compose up -d 后浏览器打开 http://<地址>:8900，在首次设置页设访问密码，
-# 没有初始密码。详见 docs/DOCKER.md。
+# 没有初始密码。详见 docs/deploy/DOCKER.md。
 services:
   peach:
     image: longmeidao/peach:${PEACH_VERSION:-edge}
@@ -8,7 +8,7 @@ services:
     init: true
     restart: unless-stopped
     stop_grace_period: 75s
-    # 检查命令沿用镜像的 HEALTHCHECK，这里只定时间参数，默认值与镜像相同；写入敏感的宿主机见 docs/DOCKER.md。
+    # 检查命令沿用镜像的 HEALTHCHECK，这里只定时间参数，默认值与镜像相同；写入敏感的宿主机见 docs/deploy/DOCKER.md。
     healthcheck:
       interval: ${PEACH_HEALTHCHECK_INTERVAL:-30s}
       timeout: ${PEACH_HEALTHCHECK_TIMEOUT:-5s}
@@ -49,7 +49,7 @@ services:
           propagation: rslave
           create_host_path: false
 
-  # 可选：配置页「一键更新」（docs/DOCKER.md、ADR-0140）。`docker compose --profile watchtower up -d`
+  # 可选：配置页「一键更新」（docs/deploy/DOCKER.md、ADR-0140）。`docker compose --profile watchtower up -d`
   # 才会起它。它挂着 Docker socket，等于宿主 root；只开要令牌的更新接口，不发布端口，不定时轮询。
   watchtower:
     image: nickfedor/watchtower:1.24.2

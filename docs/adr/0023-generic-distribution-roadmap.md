@@ -1,7 +1,8 @@
 # ADR-0023：开源为通用自托管单人媒体应用的路线
 
-- 状态：Accepted（路线；各阶段实施仍需按 `peach-ledger-write` 单独授权）
+- 状态：已采纳
 - 日期：2026-09-02
+- 备注：路线；各阶段实施仍需按 `peach-ledger-write` 单独授权
 - 关系：延续 ADR-0017（双主机本地运行）与 ADR-0004（网络边界）；把它们从「用户的两台机器」推广为「任意用户的一到两台机器」。
 
 ## 背景
@@ -11,7 +12,7 @@ Peach 要发布到 GitHub 供所有人维护与使用。使用形态不变：每
 - `src/peach/config.py` 用 `Path.home()/Desktop/peach`、`Desktop/<用户目录>/peach`、写者主机的 mDNS 名、SMB 账号名等字面量给默认值；代理与局域网 IP 散在 HANDOFF、STATUS 与技能文件里。
 - ledger 路径固定写成 Windows 盘符形状（`R:\Media\...`、`A:\`、`B:\`），由 `peach.platform` 在读取时翻译成本机挂载点；盘符含义只在文档里说明。
 - Windows 写者 / macOS 读者的单写者复制（SMB 共享、mDNS 名、钥匙串账号）默认开启、无法绕开，而多数用户只有一台机器。
-- [运行与配置](../OPERATIONS.md)、[开发约定](../../AGENTS.md) 与多份技能文件记录了个人运行态、真实 IP、备份文件名与磁盘布局。
+- [运行与配置](../deploy/OPERATIONS.md)、[开发约定](../../AGENTS.md) 与多份技能文件记录了个人运行态、真实 IP、备份文件名与磁盘布局。
 
 不属于本 ADR 的事：多用户与账号系统、云托管、第三方登录。它们改变产品形态，另立 ADR。
 
@@ -93,4 +94,4 @@ Peach 要发布到 GitHub 供所有人维护与使用。使用形态不变：每
 - `AGENTS.md`、`CLAUDE.md` 与 `.claude/skills/` 随仓库公开，术语表的「我 / 用户」指任何部署者。
 - 平台与解释器范围以 `pyproject.toml`、测试工作流及后续平台 ADR 为准。
 - 仓库定位直说成人内容个人馆藏；README、文档与网站截图一律用 SFW 演示数据。
-- 制品与安装验收以发布工作流及 `docs/TESTING_DESKTOP.md` 为准。
+- 制品与安装验收以发布工作流及 `docs/deploy/INSTALL_WINDOWS.md` 为准。

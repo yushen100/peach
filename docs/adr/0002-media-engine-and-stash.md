@@ -1,7 +1,8 @@
 # ADR-0002：Media Engine 与 Stash 渐进退出
 
-- 状态：Accepted（Stash adapter 部分已由 ADR-0021 关闭）
+- 状态：已采纳
 - 日期：2026-08-14
+- 被修订：[ADR-0021](0021-close-stash-adapter.md)（Stash adapter 部分：关闭 Stash adapter，媒体解析只留文件系统）
 
 ## 背景
 

@@ -2,7 +2,8 @@
 
 - 状态：已采纳
 - 日期：2026-11-16
-- 关系：沿用 [ADR-0167](0167-less-reliance-on-javdb.md) 的「有替代就绕过 JavDB」；修订 [ADR-0068](0068-code-sample-images-group-the-photo-tab.md) 在线补样张的来源顺序；JavDB 图片仍只作复核证据（[ADR-0107](0107-cover-quality-and-javdb-evidence.md)）
+- 修订：[ADR-0068](0068-code-sample-images-group-the-photo-tab.md)（在线补取的来源顺序：有码作品 DMM 之后再问 r18.dev）
+- 关系：沿用 [ADR-0167](0167-less-reliance-on-javdb.md) 的「有替代就绕过 JavDB」；JavDB 图片仍只作复核证据（[ADR-0107](0107-cover-quality-and-javdb-evidence.md)）
 
 ## 背景
 

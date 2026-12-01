@@ -15,7 +15,8 @@
 - [Settings Modal](https://www.boardui.com/components/settings-modal) 的设置卡为 16px 圆角、secondary 表面，设置行左端距卡片 12px，右端距卡片 0px，行底线为 1px。最后一行不画底线。标题与卡片分开，独立内容使用独立卡片。
 - [Tabs](https://www.boardui.com/components/tabs) 的蓝色与灰色 PillTab 共用 `PillTabList` 选中背景。切换 Changes → Browser 后，背景从 `translateX(0px)` 移至 `translateX(104px)`；计算样式为 transform、width、height 各 300ms，曲线为 `cubic-bezier(0.34,1.2,0.64,1)`。
 - PillTab 使用 `aria-pressed`，负责局部视图。页面 Tabs 使用 React Aria 的 tablist、tab 与 tabpanel 语义。
-- 这次 Settings Modal 与 Tabs 注册表的哈希，与 `docs/BOARD_UI.md` 中 2026-10-14 登记的一致。本地固定的 SettingsRow 副本与当前上游相比，差异包含模板本地化及 RTL 逻辑方向类；LTR 行几何一致。
+- 2026-09-08 读取的 `settings-modal`（哈希见 [注册表取证记录](boardui-registry-measured.md)）给出设置布局：871×614、274px 导航、32px 内容边距、24px 外圆角；每组设置坐在一张灰卡上（16px 圆角、左内边距 12px）。
+- 这次 Settings Modal 与 Tabs 注册表的哈希，与 [注册表取证记录](boardui-registry-measured.md) 中 2026-10-14 登记的一致。本地固定的 SettingsRow 副本与当前上游相比，差异包含模板本地化及 RTL 逻辑方向类；LTR 行几何一致。
 
 ## Peach 的采用范围
 

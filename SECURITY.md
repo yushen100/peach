@@ -1,62 +1,63 @@
-# 安全说明
+<!-- translated-from: SECURITY.zh-CN.md sha256:248b69037ba8 -->
 
-Peach is a single-user, self-hosted application: one deployment serves one person, with no accounts, roles or tenant isolation. The threat model covers one thing only: other devices on the same LAN being let in by accident. Browser access is protected by an optional access password (scrypt-hashed, login attempts limited per client); scripts use an internal token under `<data root>/secrets/`, and `peach serve` refuses to start on a non-loopback address when it has no token. Source deployments serve HTTPS with a self-signed local CA (only the CA certificate is ever distributed); the standalone Windows package serves plain HTTP on the LAN. Do not expose Peach to the public internet through port forwarding or a reverse proxy: there is no audit log and no second factor. The built-in Cloudflare entry refuses to start without an access password and is meant for temporary previews. Report vulnerabilities through the repository's GitHub **Security** tab (**Private vulnerability reporting**), not a public issue. The rest of this document is in Chinese.
+# Security
 
-## 威胁模型
+This document explains what Peach protects against and what it doesn't: the threat model, the rules for the access password and access token, the limits of network exposure, and how to report security issues privately. It is the single source of these rules; other documents only describe the steps and link here. 简体中文: [SECURITY.zh-CN.md](SECURITY.zh-CN.md)
 
-Peach 是单人自托管应用：一个部署只服务一个人，没有账号体系、没有权限分级，也没有多租户隔离。
+## Threat model
 
-Linux 无桌面部署的配置管理接受经过鉴权的回环与私有网络连接，拒绝公网、链路本地、保留地址和携带转发头的管理请求。地址分类使用 Python 标准库。容器端口默认发布到宿主机回环，部署方式见 [Docker 部署](docs/DOCKER.md)。
+Peach is a single-user self-hosted app: one deployment serves one person. It has no account system, no permission levels, and no multi-tenant isolation.
 
-能打开 Peach 的人，就能看到整个馆藏，也能做任何修改。Peach 只防一件事：同一局域网里的其他设备被无意放进来。多人共用和云端托管不在考虑范围内。
+Anyone who can open Peach can see the entire collection and make any change. Peach protects against only one thing: other devices on the same LAN getting in unintentionally. Shared use by multiple people and cloud hosting are out of scope.
 
-## 访问密码
+## Access password
 
-访问密码决定浏览器打开 Peach 时要不要登录。
+The access password decides whether a browser has to sign in when it opens Peach.
 
-- 首次设置页可以设访问密码，也可以留空。之后在配置页「网络与访问 → 访问密码」里修改或关闭。
-- **不设密码时，任何能连到 Peach 的设备打开地址就能进入。** 局域网里有其他人时，请务必设置。
-- 密码长度 8–256 个字符。修改密码需要输入当前密码；关闭密码还要勾选确认访问范围。
-- 登录时勾选「保持登录」可保持 30 天；不勾选只在这次浏览器会话内有效，最长 12 小时。刷新页面不会延长有效期。
-- 修改密码后，其他浏览器的登录全部失效，当前设备保持登录。
-- 「网络与访问 → 已登录的设备」列出登录过的浏览器；设备丢失时，在运行 Peach 的电脑上撤销那一台即可，其他设备不受影响。设备记录只存登录令牌的摘要和来源网段。
-- 同一来源每分钟最多尝试登录 10 次，超出后要等一分钟。
-- 密码以 scrypt 哈希保存在本机 `<Peach 数据目录>/secrets/access.json`，不进数据库，也不参与任何同步。
+- You can set an access password on the first-time setup page or leave it empty. Later, change or turn it off under **Network > Access password** in Settings.
+- **Without a password, any device that can reach Peach gets in just by opening the address.** If other people use your LAN, be sure to set one.
+- Passwords are 8–256 characters long. Changing the password requires the current password; turning it off also requires selecting the checkbox that confirms the access scope.
+- If you select **Stay signed in** when signing in, the sign-in lasts 30 days. Otherwise it lasts only for this browser session, up to 12 hours. Refreshing the page doesn't extend it.
+- After the password changes, sign-ins in all other browsers become invalid; the current device stays signed in.
+- **Network > Signed-in devices** lists the browsers that have signed in. If a device is lost, revoke it on the computer running Peach; other devices aren't affected. Device records store only a digest of the sign-in token and the source network range.
+- Each source can try to sign in at most 10 times per minute; after that, it must wait one minute.
+- The password is stored as an scrypt hash in `<Peach data directory>/secrets/access.json` on the local computer. It isn't stored in the database and isn't part of any sync.
 
-Docker 部署的首次设置与访问设置只接受宿主机或局域网来源，也可以用 `PEACH_ACCESS_PASSWORD` 在启动时预设，见 [ADR-0149](docs/adr/0149-docker-first-access-setup.md)。其他没有 `access.json` 的已有部署，登录页使用下面的访问口令。
+In Docker deployments, first-time setup and access settings accept only the host or LAN sources, and you can also preset the password at startup with `PEACH_ACCESS_PASSWORD`; see [ADR-0149](docs/adr/0149-docker-first-access-setup.md). Other existing deployments without `access.json` use the access token below on the sign-in page.
 
-## 访问口令
+## Access token
 
-访问口令供脚本和 API 调用使用，和访问密码是两套凭据。
+The access token is for scripts and API calls. It is a separate credential from the access password.
 
-- 口令保存在 `<Peach 数据目录>/secrets/auth-token`，由 `peach init` 自动生成。
-- 在运行 Peach 的电脑上，配置页「网络与访问 → 访问口令」可以更换口令，立即生效。新口令只在更换的那一次响应里显示，配置读取不返回口令。`peach token` 查看口令；`peach token --rotate` 也能换，但要重启服务才生效。
-- 换口令会让旧口令立即失效。用访问密码登录的浏览器不受影响；没设访问密码的部署，用旧口令登录的其他浏览器全部退出，当前浏览器保持登录。口令由 `--token` 或 `PEACH_TOKEN` 指定时，配置页不能更换。
-- 读取顺序是 `--token` 参数、`PEACH_TOKEN` 环境变量、口令文件。不要长期用 `--token <口令>` 传递，同一台电脑上的其他程序能从进程列表看到命令行。口令也不写进 `config.toml`，因为那份文件可能会被贴进 issue。
-- 脚本用 `X-Token` 请求头携带口令。`?t=<口令>` 查询参数也能用，但口令会留在访问日志、代理日志和浏览历史里，只在一次性场合用。
-- **`peach serve` 监听非回环地址却没有口令时，会直接拒绝启动**，而不是只打印警告：托盘在后台启动服务，警告没人看得见，服务却已经对整个局域网开放了。只监听 `127.0.0.1` 时可以没有口令。
-- 开启两台电脑之间的复制时，两台要用同一份口令文件，复制过去即可。
+- The token is stored in `<Peach data directory>/secrets/auth-token` and generated automatically by `peach init`.
+- On the computer running Peach, you can rotate the token under **Network > Access token** in Settings, and it takes effect immediately. The new token is shown only in the response to that rotation; reading the configuration doesn't return it. `peach token` shows the token; `peach token --rotate` also rotates it, but the service must be restarted for it to take effect.
+- Rotating the token invalidates the old token immediately. Browsers signed in with the access password aren't affected. On deployments without an access password, other browsers signed in with the old token are all signed out; the current browser stays signed in. If the token is set with `--token` or `PEACH_TOKEN`, it can't be rotated in Settings.
+- The read order is the `--token` argument, the `PEACH_TOKEN` environment variable, then the token file. Don't pass it with `--token <token>` long term: other programs on the same computer can see the command line in the process list. The token also isn't written to `config.toml`, because that file may be pasted into issues.
+- Scripts send the token in the `X-Token` request header. The `?t=<token>` query parameter also works, but the token then stays in access logs, proxy logs, and browsing history, so use it only for one-off cases.
+- **If `peach serve` listens on a non-loopback address without a token, it refuses to start** instead of only printing a warning: the tray starts the service in the background, where no one sees the warning, while the service would already be open to the whole LAN. When it listens only on `127.0.0.1`, no token is required.
+- When replication between two computers is on, both must use the same token file; just copy it over.
 
-口令与密码的比对都用常量时间比较。
+Both token and password comparisons use constant-time comparison.
 
-## 网络暴露
+## Network exposure
 
-- `peach serve` 默认只监听 `127.0.0.1`，地址和端口在 `<Peach 数据目录>/config.toml` 的 `[server]` 段。只有把 `host` 改成 `0.0.0.0` 或某个局域网地址，同一网段的设备才能访问。独立测试包在首次设置里选「同一局域网的设备」时监听 `0.0.0.0`。
-- 监听 `0.0.0.0` 或 `::` 时同时接收 IPv6。IPv6 没有 NAT 隔离，Peach 只接受回环、链路本地、ULA 和本机网卡同一 /64 前缀的 IPv6 来源，其他 IPv6 连接在进入应用前返回 403。这道检查不替代访问密码，路由器的 IPv6 防火墙也应保持开启。
-- 源码部署使用 HTTPS，证书由本机自签的 CA 签发，不用公开 CA。`peach init` 在 `<Peach 数据目录>/secrets/tls/` 生成 CA 与服务器证书。服务器证书有效期 397 天（Apple 对 TLS 服务器证书的上限是 398 天）；本机地址变化时 Peach 用同一个 CA 重新签发，已经信任过这个 CA 的设备不用重装。
-- 需要访问的设备只安装并信任 `peach-local-ca.crt`，任何私钥都不外发。配置页下载的只有重新编码的公开证书。手机扫码下载的地址带 10 分钟有效的签名，只能换到这张公开证书，Peach 重启后作废。安装与指纹核对方法见 [运行与配置](docs/OPERATIONS.md)。
-- Windows 独立测试包在局域网里使用 HTTP，传输不加密。
-- **不要用端口转发或反向代理把 Peach 直接放到公网。** Peach 没有审计日志，也没有第二道认证，这样做等于把整个馆藏和所有修改权限交出去。
-- 配置页的「Cloudflare 公网入口」必须先设访问密码才能启动，只适合临时预览。长期从外网访问，请用 VPN 一类的私有通道。
-- 每个响应都要求搜索引擎不收录（`X-Robots-Tag: noindex`，`/robots.txt` 禁止抓取），这一项不能关闭。
+- `peach serve` listens only on `127.0.0.1` by default. The address and port are in the `[server]` section of `<Peach data directory>/config.toml`. Devices on the same network can reach it only if you change `host` to `0.0.0.0` or a LAN address. The standalone test package listens on `0.0.0.0` when you choose **Devices on the same LAN** during first-time setup.
+- Listening on `0.0.0.0` or `::` also accepts IPv6. IPv6 has no NAT isolation, so Peach accepts IPv6 sources only from loopback, link-local, ULA, and the same /64 prefix as a local network interface; other IPv6 connections get 403 before reaching the app. This check doesn't replace the access password, and you should also keep your router's IPv6 firewall on.
+- Source deployments use HTTPS, with certificates issued by a self-signed local CA rather than a public CA. `peach init` generates the CA and server certificate in `<Peach data directory>/secrets/tls/`. The server certificate is valid for 397 days (Apple's limit for TLS server certificates is 398 days). When the local address changes, Peach reissues it from the same CA, and devices that already trust this CA don't need to reinstall it.
+- Devices that need access install and trust only `peach-local-ca.crt`; no private key ever leaves the computer. Settings offers only the re-encoded public certificate for download. The download address for scanning with a phone carries a signature valid for 10 minutes, can only fetch this public certificate, and stops working when Peach restarts. For installation and fingerprint checks, see [Network access](docs/en/deploy/NETWORK_ACCESS.md).
+- The standalone Windows test package uses HTTP on the LAN, so traffic isn't encrypted.
+- Settings management in Linux headless deployments accepts only authenticated loopback and private network connections, and rejects management requests from public, link-local, and reserved addresses, as well as those carrying forwarding headers. Addresses are classified with the Python standard library. Container ports are published to the host's loopback by default; for deployment, see [Docker deployment](docs/en/deploy/DOCKER.md).
+- **Don't expose Peach directly to the internet with port forwarding or a reverse proxy.** Peach has no audit log and no second authentication factor, so doing this hands over your entire collection and full write access.
+- **Cloudflare remote access** in Settings requires an access password before it can start and is meant only for temporary previews. For long-term access from the internet, use a private channel such as a VPN.
+- Every response asks search engines not to index it (`X-Robots-Tag: noindex`, and `/robots.txt` disallows crawling). This can't be turned off.
 
-## 凭据与数据
+## Credentials and data
 
-- 站点 Cookie、令牌、访问密码和 TLS 私钥都放在 `<Peach 数据目录>/secrets/`，不进 Git、不写日志、不出现在任何 API 返回里。备份数据目录就等于备份了这些凭据，请按保管凭据的标准存放备份。
-- 数据库 `<Peach 数据目录>/database/ledger.db` 记录了文件路径、演员等资料和观看记录。它和媒体一样不属于代码仓库。提交 issue、日志或截图之前，先去掉路径、局域网地址和账号名。
+- Site cookies, tokens, the access password, and TLS private keys are all kept in `<Peach data directory>/secrets/`. They don't go into Git, aren't written to logs, and don't appear in any API response. Backing up the data directory also backs up these credentials, so store backups with the same care as credentials.
+- The database `<Peach data directory>/database/ledger.db` records file paths, metadata such as performers, and watch history. Like your media, it isn't part of the code repository. Before you submit an issue, logs, or screenshots, remove paths, LAN addresses, and account names.
 
-## 报告漏洞
+## Report a vulnerability
 
-请用本仓库 GitHub **Security** 标签页里的 **Private vulnerability reporting** 提交，不要开公开 issue。
+Submit it through **Private vulnerability reporting** on the **Security** tab of this repository on GitHub. Don't open a public issue.
 
-报告里请写清受影响的版本或提交、复现步骤和实际影响。仓库由一个人维护，响应尽力而为，修复顺序按实际影响排。
+In your report, include the affected version or commit, steps to reproduce, and the actual impact. The repository is maintained by one person, so responses are best-effort, and fixes are prioritized by actual impact.

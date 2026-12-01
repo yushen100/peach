@@ -93,7 +93,8 @@ def relink_logo_files(old_name: str, new_name: str, logo_root: Path
 
     标识按 `logo_key(canonical_name)` 落盘，账本里名字一换，旧文件就没人认领了。
     只补新名下缺的变体，已有的一个字节都不动；挪不动的留在原地并列出来：孤儿文件
-    不会被读到，删它需要单独的授权。`.ct`、`.provenance.json` 这些边车跟着图走。
+    不会被读到，删它需要单独的授权。`.ct`、`.provenance.json` 这些边车跟着图走：
+    丢了 `.ct`，`/logo` 只能按 ico 回 Content-Type。
     """
     old, new = logo_key(old_name), logo_key(new_name)
     moved: list[str] = []

@@ -48,6 +48,7 @@ def _extra_directory(directory: str, library_roots: tuple[str, ...], audio: bool
     parent = PureWindowsPath(directory)
     roots = [PureWindowsPath(root) for root in library_roots if root]
     containing = [root for root in roots if parent.is_relative_to(root)]
+    # 先截掉所在的最长库根再认目录名：库根本身叫 `Shorts`、`Extras` 时，里面的正片不能整库判成附属媒体。
     parts = (parent.relative_to(max(containing, key=lambda root: len(root.parts))).parts
              if containing else parent.parts)
     kinds = (_EXTRA_DIRECTORIES.get(part.casefold()) for part in reversed(parts))

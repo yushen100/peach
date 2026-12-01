@@ -17,6 +17,7 @@ const devicePixels = () => window.devicePixelRatio || 1;
    缩放会连圆框的描边一起放大。元素撑到「图按 cover 缩放再乘倍数」那么大，再用负偏移
    把脸心拉到框心，圆框的 `overflow:hidden` 负责裁——和不放大时是同一套几何。 */
 export function avatarFrame(img: HTMLImageElement): void {
+  // 量的是直接父框：图要直接挂在有尺寸的圆框里，中间夹一层 `display:contents` 包装就永远量不到尺寸、不放大。
   const ring = img.parentElement;
   if (!ring) return;
   ['position', 'right', 'bottom', 'left', 'top', 'width', 'height', 'max-width', 'max-height']

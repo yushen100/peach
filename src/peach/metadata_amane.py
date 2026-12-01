@@ -156,7 +156,11 @@ def bridge_home(tools_root: Path) -> Path:
 
 
 def lock_fingerprint(root: Path = BRIDGE_ROOT) -> str:
-    """独立运行环境所需的完整依赖锁标识。"""
+    """独立运行环境所需的完整依赖锁标识。
+
+    安装回执除了 revision 还要比它：同一 amane revision 下只升传递依赖时 revision 不变，
+    只比 revision 的话旧环境不会重建，升级不生效。
+    """
     return hashlib.sha256((root / "uv.lock").read_bytes()).hexdigest()
 
 

@@ -1,8 +1,11 @@
 # ADR-0130：macOS 独立包用 Sparkle 2 做应用内更新
 
-- 状态：已采纳；代码已实施，2026-11-02 设置签名公钥，之后构建的 macOS 包启用
-- 日期：2026-11-01（2026-11-02 按实施结果修订）
+- 状态：已采纳
+- 日期：2026-11-01
+- 备注：代码已实施，2026-11-02 设置签名公钥，之后构建的 macOS 包启用
+- 修订：[ADR-0012](0012-version-and-update-boundary.md)（「只检查、不安装」不再覆盖独立包：macOS 独立包经 Sparkle 2 在应用内下载、验签并安装更新）
 - 关系：补充 [ADR-0012](0012-version-and-update-boundary.md) 的更新边界与 [ADR-0120](0120-standalone-update-client-compatibility.md) 的旧客户端兼容门槛；appcast 作业排在 [ADR-0127](0127-verified-release-artifact-promotion.md) 晋级发布的 GitHub Release 之后
+- 修订记录：2026-11-02 按实施结果修订
 
 ## 背景
 
@@ -99,7 +102,7 @@ Sparkle 由 `Autoupdate` 经 LaunchServices 重开应用，不带 LaunchAgent �
 | `release_updates.check`、`distribution.in_app_update()` | 不改：前者继续供设置页与接入前的客户端使用，后者继续只管 Windows 的 `standalone_update` |
 | `automatic_updates` | 不改：服务进程照常定期检查并刷新设置页状态，不发通知；菜单栏把同一份偏好映射给 Sparkle |
 | `scripts/MACOS_DOWNLOADS.md` | 启用前不改。启用后改为移除隔离标记的命令只在首次安装时需要 |
-| `docs/OPERATIONS.md`、`docs/REUSE.md` | 登记随包框架、启用步骤与选用理由 |
+| `docs/deploy/OPERATIONS.md`、`docs/REUSE.md` | 登记随包框架、启用步骤与选用理由 |
 
 ### 八、旧客户端兼容门槛
 

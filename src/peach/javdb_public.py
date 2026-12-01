@@ -57,7 +57,11 @@ _CACHE_READS = ContextVar('jav_public_cache_reads', default=None)
 
 
 def public_signature_parts(script: str) -> tuple[str, str] | None:
-    """从公开请求头的签名计算式读取常量，不执行来源脚本。"""
+    """从公开请求头的签名计算式读取常量，不执行来源脚本。
+
+    按 `jdsignature` 请求头的调用与计算式结构定位，标识符一律通配：
+    压缩器生成的变量名随每次前端构建变化。
+    """
     calls = set(re.findall(r'\bjdsignature\s*:\s*(' + _JS_IDENTIFIER + r')\s*\(\s*\)', script))
     if len(calls) != 1:
         return None

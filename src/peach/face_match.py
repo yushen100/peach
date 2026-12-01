@@ -72,7 +72,7 @@ class FaceEmbedder:
         create = getattr(getattr(cv2, "FaceRecognizerSF", None), "create", None)
         if create is None:                       # pragma: no cover - 依赖版本兜底
             raise face_detect.FaceModelUnavailable("errors.faceMatch.recognizerUnsupported")
-        # 模型路径交给 Python 读取，OpenCV 只接收校验后的 ONNX 字节。
+        # 模型路径交给 Python 读取，OpenCV 只接收校验后的 ONNX 字节：OpenCV 在 Windows 上读不了非 ASCII 路径。
         model_bytes = numpy.frombuffer(self.model_path.read_bytes(), dtype=numpy.uint8)
         self._recognizer = create("ONNX", model_bytes, numpy.empty(0, dtype=numpy.uint8))
         self._detector = detector or FaceDetector(allow_download=allow_download)

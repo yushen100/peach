@@ -1,8 +1,8 @@
 # ADR-0051：label 可以挂在另一个 label 下面
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-09-24
-- 关系：修订 [ADR-0049](0049-labels-belong-to-a-maker-without-becoming-one.md) 的「只有一层」，其余各条不变
+- 修订：[ADR-0049](0049-labels-belong-to-a-maker-without-becoming-one.md)（「只有一层」：label 可以挂在另一个 label 下面，其余各条不变）
 
 ## 背景
 

@@ -52,6 +52,7 @@ def read_rows(path: Path | str, *, missing_ok: bool = False) -> list[dict[str, s
     # csv 的限制属于进程全局，只增不减，避免并发读者互相恢复成较小限制。
     csv.field_size_limit(max(csv.field_size_limit(), MAX_FIELD_CHARS))
     with target.open(encoding=ENCODING, newline="") as handle:
+        # `strict=True`：非严格模式把引号没闭合就到文件尾的字段当成完整值，截断的候选会被照常处理。
         reader = csv.DictReader(handle, strict=True)
         try:
             return list(reader)

@@ -1,8 +1,8 @@
 # ADR-0041：新文件由事件推进来，全量扫描只负责补漏
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-09-22
-- 关系：第七条已被 [ADR-0155](0155-push-discovery-backstop-is-manual-sync.md) 取代：应用从未有定期全量扫描，漏掉的文件由「同步新增文件」补齐
+- 被修订：[ADR-0155](0155-push-discovery-backstop-is-manual-sync.md)（第七条被取代：应用从未有定期全量扫描，漏掉的文件由「同步新增文件」补齐）
 
 ## 背景
 
@@ -79,6 +79,6 @@ CloudDrive2 会在 Peach 没起来的那段时间推空，前缀表配错会整�
 
 - 新依赖 `watchdog==6.0.0`，进依赖清单与 Dependabot。
 - 多一个 POST 端点、一份设置（`push-discovery.json`）、一份密钥文件。
-- CloudDrive2 那一侧要用户自己配一次 `webhook.toml`，步骤写在 [docs/CLOUDDRIVE.md](../CLOUDDRIVE.md)；这需要
+- CloudDrive2 那一侧要用户自己配一次 `webhook.toml`，步骤写在 [docs/guide/CLOUDDRIVE.md](../guide/CLOUDDRIVE.md)；这需要
   CloudDrive2 的会员功能。配不了也不影响本地通道和全量扫描。
 - README 的运行方式多一句：新文件默认等扫描，打开推送发现后是秒级。

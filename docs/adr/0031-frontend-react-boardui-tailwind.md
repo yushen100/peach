@@ -1,9 +1,11 @@
 # ADR-0031：前端改用 React + Tailwind v4 + BoardUI 原版源码，继续按页面绞杀式迁移
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-09-15
-- 修订：2026-09-15 补齐迁移桥接契约、弹层样式作用域、上游升级方式、lint 边界与验收定义；同日写下前端基础库的取舍与引入时机。2026-09-16 活动页迁入后 Query 的引入时机与共用方式按实际落地改写；同日配置页外壳与换头像迁入、Preact 移除后，挂载方式只剩 React 档一种，JSX 运行时不再分档；同日复核页迁入、已迁八页外观对回迁移前基线后，补页面外观以基线 CSS 为准的判据与玻璃面高对比回退的归属。2026-09-27 数据管理、重复文件与资源同步迁入：资源同步照 ADR-0080 的契约改写（空文件夹并入资源同步，失效记录永久删除、走危险确认），这一块的外观基线取合入 ADR-0080 后的旧代码，不取迁移开工时的；回收站只是目录网格的一种状态，随馆藏网格一起迁。同日艺人、创作者、厂牌、事务所与标签五个索引页迁入：页内状态（过滤词、词表、视图、类型）全由地址栏承载，从导航进入回到默认档；壳保留骨架、取图链与 `setSelectMode`，选择开关经新增的 `updateIsland` 推进页面；基线里被通用 `.meta` 规则误伤的标签间距不照抄。同日整页空态对回旧 `.emptystate`（沉一档底色、20px 浮层圆角、54px 描边图标方框），播放列表 `/playlists` 列表页迁入：点开一份之后的 `/playlists/:playlist/:item` 仍是遗留层队列播放器；停在这一页时壳经 `updateIsland` 推 `revision`，页面只重取、不重挂；列表键 `staleTime: 0`，因为壳里的「存为播放列表」「加入播放列表」仍在 React 外写
-- 关系：替代 ADR-0022 的框架与样式选择；沿用它的绞杀式迁移、构建产物入库、`/dist/` 路由与单一测试入口；ADR-0014 的 Video.js 保留。
+- 取代：[ADR-0022](0022-frontend-vite-preact-strangler.md)（框架与样式选择改为 React + Tailwind v4 + BoardUI；绞杀式迁移、构建产物入库、`/dist/` 路由与单一测试入口沿用）
+- 被修订：[ADR-0118](0118-main-bundle-route-chunks.md)（「主界面模块不外置、不分割」：低频页面拆出带哈希的 chunk）
+- 修订记录：2026-09-15 补齐迁移桥接契约、弹层样式作用域、上游升级方式、lint 边界与验收定义；同日写下前端基础库的取舍与引入时机。2026-09-16 活动页迁入后 Query 的引入时机与共用方式按实际落地改写；同日配置页外壳与换头像迁入、Preact 移除后，挂载方式只剩 React 档一种，JSX 运行时不再分档；同日复核页迁入、已迁八页外观对回迁移前基线后，补页面外观以基线 CSS 为准的判据与玻璃面高对比回退的归属。2026-09-27 数据管理、重复文件与资源同步迁入：资源同步照 ADR-0080 的契约改写（空文件夹并入资源同步，失效记录永久删除、走危险确认），这一块的外观基线取合入 ADR-0080 后的旧代码，不取迁移开工时的；回收站只是目录网格的一种状态，随馆藏网格一起迁。同日艺人、创作者、厂牌、事务所与标签五个索引页迁入：页内状态（过滤词、词表、视图、类型）全由地址栏承载，从导航进入回到默认档；壳保留骨架、取图链与 `setSelectMode`，选择开关经新增的 `updateIsland` 推进页面；基线里被通用 `.meta` 规则误伤的标签间距不照抄。同日整页空态对回旧 `.emptystate`（沉一档底色、20px 浮层圆角、54px 描边图标方框），播放列表 `/playlists` 列表页迁入：点开一份之后的 `/playlists/:playlist/:item` 仍是遗留层队列播放器；停在这一页时壳经 `updateIsland` 推 `revision`，页面只重取、不重挂；列表键 `staleTime: 0`，因为壳里的「存为播放列表」「加入播放列表」仍在 React 外写
+- 关系：ADR-0014 的 Video.js 保留。
 
 ## 背景
 
@@ -77,7 +79,7 @@ BoardUI 通过 shadcn 注册表发布 React + Tailwind v4 源码，表单与弹�
 
 ### 测试与门槛
 
-- **沿用 ADR-0022**：`npm run build` 的产物提交进 `web/dist/`，运行时不需要 Node；`/dist/{path}` 路由不变；测试入口仍是 `scripts/test.ps1` / `scripts/test.sh` 的 `web` 域；依赖精确锁定，在 [docs/FRONTEND.md](../FRONTEND.md) 登记用途。
+- **沿用 ADR-0022**：`npm run build` 的产物提交进 `web/dist/`，运行时不需要 Node；`/dist/{path}` 路由不变；测试入口仍是 `scripts/test.ps1` / `scripts/test.sh` 的 `web` 域；依赖精确锁定，在 [docs/dev/FRONTEND.md](../dev/FRONTEND.md) 登记用途。
 - **旧断言先分类再删**。页面迁走时，它在 `tests/test_web_ui.py` 等处的源码字符串断言逐条归入三类，去向写进提交说明：
   - 设计决定（用户定过的颜色、状态色块、焦点样式）写成 `frontend/e2e/design-*.test.ts` 里读 `getComputedStyle` 的断言，或由 lint 规则覆盖；
   - 行为（提交什么、错误写回哪个字段、控件何时可用）写成 vitest；
@@ -92,7 +94,7 @@ BoardUI 通过 shadcn 注册表发布 React + Tailwind v4 源码，表单与弹�
 ## 后果
 
 - 迁移期同一页会有两种外观：未迁移的分区仍是旧写法。
-- 主界面加载 `peach-app.css`，体积随组件与共享控件变化，当前值记在 [docs/FRONTEND.md](../FRONTEND.md)。
+- 主界面加载 `peach-app.css`，体积随组件与共享控件变化，当前值记在 [docs/dev/FRONTEND.md](../dev/FRONTEND.md)。
 - Oxlint 的 JS 插件 API 仍是 alpha，`@shadcn/lint` 只有 0.1.0：两者精确钉版本，升级前先跑 `web` 域。`eslint` 作为 `@shadcn/lint` 的 peer 会装进 `node_modules`，不调用。
 - 冒烟与设计决定断言依赖 npm、ffmpeg 与 Chrome。本机缺任一项时整组显式跳过，这只适用于非验收运行。CI 的 `web-bundle` 任务跑 typecheck、lint、vitest 与 build，不跑 e2e；CI 接入带浏览器的 e2e 任务、并在 CI 里把缺依赖判为失败之前，迁移分支须在本机 `web` 域输出里确认 e2e 实际执行。
 - `ReactBundleTests` 与 `BoardTokenTests` 里只在新旧并存期成立的断言，随「新旧样式并存」一节的做法一起删除。

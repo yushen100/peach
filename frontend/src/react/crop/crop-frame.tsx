@@ -160,7 +160,7 @@ export function CropFrame({ src, aspect, box, size, onBox, onSize, label, drawSe
   const rect = crop && size ? boxPercent(crop, size) : null;
   const outside = rect ? handleOutside(rect, shown) : false;
   /* 位置只经自定义属性进 CSS：六个百分数挂在容器上，压暗块与框本身各自用类名取用，
-     样式仍然全在类里（`docs/FRONTEND.md`）。 */
+     样式仍然全在类里（`docs/dev/FRONTEND.md`）。 */
   const frame = rect ? {
     '--crop-l': `${rect.left}%`, '--crop-t': `${rect.top}%`,
     '--crop-w': `${rect.width}%`, '--crop-h': `${rect.height}%`,

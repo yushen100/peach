@@ -28,7 +28,7 @@ description: 新增、修改或清退智能体规则、技能、入口与预算�
 - 可稳定检测的失败由脚本、测试或 hook 强制；语义判断留在指令中，不声称技能触发本身是门槛。
 - frontmatter 使用目录同名的 `name` 与 `description`，正文写复核日期和证据来源；新增技能同步项目索引。
 - 预算唯一真相在 `scripts/check_context_budget.py`。现有预算不因写超而抬高；变更须说明职责无法下沉的理由并遵守天花板。
-- 中文与最终状态写法、检查覆盖、词表与事故例外按 [WRITING.md](../../../docs/WRITING.md)。
+- 中文与最终状态写法、检查覆盖、词表与事故例外按 [WRITING.md](../../../docs/dev/WRITING.md)。
 
 ## 复核与清退
 

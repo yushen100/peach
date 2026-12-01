@@ -1,11 +1,9 @@
 # ADR-0135：JAV 订阅加 DMM 按女优编号的片单，作第二个发现源
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-11-04
-- 关系：放宽 [ADR-0047](0047-feed-subscriptions-enter-from-the-performer-page.md) 决策二「订阅源只有
-  JavDB 演员页一类」；[ADR-0042](0042-feeds-discover-codes-not-files.md) 的「只发现番号」「两层去重」不变，
-  其「未决：同一番号的多源证据」仍不做。拉取与冷却沿用 ADR-0042 第八条，DMM 接口同
-[ADR-0059](0059-dmm-graphql-backs-up-r18dev-on-the-censored-chain.md)。
+- 修订：[ADR-0047](0047-feed-subscriptions-enter-from-the-performer-page.md)（放宽决策二「订阅源只有 JavDB 演员页一类」：加入 DMM 按女优编号的片单）
+- 关系：[ADR-0042](0042-feeds-discover-codes-not-files.md) 的「只发现番号」「两层去重」不变，其「未决：同一番号的多源证据」仍不做。拉取与冷却沿用 ADR-0042 第八条，DMM 接口同 [ADR-0059](0059-dmm-graphql-backs-up-r18dev-on-the-censored-chain.md)。
 
 ## 背景
 

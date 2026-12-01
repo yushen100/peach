@@ -1,7 +1,10 @@
 # ADR-0109：明确同意的远程诊断与群体偏好研究
 
-- 状态：已采纳；技术诊断的选择与默认值见 [ADR-0110](0110-recommended-diagnostics-choice.md)，馆藏明细契约见 [ADR-0112](0112-complete-library-sharing.md)，版本统计与故障计数的发送方式见 [ADR-0132](0132-diagnostics-counts-via-logs-and-sessions.md)
+- 状态：已采纳
 - 日期：2026-10-18
+- 备注：馆藏明细契约见 [ADR-0112](0112-complete-library-sharing.md)
+- 被修订：[ADR-0110](0110-recommended-diagnostics-choice.md)（技术诊断的选择与默认值）
+- 被修订：[ADR-0132](0132-diagnostics-counts-via-logs-and-sessions.md)（版本统计与故障计数的发送方式：改走日志与会话）
 - 相关：ADR-0023、ADR-0092
 
 ## 决策
@@ -16,6 +19,6 @@ Peach 使用 Sentry 托管服务接收可选技术诊断。版本与平台统计
 
 ## 实现与代价
 
-复用固定版官方 `sentry-sdk` 的后台 HTTP、TLS、协议与服务端限流；不另建 Workers 接收、存储和问题查看后台。SDK 自动集成、追踪、会话、日志与指标采集关闭。本机额外保留授权版本、周期尝试与错误指纹；不写真实 ledger。具体字段、限额、接收端配置和验收见[日志与诊断核验](../DIAGNOSTICS.md)。
+复用固定版官方 `sentry-sdk` 的后台 HTTP、TLS、协议与服务端限流；不另建 Workers 接收、存储和问题查看后台。SDK 自动集成、追踪、会话、日志与指标采集关闭。本机额外保留授权版本、周期尝试与错误指纹；不写真实 ledger。具体字段、限额、接收端配置和验收见[日志与诊断核验](../dev/DIAGNOSTICS_INTERNALS.md#远程诊断的实现约束)。
 
 两项目在 Sentry 组织内仍共用套餐额度，普通统计事件与研究事件均占事件额度，研究附件另占附件额度。没有 DSN 时不会外发；Sentry 真实接收与群体分析看板须分别验收，客户端发送尝试不表示服务端已接收。

@@ -1,7 +1,9 @@
 # ADR-0048：每个站只有一个归属：amane 片商级解析器进官方档
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-09-23
+- 修订：[ADR-0044](0044-scraping-stack-converges-to-two.md)（归属判据：已有自写解析器的站只问自写那一份，没有的站可以经 amane 桥，不论官方站还是社区站）
+- 被修订：[ADR-0059](0059-dmm-graphql-backs-up-r18dev-on-the-censored-chain.md)（「被排除的站」里 dmm 那一行「排除的是 amane 的 HTML 爬虫，不是 DMM 这个来源」）
 
 ## 背景
 
@@ -92,7 +94,7 @@ giga 与 kin8 留在桥的站表里（`tools/amane-bridge/bridge.py` 的 `SITES`
 ## 后果
 
 - 影响面：`tools/amane-bridge/bridge.py`、`src/peach/metadata_amane.py`、`metadata_routes.py`、`metadata_policy.py`、
-  `library_processing.py`、`sources/base.py`、`scripts/scrape_codes.py`，对应测试与 [docs/SOURCING.md](../SOURCING.md)、[docs/REUSE.md](../REUSE.md)。
+  `library_processing.py`、`sources/base.py`、`scripts/scrape_codes.py`，对应测试与 [docs/SOURCING.md](../dev/SCRAPING_INTERNALS.md#经-amane-桥的站)、[docs/REUSE.md](../dev/DEPENDENCY_POLICY.md)。
   采集设置页从 `metadata_amane.describe` 读站名，前端无改动。
 - `POLICY_VERSION` 升为 `metadata-source-policy-v5`；`SOURCE_SPECS` 多了四个来源名，`sources_fingerprint` 随之变化，
   此前记下的「没有」按新指纹作废，下一轮重问一次。

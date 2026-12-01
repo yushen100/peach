@@ -1,8 +1,10 @@
 # ADR-0066：图库小图可以作证，也可以在最后一档装上
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-09-25
-- 修订：ADR-0056「没过尺寸门槛的不比」、ADR-0062 第一条「过尺寸门槛的候选两两比」
+- 修订：[ADR-0056](0056-gallery-avatars-are-matched-by-cover-faces.md)（「没过尺寸门槛的不比」：图库小图可以作证，也可以在最后一档装上）
+- 修订：[ADR-0062](0062-gallery-pictures-vouch-for-each-other-without-a-cover.md)（第一条「过尺寸门槛的候选两两比」）
+- 被修订：[ADR-0102](0102-profile-avatar-priority.md)（小图安装次序与替换规则：清晰档案小图优先于封面裁片）
 
 ## 背景
 

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 
-/** Grid 按列表顺序固定列归属，卡片高度只影响所在列的后续卡片。 */
+/** Grid 按列表顺序固定列归属，卡片高度只影响所在列的后续卡片。
+ *  不用 CSS 多列：列平衡会在图片取得尺寸或续页后把已排好的卡片挪到别的列。 */
 export function useMasonryGrid(enabled: boolean, revision: string) {
   const host = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {

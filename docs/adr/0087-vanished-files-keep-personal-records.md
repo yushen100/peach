@@ -1,8 +1,8 @@
 # ADR-0087：盘上消失的文件标「已消失」，个人记录留下并接到新版本
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-10-01
-- 取代：ADR-0080 决策二、决策五（决策一、三、四仍有效）
+- 修订：[ADR-0080](0080-resource-sync-owns-empty-folders-and-purges-vanished-rows.md)（决策二、决策五被取代；决策一、三、四仍有效）
 - 相关：ADR-0052、ADR-0080
 
 ## 背景

@@ -1,7 +1,8 @@
 # ADR-0076：统计页与口味页的图表改用 Recharts + EvilCharts，热力图与流向图保留自绘
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-09-26
+- 被修订：[ADR-0118](0118-main-bundle-route-chunks.md)（「多出来的体积每个页面都要付」随低频页面拆包不再成立）
 - 关系：ADR-0031 的 React + BoardUI 前端；`frontend/src/react/evilcharts/ORIGIN.md` 记来源与差异
 
 ## 背景

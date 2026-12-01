@@ -28,7 +28,7 @@
       "role": "只读概览采用自动测量和形状记忆；馆藏、表格与播放器保留专用骨架，内容就绪即显示。",
       "consumers": [
         "docs/reference-snapshots/skullet-content-first.md",
-        "docs/REUSE.md"
+        "THIRD_PARTY_NOTICES.md"
       ]
     },
     {
@@ -46,7 +46,7 @@
       },
       "role": "MIT 的第三方设计手册，仅采用可解释 Peach 需求的原则；官方还原与参数自述不视为实测。",
       "consumers": [
-        "docs/DESIGN_GUIDELINES.md",
+        "docs/dev/DESIGN_GUIDELINES.md",
         "docs/reference-snapshots/open-claude-ui.md"
       ]
     },
@@ -65,7 +65,7 @@
       },
       "role": "MIT 的输入法合成状态与键盘优先级参考；不采用指令、模拟建议源或 Token 估算。",
       "consumers": [
-        "docs/DESIGN_GUIDELINES.md",
+        "docs/dev/DESIGN_GUIDELINES.md",
         "docs/reference-snapshots/open-claude-ui.md"
       ]
     },
@@ -84,7 +84,7 @@
       },
       "role": "MIT 的纵向多段渐隐与边缘状态参考；Peach 保留现有滚动生命周期，曲线需视觉核验。",
       "consumers": [
-        "docs/DESIGN_GUIDELINES.md",
+        "docs/dev/DESIGN_GUIDELINES.md",
         "docs/reference-snapshots/open-claude-ui.md"
       ]
     },
@@ -103,7 +103,7 @@
       },
       "role": "MIT 的缩放锚点与受限预载原则；不采用其焦点、拖动或缩放完整实现，不替换 Swiper。",
       "consumers": [
-        "docs/DESIGN_GUIDELINES.md",
+        "docs/dev/DESIGN_GUIDELINES.md",
         "docs/reference-snapshots/open-claude-ui.md"
       ]
     },
@@ -671,7 +671,7 @@
         "src/peach/metadata_routes.py",
         "src/peach/library_processing.py",
         "src/peach/community_catalog.py",
-        "docs/SOURCING.md",
+        "docs/dev/SCRAPING_INTERNALS.md",
         "tests/test_metadata_routes.py"
       ]
     },
@@ -826,7 +826,7 @@
       },
       "role": "SakuraMedia 后端（GPL-3.0）只作行为与算法边界证据，不引入代码：字幕同目录纯番号配对、封套左右分割点的对称判据（Peach 不采用对称判据，见 jav_poster_crop）、「想要」与关注分开、记录比文件重要、被并实体留指针，以及推荐权重、Torznab 客户端、自动下载判据、时刻合集、遥测与图片打包。",
       "consumers": [
-        "docs/REUSE.md",
+        "THIRD_PARTY_NOTICES.md",
         "src/peach/jav_poster_crop.py",
         "src/peach/wants.py"
       ]
@@ -865,7 +865,7 @@
       },
       "role": "NeoAVDC（MIT）的番号解析、字幕扩展名、HTTP 正文解码与封套折痕位置只作参照；Peach 的番号规则、字幕配对与正封取景各有自己的判据。待办第 25 条（NFO 与目录收纳）、第 59 条（番号清洗语料）引用它。",
       "consumers": [
-        "docs/REUSE.md",
+        "THIRD_PARTY_NOTICES.md",
         "src/peach/catalog_rules.py",
         "src/peach/http.py",
         "src/peach/jav_poster_crop.py"
@@ -954,7 +954,7 @@
       },
       "role": "Javinizer-Go（MIT）最新版：DMM cid 前缀表、女优身份冲突四动作、无码官方站、头像裁剪记源图指纹、续传与停滞看门狗、r18.dev dump 本地镜像，对应待办第 44、50、54、56、57、61 条。历史快照与封面层引用的旧 revision 见 docs/REUSE.md，运行时调用路径已关（ADR-0044）。",
       "consumers": [
-        "docs/REUSE.md"
+        "THIRD_PARTY_NOTICES.md"
       ]
     },
     {
@@ -1150,7 +1150,7 @@
       "consumers": [
         "frontend/src/ui-kit/activity-motion.ts",
         "frontend/src/ui-kit/activity-motion.css",
-        "docs/REUSE.md"
+        "frontend/src/ui-kit/ORIGIN.md"
       ]
     },
     {
@@ -1170,7 +1170,7 @@
       "consumers": [
         "frontend/src/ui-kit/activity-motion.ts",
         "frontend/src/ui-kit/activity-motion.css",
-        "docs/REUSE.md"
+        "frontend/src/ui-kit/ORIGIN.md"
       ]
     },
     {
@@ -1190,7 +1190,7 @@
       "consumers": [
         "frontend/src/ui-kit/activity-motion.ts",
         "frontend/src/ui-kit/activity-motion.css",
-        "docs/REUSE.md"
+        "frontend/src/ui-kit/ORIGIN.md"
       ]
     },
     {
@@ -1210,7 +1210,7 @@
       "consumers": [
         "frontend/src/ui-kit/activity-motion.ts",
         "frontend/src/ui-kit/activity-motion.css",
-        "docs/REUSE.md"
+        "frontend/src/ui-kit/ORIGIN.md"
       ]
     },
     {
@@ -1230,7 +1230,7 @@
       "consumers": [
         "frontend/src/ui-kit/activity-motion.ts",
         "frontend/src/ui-kit/activity-motion.css",
-        "docs/REUSE.md"
+        "frontend/src/ui-kit/ORIGIN.md"
       ]
     },
     {
@@ -1249,7 +1249,7 @@
       "role": "五种语义动画的周期（Clock 1200ms、Radar 1500ms、LinearDots 900ms、Gather 1600ms、Blocks 1300ms）与错相公式；Peach 把错相展开成 `:nth-child()` 的固定 `animation-delay`，不写内联样式。",
       "consumers": [
         "frontend/src/ui-kit/activity-motion.css",
-        "docs/REUSE.md"
+        "frontend/src/ui-kit/ORIGIN.md"
       ]
     }
   ]

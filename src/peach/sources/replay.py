@@ -11,7 +11,7 @@
 录制只存回放需要的东西：响应只留状态、最终地址与 `content-type`，不存 `Set-Cookie`；请求只存匹配键，
 请求头（含 Cookie）不进文件。图片只存尺寸与哈希，回放时生成同尺寸的灰图；视频只存字节数。
 网页正文由录制脚本按 `minimize` 去掉与解析无关的区块、按 `redact` 换掉凭据值，再核对去前去后
-解析结果一致才落盘。录制格式见 `docs/TESTING.md`「来源录制回放」。
+解析结果一致才落盘。录制格式见 `docs/dev/TESTING.md`「来源录制回放」。
 """
 from __future__ import annotations
 

@@ -1852,6 +1852,8 @@ def _apply_metadata_candidate(
     )
     for asset_id in asset_ids:
         for tag in tags:
+            # 用冲突更新而不是 INSERT OR IGNORE：`(asset_id, tag)` 唯一，文件名推断已写过同名标签时，
+            # 后者会留下 `filename` 来源，批准的来源与置信度写不进去；其他来源的行保持不动。
             connection.execute(
                 "INSERT INTO asset_tag(asset_id,tag,confidence,source) VALUES(?,?,?,?) "
                 "ON CONFLICT(asset_id,tag) DO UPDATE SET "

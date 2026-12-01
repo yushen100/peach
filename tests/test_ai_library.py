@@ -163,11 +163,11 @@ class AILibraryTests(unittest.TestCase):
                 self.state, {"query": "采集超时怎么设置代理"}, allow_oauth=False, on_usage=None, prompt_language="zh-CN",
             )
         self.assertTrue(result["bundled"])
-        self.assertTrue(result["sources"][0]["url"].endswith("SOURCING.md#采集连接与网盘读取"))
+        self.assertTrue(result["sources"][0]["url"].endswith("guide/SOURCES.md#采集连接与网盘读取"))
 
     def test_troubleshooting_help_uses_startup_and_playback_guides(self):
         documents = {
-            "TESTING_DESKTOP.md": "## 开始使用\n\n先检查安装包。\n\n## 反馈问题\n\n如何提交反馈。",
+            "INSTALL_WINDOWS.md": "## 开始使用\n\n先检查安装包。\n\n## 反馈问题\n\n如何提交反馈。",
             "OPERATIONS.md": "## 播放与转码\n\n检查文件和转码设置。",
             "DOCKER.md": "## 健康检查与容器日志\n\n查看容器启动日志。",
         }

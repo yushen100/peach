@@ -5,7 +5,10 @@ import re
 FILE_BROWSER_TRASH = '.peach-file-trash'
 
 
-# 厂商保留名称的来源与边界见 docs/REUSE.md「系统元数据发现过滤」。
+# 厂商保留名称按完整目录段或文件名匹配，不排除任意 `@` 或点开头的名字；用户可见的范围见
+# docs/deploy/OPERATIONS.md「扫描一个目录」。
+# 不收 QNAP 任意位置的 `*_qtmp_*`，也不整批排除 `@app*`：前者没有足够窄的形状，会藏掉同名的
+# 正常媒体；飞牛的 `@appshare` 里放的就是应用共享的正常媒体。
 _DIRECTORIES = frozenset({
     '@eadir', '@tmp', '@sharebin', '#recycle', '#snapshot', '@snapshot',
     '@recycle', '@recently-snapshot', '.@__thumb', '.@__qini', '.@upload_cache', '.streams',
@@ -21,6 +24,8 @@ _FILES = frozenset({
 
 def system_directory(name: str) -> bool:
     lowered = name.casefold()
+    # 外接盘根目录的 `.DocumentRevisions-V100` 及损坏后改名的 `-bad-<数字>` 是系统版本库，
+    # 列目录报 Operation not permitted。
     return (lowered in _DIRECTORIES or lowered.startswith('.wfm_upload')
             or re.fullmatch(r'\.trash-[0-9]+|\.documentrevisions-v100(-bad-[0-9]+)?', lowered) is not None)
 

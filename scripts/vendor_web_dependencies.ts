@@ -312,13 +312,6 @@ let webTests = text("tests", "test_web_ui.py");
 webTests = webTests.replaceAll(/\/vendor\/videojs\/[0-9.]+\//g, `/vendor/videojs/${versions[videoPackage]}/`);
 stage("tests/test_web_ui.py", webTests);
 
-let reuse = text("docs", "REUSE.md");
-// 版本号在这份文档里不止出现一次，换第一处会留下一行对不上的旧版本。只认完整
-// 三段版本号：正文里还有「Video.js 10 Menu」那样指某个大版本的说法，它不是固定版本。
-reuse = reuse.replaceAll(/Video\.js \d+\.\d+\.\d+/g, `Video.js ${versions[videoPackage]}`);
-reuse = reuse.replaceAll(/Swiper \d+\.\d+\.\d+/g, `Swiper ${versions.swiper}`);
-stage("docs/REUSE.md", reuse);
-
 stage("web/vendor/lucide-LICENSE.txt", lfText("node_modules", "lucide-static", "LICENSE"));
 stage("web/vendor/lucide-ORIGIN.md",
   `# Lucide static ${versions["lucide-static"]}\n\n` +

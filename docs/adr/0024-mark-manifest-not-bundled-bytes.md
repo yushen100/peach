@@ -1,9 +1,13 @@
 # ADR-0024：来源清单、可更新解析器与本地图像缓存
 
-- 状态：Proposed（方案已修订，运行时尚未实施）
+- 状态：已采纳
 - 日期：2026-09-05
+- 备注：方案已修订，运行时尚未实施
+- 被修订：[ADR-0026](0026-legal-entity-marks-ship-with-repo.md)（分层：法人实体标识随仓库分发，其余部分继续有效）
+- 被修订：[ADR-0073](0073-entity-facts-ship-as-a-seed-pack.md)（第四条「共享清单的维护者结论不自动升级本机 ledger 真相」）
+- 被修订：[ADR-0044](0044-scraping-stack-converges-to-two.md)（复用表「番号元数据」一行与实施顺序第 2 条：Javinizer-Go 不再是正式基础）
 - 关系：ADR-0023 的陌生用户安装流程；ADR-0018 的元数据候选；ADR-0019 的来源凭据；ADR-0017 的本机数据边界。
-- 证据与逐脚本审计：[来源采集](../SOURCING.md)；来源细节见 [SOURCING](../SOURCING.md)，依赖决策见 [REUSE](../REUSE.md)。
+- 证据与逐脚本审计：[来源采集](../maintain/HARVESTS.md)；来源细节见 [SOURCING](../dev/SCRAPING_INTERNALS.md)，依赖决策见 [REUSE](../dev/DEPENDENCY_POLICY.md)。
 
 ## 目标与边界
 

@@ -1,7 +1,8 @@
 # ADR-0086：FC2 出演者的 `Xちゃん` 与另一家的 `X` 算两家一致
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-10-01
+- 修订：[ADR-0079](0079-stale-decisions-rejudge-and-fc2-descriptive-names-auto-reject.md)（决策三里 `Xちゃん` 与另一家 `X` 并列的行算两家一致）
 - 相关：ADR-0025、ADR-0038、ADR-0052、ADR-0072、ADR-0079
 
 ## 背景

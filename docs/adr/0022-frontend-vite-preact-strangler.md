@@ -1,7 +1,10 @@
 # ADR-0022：前端改用 Vite + TypeScript + Preact，按页面绞杀式迁移
 
-- 状态：Superseded by ADR-0031（绞杀式迁移、产物入库、`/dist/` 路由与单一测试入口仍有效）
+- 状态：已被 ADR-0031 取代
 - 日期：2026-09-02
+- 备注：绞杀式迁移、产物入库、`/dist/` 路由与单一测试入口仍有效
+- 被取代：[ADR-0031](0031-frontend-react-boardui-tailwind.md)（框架与样式选择改为 React + Tailwind v4 + BoardUI；绞杀式迁移、构建产物入库、`/dist/` 路由与单一测试入口沿用）
+- 被修订：[ADR-0118](0118-main-bundle-route-chunks.md)（「文件名固定不带哈希」：低频页面拆出带哈希的 chunk）
 - 关系：细化 ADR-0001 的「独立 web 表面」；替代 AGENTS.md 中「不做 React 重写」的字面约束（结论不变：不整体重写）；ADR-0014 的 Video.js 保留。
 
 ## 背景
@@ -26,7 +29,7 @@
 - **单一测试入口不变**：`scripts/test.ps1` / `scripts/test.sh` 新增 `web` 域，Node 存在时跑 vitest，缺失时显式跳过并说明；`full` 包含它。
 - 服务端新增 `/dist/{path}` 静态路由，与 `/js/{name}` 同一套路径遍历、扩展名和缓存头检查；不引入 CDN。
 - 现有手工 vendored 的 video.js / swiper / lucide 暂不改；等对应页面迁移时再决定是否改为 npm 依赖经 Vite 打包。
-- 直接依赖数量要最小，每个依赖在 [docs/FRONTEND.md](../FRONTEND.md) 登记一句用途；版本精确锁定并提交 lockfile。
+- 直接依赖数量要最小，每个依赖在 [docs/dev/FRONTEND.md](../dev/FRONTEND.md) 登记一句用途；版本精确锁定并提交 lockfile。
 - 测试契约从「源码字符串」转向「用户可见文案、`data-*`、`aria-*`、路由与 API 路径」；纯函数（路由匹配、时长格式、标签显示名、回退链解析）先抽成 `web/js/*.js` 模块，供 vitest 直接测试。
 
 ## 后果

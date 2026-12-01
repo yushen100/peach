@@ -2,6 +2,7 @@
 
 - 状态：已采纳
 - 日期：2026-11-18
+- 被修订：[ADR-0175](0175-community-sharing-participation.md)（设置页交互：共建计划使用一个参与入口）
 - 关联：issue #768；ADR-0052、ADR-0106、ADR-0117、ADR-0122、ADR-0157
 
 ## 背景

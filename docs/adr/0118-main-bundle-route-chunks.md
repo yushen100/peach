@@ -2,7 +2,9 @@
 
 - 状态：已采纳
 - 日期：2026-10-23
-- 关系：修订 [ADR-0022](0022-frontend-vite-preact-strangler.md)「文件名固定不带哈希」与 [ADR-0031](0031-frontend-react-boardui-tailwind.md)「主界面模块不外置、不分割」两句，其余照旧；[ADR-0076](0076-evilcharts-recharts-charts.md) 里「多出来的体积每个页面都要付」随之不再成立
+- 修订：[ADR-0022](0022-frontend-vite-preact-strangler.md)（「文件名固定不带哈希」：低频页面拆出带哈希的 chunk）
+- 修订：[ADR-0031](0031-frontend-react-boardui-tailwind.md)（「主界面模块不外置、不分割」：低频页面拆出带哈希的 chunk）
+- 修订：[ADR-0076](0076-evilcharts-recharts-charts.md)（「多出来的体积每个页面都要付」随低频页面拆包不再成立）
 
 ## 背景
 

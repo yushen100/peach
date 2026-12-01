@@ -1,8 +1,8 @@
 # ADR-0104：头像图库独立互证
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-10-11
-- 修订：ADR-0062 的图库互证适用范围
+- 修订：[ADR-0062](0062-gallery-pictures-vouch-for-each-other-without-a-cover.md)（图库互证的适用范围）
 
 ## 依据
 

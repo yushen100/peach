@@ -1,8 +1,13 @@
 # ADR-0053：结算到底就派后继，存量缺图的每轮补派一截
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-09-24
-- 修订：ADR-0040 第四条、第七条
+- 修订：[ADR-0040](0040-tasks-declare-followups-at-the-end.md)（第四条、第七条：声明了后继就派，与父任务的状态无关；存量缺图的每轮补派一部分）
+- 被修订：[ADR-0056](0056-gallery-avatars-are-matched-by-cover-faces.md)（第三条「女优的指纹」）
+- 被修订：[ADR-0063](0063-alias-followups-enter-av-neme-by-page-name-and-retry-unfetched.md)（第三条「试过又没变的不再派」：「未取得」可以重派）
+- 被修订：[ADR-0071](0071-stock-studios-take-their-share-before-avatars.md)（第二条「名额先给新实体，余下的给存量」里存量的先后：存量厂牌先取一小份）
+- 被修订：[ADR-0074](0074-offsite-single-works-vouch-for-a-cover-face.md)（补头像存量的指纹）
+- 被修订：[ADR-0097](0097-feed-check-dispatches-avatar-stock.md)（第二条「存量补派的入口」：定时拉取订阅每一轮都派补头像存量）
 
 ## 背景
 

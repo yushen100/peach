@@ -1,8 +1,8 @@
 # ADR-0059：DMM 的 GraphQL 目录在有码链上给 r18.dev 兜底
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-09-24
-- 修订：ADR-0048「被排除的站」里 dmm 那一行（排除的是 amane 的 HTML 爬虫，不是 DMM 这个来源）
+- 修订：[ADR-0048](0048-each-site-has-one-owner-amane-makers-in-official-stage.md)（「被排除的站」里 dmm 那一行「排除的是 amane 的 HTML 爬虫，不是 DMM 这个来源」）
 
 ## 背景
 

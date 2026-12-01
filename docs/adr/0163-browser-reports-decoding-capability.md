@@ -2,7 +2,7 @@
 
 - 状态：已采纳
 - 日期：2026-11-15
-- 关系：部分取代 [ADR-0016](0016-remote-mp4-default-range-hls-opt-in.md) 的第三、四条（不做服务端编码探测、不为 HEVC 转码）；ADR-0016 的 HLS 按需模式仍然有效
+- 修订：[ADR-0016](0016-remote-mp4-default-range-hls-opt-in.md)（第三、四条「不做服务端编码探测、不为 HEVC 转码」被取代；HLS 按需模式仍然有效）
 
 ## 背景
 

@@ -25,7 +25,7 @@ if(!peachGlobal.__peachMenuCloser){
     openedMenu.setOpen(false)},true);
 }
 export function closeAnchoredMenu(): void {if(openedMenu)openedMenu.setOpen(false)}
-/* 菜单面板的开合动效来自 boardui 的 menu-styles.ts（登记在 docs/BOARD_UI.md）：150ms
+/* 菜单面板的开合动效来自 boardui 的 menu-styles.ts（实测登记在 docs/reference-snapshots/boardui-overlays-measured.md）：150ms
    ease-out，透明度、scale .95 和 2px 模糊一起进出。进场由 Board 层的 CSS 按 `:not([hidden])`
    起；退场要等动画放完再 hidden，display:none 一落下去动画就被掐掉。哪些面板算菜单由
    CSS 决定：读到的 animation-name 是 none（旧界面、prefers-reduced-motion）就当场藏起来。

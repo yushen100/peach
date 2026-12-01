@@ -1,8 +1,9 @@
 # ADR-0064：名字栏把两条女优实体列成同一个人时自动合并
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-09-24
-- 修订：ADR-0055 第六条（被占用的写法只记进复核产物）与「后果」第一条；ADR-0063「后果」第一条
+- 修订：[ADR-0055](0055-performer-aliases-land-from-two-name-sites.md)（第六条「被占用的写法只记进复核产物」与「后果」第一条：名字栏把两条实体列成同一人时自动合并）
+- 修订：[ADR-0063](0063-alias-followups-enter-av-neme-by-page-name-and-retry-unfetched.md)（「后果」第一条）
 - 依据：ADR-0052（实体层证据充分即落库）、`peach-ledger-write`「实体合并」
 
 ## 背景

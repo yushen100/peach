@@ -1,12 +1,13 @@
 # ADR-0021：关掉 Stash adapter，媒体解析只留文件系统
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-09-01
-- 关系：收束 ADR-0002 的 Stash 部分；[docs/STASH.md](../STASH.md) 的第 5 步；修订完成第 6 步
+- 修订：[ADR-0002](0002-media-engine-and-stash.md)（Stash adapter 部分：关闭 Stash adapter，媒体解析只留文件系统）
+- 关系：[docs/dev/STASH.md](../dev/STASH.md) 的第 5 步；修订完成第 6 步
 
 ## 背景
 
-ADR-0002 把 Stash 定为「可关闭的 adapter」，路线图（[docs/STASH.md](../STASH.md)）的第 5 步是
+ADR-0002 把 Stash 定为「可关闭的 adapter」，路线图（[docs/dev/STASH.md](../dev/STASH.md)）的第 5 步是
 「同批资产影子对比并关闭 adapter」。这一步一直没做，于是 `StashAdapter` 留在
 `MediaEngine` 的 backend 列表里，看上去仍是一条在用的备选来源。
 
@@ -50,11 +51,11 @@ ADR-0002 把 Stash 定为「可关闭的 adapter」，路线图（[docs/STASH.md
 `scripts/ledger.py stash`（场景/标签/Studio/Performer 回灌）和
 `scripts/import_stash_entities.py`（身份导入）仍在。它们已经跑完并把结果写进账本，
 现在只在需要重新导入时才有用，而重新导入需要 Stash 进程还活着。真正卸载 Stash 时
-一并退役，对应 [docs/STASH.md](../STASH.md) 的第 6 步。
+一并退役，对应 [docs/dev/STASH.md](../dev/STASH.md) 的第 6 步。
 
 ## 修订：两个离线导入脚本已退役（2026-09-08）
 
-不再保留 Stash 作备胎，[docs/STASH.md](../STASH.md) 的第 6 步随之完成：`scripts/ledger.py`、
+不再保留 Stash 作备胎，[docs/dev/STASH.md](../dev/STASH.md) 的第 6 步随之完成：`scripts/ledger.py`、
 `scripts/import_stash_entities.py` 与只为它们存在的 `src/peach/stash.py` 一并删除，
 仓库任何一处都不再连 Stash。「不动数据」那条不变：`media_binding`、`asset.stash_scene_id`
 与 `source='stash:*'` 的断言仍是溯源，不清理。想重新导入只能从 Git 历史取回脚本。

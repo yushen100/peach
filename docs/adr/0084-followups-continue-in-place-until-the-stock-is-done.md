@@ -1,8 +1,9 @@
 # ADR-0084：存量后继推进了又没做完，就原地接一条
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-09-28
-- 修订：ADR-0040 第一条、ADR-0068 第三条
+- 修订：[ADR-0040](0040-tasks-declare-followups-at-the-end.md)（第一条：存量后继推进了却没做完时原地再接一条）
+- 修订：[ADR-0068](0068-code-sample-images-group-the-photo-tab.md)（第三条「抓取挂成后继」）
 
 ## 背景
 

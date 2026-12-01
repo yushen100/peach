@@ -484,7 +484,7 @@ button,input,select,textarea{font-family:inherit}
 .board-library-rows button>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .board-library-menu footer{margin:14px -10px 0;padding:14px 18px 8px;border-top:1px solid var(--line)}
 .board-library-menu footer button{width:100%}
-/* 菜单面板的开合（boardui menu-styles.ts，登记在 docs/BOARD_UI.md）：150ms ease-out，透明度、scale .95、2px 模糊一起进出。
+/* 菜单面板的开合（boardui menu-styles.ts，实测登记在 docs/reference-snapshots/boardui-overlays-measured.md）：150ms ease-out，透明度、scale .95、2px 模糊一起进出。
    进场只填起点（backwards），放完就回到没有 transform／filter 的常态，不给面板留一层 blur(0) 光栅；退场填终点，等 dismissMenu 收走。
    缩放原点按开的方向：向下开从上沿长出来，向上开从下沿，侧开从左沿。减少动态效果时由 01-base 的全局规则关掉，dismissMenu 读到 none 就直接藏。 */
 @keyframes board-menu-in{from{opacity:0;transform:scale(.95);filter:blur(2px)}}
@@ -715,7 +715,7 @@ html.board-high-contrast [data-notification-menu][data-notification-menu]{backgr
 .board-library-menu footer{border-color:var(--glass-low)}
 .card:hover .pic::after,.card.selected .pic::after{box-sizing:border-box;border-radius:var(--pic-radius)}.card.selected .pic::after{content:"";position:absolute;inset:0;z-index:6;pointer-events:none;border:2px solid var(--on-media)}.card.selected .pic,.card.selected:hover .pic{box-shadow:none}
 
-/* Board 公开基础控件：尺寸与来源登记在 docs/BOARD_UI.md。 */
+/* Board 公开基础控件：尺寸与来源登记在 docs/dev/BOARD_UI.md。 */
 body .vjs-peach-speed-range::-webkit-slider-thumb{appearance:none;width:20px;height:20px;border:1px solid var(--color-border-button-default);border-radius:50%;background:radial-gradient(circle at center,#fff 3px,#e5e5e5 3.5px,#fff 4px);box-shadow:0 2px 4px light-dark(#0000001a,#00000080),inset 0 1px 0 #ffffffcc;cursor:grab;transition:scale calc(var(--spring-press-ms) * 1ms) var(--spring-press),box-shadow .15s}
 /* 抓住的时候手柄涨一圈，松开按同一条弹簧收回去。位置不参与任何过渡——手柄要贴着
    指针走，给它加一段缓动就是让它落在指针后面，滑块立刻变成拖不准的东西。 */
@@ -737,7 +737,8 @@ body .popmenu>:is(button,[role=option],[role=menuitem]):is(:hover,:focus-visible
    `padding:0` 和 `border:0` 抹平之后那一排就只剩十个光秃秃的图标。
    排除条件写的是那枚圆盘 `[data-link-icon]`（资料卡岛里的）本身，不写「有没有 `<img>`」：常见社媒的标记
    是内联 `<svg>`，一枚 `<img>` 都没有，按后一个判据照样漏进来。只认圆盘还把这条豁免收在
-   资料页那一排上。作品署名、头像和按钮外链各由自己的组件绘制。 */
+   资料页那一排上。作品署名、头像和按钮外链各由自己的组件绘制。
+   这几项排除写在 `:where()` 里、不计特异性：写成 `:not()` 会抬高整条规则，压过实体页控件自己的样式。 */
 body a[target=_blank]:not(:has([data-link-icon])):not(.cardlink):where(:not([data-button-link],[data-work-card-link],[data-media-avatar],[data-media-who])){display:inline-flex;align-items:center;gap:4px;min-height:20px;padding:0;border:0;border-radius:4px;background:transparent;box-shadow:none;color:var(--tungsten);font-weight:500;text-decoration:none;text-underline-offset:3px}
 body a[target=_blank]:not(:has([data-link-icon])):not(.cardlink):where(:not([data-button-link],[data-work-card-link],[data-media-avatar],[data-media-who])):is(:hover,:focus-visible){background:transparent;text-decoration:underline;box-shadow:none}
 [data-button-group]{display:inline-flex;align-items:center;overflow:hidden;border:1px solid var(--color-border-button-default);border-radius:10px;background:var(--color-background-primary-default);box-shadow:var(--elevation-xs)}

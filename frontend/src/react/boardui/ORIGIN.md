@@ -78,7 +78,7 @@
 | 行内提示 | `../components/note.tsx` 的 `Note` 按语气取 `status-yellow`、`background-tertiary-error`、`notification-*` token 组合；正文与动作按内容宽度换行，`below` 将动作固定在下方 | 注册表里没有行内 Note 组件；`notification` 条目是带关闭键和动效的浮动通知 |
 | 进度条 | `../components/progress.tsx` 的 `Progress` 用 SVG 矩形画 | 注册表里没有进度组件 |
 | 空态 | `../components/empty-state.tsx` 用一圈 `separator-border` 框住图标、标题与说明 | 注册表里没有空态组件 |
-| 语义等待动画 | `../components/activity-motion.tsx` 插共享源码 `ui-kit/activity-motion.ts` 的 loading.dev 移植（Clock、Radar、LinearDots、Gather、Blocks），`../components/task-progress.tsx` 组合说明与横条 | 注册表里没有等待态组件，没有总量时也不画进度条；来源与改动见 `docs/REUSE.md`「加载态语义动画」 |
+| 语义等待动画 | `../components/activity-motion.tsx` 插共享源码 `ui-kit/activity-motion.ts` 的 loading.dev 移植（Clock、Radar、LinearDots、Gather、Blocks），`../components/task-progress.tsx` 组合说明与横条 | 注册表里没有等待态组件，没有总量时也不画进度条；来源与改动见 `../../ui-kit/ORIGIN.md` |
 | 分区标题与任务卡 | `../activity/activity-page.tsx` 自己用 `title-*` 字阶和 `separator-border` 的圆角框排，失败那张换成 `border-error-default` | 注册表里没有分区标题；卡片条目都带自己的头尾结构与操作区 |
 | 汇总行与卡片网格 | `../quality-goals/quality-goals-page.tsx` 的汇总一行用 `title-2-semibold` 配正文字阶排；网格取 `../styles.css` 的 `card-grid`，封面取 `w-card-cover` 与 `aspect-card-cover` | 注册表里没有列表页的汇总行；`auto-fill` 网格与定宽封面在工具类里没有对应档位，写成 `@utility` 与 `@theme` 而不是任意值 |
 | 折叠 | `../settings/section.tsx` 的 `Disclosure` 用原生 `details`，开合调共享源码 `ui-kit/collapse.ts` 的 `setCollapseOpen`，高度按共用 Collapse 的 `.ui-fcollapse` 过渡（`.2s ease-in-out`） | 注册表里没有折叠组件；原生 `details` 不过渡高度 |

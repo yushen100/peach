@@ -1,8 +1,10 @@
 # ADR-0019：站点追更连接器与变体分组
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-08-25
-- 关系：细化并扩展 [ADR-0007](0007-online-follow-feed-adapter.md)；作者别名一节由 [ADR-0096](0096-follow-authors-as-creators.md) 修订
+- 取代：[ADR-0007](0007-online-follow-feed-adapter.md)（站点连接器取代 `FeedAdapter` 的实现选择；只在显式调用时联网、条件请求、候选带出处等边界原则由连接器继承）
+- 被修订：[ADR-0096](0096-follow-authors-as-creators.md)（作者别名一节：关注作者落成创作者实体）
+- 被修订：[ADR-0046](0046-follow-booru-bursts-fold-into-one-work.md)（放宽「booru 条目只靠 `group_hint` 合并」）
 
 ## 背景
 
@@ -131,7 +133,7 @@ f95zone 线程 50685，`creator` 字段写作 `LazyProcrastinator/LazyProcrast`�
 
 ### 站点表补记（2026-08-29）
 
-上表为 2026-08-25 的初始实测；其后接入的内容按当前 [docs/REUSE.md](../REUSE.md)「已定型的产品行为」补齐，
+上表为 2026-08-25 的初始实测；其后接入的内容按当前 [docs/REUSE.md](../dev/FOLLOWS.md#从哪些来源读更新)「已定型的产品行为」补齐，
 连接器细节以 `follow_sources.py`／`follow_providers.py` 登记为准：
 
 | 来源 | 入口 | 凭据 | 结论 |

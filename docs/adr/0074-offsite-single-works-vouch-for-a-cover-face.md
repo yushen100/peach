@@ -1,8 +1,9 @@
 # ADR-0074：馆外单人作品的封面两部互证，才截脸作头像
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-09-25
-- 修订：ADR-0053 补头像存量的指纹；ADR-0067 第六条的适用范围
+- 修订：[ADR-0053](0053-followups-dispatch-when-a-run-settles.md)（补头像存量的指纹）
+- 修订：[ADR-0067](0067-performer-profiles-land-in-their-own-table.md)（第六条「两站的图都不作头像」的适用范围）
 
 ## 背景
 

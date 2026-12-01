@@ -91,6 +91,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Sentry reporting config is missing or invalid.
 
 $BuildMode = @('--onefile')
 $BuildDestination = $OutputPath
+# 独立包用 onedir：托盘会自启动子服务进程，onefile 下每起一个进程都要把整包重新解到临时目录。
 if ($Standalone) {
     $BuildMode = @('--onedir', '--add-data', "$(Join-Path $PSScriptRoot 'standalone.txt');.")
     $BuildDestination = Split-Path -Parent $OutputPath
@@ -171,7 +172,7 @@ if ($Standalone) {
         Get-ChildItem -LiteralPath $OpenCvDirectory -File -Filter 'opencv_videoio_ffmpeg*_64.dll' |
             ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force }
     }
-    Copy-Item -LiteralPath (Join-Path $ProjectRoot 'docs/TESTING_DESKTOP.md') -Destination (Join-Path $OutputPath '开始使用.md')
+    Copy-Item -LiteralPath (Join-Path $ProjectRoot 'docs/deploy/INSTALL_WINDOWS.md') -Destination (Join-Path $OutputPath '开始使用.md')
     Copy-Item -LiteralPath (Join-Path $ProjectRoot 'LICENSE') -Destination (Join-Path $OutputPath 'LICENSE.txt')
     Copy-Item -LiteralPath $CloudflaredSource -Destination (Join-Path $OutputPath 'cloudflared.exe') -Force
     $CloudflaredManifest | Add-Member -NotePropertyName packaged_sha256 -NotePropertyValue $CloudflaredHash -Force

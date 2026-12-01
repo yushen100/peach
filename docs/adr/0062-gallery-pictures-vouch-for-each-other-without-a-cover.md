@@ -1,8 +1,10 @@
 # ADR-0062：没有封面参照时，图库两家目录的两张照片互相作证
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-09-24
-- 修订：ADR-0057 第三条（仍要封面）
+- 修订：[ADR-0057](0057-gallery-pictures-corroborate-each-other.md)（第三条「仍要封面」：没有封面参照时图库两家目录的照片互相作证）
+- 被修订：[ADR-0066](0066-small-gallery-pictures-vouch-and-stand-in.md)（第一条「过尺寸门槛的候选两两比」）
+- 被修订：[ADR-0104](0104-independent-gallery-avatar-evidence.md)（图库互证的适用范围）
 
 ## 背景
 

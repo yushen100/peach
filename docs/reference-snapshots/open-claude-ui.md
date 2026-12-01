@@ -1,6 +1,6 @@
 # Open Claude UI 阅读与取舍
 
-本文件是人工阅读笔记，不登记为可被线上字节覆盖的上游快照。原文、版本与哈希登记在 [reference-sources.json](../reference-sources.json) 的 `open-claude-ui-*` 条目；采用的原则见 [Peach 设计准则](../DESIGN_GUIDELINES.md)。
+本文件是人工阅读笔记，不登记为可被线上字节覆盖的上游快照。原文、版本与哈希登记在 [reference-sources.json](../reference-sources.json) 的 `open-claude-ui-*` 条目；采用的原则见 [Peach 设计准则](../dev/DESIGN_GUIDELINES.md)。
 
 ## 证据范围
 

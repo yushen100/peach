@@ -1,8 +1,8 @@
 # ADR-0099：个人博主按两部作品互证自动截脸，其余账号用代表作画面占位
 
-- 状态：Accepted
+- 状态：已采纳
 - 日期：2026-10-09
-- 修订：ADR-0095 的作品头像判据（`work_portrait_predicate`）
+- 修订：[ADR-0095](0095-entity-classification.md)（作品头像判据「`work_portrait_predicate`」：个人博主按两部作品互证自动截脸）
 - 相关：ADR-0040、ADR-0053、ADR-0074
 
 ## 背景

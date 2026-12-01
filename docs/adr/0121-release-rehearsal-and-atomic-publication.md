@@ -1,11 +1,12 @@
 # ADR-0121：版本提交先演练，标签只负责发布且全有或全无
 
 - 状态：已采纳
-- 后续决策：产物晋级、传输续跑与回收方式见 [ADR-0127](0127-verified-release-artifact-promotion.md)。
-- 修订：2026-11-14 起发布同时推送 `latest`，镜像改为 amd64 与 arm64 两个架构，见文末「修订：latest 标签与 arm64 镜像」。
-- 修订：GitGud 一侧的实现已删除，发布只走 GitHub Actions，见 [ADR-0183](0183-github-only-release-pipeline.md)。
 - 日期：2026-10-24
-- 关系：修订 [ADR-0119](0119-mainline-changed-scope-release-full-suite.md) 第四条「版本标签流水线：三平台全量是发布门槛」；补充 [ADR-0012](0012-version-and-update-boundary.md) 的发布边界
+- 修订：[ADR-0119](0119-mainline-changed-scope-release-full-suite.md)（第四条「版本标签流水线：三平台全量是发布门槛」：三平台全量移到版本提交的发布演练里跑，标签流水线只构建和发布）
+- 被修订：[ADR-0127](0127-verified-release-artifact-promotion.md)（标签重新构建与演练回收方式：发行产物从成功演练晋级）
+- 修订记录：2026-11-14 起发布同时推送 `latest`，镜像改为 amd64 与 arm64 两个架构，见文末「修订：latest 标签与 arm64 镜像」。
+- 关系：补充 [ADR-0012](0012-version-and-update-boundary.md) 的发布边界
+- 被修订：[ADR-0183](0183-github-only-release-pipeline.md)（GitGud 一侧的实现已删除，发布只走 GitHub Actions）
 
 ## 背景
 
