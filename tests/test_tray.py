@@ -1362,16 +1362,25 @@ class MacMenuBarActionTests(unittest.TestCase):
         fake = types.ModuleType("peach.menubar")
         fake.MenuBarApp, fake.Submenu = MenuBarApp, Submenu
         with patch.dict(sys.modules, {"peach.menubar": fake}),                 patch.object(tray_module, "VersionManager", return_value=versions),                 patch.object(tray_module, "standalone", return_value=True):
-            gate = Mock(waiting=False)
-            tray_module.run_macos_menu_bar(Mock(), gate)
+            manager = Mock()
+            manager.status_details.return_value = ()
+            browser = Mock()
+            gate = tray_module.SetupGate(manager, Mock(), waiting=False, open_browser=browser)
+            tray_module.run_macos_menu_bar(manager, gate)
         with tempfile.TemporaryDirectory() as directory,                 patch("peach.support_bundle.save_bundle", return_value=Path(directory) / "peach-support.zip"),                 patch.object(tray_module.subprocess, "run") as opened:
             run_handler("导出诊断报告")
             run_handler("检查更新", submenu="版本与更新")
         self.assertEqual(opened.call_args.args[0][:2], ["open", "-R"])
         versions.check.assert_called_once()
-        # 已在运行时再点开应用（reopen）与菜单第一项是同一个动作：打开网页。
-        built["reopen"]()
-        gate.open.assert_called_once_with()
+        address = "http://127.0.0.1:9123/"
+        webview = types.ModuleType("peach.macos_webview")
+        webview.MacWindow = Mock()
+        with patch.dict(sys.modules, {"peach.macos_webview": webview}), \
+                patch.object(tray_module, "normal_url", return_value=address):
+            built["items"][0][1]()
+            built["items"][1][1].items()[0][1]()
+            built["reopen"]()
+        self.assertEqual([call.args for call in browser.call_args_list], [(address,)] * 3)
         self.assertIn(("Peach 诊断报告", "诊断报告已保存：peach-support.zip"), built["notices"])
         self.assertIn(("Peach 版本与更新", versions.check.return_value.message), built["notices"])
 

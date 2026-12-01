@@ -1848,28 +1848,6 @@ class MacUpdateEntry:
             self.sparkle.follow(state_dir)
 
 
-def _macos_open_callback(gate: SetupGate) -> Callable[[], None]:
-    """各菜单入口共享一个按需创建的原生窗口。"""
-    native_window = None
-
-    def open_peach() -> None:
-        nonlocal native_window
-        if gate.waiting:
-            gate.open()
-            return
-        try:
-            from .macos_webview import MacWindow
-
-            if native_window is None:
-                native_window = MacWindow(webbrowser.open)
-            native_window.open(gate.open_url())
-        except Exception:
-            LOGGER.exception("Could not open the Peach WebKit window")
-            gate.open()
-
-    return open_peach
-
-
 def run_macos_menu_bar(manager: "ServiceManager", gate: "SetupGate | None" = None, *, silent: bool = False, show_browser: bool = False) -> None:
     """macOS 走原生菜单栏项。
 
@@ -1879,7 +1857,7 @@ def run_macos_menu_bar(manager: "ServiceManager", gate: "SetupGate | None" = Non
     from .menubar import MenuBarApp, Submenu
 
     gate = gate or SetupGate(manager, settings_file.active(), waiting=False)
-    open_peach = _macos_open_callback(gate)
+    open_peach = gate.open
     versions = VersionManager()
     # 「同步开发进度」会把版本行写旧，所以标题读这个可变快照而不是闭包里那一份。
     # 不在标题里直接调 `inspect()`：它要开四次 git，而标题每 5 秒刷新一次。
@@ -1999,7 +1977,7 @@ def run_macos_menu_bar(manager: "ServiceManager", gate: "SetupGate | None" = Non
             (None, None),
             (tray_text("tray.menu.quit"), quit_now),
         ],
-        # Finder 重新打开应用时复用菜单第一项，保留窗口里的浏览状态。
+        # Finder 重新打开应用时也使用菜单栏的浏览器入口。
         reopen=open_peach,
     )
     app["app"] = menu

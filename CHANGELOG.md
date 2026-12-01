@@ -20,6 +20,10 @@ Entries are written for users to scan: one sentence each, saying where something
 
 - **Updates**: Serve macOS incremental updates from GitHub Releases and keep a Cloudflare backup (#911). / **更新**：macOS 增量包从 GitHub Release 下载，Cloudflare 保留备份（#911）。
 
+### Fixed / 修复
+
+- **Desktop**: Open Peach from the macOS menu bar in your default browser (#896). / **桌面**：从 macOS 菜单栏在系统默认浏览器中打开 Peach（#896）。
+
 ## [0.64.0] - 2026-11-30
 
 ### Added / 新增
