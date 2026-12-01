@@ -177,20 +177,21 @@
 :is([data-settings-panel] [data-settings-card][data-settings-card],.peach-react [data-modal-width="collections"]){--settings-gap:16px;width:871px;max-width:calc(100vw - 32px);height:614px;max-height:calc(100dvh - 32px);border-radius:24px;grid-template-columns:274px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);overflow:clip;background:var(--page)}
 [data-settings-panel] [data-settings-card][data-settings-card]>[data-settings-nav]{position:relative;grid-column:1;grid-row:1/3;display:flex;flex-direction:column;align-items:stretch;padding:10px;gap:4px;background:var(--ground);border:0}
 /* 左栏分块：一个小标题带一组条目。第一块贴着栏顶，后面每块自己往上让 12px 断开。 */
+[data-settings-panel] [data-settings-nav]{--navigation-menu-hover:var(--glass-control-hover)}
 [data-settings-panel] [data-settings-card][data-settings-card]>[data-settings-nav] [data-settings-nav-caption]{margin:12px 0 0;font-size:13px;color:var(--muted);padding:4px 8px 8px}
 [data-settings-panel] [data-settings-card][data-settings-card]>[data-settings-nav] [data-settings-nav-caption]:first-child{margin-top:0}
-:is([data-settings-panel] [data-settings-card][data-settings-card]>[data-settings-nav] button,.peach-react [data-shortcuts-footer] a){flex:0 0 auto;justify-content:flex-start;padding:8px;border:0;border-radius:10px;font-size:14px;min-height:36px;font-weight:500}
-:is([data-settings-panel] [data-settings-card][data-settings-card]>[data-settings-nav] button,.peach-react [data-shortcuts-footer] a){display:flex;align-items:center;gap:8px}
-[data-settings-panel] [data-settings-card][data-settings-card]>[data-settings-nav] button svg{width:var(--icon-inline);height:var(--icon-inline);fill:currentColor;stroke:none;flex:none}
+:is([data-settings-panel] [data-settings-card][data-settings-card]>[data-settings-nav] button:where(:not([data-navigation-menu])),.peach-react [data-shortcuts-footer] a){flex:0 0 auto;justify-content:flex-start;padding:8px;border:0;border-radius:10px;font-size:14px;min-height:36px;font-weight:500}
+:is([data-settings-panel] [data-settings-card][data-settings-card]>[data-settings-nav] button:where(:not([data-navigation-menu])),.peach-react [data-shortcuts-footer] a){display:flex;align-items:center;gap:8px}
+[data-settings-panel] [data-settings-card][data-settings-card]>[data-settings-nav] button:where(:not([data-navigation-menu])) svg{width:var(--icon-inline);height:var(--icon-inline);fill:currentColor;stroke:none;flex:none}
 /* 这一列自己不铺底，当前那一条的填充由 `[data-settings-glide]` 那块滑过去的玻璃提供——跟筛选条上
    四枚视图、左侧抽屉那一列是同一套做法。两边都铺的话，静止态就是一块不透明的
    `--picked` 压在玻璃上面，切换时只看得见它瞬间换位置，滑动的那块从头到尾被盖住。
    文字色走 `--glass-text`：这一列站在玻璃上，跟着卡片的 `--ink` 走会在玻璃的提亮
    之后偏灰。按钮抬到玻璃之上，玻璃自己是 `z-index:0`。 */
 [data-settings-panel] [data-settings-card][data-settings-card]>[data-settings-nav]>:is(button,[data-settings-nav-caption]):where(:not([data-dragging])){position:relative;z-index:1}
-:is([data-settings-panel] [data-settings-card][data-settings-card]>[data-settings-nav] button,.peach-react [data-shortcuts-footer] a){color:var(--glass-text-secondary)}
+:is([data-settings-panel] [data-settings-card][data-settings-card]>[data-settings-nav] button:where(:not([data-navigation-menu])),.peach-react [data-shortcuts-footer] a){color:var(--glass-text-secondary)}
 [data-settings-panel] [data-settings-card][data-settings-card]>[data-settings-nav] button[aria-selected=true]{background:none;box-shadow:none;color:var(--glass-text)}
-:is([data-settings-panel] [data-settings-card][data-settings-card]>[data-settings-nav] button,.peach-react [data-shortcuts-footer] a):hover{color:var(--glass-text)}
+:is([data-settings-panel] [data-settings-card][data-settings-card]>[data-settings-nav] button:where(:not([data-navigation-menu])),.peach-react [data-shortcuts-footer] a):hover{color:var(--glass-text)}
 /* 这块玻璃扣在一条 10px 圆角的按钮上，跟着它走；下面那条通用形状里的 8px 是筛选条上那排
    药丸的圆角。 */
 :is([data-settings-panel] [data-settings-card][data-settings-card]>[data-settings-nav]>[data-settings-glide],.peach-react [data-shortcuts-categories]>[data-shortcuts-glide]){border-radius:10px}
@@ -245,9 +246,9 @@ html[data-theme-snapshot] [data-settings-panel] :is([data-settings-glide],[data-
 :is([data-settings-panel] [data-settings-card],.peach-react [data-modal-width="collections"]){box-shadow:0 12px 40px var(--settings-card-drop)}
 [data-settings-panel] [data-settings-card]{border:1px solid var(--color-separator-border)}
 [data-settings-panel] [data-settings-nav]{display:flex;gap:4px;overflow-x:auto;flex:none;border-bottom:1px solid var(--line);margin:0 0 24px;padding:0;scrollbar-width:none}
-[data-settings-panel] [data-settings-nav] button{flex:none;background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:10px 12px;font-family:inherit;font-size:14px;font-weight:400;line-height:20px;color:var(--ink-2);cursor:pointer;white-space:nowrap}
-[data-settings-panel] [data-settings-nav] button[aria-selected="true"]{border-bottom-color:var(--tungsten);color:var(--tungsten);font-weight:500}
-[data-settings-panel] [data-settings-nav] button:focus-visible{outline:2px solid var(--tungsten);outline-offset:-3px}
+[data-settings-panel] [data-settings-nav] button:where(:not([data-navigation-menu])){flex:none;background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:10px 12px;font-family:inherit;font-size:14px;font-weight:400;line-height:20px;color:var(--ink-2);cursor:pointer;white-space:nowrap}
+[data-settings-panel] [data-settings-nav] button:where(:not([data-navigation-menu]))[aria-selected="true"]{border-bottom-color:var(--tungsten);color:var(--tungsten);font-weight:500}
+[data-settings-panel] [data-settings-nav] button:where(:not([data-navigation-menu])):focus-visible{outline:2px solid var(--tungsten);outline-offset:-3px}
 [data-settings-panel] [data-settings-card]{display:grid}
 [data-settings-panel] [data-settings-card]>[data-settings-nav]{margin:0;border:0;border-right:1px solid var(--line-soft);overflow-y:auto}
 [data-settings-panel] [data-settings-scroll]{grid-column:2;grid-row:2}
@@ -259,14 +260,14 @@ html[data-theme-snapshot] [data-settings-panel] :is([data-settings-glide],[data-
 [data-settings-panel] [data-number-error]{color:#ef6868!important;font-size:12px!important}
 [data-settings-panel] [data-number-error]:empty{display:none}
 @media (max-width:600px){[data-settings-panel] [data-number-control] input{width:110px}}
-[data-settings-panel] [data-settings-nav] button[aria-selected="true"] [class~=ui-board-tab-count]{background:color-mix(in srgb,var(--tungsten) 12%,transparent);color:var(--tungsten);opacity:1}
+[data-settings-panel] [data-settings-nav] button:where(:not([data-navigation-menu]))[aria-selected="true"] [class~=ui-board-tab-count]{background:color-mix(in srgb,var(--tungsten) 12%,transparent);color:var(--tungsten);opacity:1}
 @media (max-width:1000px){[data-settings-panel] [data-settings-card]{width:calc(100vw - 32px)}}
 @media (max-width:760px){[data-settings-panel] [data-settings-card]{display:flex;flex-direction:column;width:calc(100vw - 24px);max-height:calc(100dvh - 24px)}}
 @media (max-width:760px){[data-settings-panel] [data-settings-head]{padding:16px 20px}}
 @media (max-width:760px){[data-settings-panel] [data-settings-card]>[data-settings-nav]{flex-direction:row;border-right:0;border-bottom:1px solid var(--line);padding:8px 12px;background:var(--ground);overflow-x:auto}}
 @media (max-width:760px){[data-settings-panel] [data-settings-scroll]{min-height:0;padding:20px;overflow:auto}}
 @media (max-width:760px){[data-settings-panel] [data-settings-nav]{gap:0;--settings-nav-divider:inset 0 -1px 0 var(--glass-low)}}
-@media (max-width:760px){[data-settings-panel] [data-settings-nav] button{padding:10px 9px;font-size:13px}}
+@media (max-width:760px){[data-settings-panel] [data-settings-nav] button:where(:not([data-navigation-menu])){padding:10px 9px;font-size:13px}}
 /* 排序那一行和其余设置行同一条基线：标题在左、两枚下拉在右，只在窄屏换行。 */
 [data-settings-panel] [data-settings-card] [data-settings-scroll] [data-setting-row][data-setting-sort]{grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;padding-block:12px}
 [data-settings-panel] [data-settings-card] [data-settings-scroll] [data-setting-sort-controls]{display:flex;gap:8px;justify-content:end}
@@ -364,9 +365,11 @@ html[class~=board-high-contrast] [data-settings-panel] [data-settings-card][data
  * 分区切换靠 `hidden`：分组上写了 `display`，这一条要压过它们。 */
 [data-settings-panel] [data-setting-group][hidden]{display:none!important}
 :is([data-settings-panel] [data-settings-service],.peach-react [data-shortcuts-footer]){position:relative;z-index:1;margin-top:auto;padding-top:16px;border-top:1px solid var(--line-soft)}
+:root:not(.dark) :is([data-settings-panel] [data-settings-service],.peach-react [data-shortcuts-footer]){border-color:var(--field-ring-hover)}
 [data-settings-panel] [data-settings-service] button{width:100%}
+[data-settings-panel] [data-settings-service] button:not(:disabled):is(:hover,:focus-visible){background:var(--glass-control-hover);color:var(--glass-text)}
 [data-settings-panel] [data-settings-service] button>svg:last-child{margin-left:auto}
-[data-settings-panel] [data-settings-card][data-settings-card]>[data-settings-nav] button svg:has(>use[href^="#i-"]){fill:none;stroke:currentColor;stroke-width:2}
+[data-settings-panel] [data-settings-card][data-settings-card]>[data-settings-nav] button:where(:not([data-navigation-menu])) svg:has(>use[href^="#i-"]){fill:none;stroke:currentColor;stroke-width:2}
 [data-settings-panel] [data-settings-service] button:disabled{color:var(--muted);cursor:not-allowed}
 [data-settings-panel] [data-settings-subheading]{margin:0;padding:16px 0 6px;color:var(--muted);font:var(--board-compact)}
 [data-settings-panel] [data-setting-layout="cards"] [data-settings-subheading]{padding:0 12px}

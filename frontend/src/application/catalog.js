@@ -1,6 +1,7 @@
 import { CATALOG_ANY_FIELDS, CATALOG_ANY_KEYS, initialCatalogFilters, resetCatalogFilters, homeCatalogState, homePath as pathForCatalog, onlineDefaultLoc as defaultLocations, resolveSort, verticalRouting } from '../react/catalog-grid/catalog-state';
 import { isColumnRange, readColumnFilters } from '../column-filters';
 import { CatalogController } from '../react/catalog-grid/catalog-controller';
+import { catalogListScope, entityWorksListKey } from '../react/catalog-grid/catalog-grid';
 import { completeReveal } from '../react/components/server-path-dialog';
 import { nextRating, ratingStars } from '../react/components/rating-values';
 /* catalog 域控制器：本域状态与动作，启动由 Application 的生命周期统一安装。 */
@@ -19,7 +20,7 @@ import { tagLabel } from '../core/tags';
 import { errorMessage } from '../api';
 import { PORTRAIT } from '../core/stored-values';
 import { loadStage, stageApi } from '../react/application-residents';
-import { currentBarsContext, entityState, openEntity, pushEntityPage, routeEntityPage, sortKeys } from './entity.js';
+import { currentBarsContext, entityPageEntry, entityState, openEntity, pushEntityPage, routeEntityPage, sortKeys } from './entity.js';
 import { applicationEffects } from './effects';
 import { managedEntry, managedTaken, openManagedRoute, releaseManagedRoute, updateManagedRoute } from './../history/managed';
 import { catalogFilterSkeletonHtml } from './../catalog-filter-skeleton';
@@ -155,11 +156,28 @@ export async function getBarsData(context){
   return fetchBars(facetParams.toString(),catalogState.topsQueryParams(context).toString());
 }
 
+function sidebarColumns(context,filters){
+  if(filters.browse==='folders')return undefined;
+  if(context.type==='home'&&location.pathname!=='/wall'&&filters.state!=='ads'
+    &&(isCatalogPath(location.pathname)||location.pathname==='/trash')){
+    return {listScope:catalogListScope({mode:'catalog',filters}),scope:{...filters},revision:catalogState.controller.revision};
+  }
+  if(context.type==='entity'){
+    const props=entityPageEntry()?.props;
+    if(props?.media?.media!=='videos')return undefined;
+    const {kind,name,jav,seed,revision}=props;
+    const listScope=entityWorksListKey(kind,name,filters,jav,seed);
+    return {listScope:catalogListScope({mode:'entity',filters,listScope}),
+      scope:{...filters,scope_kind:kind,scope_name:name,jav:jav?'1':''},revision};
+  }
+}
+
 export function applyFilterStateInPlace(filters){
   // 资料页那一条的按下态由页面按地址上的筛选算，新的筛选已经经 `routeEntityPage` 推过去了。
-  if(currentBarsContext().type!=='entity')paintCatalogFilter({tags:catalogTags(filters)});
+  const context=currentBarsContext();
+  if(context.type!=='entity')paintCatalogFilter({tags:catalogTags(filters)});
   // 侧栏那几组的按下态与时长两端由侧栏照这一份筛选画，成员不动。
-  paintSidebar({filters:{...filters}});
+  paintSidebar({filters:{...filters},columns:sidebarColumns(context,filters)});
   renderCombo();
 }
 
@@ -342,7 +360,7 @@ export async function buildBars(){
   if(rendered===catalogState.barsRendered){
     catalogState.barsPendingSeq=0;
     paintCatalogFilter({tiersPending:false});
-    if(layoutState.sidebarCatalog)paintSidebar({content:layoutState.sidebarCatalog,filters:{...filterState}});
+    if(layoutState.sidebarCatalog)paintSidebar({content:layoutState.sidebarCatalog,filters:{...filterState},columns:sidebarColumns(context,filterState)});
     return;
   }
   catalogState.barsRendered=rendered;
@@ -381,7 +399,7 @@ export async function buildBars(){
   renderCombo();
   /* 侧栏那几组换成这一份聚合：`key` 换了，岛按新的按下态重定各组开合，计数徽标按上一次的值判断弹不弹。 */
   layoutState.sidebarCatalog={kind:'catalog',key:String(++layoutState.sidebarContentSeq),facets:sidebarFacets(facetData,context)};
-  paintSidebar({content:layoutState.sidebarCatalog,filters:{...filterState},latest:null});
+  paintSidebar({content:layoutState.sidebarCatalog,filters:{...filterState},latest:null,columns:sidebarColumns(context,filterState)});
 }
 
 export function paintCatalogCount(nextTotal,n){

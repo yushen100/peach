@@ -57,7 +57,7 @@
 .peach-react [data-catalog-table] [data-list-code] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* 标题最多两行再截断：行高按缩略图定，作品列窄时少截一半。 */
 .peach-react [data-catalog-table] [data-list-name] { display: -webkit-box; min-width: 0; overflow: hidden; white-space: normal; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.4; }
-.peach-react [data-catalog-table] [data-list-identity]:has(:is([data-list-open], [data-list-name]):is(:hover, :focus-visible)) [data-list-name] { text-decoration: underline; }
+.peach-react [data-catalog-table] [data-list-identity]:has(:is([data-list-open], [data-list-name], [data-list-work-link]):is(:hover, :focus-visible)) [data-list-name] { text-decoration: underline; }
 /* 媒体库列：图标加名称；用户给这个媒体库选了来源色时整行铺淡色。
  * 个人状态图标缩小后贴在预览图左下角。 */
 /* 处理队列页的卡（`[data-queue-card]`）署名里也放这一格，同一副标识加名字。 */

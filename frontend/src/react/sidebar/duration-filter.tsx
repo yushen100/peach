@@ -83,7 +83,7 @@ export function Duration({ host, filters, commit: onCommit = host.setDuration }:
   }, [onCommit]);
 
   return <div data-sidebar-duration="">
-    <div className="peach-react" data-sidebar-duration-numbers="">
+    <div className="peach-react" data-glass-filter-fields="" data-sidebar-duration-numbers="">
       <DurationNumber end="min" value={lo} apply={value => applyNumber('min', value)} />
       <DurationNumber end="max" value={hi} apply={value => applyNumber('max', value)} />
     </div>

@@ -41,6 +41,7 @@ from .web_catalog import (
     JAV_ASSET_PREDICATE,
     VISIBLE_CATALOG_ASSET,
     attach_avatar_availability,
+    attach_catalog_card_identity,
     attach_cover_fields,
     processing_assets,
     processing_work,
@@ -1199,7 +1200,8 @@ def _suggest_asset_rows(connection, params, limit):
     tier = ("CASE WHEN a.code LIKE :prefix THEN 0 WHEN " + SUGGEST_ASSET_NAMED
             + " THEN 1 ELSE 2 END")
     sql = (
-        "SELECT id, code, title, name, snapshot_path FROM (SELECT a.id id, "
+        "SELECT id, code, title, name, snapshot_path, is_jav FROM (SELECT a.id id, "
+        "CASE WHEN " + JAV_ASSET_PREDICATE + " THEN 1 ELSE 0 END is_jav, "
         "COALESCE(a.code,'') code, COALESCE(a.catalog_title,'') title, "
         "COALESCE(a.name,'') name, a.snapshot_path snapshot_path, " + tier + " tier, "
         "COALESCE(a.play_count,0) plays, ROW_NUMBER() OVER (PARTITION BY " + SUGGEST_WORK_KEY
@@ -1309,35 +1311,30 @@ def _suggest_faces(contract: WebContract, connection, kind: str, items: list[dic
         item["works"] = works.get(entity_id, [])
 
 
-def _suggest_works(contract: WebContract, connection, rows: list[dict]) -> list[dict]:
-    """作品这一组：打开这一条要的 id，一张小图，加上它是谁拍的。
-
-    番号作品的署名是女优，其余是创作者——与卡片署名同一个取舍。
-    """
-    if not rows:
-        return []
-    ids = [row["id"] for row in rows]
-    marks = ",".join("?" * len(ids))
-    names: dict[int, dict[str, str]] = {}
-    for asset_id, kind, name in connection.execute(
-            "SELECT ae.asset_id,e.kind,e.canonical_name FROM asset_entity ae"
-            " JOIN entity e ON e.id=ae.entity_id"
-            f" WHERE ae.asset_id IN ({marks}) AND e.kind IN ('performer','creator')"
-            " ORDER BY ae.asset_id,e.canonical_name", ids):
-        names.setdefault(asset_id, {}).setdefault(kind, name)
+def _suggest_works(contract: WebContract, rows: list[dict]) -> list[dict]:
+    """作品署名沿用馆藏卡片的身份与头像资料。"""
+    attach_catalog_card_identity(contract, rows)
     items = []
     for row in rows:
-        credit = names.get(row["id"], {})
-        who = (credit.get("performer") or credit.get("creator") if row["code"]
-               else credit.get("creator") or credit.get("performer"))
+        identity = {
+            "is_jav": bool(row["is_jav"]),
+            "performers": row["performers"],
+            "performer_entities": row["performer_entities"],
+            "performer_total": row["performer_total"],
+            "creator": row.get("creator") or "",
+            "creator_entity": row["creator_entity"],
+        }
+        performer = next(iter(identity["performers"]), "")
+        creator = identity["creator"]
+        who = (performer or creator) if identity["is_jav"] else (creator or performer)
         items.append({
             # 番号优先：它既是这条作品的名字，也是一个搜得到的短词。没有番号的
             # 才退到发行标题，最后才是文件名——文件名是最不像「这部片叫什么」的
             # 那个写法。
             "value": row["code"] or row["title"] or _asset_display_name(row["name"]),
             "n": 0, "matched": "", "id": row["id"],
-            "code": row["code"], "title": row["title"], "who": who or "",
-            "card": _suggest_work_card(contract, row),
+            "code": row["code"], "title": row["title"], "who": who,
+            "identity": identity, "card": _suggest_work_card(contract, row),
         })
     return items
 
@@ -1368,6 +1365,7 @@ def q_suggest(contract: WebContract, q: str, limit: int = SUGGEST_GROUP_LIMIT,
     params = _suggest_patterns(query)
     buckets: dict[str, list[dict]] = {}
     totals: dict[str, int] = {}
+    assets: list[dict] = []
     with contract.read_connection() as connection:
         work_key = video_work_key(contract, connection)
         entities = [dict(row) for row in _suggest_entity_rows(connection, params, work_key)]
@@ -1388,8 +1386,9 @@ def q_suggest(contract: WebContract, q: str, limit: int = SUGGEST_GROUP_LIMIT,
             _suggest_faces(contract, connection, kind, buckets.get(kind, []))
         if "asset" in wanted:
             assets = [dict(row) for row in _suggest_asset_rows(connection, params, per_group)]
-            buckets["asset"] = _suggest_works(contract, connection, assets)
             totals["asset"] = _suggest_asset_total(connection, params) if assets else 0
+    if assets:
+        buckets["asset"] = _suggest_works(contract, assets)
     people = [item for kind in SUGGEST_PEOPLE for item in buckets.get(kind, [])]
     attach_avatar_availability(contract, people)
     for item in people:

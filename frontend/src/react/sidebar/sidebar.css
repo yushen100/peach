@@ -15,7 +15,7 @@
 
 /* 落影随主题换浓淡。不写 `light-dark()`：构建会把它改写成依赖 `color-scheme` 声明的变量，这份样式表里
    没有那一条，落影就整条失效。主题标记是 `<html>` 上的 `.dark`，和 `color-scheme` 同进退。 */
-[data-sidebar-drawer]{--sidebar-drop:#0000000d;--sidebar-pick-drop:#00000014;--sidebar-thumb-drop:#0000001a}
+[data-sidebar-drawer]{--sidebar-drop:#0000000d;--sidebar-pick-drop:#00000014;--sidebar-thumb-drop:#0000001a;--navigation-menu-hover:var(--glass-control-hover)}
 .dark [data-sidebar-drawer]{--sidebar-drop:#00000080;--sidebar-pick-drop:#0000008c;--sidebar-thumb-drop:#00000080}
 
 /* ── 基础几何 ── */
@@ -30,18 +30,18 @@ html>body{padding-left:var(--railW)}
 [data-sidebar-scroll]{height:100%;box-sizing:border-box;padding:16px 12px 60px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
 [data-sidebar-scroll]::-webkit-scrollbar{display:none}
 [data-sidebar-drawer][class~=open]{transform:none;box-shadow:18px 0 60px -24px #000}
-[data-sidebar-nav] :is(button,a[data-nav]){padding-left:0}
-[data-sidebar-nav] svg{width:24px;height:24px;margin:0 15px 0 24px}
+[data-sidebar-nav] :is(button[data-nav],a[data-nav]){padding-left:0}
+[data-sidebar-nav] [data-nav] svg{width:24px;height:24px;margin:0 15px 0 24px}
 /* 标题行：品牌键在左、开合键在右。 */
 [data-sidebar-head]{display:flex;align-items:center;justify-content:space-between}
 [data-sidebar-nav]{--sidebar-reorder-ms:250;position:relative;display:flex;flex-direction:column;gap:3px;margin-bottom:18px}
-[data-sidebar-nav] :is(button,a[data-nav]){padding-left:12px}
-[data-sidebar-nav] :is(button,a[data-nav]){display:flex;align-items:center;gap:14px;padding:11px 14px;background:none;border:0;border-radius:var(--control-radius);cursor:pointer;text-align:left;font-size:var(--fs-lg);color:var(--muted)}
-[data-sidebar-nav] :is(button,a[data-nav]):hover{background:var(--hover)}
+[data-sidebar-nav] :is(button[data-nav],a[data-nav]){padding-left:12px}
+[data-sidebar-nav] :is(button[data-nav],a[data-nav]){display:flex;align-items:center;gap:14px;padding:11px 14px;background:none;border:0;border-radius:var(--control-radius);cursor:pointer;text-align:left;font-size:var(--fs-lg);color:var(--muted)}
+[data-sidebar-nav] :is(button[data-nav],a[data-nav]):hover{background:var(--hover)}
 [data-sidebar-nav] a[data-nav]{text-decoration:none}
 [data-sidebar-nav] a[data-nav]:focus-visible{outline:2px solid var(--color-border-focus-ring);outline-offset:-2px}
-[data-sidebar-nav] :is(button,a[data-nav]):is([aria-pressed="true"],[aria-current="page"]){background:var(--hover);color:var(--ink)}
-[data-sidebar-nav] svg{width:var(--icon-inline);height:var(--icon-inline);flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+[data-sidebar-nav] :is(button[data-nav],a[data-nav]):is([aria-pressed="true"],[aria-current="page"]){background:var(--hover);color:var(--ink)}
+[data-sidebar-nav] [data-nav] svg{width:var(--icon-inline);height:var(--icon-inline);flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 [data-sidebar-drawer] [data-sidebar-chip]{font-size:var(--fs-xs);padding:4px 10px}
 [data-sidebar-scrim]{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.42);opacity:0;pointer-events:none;display:none;transition:opacity .18s,display .18s allow-discrete}
 [data-sidebar-scrim][class~=on]{display:block;opacity:1;pointer-events:auto}
@@ -49,7 +49,7 @@ html>body{padding-left:var(--railW)}
   [data-sidebar-scrim][class~=on]{opacity:0}
 }
 [data-sidebar-group]{border-top:1px solid var(--line-soft);padding-top:11px;margin-bottom:13px}
-[data-sidebar-group]:first-of-type{border-top:0;padding-top:0}
+[data-sidebar-filter-groups]>[data-tab]:first-child>[data-sidebar-group]{border-top:0;padding-top:0}
 [data-sidebar-chips]{display:flex;flex-wrap:wrap;gap:4px}
 [data-sidebar-chip] img,[data-sidebar-chip]>svg{width:var(--icon-inline);height:var(--icon-inline);border-radius:var(--badge-radius);object-fit:contain;flex:none}
 [data-sidebar-source-icon]{display:block!important;width:var(--icon-inline)!important;height:var(--icon-inline)!important;min-width:var(--icon-inline);opacity:1!important;filter:none!important;object-fit:contain}
@@ -94,14 +94,14 @@ html[data-theme-snapshot] :is([data-sidebar-drawer],[data-sidebar-glide]){backdr
 /* 玻璃滑块在滚动层下、抽屉背景上，跟随当前项和悬停项。 */
 [data-sidebar-drawer][data-sidebar-drawer]>[data-sidebar-glide]{position:absolute;left:0;top:0;z-index:-1;pointer-events:none;border-radius:10px;will-change:translate,scale;background:linear-gradient(180deg,var(--glass-sheen),transparent 62%),var(--glass-pick-fill);backdrop-filter:var(--glass-pick);box-shadow:inset 0 0 0 1px var(--glass-rim),var(--glass-pick-shadow)}
 [data-sidebar-drawer][data-sidebar-drawer]>[data-sidebar-glide][hidden]{display:none}
-[data-sidebar-nav] :is(button,a[data-nav]){transition:scale calc(var(--spring-press-ms) * 1ms) var(--spring-press)}
-[data-sidebar-nav] :is(button,a[data-nav]):active{scale:.96;transition:scale .06s ease-out}
+[data-sidebar-nav] :is(button[data-nav],a[data-nav]){transition:scale calc(var(--spring-press-ms) * 1ms) var(--spring-press)}
+[data-sidebar-nav] :is(button[data-nav],a[data-nav]):active{scale:.96;transition:scale .06s ease-out}
 [data-sidebar-drawer][data-sidebar-drawer]{border-radius:26px}
 /* 按钮自己只管字色，填充归那块滑动的玻璃：两边都铺的话，静止态是一块不动的底压在滑过来的玻璃上。悬停也归
    它，指到哪一格滑过去，离开这一列再滑回当前项。`filter:none` 压掉后面那条当前项的 `brightness(1.08)`，
    否则这块玻璃连同身后的内容一起被推亮一档。 */
-[data-sidebar-drawer][data-sidebar-drawer][data-sidebar-drawer] [data-sidebar-nav] :is(button,a[data-nav]):is([aria-pressed="true"],[aria-current="page"]),[data-sidebar-drawer][data-sidebar-drawer][data-sidebar-drawer] [data-sidebar-nav] :is(button,a[data-nav]):is([aria-pressed="true"],[aria-current="page"]):hover,[data-sidebar-drawer][data-sidebar-drawer][data-sidebar-drawer] [data-sidebar-nav] :is(button,a[data-nav]):is([aria-pressed="true"],[aria-current="page"]):active{background:none;backdrop-filter:none;color:var(--glass-text);filter:none;box-shadow:none}
-[data-sidebar-drawer][data-sidebar-drawer][data-sidebar-drawer] [data-sidebar-nav] :is(button,a[data-nav]):hover{background:none;color:var(--glass-text)}
+[data-sidebar-drawer][data-sidebar-drawer][data-sidebar-drawer] [data-sidebar-nav] :is(button[data-nav],a[data-nav]):is([aria-pressed="true"],[aria-current="page"]),[data-sidebar-drawer][data-sidebar-drawer][data-sidebar-drawer] [data-sidebar-nav] :is(button[data-nav],a[data-nav]):is([aria-pressed="true"],[aria-current="page"]):hover,[data-sidebar-drawer][data-sidebar-drawer][data-sidebar-drawer] [data-sidebar-nav] :is(button[data-nav],a[data-nav]):is([aria-pressed="true"],[aria-current="page"]):active{background:none;backdrop-filter:none;color:var(--glass-text);filter:none;box-shadow:none}
+[data-sidebar-drawer][data-sidebar-drawer][data-sidebar-drawer] [data-sidebar-nav] :is(button[data-nav],a[data-nav]):hover{background:none;color:var(--glass-text)}
 @supports not (backdrop-filter:blur(1px)){
   [data-sidebar-drawer][data-sidebar-drawer],[data-sidebar-drawer][data-sidebar-drawer][class~=open]{background:var(--ground);animation:none}
 }
@@ -118,9 +118,9 @@ body[class~=drawer-open]{--railW:296px}
 [data-sidebar-drawer][class~=open]{transform:none;box-shadow:0 2px 4px #00000003}
 [data-sidebar-scroll]{padding:20px 12px 24px}
 [data-sidebar-drawer] [data-sidebar-nav]{gap:4px;margin:16px 0 24px}
-[data-sidebar-drawer] [data-sidebar-nav] :is(button,a[data-nav]){height:40px;padding:8px 12px;gap:12px;font-size:14px;border-radius:10px;line-height:20px;font-weight:400}
-[data-sidebar-drawer] [data-sidebar-nav] svg{margin:0;width:var(--icon-inline);height:var(--icon-inline)}
-[data-sidebar-drawer] [data-sidebar-nav] :is(button,a[data-nav]):is([aria-pressed="true"],[aria-current="page"]){background:var(--board-blue);color:white;box-shadow:inset 0 1px 1px #ffffff50,0 1px 2px var(--sidebar-pick-drop)}
+[data-sidebar-drawer] [data-sidebar-nav] :is(button[data-nav],a[data-nav]){height:40px;padding:8px 12px;gap:12px;font-size:14px;border-radius:10px;line-height:20px;font-weight:400}
+[data-sidebar-drawer] [data-sidebar-nav] [data-nav] svg{margin:0;width:var(--icon-inline);height:var(--icon-inline)}
+[data-sidebar-drawer] [data-sidebar-nav] :is(button[data-nav],a[data-nav]):is([aria-pressed="true"],[aria-current="page"]){background:var(--board-blue);color:white;box-shadow:inset 0 1px 1px #ffffff50,0 1px 2px var(--sidebar-pick-drop)}
 [data-sidebar-scrim][class~=on]{display:none}
 [data-sidebar-drawer] #brandHome{display:flex;gap:10px;align-items:center;margin-right:auto;text-decoration:none;color:var(--ink)}
 [data-sidebar-drawer] #brandHome [class~=mark]{width:28px;height:28px}
@@ -134,20 +134,22 @@ body[class~=drawer-open]{--railW:296px}
   [data-sidebar-scrim][class~=on]{display:block;top:56px}
 }
 [data-sidebar-drawer] [data-sidebar-head] #filterBtn{display:grid;place-items:center;padding:0;width:36px;height:36px;flex:none;border-radius:8px;background:transparent}
-[data-sidebar-drawer] [data-sidebar-head] #filterBtn svg{width:20px;height:20px;margin:0}
+#filterBtn > svg{width:20px;height:20px;margin:0;fill:currentColor;stroke:none;transition:transform .3s ease-in-out}
+#filterBtn[aria-expanded=true]:dir(ltr) > svg,#filterBtn[aria-expanded=false]:dir(rtl) > svg{transform:scaleX(-1)}
+@media (prefers-reduced-motion:reduce){#filterBtn > svg{transition:none}}
 [data-sidebar-drawer] [data-sidebar-head]{gap:8px;min-height:36px}
-[data-sidebar-drawer] [data-sidebar-nav] :is(button,a[data-nav]) span{white-space:nowrap;min-width:0;max-width:190px;overflow:hidden;opacity:1;filter:blur(0);transition:max-width var(--board-motion),opacity var(--board-motion),filter var(--board-motion)}
+[data-sidebar-drawer] [data-sidebar-nav] :is(button[data-nav],a[data-nav]) span{white-space:nowrap;min-width:0;max-width:190px;overflow:hidden;opacity:1;filter:blur(0);transition:max-width var(--board-motion),opacity var(--board-motion),filter var(--board-motion)}
 /* 桌面：收起成一条 60 宽的图标列，展开到 260。 */
 @media (min-width:761px){
   html>body{--sidebar-visible-width:var(--sidebar-pull-width,60px);--railW:calc(var(--sidebar-visible-width) + 12px);--sidebar-resize-motion:.2s cubic-bezier(.22,1,.36,1);transition:padding-left var(--sidebar-resize-motion)}
   body[class~=drawer-open]{--sidebar-visible-width:var(--sidebar-width,260px);--railW:calc(var(--sidebar-visible-width) + 24px)}
   [data-sidebar-drawer][data-sidebar-drawer]{width:var(--sidebar-visible-width);transform:none;transition:width var(--sidebar-resize-motion)}
   [data-sidebar-drawer] [data-sidebar-scroll]{padding:12px}
-  [data-sidebar-drawer] [data-sidebar-nav] :is(button,a[data-nav]){padding:8px;gap:8px;min-width:36px}
-  [data-sidebar-drawer] [data-sidebar-nav] :is(button,a[data-nav]) svg{width:var(--icon-inline);height:var(--icon-inline);flex:none}
-  [data-sidebar-drawer]:not([class~=open]) [data-sidebar-nav] :is(button,a[data-nav]) span{max-width:0;opacity:0;filter:blur(4px)}
-  [data-sidebar-drawer]:not([class~=open]) [data-sidebar-nav] :is(button,a[data-nav]){gap:0}
-  [data-sidebar-drawer]:not([class~=open]) [data-sidebar-group]{display:none}
+  [data-sidebar-drawer] [data-sidebar-nav] :is(button[data-nav],a[data-nav]){padding:8px;gap:8px;min-width:36px}
+  [data-sidebar-drawer] [data-sidebar-nav] :is(button[data-nav],a[data-nav]) svg{width:var(--icon-inline);height:var(--icon-inline);flex:none}
+  [data-sidebar-drawer]:not([class~=open]) [data-sidebar-nav] :is(button[data-nav],a[data-nav]) span{max-width:0;opacity:0;filter:blur(4px)}
+  [data-sidebar-drawer]:not([class~=open]) [data-sidebar-nav] :is(button[data-nav],a[data-nav]){gap:0}
+  [data-sidebar-drawer]:not([class~=open]) :is([data-sidebar-filter-groups],[data-sidebar-group]){display:none}
   [data-sidebar-drawer]:not([class~=open]) [data-sidebar-head]{flex-direction:column-reverse}
   [data-sidebar-drawer]:not([class~=open]) #brandHome{margin:0}
   [data-sidebar-drawer]:not([class~=open]) #brandHome h1{display:none}
@@ -176,7 +178,7 @@ body[class~=drawer-open]{--railW:296px}
   [data-sidebar-drawer]:not([class~=open]) [data-sidebar-head] #filterBtn{display:grid;width:36px;height:36px}
   [data-sidebar-drawer]:not([class~=open]) #brandHome{justify-content:center;flex:none;width:36px;height:36px;gap:0}
   [data-sidebar-drawer]:not([class~=open]) #brandHome [class~=mark]{width:28px;height:28px}
-  [data-sidebar-drawer]:not([class~=open]) [data-sidebar-nav] :is(button,a[data-nav]){width:36px;height:36px;min-height:36px;padding:8px;justify-content:center}
+  [data-sidebar-drawer]:not([class~=open]) [data-sidebar-nav] :is(button[data-nav],a[data-nav]){width:36px;height:36px;min-height:36px;padding:8px;justify-content:center}
 }
 /* 筛选分组：每组一个可折叠的 details，标题行是开合键。 */
 [data-sidebar-drawer] [data-sidebar-group][data-sidebar-kind]{border:0;padding:0;margin:4px 0 0}
@@ -186,39 +188,36 @@ body[class~=drawer-open]{--railW:296px}
 [data-sidebar-head] #brandHome [class~=mark]{display:grid;place-items:center;background:none;border-radius:0}
 [data-sidebar-head] [class~=mark] svg{width:20px;height:20px;stroke-width:2}
 /* 导航条目是「图标＋名字」，字形随名字的字号缩放；收起成图标列时名字只是收窄到 0，字号不变，图标也不跳。 */
-[data-sidebar-drawer] [data-sidebar-nav] :is(button,a[data-nav]) svg{width:var(--icon-inline);height:var(--icon-inline);stroke-width:2}
+[data-sidebar-drawer] [data-sidebar-nav] :is(button[data-nav],a[data-nav]) svg{width:var(--icon-inline);height:var(--icon-inline);stroke-width:2}
 [data-sidebar-home-logo]{width:var(--icon-inline);height:var(--icon-inline);object-fit:contain;flex:none}
-[data-sidebar-drawer]:not([class~=open]) [data-sidebar-nav] :is(button,a[data-nav]):has([data-sidebar-home-logo]){padding:6px}
-[data-sidebar-drawer][data-sidebar-drawer] [data-sidebar-nav] :is(button,a[data-nav]):is([aria-pressed=true],[aria-current=page]):hover,[data-sidebar-drawer][data-sidebar-drawer] [data-sidebar-nav] :is(button,a[data-nav]):is([aria-pressed=true],[aria-current=page]):active{background:var(--board-blue);color:white;filter:brightness(1.08)}
+[data-sidebar-drawer]:not([class~=open]) [data-sidebar-nav] :is(button[data-nav],a[data-nav]):has([data-sidebar-home-logo]){padding:6px}
+[data-sidebar-drawer][data-sidebar-drawer] [data-sidebar-nav] :is(button[data-nav],a[data-nav]):is([aria-pressed=true],[aria-current=page]):hover,[data-sidebar-drawer][data-sidebar-drawer] [data-sidebar-nav] :is(button[data-nav],a[data-nav]):is([aria-pressed=true],[aria-current=page]):active{background:var(--board-blue);color:white;filter:brightness(1.08)}
 [data-sidebar-toggle]>span{font-size:12px;line-height:20px;font-weight:500;color:inherit}
 [data-sidebar-toggle] svg{order:2;margin-left:auto;width:var(--icon-inline);height:var(--icon-inline);flex:none;fill:none;stroke:currentColor;stroke-width:2;transform:rotate(0deg);transition:transform var(--motion-swap)}
 [data-sidebar-toggle][aria-expanded=true] svg{transform:rotate(90deg)}
 [data-sidebar-drawer] [data-sidebar-body] [data-sidebar-chips]{display:flex;flex-direction:column;gap:2px;padding-left:8px}
-[data-sidebar-drawer] [data-sidebar-body] [data-sidebar-chip]{display:flex;width:100%;min-width:0;min-height:36px;gap:8px;padding:8px;border:0;border-radius:10px;background:transparent;color:var(--glass-text-secondary);font-size:14px;line-height:20px;text-align:left;font-weight:400}
-[data-sidebar-drawer] [data-sidebar-body] [data-sidebar-chip]:hover{background:var(--glass-control-hover);color:var(--glass-text)}
-[data-sidebar-drawer] [data-sidebar-body] [data-sidebar-chip]:is([data-key="tag"], [data-key="creator"], [data-follow-drawer-tag]):not(:disabled, [aria-pressed="true"]):is(:hover, :focus-visible){background:var(--metadata-hover-fill);color:var(--ink)}
+[data-sidebar-drawer] [data-sidebar-body] [data-sidebar-chip]{display:flex;width:100%;min-width:0;min-height:36px;gap:8px;padding:8px;border:0;border-radius:8px;background:transparent;color:var(--glass-text-secondary);font-size:14px;line-height:20px;text-align:left;font-weight:400}
+[data-sidebar-drawer] [data-sidebar-body] [data-sidebar-chip]:not(:disabled,[aria-pressed=true]):is(:hover,:focus-visible){background:var(--glass-control-hover);color:var(--glass-text)}
 [data-sidebar-drawer] [data-sidebar-body] [data-sidebar-chip][aria-pressed=true]{color:var(--glass-text);background:var(--glass-control-selected)}
 [data-sidebar-drawer] [data-sidebar-body] [data-sidebar-chip-label]{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 [data-sidebar-drawer] [data-sidebar-body] [data-sidebar-chip] [data-sidebar-count]{margin-left:auto;flex:none;padding:1px 4px;border-radius:4px;background:var(--glass-control-subtle);color:var(--glass-text-secondary);font-size:12px;line-height:16px}
 [data-sidebar-drawer] [data-sidebar-body] [data-sidebar-chip][aria-pressed=true] [data-sidebar-count]{background:transparent;color:inherit}
 [data-sidebar-drawer] [data-sidebar-body] [data-sidebar-chip] svg{flex:none;width:var(--icon-inline);height:var(--icon-inline)}
-/* 「展开全部」：分组超过首屏条数时，底部居中一枚小药丸。 */
-[data-sidebar-drawer] [data-sidebar-body] [data-sidebar-more]{position:relative;display:grid;place-items:center;width:40px;height:20px;margin:6px auto 2px;padding:0;border:1px solid var(--glass-low);border-radius:999px;background:var(--glass-control-subtle);color:var(--glass-text-secondary);transition:background-color .15s ease,color .15s ease}
-[data-sidebar-drawer] [data-sidebar-body] [data-sidebar-more]::after{content:'';position:absolute;inset:-5px -8px 0}
-[data-sidebar-drawer] [data-sidebar-body] [data-sidebar-more]:hover{background:var(--glass-control-hover);color:var(--glass-text)}
+/* 展开全部和收起作用于整个名单，沿用筛选项的行悬停。 */
+[data-sidebar-drawer] [data-sidebar-body] [data-sidebar-more]{display:grid;place-items:center;width:100%;min-height:32px;margin:4px 0 2px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--glass-text-secondary);transition:background-color .15s ease,color .15s ease}
+[data-sidebar-drawer] [data-sidebar-body] [data-sidebar-more]:is(:hover,:focus-visible){background:var(--glass-control-hover);color:var(--glass-text)}
 [data-sidebar-drawer] [data-sidebar-body] [data-sidebar-more] svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s cubic-bezier(0,0,.2,1)}
 [data-sidebar-drawer] [data-sidebar-body] [data-sidebar-more][aria-expanded=true] svg{transform:rotate(180deg)}
 @media (prefers-reduced-motion:reduce){
   [data-sidebar-drawer] [data-sidebar-body] [data-sidebar-more] svg{transition:none}
 }
-[data-sidebar-drawer] [data-sidebar-nav] :is(button,a[data-nav]){font:var(--board-body)}
+[data-sidebar-drawer] [data-sidebar-nav] :is(button[data-nav],a[data-nav]){font:var(--board-body)}
 [data-sidebar-head] #brandHome [class~=mark]{color:var(--glass-text)}
-[data-sidebar-drawer]:not([class~=open]) [data-sidebar-nav] :is(button,a[data-nav]):has([data-sidebar-home-logo]){padding:8px}
-[data-sidebar-drawer][data-sidebar-drawer] [data-sidebar-nav] :is(button,a[data-nav]):not(:is([aria-pressed=true],[aria-current=page])),[data-sidebar-head] #brandHome [class~=mark]{color:var(--glass-text-secondary)}
-[data-sidebar-head] #brandHome:hover{background:var(--color-background-primary-hover);border-radius:var(--pill-radius)}
+[data-sidebar-drawer]:not([class~=open]) [data-sidebar-nav] :is(button[data-nav],a[data-nav]):has([data-sidebar-home-logo]){padding:8px}
+[data-sidebar-drawer][data-sidebar-drawer] [data-sidebar-nav] :is(button[data-nav],a[data-nav]):not(:is([aria-pressed=true],[aria-current=page])),[data-sidebar-head] #brandHome [class~=mark]{color:var(--glass-text-secondary)}
 [data-sidebar-drawer] [data-sidebar-group][data-sidebar-kind]>[data-sidebar-toggle]{box-sizing:border-box;display:flex;width:100%;min-height:36px;margin:0 0 4px;padding:8px 10px;gap:8px;border-radius:8px;list-style:none;color:var(--glass-text-secondary);font:var(--board-caption)}
 [data-sidebar-toggle]::-webkit-details-marker{display:none}
-[data-sidebar-drawer] [data-sidebar-group][data-sidebar-kind]>[data-sidebar-toggle]:hover{background:var(--glass-control-hover);color:var(--glass-text)}
+[data-sidebar-drawer] [data-sidebar-group][data-sidebar-kind]>[data-sidebar-toggle]:is(:hover,:focus-visible){background:var(--glass-control-hover);color:var(--glass-text)}
 [data-sidebar-toggle]>span{flex:1;min-width:0}
 [data-sidebar-toggle]>svg{order:3;flex:none;margin-left:auto}
 [data-sidebar-drawer] [data-sidebar-group][data-sidebar-kind]>[data-sidebar-collapse]>[data-sidebar-collapse-body]{padding:0 0 0 10px}
@@ -236,21 +235,19 @@ body :is([data-sidebar-range] input)::-moz-range-thumb{width:18px;height:18px;bo
 /* 切换器展开时自己带一圈 2px 描边，导航首项又会抬起底：间距留小了两块底色挨着，读起来像切换器压在第一项上。 */
 [data-sidebar-drawer] [data-sidebar-nav]{margin-top:12px;gap:4px}
 [data-sidebar-drawer] #brandHome{height:36px;min-height:36px;box-sizing:border-box}
-[data-sidebar-drawer] [data-sidebar-nav] :is(button,a[data-nav]){height:36px;min-height:36px}
-[data-sidebar-drawer] [data-sidebar-head] #filterBtn{border-radius:0;color:var(--glass-text-secondary);transition:color .15s ease}
-[data-sidebar-drawer] [data-sidebar-head] #filterBtn:hover{background:var(--color-background-primary-hover);color:var(--color-text-primary)}
+[data-sidebar-drawer] [data-sidebar-nav] :is(button[data-nav],a[data-nav]){height:36px;min-height:36px}
 @media (min-width:761px){
   [data-sidebar-drawer]:not([class~=open]) [data-sidebar-head]{gap:10px}
 }
-/* 品牌键：悬停或菜单打开时外圈描一道胶囊边。 */
+/* 品牌键在悬停或菜单打开时显示外圈描边。 */
 [data-sidebar-head] #brandHome{position:relative;flex:0 1 auto;max-width:calc(100% - 28px);gap:8px;padding:2px}
 [data-sidebar-head] #brandHome::before{content:'';position:absolute;inset:-5px -6px;border:2px solid var(--color-border-button-default);border-radius:999px;opacity:0;transition:opacity .15s ease;pointer-events:none}
-[data-sidebar-head] #brandHome:hover,[data-sidebar-head] #brandHome[aria-expanded=true]{background:none;box-shadow:none}
-[data-sidebar-head] #brandHome:hover::before,[data-sidebar-head] #brandHome[aria-expanded=true]::before{opacity:1}
+[data-sidebar-head] #brandHome:is(:hover,[aria-expanded=true]){background:none;box-shadow:none}
+[data-sidebar-head] #brandHome:is(:hover,[aria-expanded=true])::before{opacity:1}
 [data-sidebar-head] #brandHome [class~=mark]{width:32px;height:32px;border-radius:50%;background:var(--glass-control-subtle)}
 [data-sidebar-head] #brandHome [class~=sub]{display:none}
-[data-sidebar-drawer] [data-sidebar-head] #filterBtn{width:20px;height:20px;padding:0;background:none;box-shadow:none}
-[data-sidebar-drawer] [data-sidebar-head] #filterBtn:hover{background:none;color:var(--color-text-primary)}
+[data-sidebar-drawer] [data-sidebar-head] #filterBtn{width:20px;height:20px;padding:0;background:transparent;box-shadow:none;color:var(--glass-text-secondary)}
+[data-sidebar-drawer] [data-sidebar-head] #filterBtn:is(:hover,:focus-visible){background:var(--glass-control-hover);color:var(--glass-text)}
 @media (min-width:761px){
   [data-sidebar-drawer]:not([class~=open]) [data-sidebar-head]{min-height:0;gap:10px}
   [data-sidebar-drawer]:not([class~=open]) [data-sidebar-head] #filterBtn{width:36px;height:20px}
@@ -259,9 +256,16 @@ body :is([data-sidebar-range] input)::-moz-range-thumb{width:18px;height:18px;bo
 }
 
 /* 原帖的插入波纹：近邻先让开，位移和延迟由导航按落点距离计算。 */
-[data-sidebar-nav] :is(button,a[data-nav]){--navigation-nudge-y:var(--sidebar-nudge,0px)}
-[data-sidebar-nav] :is(button,a[data-nav])[data-dragging]{top:var(--sidebar-picked-top);left:0;width:100%}
+[data-sidebar-nav] :is(button[data-nav],a[data-nav]){--navigation-nudge-y:var(--sidebar-nudge,0px)}
+[data-sidebar-nav] :is(button[data-nav],a[data-nav])[data-dragging]{top:var(--sidebar-picked-top);left:0;width:100%}
 [data-sidebar-drawer]:has([data-sidebar-nav][data-reordering])>[data-sidebar-glide]{opacity:0}
+[data-navigation-order][data-sidebar-filter-groups]{overflow:visible}
+[data-navigation-order][data-sidebar-filter-groups]>[data-tab]{touch-action:auto;user-select:auto}
+[data-sidebar-filter-groups] [data-sidebar-toggle][aria-keyshortcuts]{touch-action:none;user-select:none;cursor:grab}
+[data-sidebar-filter-groups][data-reordering] [data-sidebar-toggle]{cursor:grabbing}
+[data-sidebar-filter-groups]>[data-navigation-drag-preview]{height:auto!important;border-radius:var(--control-radius)}
+[data-sidebar-filter-groups]>[data-navigation-drag-preview] [data-sidebar-collapse]{display:none}
+[data-sidebar-filter-groups]>[data-navigation-menu]{display:flex;margin-inline-start:auto}
 [data-sidebar-drop-line]{top:0;transform:translateY(var(--sidebar-line-top));left:10px;right:10px;height:2px}
 [data-sidebar-drop-line]>span{transform:scaleX(1)}
 @starting-style{[data-sidebar-drop-line]>span{transform:scaleX(0)}}

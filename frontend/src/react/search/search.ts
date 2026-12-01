@@ -7,6 +7,7 @@
  *
  * 下拉栏的开合动效是全站菜单那一副（遗留层 `presentMenu`／`dismissMenu`，由 `helpers` 递进来）：
  * `hidden` 始终是「看不见了」，壳的全局 Escape 与外点收起照旧读它。 */
+import type { IdentityItem } from '@peach/card-art';
 import { t } from '../../i18n';
 import { codedText } from '../../core/server-text';
 
@@ -25,6 +26,8 @@ export interface SuggestItem {
   /** 作品那一类：点开是详情，不是一个搜索词。 */
   id?: number;
   who?: string | null;
+  authorHref?: string;
+  identity?: IdentityItem;
   code?: string | null;
   title?: string | null;
   card?: SuggestCard | null;

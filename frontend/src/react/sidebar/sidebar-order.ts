@@ -7,6 +7,7 @@
 import { useCallback } from 'react';
 
 import type { SettingsStore } from '../../settings-store';
+import type { SidebarFilterContext, SidebarFilterPreferences } from '../../sidebar-filters';
 import { useSaveSettings } from '../settings-panel/settings-data';
 import type { SettingsSaveFeedback } from '../settings-panel/settings-panel-api';
 
@@ -23,6 +24,21 @@ export function useCommitNavigationOrder(store: SettingsStore<{ sidebarOrder?: s
       onError: () => report?.(persisted ? 'local' : 'failed'),
     });
   }, [store, mutate, key, feedback]);
+}
+
+export function useCommitSidebarFilterOrder(store: SettingsStore<{ sidebarFilters?: SidebarFilterPreferences }>,
+  context: SidebarFilterContext, feedback?: SettingsSaveFeedback) {
+  const { mutate } = useSaveSettings('sidebar-filters');
+  return useCallback((next: string[]) => {
+    const patch = { [context]: next };
+    store.value.sidebarFilters = { ...store.value.sidebarFilters, ...patch };
+    const persisted = store.save();
+    const report = feedback?.();
+    mutate({ sidebarFilters: patch }, {
+      onSuccess: () => report?.('saved'),
+      onError: () => report?.(persisted ? 'local' : 'failed'),
+    });
+  }, [store, context, feedback, mutate]);
 }
 
 /** 把 `key` 挪到 `target` 前面或后面；挪不了（同一项、任一项不在顺序里）时是 null。 */

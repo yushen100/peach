@@ -99,7 +99,7 @@ export function SectionToc({ label, entries, children, inline = false }: {
           aria-current={active === entry.id ? 'location' : undefined}
           data-pill-selected={active === entry.id ? '' : undefined} data-pill-variant="gray"
           className={cx('relative z-1 flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-body-regular text-text-secondary',
-            'outline-none hover:text-text-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+            'outline-none hover:text-text-primary hover:bg-background-primary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring',
             active === entry.id && 'text-text-primary')}>
           {entry.icon}<span>{entry.label}</span>
         </a>)}

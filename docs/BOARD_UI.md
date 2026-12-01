@@ -358,6 +358,8 @@ Radial Chart Card、Bar List Card、Heatmap 与 Sankey 的 Pro 源码**未取得
 | 管理页标题 | 无对应 | 只在 812px 窄列页面居中，别处与面包屑同一左边线 |
 | 沉浸模式 | 无对应 | 随机流在入口筛掉脱盘来源的片子 |
 
+2026-12-01 复核侧栏切换按钮。Peach 首屏和运行态均使用 20px `RiSideBarFill`。图标随展开状态水平翻转，RTL 使用相反方向。图标取自已安装的 Remix Icon 包。来源为 [BoardUI 侧栏注册表](https://www.boardui.com/r/sidebar.json)，SHA-256 为 `d87f4c70086186f81b7cd01790523c07f0d4bc427bc7a74b89891c97d0273dcd`。
+
 ### 排名列表、复核悬浮框、批量条与侧栏切换器（2026-09-08）
 
 取证来源是 boardui.com 的实时 DOM：`/components/bar-list-card` 与首页侧栏（`aside` 260px / 收起 60px）。`r/bar-list-card.json` 与 `r/sidebar.json` 之外的注册表条目未取得。

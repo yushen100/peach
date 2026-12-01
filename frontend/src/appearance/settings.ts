@@ -12,6 +12,7 @@ import { boundedPreference } from '../number-setting';
 import { createSettingsStore, type SettingsStore } from '../settings-store';
 import { MANAGE_MENU_SECTIONS, normalizeManageOrder } from '../application/navigation-items';
 import { DEFAULT_SIDEBAR_ORDER, normalizeSidebarOrder } from '../sidebar';
+import { normalizeSidebarFilterPreferences, type SidebarFilterPreferences } from '../sidebar-filters';
 import { normalizeNavigationOrders, type NavigationOrders } from '../navigation-order';
 import { SORT_ALIASES, SORT_KEYS } from '../sort-preferences';
 import { normalizeSortControls, type SortControls } from '../sort-controls';
@@ -115,6 +116,7 @@ export interface AppSettings extends BrowsePreferences {
   feedHideExcerpts: boolean;
   followInitialDays: number;
   sidebarOrder: string[];
+  sidebarFilters: SidebarFilterPreferences;
   manageOrder: string[];
   navigationOrders: NavigationOrders;
   sortControls: SortControls;
@@ -131,6 +133,7 @@ export const DEFAULT_SETTINGS = {
   pictureInPictureMode: 'auto',
   theaterMode: false, theme: 'system', groupCollapse: true, sidebarOrder: [...DEFAULT_SIDEBAR_ORDER], manageOrder: [...MANAGE_MENU_SECTIONS],
   homeGlow: DEFAULT_HOME_GLOW, accent: DEFAULT_ACCENT, performerNameLanguage: 'zh-CN', interfaceLanguage: 'auto', systemLanguage: null,
+  sidebarFilters: {},
   navigationOrders: {},
   sortControls: {},
   libraryOrder: [],
@@ -232,6 +235,7 @@ export function normalizeAppSettings(raw: unknown): { settings: AppSettings; mig
   settings.homeGlow = normalizeHomeGlow(settings.homeGlow);
   settings.accent = normalizeAccent(settings.accent);
   settings.sidebarOrder = normalizeSidebarOrder(settings.sidebarOrder);
+  settings.sidebarFilters = normalizeSidebarFilterPreferences(settings.sidebarFilters);
   settings.manageOrder = normalizeManageOrder(settings.manageOrder);
   settings.navigationOrders = normalizeNavigationOrders(settings.navigationOrders);
   settings.sortControls = normalizeSortControls(settings.sortControls);
@@ -288,6 +292,7 @@ export interface SyncedSettings {
   feedHideExcerpts?: unknown;
   searchHistoryLimit?: unknown;
   sidebarOrder?: unknown;
+  sidebarFilters?: unknown;
   manageOrder?: unknown;
   navigationOrders?: unknown;
   sortControls?: unknown;
@@ -340,6 +345,13 @@ export function applySyncedSettings(
     if (manageOrder.join(',') !== settings.manageOrder.join(',')) { settings.manageOrder = manageOrder; target.save() }
   }
   const order = Array.isArray(remote && remote.sidebarOrder) ? remote!.sidebarOrder as string[] : null;
+  if (remote?.sidebarFilters) {
+    const sidebarFilters = normalizeSidebarFilterPreferences(remote.sidebarFilters);
+    if (JSON.stringify(sidebarFilters) !== JSON.stringify(settings.sidebarFilters)) {
+      settings.sidebarFilters = sidebarFilters;
+      target.save();
+    }
+  }
   if (Array.isArray(remote?.libraryOrder) && remote.libraryOrder.every(key => typeof key === 'string')
     && remote.libraryOrder.join(',') !== settings.libraryOrder.join(',')) {
     settings.libraryOrder = remote.libraryOrder;

@@ -1,13 +1,13 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "252a269b-a412-4023-a25a-041f79c6fff3", e._sentryDebugIdIdentifier = "sentry-dbid-252a269b-a412-4023-a25a-041f79c6fff3");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "c1cde529-6aab-405d-b0f3-8f1356a29eb0", e._sentryDebugIdIdentifier = "sentry-dbid-c1cde529-6aab-405d-b0f3-8f1356a29eb0");
 	} catch {}
 })();
-import { Button as e, Checkbox as t, DUPLICATES_KEY as n, EmptyState as r, FilterActionButton as i, FilterGlassRows as a, FilterSearch as o, Gg as ee, H7 as te, ImageWithFallback as s, JZ as ne, KEEP_LABELS as c, KEPT_DUPLICATES_KEY as l, LOC as u, M6 as re, MEDIA_SOURCES_KEY as d, MEDIA_SOURCE_ICONS as f, Note as p, QueryErrorNote as m, SelectAllButton as ie, SelectionDock as ae, SortKeys as oe, SourceLabel as se, SourceMark as h, TRASH_KEY as ce, __toESM as le, batchOperate as g, bulkCloudPreferences as ue, busyProps as de, cardClass as _, cloudLocations as fe, confirmModal as pe, coverUrl as v, duplicateVictims as y, duplicatesSkeleton as me, enterPageSelection as b, errorMessage as he, exitPageSelection as ge, fetchDuplicates as _e, fetchKeptDuplicates as ve, fetchMediaSources as ye, fmtDur as x, fmtSize as S, groupKey as C, keepGroup as be, keepGroups as w, mixedCloudPreferences as xe, queryClient as T, qx as Se, require_jsx_runtime as E, require_react as D, runBulkAction as Ce, spriteGlyph as O, t as k, useMutation as we, usePageSelection as Te, useQuery as A, useQueueSort as Ee, useRectangleSelection as De, useWorkContextMenu as Oe, victimBytes as j } from "./peach-app.js";
+import { Button as e, Checkbox as t, DUPLICATES_KEY as n, EmptyState as r, FilterActionButton as i, FilterGlassRows as a, FilterSearch as o, Gg as ee, H7 as te, ImageWithFallback as s, JZ as c, KEEP_LABELS as l, KEPT_DUPLICATES_KEY as u, LOC as d, M6 as ne, MEDIA_SOURCES_KEY as f, MEDIA_SOURCE_ICONS as p, Note as m, QueryErrorNote as h, SelectAllButton as g, SelectionDock as re, SortKeys as ie, SourceLabel as ae, SourceMark as _, TRASH_KEY as oe, __toESM as se, batchOperate as v, bulkCloudPreferences as ce, busyProps as le, cardClass as y, cloudLocations as ue, confirmModal as de, coverUrl as b, duplicateVictims as x, duplicatesSkeleton as fe, enterPageSelection as S, errorMessage as pe, exitPageSelection as me, fetchDuplicates as he, fetchKeptDuplicates as ge, fetchMediaSources as _e, fmtDur as ve, fmtSize as C, groupKey as w, keepGroup as ye, keepGroups as T, mixedCloudPreferences as be, queryClient as xe, qx as Se, require_jsx_runtime as E, require_react as D, runBulkAction as Ce, spriteGlyph as O, t as k, useMutation as we, usePageSelection as Te, useQuery as A, useQueueSort as Ee, useRectangleSelection as De, useWorkContextMenu as Oe, victimBytes as j } from "./peach-app.js";
 import { ComparisonText as M } from "./peach-app.comparison-text-CyF--PA8.js";
 // src/react/components/filename-comparison.tsx
-var N = /* @__PURE__ */ le(D(), 1), P = E();
+var N = /* @__PURE__ */ se(D(), 1), P = E();
 function F({ value: e, reference: t, onOpen: n }) {
 	return /* @__PURE__ */ (0, P.jsx)("button", {
 		type: "button",
@@ -18,7 +18,7 @@ function F({ value: e, reference: t, onOpen: n }) {
 		onCopy: (t) => {
 			t.clipboardData.setData("text/plain", e), t.preventDefault();
 		},
-		className: "min-w-0 cursor-pointer wrap-anywhere text-left text-body-regular hover:text-text-secondary",
+		className: "min-w-0 cursor-pointer rounded-lg wrap-anywhere text-left text-body-regular underline-offset-4 hover:underline focus-visible:underline focus-visible:ring-2 focus-visible:ring-border-focus-ring",
 		children: /* @__PURE__ */ (0, P.jsx)(M, {
 			value: e,
 			reference: t
@@ -26,13 +26,13 @@ function F({ value: e, reference: t, onOpen: n }) {
 	});
 }
 // src/react/duplicates/duplicates-page.tsx
-var I = O("play"), L = O("file-stack"), ke = _({
+var I = O("play"), L = O("file-stack"), ke = y({
 	padding: "none",
 	radius: "surface",
 	className: "mb-6 overflow-hidden dark:bg-background-primary-default"
 }), R = "rounded-sm px-1.5 py-px text-caption-1-regular leading-5", z = "rounded-sm px-2 py-0.5 text-caption-1-regular leading-5", B = "font-mono text-caption-1-regular leading-5 text-text-secondary", V = () => {
-	T.invalidateQueries({ queryKey: n }), T.invalidateQueries({
-		queryKey: ce,
+	xe.invalidateQueries({ queryKey: n }), xe.invalidateQueries({
+		queryKey: oe,
 		exact: !0
 	});
 }, H = (e) => e.reduce((e, t) => e + t.files.length, 0);
@@ -45,20 +45,20 @@ function U(e, t) {
 		danger: e === "all",
 		holdToConfirm: !0,
 		confirm: (t) => {
-			let n = y(t, e);
+			let n = x(t, e);
 			return {
 				title: k("cleanup:duplicates.moveToTrash"),
 				danger: e === "all",
 				body: k("cleanup:duplicates.trashBody", {
 					count: n.length,
 					groups: t.length,
-					keep: c[e] ?? c.largest,
-					size: S(j(t, n))
+					keep: l[e] ?? l.largest,
+					size: C(j(t, n))
 				})
 			};
 		},
-		run: async (t) => (n = y(t, e), await g(n, "dispose"), V(), async () => {
-			await g(n, "restore"), V();
+		run: async (t) => (n = x(t, e), await v(n, "dispose"), V(), async () => {
+			await v(n, "restore"), V();
 		}),
 		receipt: () => k("cleanup:duplicates.movedToTrash", { count: n.length })
 	};
@@ -75,8 +75,8 @@ var Ae = (e) => ({
 		}),
 		recovery: k("cleanup:duplicates.keepAllRecovery")
 	}),
-	run: async (e) => (await w(e, !0), V(), async () => {
-		await w(e, !1), V();
+	run: async (e) => (await T(e, !0), V(), async () => {
+		await T(e, !1), V();
 	}),
 	receipt: (e) => k("cleanup:duplicates.keptGroups", { count: e.length })
 }), je = (e) => ({
@@ -87,8 +87,8 @@ var Ae = (e) => ({
 		title: k("cleanup:duplicates.unkeep"),
 		body: k("cleanup:duplicates.unkeepBody", { count: e.length })
 	}),
-	run: async (e) => (await w(e, !1), V(), async () => {
-		await w(e, !0), V();
+	run: async (e) => (await T(e, !1), V(), async () => {
+		await T(e, !0), V();
 	}),
 	receipt: (e) => k("cleanup:duplicates.unkeptGroups", { count: e.length })
 });
@@ -101,107 +101,130 @@ function Me(e) {
 		children: e.evidence === "same_code_short_copy" ? k("cleanup:duplicates.sameCodeShorter") : k("cleanup:duplicates.byDuration")
 	});
 }
-function Ne({ file: e, reference: n, openItem: r, selected: i, onSelect: a, onTrash: o, busy: ne }) {
-	let c = Oe(), l = () => r(e.id), d = [{
+function Ne({ file: n, reference: r, openItem: i, selected: a, onSelect: o, onKeep: c, onTrash: l, busy: u }) {
+	let f = Oe(), m = () => i(n.id), h = [{
 		id: "open",
 		label: k("catalog:mediaActions.open"),
 		icon: ee,
-		run: l
+		run: m
 	}];
-	a && d.push({
+	o && h.push({
 		id: "select",
-		label: k(i ? "catalog:mediaActions.deselect" : "catalog:mediaActions.select"),
+		label: k(a ? "catalog:mediaActions.deselect" : "catalog:mediaActions.select"),
 		icon: te,
-		run: () => a(!i)
-	}), o && d.push({
+		run: () => o(!a)
+	}), c && h.push({
+		id: "keep",
+		label: k("cleanup:duplicates.keepThisFile"),
+		icon: Se,
+		disabled: u,
+		run: c
+	}), l && h.push({
 		id: "trash",
 		label: k("cleanup:duplicates.moveToTrash"),
-		icon: re,
+		icon: ne,
 		danger: !0,
-		disabled: ne,
-		run: o
+		disabled: u,
+		run: l
 	});
-	let p = {
-		key: e.id,
-		operations: d
-	}, m = u[e.location] || e.location || e.drive, ie = `/thumb?id=${e.id}&c=4`;
+	let g = {
+		key: n.id,
+		operations: h
+	}, re = d[n.location] || n.location || n.drive, ie = `/thumb?id=${n.id}&c=4`;
 	return /* @__PURE__ */ (0, P.jsxs)("div", {
-		"data-duplicate-file": e.id,
-		"data-rectangle-key": e.id,
+		"data-duplicate-file": n.id,
+		"data-rectangle-key": n.id,
 		className: "duplicate-row items-center gap-3 border-t border-separator-border px-5 py-4 max-compact:p-4",
-		onContextMenu: (e) => c.onContextMenu(e, p),
-		onKeyDown: (e) => c.onKeyDown(e, p),
+		onContextMenu: (e) => f.onContextMenu(e, g),
+		onKeyDown: (e) => f.onKeyDown(e, g),
 		children: [
-			c.menu,
+			f.menu,
 			/* @__PURE__ */ (0, P.jsxs)("button", {
 				type: "button",
-				onClick: l,
-				"aria-label": k("cleanup:duplicates.previewFile", { name: e.name }),
+				onClick: m,
+				"aria-label": k("cleanup:duplicates.previewFile", { name: n.name }),
 				className: "relative row-span-2 inline-grid aspect-16/10 w-full cursor-pointer place-items-center overflow-hidden rounded-2lg bg-media-placeholder text-text-secondary",
 				children: [/* @__PURE__ */ (0, P.jsx)(I, {
 					"aria-hidden": !0,
 					className: "size-6"
 				}), /* @__PURE__ */ (0, P.jsx)(s, {
-					src: e.has_cover ? v(e, 2) : ie,
+					src: n.has_cover ? b(n, 2) : ie,
 					alt: "",
 					loading: "lazy",
-					fallbacks: e.has_cover ? [ie] : void 0,
+					fallbacks: n.has_cover ? [ie] : void 0,
 					className: "absolute inset-0 size-full object-contain"
 				})]
 			}),
 			/* @__PURE__ */ (0, P.jsxs)("span", {
 				className: "flex min-w-0 items-start gap-2 max-duplicate-narrow:col-start-2 max-duplicate-narrow:-col-end-1",
-				children: [a ? /* @__PURE__ */ (0, P.jsx)(t, {
+				children: [o ? /* @__PURE__ */ (0, P.jsx)(t, {
 					slot: null,
-					"aria-label": k("cleanup:duplicates.selectFile", { name: e.name }),
-					isSelected: i,
-					onChange: a
+					"aria-label": k("cleanup:duplicates.selectFile", { name: n.name }),
+					isSelected: a,
+					onChange: o
 				}) : null, /* @__PURE__ */ (0, P.jsxs)("span", {
-					className: "flex min-w-0 flex-1 flex-wrap items-start gap-x-2 gap-y-1",
-					children: [/* @__PURE__ */ (0, P.jsx)(F, {
-						value: e.name,
-						reference: n?.name,
-						onOpen: l
-					}), e.is_largest || e.is_longest || e.is_new ? /* @__PURE__ */ (0, P.jsxs)("span", {
-						className: "flex max-w-full flex-wrap gap-1",
-						children: [
-							e.is_new ? /* @__PURE__ */ (0, P.jsx)("i", {
-								className: `${R} not-italic bg-background-primary-hover text-text-primary`,
-								children: k("cleanup:duplicates.newCopy")
-							}) : null,
-							e.is_largest ? /* @__PURE__ */ (0, P.jsx)("i", {
-								className: `${R} not-italic bg-background-primary-hover text-text-secondary`,
-								children: k("cleanup:duplicates.largest")
-							}) : null,
-							e.is_longest ? /* @__PURE__ */ (0, P.jsx)("i", {
-								className: `${R} not-italic bg-(--keep)/22 text-(--keep)`,
-								children: k("cleanup:duplicates.longest")
-							}) : null
-						]
-					}) : null]
+					className: "flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1",
+					children: [
+						/* @__PURE__ */ (0, P.jsx)(F, {
+							value: n.name,
+							reference: r?.name,
+							onOpen: m
+						}),
+						n.is_largest || n.is_longest || n.is_new ? /* @__PURE__ */ (0, P.jsxs)("span", {
+							className: "flex max-w-full flex-wrap gap-1",
+							children: [
+								n.is_new ? /* @__PURE__ */ (0, P.jsx)("i", {
+									className: `${R} not-italic bg-background-primary-hover text-text-primary`,
+									children: k("cleanup:duplicates.newCopy")
+								}) : null,
+								n.is_largest ? /* @__PURE__ */ (0, P.jsx)("i", {
+									className: `${R} not-italic bg-background-primary-hover text-text-secondary`,
+									children: k("cleanup:duplicates.largest")
+								}) : null,
+								n.is_longest ? /* @__PURE__ */ (0, P.jsx)("i", {
+									className: `${R} not-italic bg-(--keep)/22 text-(--keep)`,
+									children: k("cleanup:duplicates.longest")
+								}) : null
+							]
+						}) : null,
+						c ? /* @__PURE__ */ (0, P.jsx)(e, {
+							size: "xs",
+							variant: "secondary",
+							className: "h-auto shrink-0 py-0.5 text-caption-1-regular",
+							"data-duplicate-keep-file": "",
+							"data-copy-interact": "",
+							disabled: u,
+							onClick: c,
+							"aria-label": k("cleanup:duplicates.keepNamedFile", { name: n.name }),
+							children: /* @__PURE__ */ (0, P.jsx)("span", {
+								"data-copy-key": "cleanup.duplicates.keepThisFile",
+								children: k("cleanup:duplicates.keepThisFile")
+							})
+						}) : null
+					]
 				})]
 			}),
 			/* @__PURE__ */ (0, P.jsxs)("span", {
 				className: `${B} flex min-w-0 items-center gap-1.5`,
-				children: [/* @__PURE__ */ (0, P.jsx)(h, { mark: f[e.location] || "database" }), /* @__PURE__ */ (0, P.jsx)("span", {
-					title: m,
+				children: [/* @__PURE__ */ (0, P.jsx)(_, { mark: p[n.location] || "database" }), /* @__PURE__ */ (0, P.jsx)("span", {
+					title: re,
 					className: "min-w-0 truncate",
-					children: m
+					children: re
 				})]
 			}),
 			/* @__PURE__ */ (0, P.jsx)("span", {
 				className: B,
-				children: S(e.size || 0)
+				children: C(n.size || 0)
 			}),
 			/* @__PURE__ */ (0, P.jsx)("span", {
 				className: B,
-				children: x(e.duration)
+				children: ve(n.duration)
 			}),
 			/* @__PURE__ */ (0, P.jsx)("span", {
 				className: `${B} col-start-2 -col-end-1 min-w-0 pt-0.5 wrap-anywhere max-duplicate-narrow:col-span-full`,
 				children: /* @__PURE__ */ (0, P.jsx)(M, {
-					value: e.path ?? "",
-					reference: n?.path ?? void 0
+					value: n.path ?? "",
+					reference: r?.path ?? void 0
 				})
 			})
 		]
@@ -217,19 +240,19 @@ function Pe({ children: e, commit: t, selecting: n }) {
 		children: e
 	});
 }
-function W({ openItem: ee, toast: s, failure: f }) {
-	let h = Oe(), [ce, le] = (0, N.useState)("pending"), [_, v] = (0, N.useState)(""), x = A({
-		queryKey: _ ? [...n, _] : n,
-		queryFn: ({ signal: e }) => _e(e, _),
-		placeholderData: (e) => e
-	}), w = A({
-		queryKey: _ ? [...l, _] : l,
-		queryFn: ({ signal: e }) => ve(e, _),
-		enabled: ce === "kept",
+function W({ openItem: ee, toast: s, failure: p }) {
+	let _ = Oe(), [oe, se] = (0, N.useState)("pending"), [y, b] = (0, N.useState)(""), ve = A({
+		queryKey: y ? [...n, y] : n,
+		queryFn: ({ signal: e }) => he(e, y),
 		placeholderData: (e) => e
 	}), T = A({
-		queryKey: d,
-		queryFn: ({ signal: e }) => ye(e)
+		queryKey: y ? [...u, y] : u,
+		queryFn: ({ signal: e }) => ge(e, y),
+		enabled: oe === "kept",
+		placeholderData: (e) => e
+	}), xe = A({
+		queryKey: f,
+		queryFn: ({ signal: e }) => _e(e)
 	}), [E, D] = (0, N.useState)(""), [O, M] = (0, N.useState)(/* @__PURE__ */ new Set()), [F, I] = (0, N.useState)(/* @__PURE__ */ new Set()), R = Te(() => {
 		M(/* @__PURE__ */ new Set()), I(/* @__PURE__ */ new Set());
 	}), B = De(E ? void 0 : (e, t) => M((n) => /* @__PURE__ */ new Set([...t ? n : [], ...e])), {
@@ -237,15 +260,15 @@ function W({ openItem: ee, toast: s, failure: f }) {
 		items: "[data-duplicate-group-tools][data-rectangle-key]"
 	}), H = {
 		receipt: s,
-		failure: (e) => f(k("cleanup:duplicates.bulkFailed"), e)
+		failure: (e) => p(k("cleanup:duplicates.bulkFailed"), e)
 	}, W = we({
-		mutationFn: (e) => g(e, "dispose"),
+		mutationFn: (e) => v(e, "dispose"),
 		onSuccess: (e, t) => {
 			I((e) => new Set([...e].filter((e) => !t.includes(e)))), V(), s(k("cleanup:duplicates.movedToTrash", { count: t.length }), { undo: async () => {
 				try {
-					await g(t, "restore");
+					await v(t, "restore");
 				} catch (e) {
-					f(k("cleanup:duplicates.undoTrash"), e);
+					p(k("cleanup:duplicates.undoTrash"), e);
 				} finally {
 					V();
 				}
@@ -253,21 +276,21 @@ function W({ openItem: ee, toast: s, failure: f }) {
 		},
 		onSettled: () => D("")
 	}), Fe = we({
-		mutationFn: ({ group: e, on: t }) => be(e.files.map((e) => e.id), t),
+		mutationFn: ({ group: e, on: t }) => ye(e.files.map((e) => e.id), t),
 		onSuccess: (e, { group: t, on: n }) => {
 			V(), s(k(n ? "cleanup:duplicates.keptAll" : "cleanup:duplicates.unkeptOne", { code: t.code }), { undo: async () => {
 				try {
-					await be(t.files.map((e) => e.id), !n);
+					await ye(t.files.map((e) => e.id), !n);
 				} catch (e) {
-					f(k("cleanup:duplicates.undoKeepAll"), e);
+					p(k("cleanup:duplicates.undoKeepAll"), e);
 				} finally {
 					V();
 				}
 			} });
 		},
-		onError: (e) => f(k("cleanup:duplicates.markKeepAll"), e),
+		onError: (e) => p(k("cleanup:duplicates.markKeepAll"), e),
 		onSettled: () => D("")
-	}), Ie = Ee("duplicates", { size: (e) => Number(e.reclaimable || 0) }), G = ce === "kept", K = G ? w : x, q = K.data;
+	}), Ie = Ee("duplicates", { size: (e) => Number(e.reclaimable || 0) }), G = oe === "kept", K = G ? T : ve, q = K.data;
 	if (!q) return K.isPending ? /* @__PURE__ */ (0, P.jsx)("div", {
 		role: "status",
 		"aria-label": k("shell:spinner.loading"),
@@ -275,34 +298,34 @@ function W({ openItem: ee, toast: s, failure: f }) {
 		children: /* @__PURE__ */ (0, P.jsx)("div", {
 			"aria-hidden": "true",
 			inert: !0,
-			dangerouslySetInnerHTML: { __html: me() }
+			dangerouslySetInnerHTML: { __html: fe() }
 		})
 	}) : /* @__PURE__ */ (0, P.jsx)("div", {
 		className: "mx-auto w-full max-w-board",
-		children: /* @__PURE__ */ (0, P.jsx)(m, {
+		children: /* @__PURE__ */ (0, P.jsx)(h, {
 			titleKey: "cleanup:duplicates.loadFailed",
 			query: K
 		})
 	});
-	let J = Ie.sort(q.groups ?? []), Le = Number(x.data?.kept ?? q.kept ?? 0), Y = fe(T.data), X = J.filter((e) => O.has(C(e))), Re = (e) => {
-		M(/* @__PURE__ */ new Set()), I(/* @__PURE__ */ new Set()), le(e);
+	let J = Ie.sort(q.groups ?? []), Le = Number(ve.data?.kept ?? q.kept ?? 0), Y = ue(xe.data), X = J.filter((e) => O.has(w(e))), Re = (e) => {
+		M(/* @__PURE__ */ new Set()), I(/* @__PURE__ */ new Set()), se(e);
 	}, ze = (e, t) => {
-		t && b(), M((n) => {
+		t && S(), M((n) => {
 			let r = new Set(n);
-			return t ? r.add(C(e)) : r.delete(C(e)), r;
+			return t ? r.add(w(e)) : r.delete(w(e)), r;
 		});
 	}, Z = (e, t) => {
 		E || (D(t), Ce(e, J, H).catch(H.failure).finally(() => D("")));
 	}, Q = ({ groups: e, keep: t, key: n }) => {
 		if (W.isPending) return;
-		let r = y(e, t);
-		r.length && pe({
+		let r = x(e, t);
+		r.length && de({
 			title: k("cleanup:duplicates.moveToTrash"),
 			body: k("cleanup:duplicates.trashBody", {
 				count: r.length,
 				groups: e.length,
-				keep: c[t] ?? c.largest,
-				size: S(j(e, r))
+				keep: l[t] ?? l.largest,
+				size: C(j(e, r))
 			}) + k("shell:bulkAction.canUndo"),
 			confirmLabel: k("cleanup:duplicates.moveToTrash"),
 			danger: t === "all",
@@ -310,49 +333,56 @@ function W({ openItem: ee, toast: s, failure: f }) {
 			onConfirm: () => (D(n), W.mutateAsync(r))
 		});
 	}, Be = (e, t) => {
-		t && b(), I((n) => {
+		t && S(), I((n) => {
 			let r = new Set(n);
 			return t ? r.add(e) : r.delete(e), r;
 		});
-	}, Ve = (e, t, n = F) => {
+	}, Ve = (e, t, { files: n = F, keeper: r } = {}) => {
 		if (E) return;
-		let r = e.files.filter((e) => n.has(e.id)).map((e) => e.id);
-		r.length && pe({
-			title: k("cleanup:duplicates.moveToTrash"),
-			body: k("cleanup:duplicates.selectedTrashBody", {
-				count: r.length,
-				remaining: e.files.length - r.length,
-				size: S(j([e], r))
-			}) + k("shell:bulkAction.canUndo"),
-			confirmLabel: k("cleanup:duplicates.moveToTrash"),
-			danger: r.length === e.files.length,
-			holdToConfirm: !0,
-			onConfirm: () => (D(t), W.mutateAsync(r))
+		let i = e.files.filter((e) => r ? e.id !== r.id : n.has(e.id)).map((e) => e.id);
+		if (!i.length) return;
+		let a = {
+			count: i.length,
+			size: C(j([e], i))
+		}, o = r ? k("cleanup:duplicates.keepThisFileBody", {
+			...a,
+			name: r.name
+		}) : k("cleanup:duplicates.selectedTrashBody", {
+			...a,
+			remaining: e.files.length - i.length
 		});
-	}, $ = (e) => de(E === e && (W.isPending || Fe.isPending)), He = (e, t, n) => {
+		de({
+			title: k(r ? "cleanup:duplicates.keepThisFile" : "cleanup:duplicates.moveToTrash"),
+			body: o + k("shell:bulkAction.canUndo"),
+			confirmLabel: k("cleanup:duplicates.moveToTrash"),
+			danger: i.length === e.files.length,
+			holdToConfirm: !0,
+			onConfirm: () => (D(t), W.mutateAsync(i))
+		});
+	}, $ = (e) => le(E === e && (W.isPending || Fe.isPending)), He = (e, t, n) => {
 		Fe.isPending || W.isPending || (D(t), Fe.mutate({
 			group: e,
 			on: n
 		}));
-	}, Ue = /* @__PURE__ */ (0, P.jsx)(ie, {
+	}, Ue = /* @__PURE__ */ (0, P.jsx)(g, {
 		label: k("cleanup:duplicates.selectPage"),
 		picked: X.length,
 		total: J.length,
 		onChange: (e) => {
-			e && b(), M(e ? new Set(J.map(C)) : /* @__PURE__ */ new Set());
+			e && S(), M(e ? new Set(J.map(w)) : /* @__PURE__ */ new Set());
 		}
 	}), We = G ? [je(k("cleanup:duplicates.unkeep"))] : [
 		U("largest", k("cleanup:duplicates.keepLargest")),
 		U("longest", k("cleanup:duplicates.keepLongest")),
-		...ue(X, Y).map((e) => U(e, k("cleanup:duplicates.keepStorage", { storage: u[e] || e }))),
+		...ce(X, Y).map((e) => U(e, k("cleanup:duplicates.keepStorage", { storage: d[e] || e }))),
 		Ae(k("cleanup:duplicates.keepAll")),
 		U("all", k("cleanup:duplicates.trashGroup"))
 	];
 	return /* @__PURE__ */ (0, P.jsxs)("div", {
 		className: "mx-auto w-full max-w-board pb-10.5",
 		children: [
-			h.menu,
-			K.error ? /* @__PURE__ */ (0, P.jsx)(m, {
+			_.menu,
+			K.error ? /* @__PURE__ */ (0, P.jsx)(h, {
 				titleKey: "cleanup:duplicates.loadFailed",
 				query: K
 			}) : null,
@@ -388,12 +418,12 @@ function W({ openItem: ee, toast: s, failure: f }) {
 							onPress: () => Z(U("longest", ""), "all:longest"),
 							children: k("cleanup:duplicates.allKeepLongest")
 						}),
-						ue(J, Y).map((e) => /* @__PURE__ */ (0, P.jsx)(i, {
+						ce(J, Y).map((e) => /* @__PURE__ */ (0, P.jsx)(i, {
 							busy: E === `all:${e}`,
 							onPress: () => Z(U(e, ""), `all:${e}`),
-							children: /* @__PURE__ */ (0, P.jsx)(se, {
+							children: /* @__PURE__ */ (0, P.jsx)(ae, {
 								source: e,
-								label: k("cleanup:duplicates.allPreferStorage", { storage: u[e] || e })
+								label: k("cleanup:duplicates.allPreferStorage", { storage: d[e] || e })
 							})
 						}, e)),
 						/* @__PURE__ */ (0, P.jsx)(i, {
@@ -421,28 +451,28 @@ function W({ openItem: ee, toast: s, failure: f }) {
 								" · ",
 								G ? k("cleanup:duplicates.keptDetail", { count: Number(q.files || 0) }) : k("cleanup:duplicates.summaryDetail", {
 									count: Number(q.files || 0),
-									size: S(q.reclaimable)
+									size: C(q.reclaimable)
 								})
 							]
 						}),
 						/* @__PURE__ */ (0, P.jsx)(o, {
 							label: k("cleanup:duplicates.search"),
-							value: _,
+							value: y,
 							onQuery: (e) => {
-								v(e), M(/* @__PURE__ */ new Set()), I(/* @__PURE__ */ new Set());
+								b(e), M(/* @__PURE__ */ new Set()), I(/* @__PURE__ */ new Set());
 							}
 						}),
 						J.length ? Ue : null
 					]
 				}), /* @__PURE__ */ (0, P.jsx)("span", {
 					"data-entity-sorts": "",
-					children: /* @__PURE__ */ (0, P.jsx)(oe, {
+					children: /* @__PURE__ */ (0, P.jsx)(ie, {
 						sorts: Ie.sorts,
 						onSort: Ie.onSort
 					})
 				})] })
 			}),
-			/* @__PURE__ */ (0, P.jsx)(ae, {
+			/* @__PURE__ */ (0, P.jsx)(re, {
 				label: k("cleanup:duplicates.dockLabel"),
 				visible: X.length > 0,
 				count: k("cleanup:duplicates.selectedGroups", { count: X.length }),
@@ -455,16 +485,16 @@ function W({ openItem: ee, toast: s, failure: f }) {
 				children: /* @__PURE__ */ (0, P.jsx)(e, {
 					variant: "ghost",
 					size: "small",
-					onClick: ge,
+					onClick: me,
 					children: k("cleanup:duplicates.clearSelection")
 				})
 			}),
 			W.isError ? /* @__PURE__ */ (0, P.jsx)("div", {
 				className: "mb-5",
-				children: /* @__PURE__ */ (0, P.jsx)(p, {
+				children: /* @__PURE__ */ (0, P.jsx)(m, {
 					tone: "error",
 					title: k("cleanup:duplicates.trashFailed"),
-					children: he(W.error)
+					children: pe(W.error)
 				})
 			}) : null,
 			J.length ? /* @__PURE__ */ (0, P.jsx)("div", {
@@ -472,7 +502,7 @@ function W({ openItem: ee, toast: s, failure: f }) {
 				className: "flow-root",
 				...B,
 				children: J.map((n, r) => {
-					let i = [n], a = (e) => `${r}:${e}`, o = O.has(C(n)), s = () => {
+					let i = [n], a = (e) => `${r}:${e}`, o = O.has(w(n)), s = () => {
 						let e = [{
 							id: "select",
 							label: o ? k("catalog:mediaActions.deselect") : k("cleanup:duplicates.selectGroup", { code: n.code }),
@@ -481,7 +511,7 @@ function W({ openItem: ee, toast: s, failure: f }) {
 						}, {
 							id: "keep",
 							label: k(G ? "cleanup:duplicates.unkeep" : "cleanup:duplicates.keepAll"),
-							icon: G ? ne : Se,
+							icon: G ? c : Se,
 							disabled: !!E,
 							run: () => He(n, a("keep"), !G)
 						}];
@@ -489,13 +519,13 @@ function W({ openItem: ee, toast: s, failure: f }) {
 							let t = [
 								["largest", k("cleanup:duplicates.keepLargest")],
 								["longest", k("cleanup:duplicates.keepLongest")],
-								...xe(n.files, Y).map((e) => [e, k("cleanup:duplicates.keepStorage", { storage: u[e] || e })]),
+								...be(n.files, Y).map((e) => [e, k("cleanup:duplicates.keepStorage", { storage: d[e] || e })]),
 								["all", k("cleanup:duplicates.trashGroup")]
 							];
 							for (let [n, r] of t) e.push({
 								id: n,
 								label: r,
-								icon: n === "all" ? re : Se,
+								icon: n === "all" ? ne : Se,
 								danger: n === "all",
 								disabled: !!E,
 								run: () => Q({
@@ -506,27 +536,27 @@ function W({ openItem: ee, toast: s, failure: f }) {
 							});
 						}
 						return {
-							key: C(n),
+							key: w(n),
 							operations: e
 						};
 					};
 					return /* @__PURE__ */ (0, P.jsxs)("section", {
 						"aria-label": n.code,
 						className: ke,
-						"data-board-selected": O.has(C(n)) || void 0,
+						"data-board-selected": O.has(w(n)) || void 0,
 						children: [/* @__PURE__ */ (0, P.jsxs)("div", {
 							"data-duplicate-group-tools": "",
-							"data-rectangle-key": C(n),
+							"data-rectangle-key": w(n),
 							className: "flex flex-wrap items-center gap-3 bg-background-tertiary-default p-5 max-compact:p-4 dark:bg-background-secondary-default",
-							onContextMenu: (e) => h.onContextMenu(e, s()),
+							onContextMenu: (e) => _.onContextMenu(e, s()),
 							onKeyDown: (e) => {
-								(e.key === "ContextMenu" || e.shiftKey && e.key === "F10") && h.onKeyDown(e, s());
+								(e.key === "ContextMenu" || e.shiftKey && e.key === "F10") && _.onKeyDown(e, s());
 							},
 							children: [
 								/* @__PURE__ */ (0, P.jsx)(t, {
 									slot: null,
 									"aria-label": k("cleanup:duplicates.selectGroup", { code: n.code }),
-									isSelected: O.has(C(n)),
+									isSelected: O.has(w(n)),
 									onChange: (e) => ze(n, e)
 								}),
 								/* @__PURE__ */ (0, P.jsx)("b", {
@@ -537,7 +567,7 @@ function W({ openItem: ee, toast: s, failure: f }) {
 									className: "font-mono text-caption-1-regular leading-5 text-text-primary",
 									children: k("cleanup:duplicates.groupDetail", {
 										count: Number(n.count || 0),
-										size: S(n.reclaimable)
+										size: C(n.reclaimable)
 									})
 								}),
 								Me(n),
@@ -588,7 +618,7 @@ function W({ openItem: ee, toast: s, failure: f }) {
 											}),
 											children: k("cleanup:duplicates.keepLongest")
 										}),
-										xe(n.files, Y).map((t) => /* @__PURE__ */ (0, P.jsx)(e, {
+										be(n.files, Y).map((t) => /* @__PURE__ */ (0, P.jsx)(e, {
 											variant: "secondary",
 											size: "small",
 											...$(a(t)),
@@ -597,9 +627,9 @@ function W({ openItem: ee, toast: s, failure: f }) {
 												keep: t,
 												key: a(t)
 											}),
-											children: /* @__PURE__ */ (0, P.jsx)(se, {
+											children: /* @__PURE__ */ (0, P.jsx)(ae, {
 												source: t,
-												label: k("cleanup:duplicates.keepStorage", { storage: u[t] || t })
+												label: k("cleanup:duplicates.keepStorage", { storage: d[t] || t })
 											})
 										}, t)),
 										/* @__PURE__ */ (0, P.jsx)(e, {
@@ -633,17 +663,18 @@ function W({ openItem: ee, toast: s, failure: f }) {
 								selected: F.has(e.id),
 								onSelect: G ? void 0 : (t) => Be(e.id, t),
 								busy: !!E,
-								onTrash: G ? void 0 : () => Ve(n, a("files"), /* @__PURE__ */ new Set([e.id]))
+								onKeep: G || n.files.length < 2 ? void 0 : () => Ve(n, a("keep-file"), { keeper: e }),
+								onTrash: G ? void 0 : () => Ve(n, a("files"), { files: /* @__PURE__ */ new Set([e.id]) })
 							}, e.id))
 						})]
-					}, C(n));
+					}, w(n));
 				})
-			}) : _ ? /* @__PURE__ */ (0, P.jsx)(r, {
+			}) : y ? /* @__PURE__ */ (0, P.jsx)(r, {
 				icon: L,
 				title: k("cleanup:duplicates.noMatches"),
 				actions: /* @__PURE__ */ (0, P.jsx)(e, {
 					size: "small",
-					onClick: () => v(""),
+					onClick: () => b(""),
 					children: k("catalog:shared.clearFilters")
 				}),
 				children: null
@@ -668,4 +699,4 @@ function W({ openItem: ee, toast: s, failure: f }) {
 }
 export { W as DuplicatesPage };
 
-//# debugId=252a269b-a412-4023-a25a-041f79c6fff3
+//# debugId=c1cde529-6aab-405d-b0f3-8f1356a29eb0

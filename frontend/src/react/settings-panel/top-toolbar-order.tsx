@@ -1,5 +1,5 @@
-import { Button } from '@/components/base/buttons/button';
-import { normalizeTopToolbar, TOP_TOOLBAR_BUTTONS, type TopToolbarPreferences } from '../../appearance/top-toolbar';
+import { TOP_TOOLBAR_BUTTONS } from '../../appearance/top-toolbar';
+import { resetSidebarOrder } from '../../sidebar';
 import { t } from '../../i18n';
 import { OrderedPreferenceList } from '../components/ordered-preference-list';
 import { Icon } from './icon';
@@ -15,10 +15,11 @@ const DETAILS = {
 } as const;
 
 export function TopToolbarOrder({ host }: { host: SettingsEditorHost }) {
-  const { order, hidden } = host.store.value.topToolbar;
-  const defaults = normalizeTopToolbar();
-  const save = (preferences: TopToolbarPreferences) => {
-    host.store.value.topToolbar = preferences;
+  const preferences = host.store.value.topToolbar;
+  const order = preferences.order.filter(key => !preferences.hidden.includes(key));
+  const save = (next: string[]) => {
+    const hidden = preferences.order.filter(key => !next.includes(key));
+    host.store.value.topToolbar = { order: [...next, ...hidden], hidden };
     host.saveLocal();
   };
   const items = TOP_TOOLBAR_BUTTONS.map(key => {
@@ -26,13 +27,6 @@ export function TopToolbarOrder({ host }: { host: SettingsEditorHost }) {
     return { key, label: t(`settings:topToolbar.${label}`), icon: <Icon name={glyph} />, copyKey: `settings.topToolbar.${label}` };
   });
   return <OrderedPreferenceList id="topToolbarOrderSetting" items={items} order={order}
-    onChange={next => save({ order: next, hidden })}
-    visibility={{ hidden, onToggle: (key, shown) => save({
-      order, hidden: shown ? hidden.filter(item => item !== key) : [...hidden, key],
-    }) }}
-    footer={<div className="peach-react"><Button variant="secondary" size="small"
-      disabled={!hidden.length && order.every((key, index) => key === defaults.order[index])}
-      onClick={() => save(defaults)}><span data-copy-key="settings.shared.reset">
-        {t('settings:shared.reset')}
-      </span></Button></div>} />;
+    onChange={save} allowEmpty chooseLabel={t('settings:topToolbar.pickButton')} allShown={t('settings:topToolbar.allShown')}
+    resetOrder={{ label: t('settings:topToolbar.title'), keys: order, defaults: resetSidebarOrder(order, TOP_TOOLBAR_BUTTONS), commit: save }} />;
 }

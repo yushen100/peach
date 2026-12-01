@@ -45,36 +45,41 @@
   flex: 1 1 auto;
   overflow: clip;
 }
-/* 下排的查找（`FilterSearch`）：平时是一层淡玻璃面加一圈亮边，看得出是个框又不像被按下；
- * 聚焦或框里有词时升到浮层选中态那块高亮玻璃（同按下的视图键）。 */
-.peach-react [data-filter-search] {
+/* 查找框聚焦或包含搜索词时使用高亮玻璃，其他筛选输入框只在聚焦时高亮。 */
+.peach-react :is([data-filter-search], :where([data-glass-filter-fields] [data-input-size]) > [data-rac]):where(:not([data-invalid])) {
   display: flex;
-  flex: 0 1 176px;
   align-items: center;
-  gap: 6px;
-  min-width: 112px;
   height: 32px;
   padding: 0 6px 0 10px;
   border: 0;
   border-radius: 8px;
+  outline: 0;
   background: color-mix(in srgb, var(--glass-pick-fill) 42%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--glass-rim) 46%, transparent);
   color: var(--glass-text);
   cursor: text;
+  transition: background-color .12s ease, box-shadow .12s ease;
+}
+.peach-react [data-filter-search] {
+  flex: 0 1 176px;
+  gap: 6px;
+  min-width: 112px;
   transition: background-color .12s ease, box-shadow .12s ease, flex-basis .26s cubic-bezier(.22, 1, .36, 1),
     min-width .26s cubic-bezier(.22, 1, .36, 1), padding .26s cubic-bezier(.22, 1, .36, 1);
 }
 /* 点进去变长：聚焦时放到 248px，下排挤的时候也至少撑到 176px，离开且没词再收回去。`data-open` 比失焦晚
    0.2s 摘掉：点旁边的键时框在按下那一刻就失焦，立刻收会把那枚键从指针下挪走，这一下点空。 */
 .peach-react [data-filter-search]:is(:focus-within, [data-open]) { flex-basis: 248px; min-width: 176px; }
-.peach-react [data-filter-search]:hover { background: color-mix(in srgb, var(--glass-pick-fill) 70%, transparent); }
-.peach-react [data-filter-search]:is(:focus-within, [data-filled]) {
+.peach-react :is([data-filter-search], :where([data-glass-filter-fields] [data-input-size]) > [data-rac]):not([data-invalid]):hover {
+  background: color-mix(in srgb, var(--glass-pick-fill) 70%, transparent);
+}
+.peach-react :is([data-filter-search]:is(:focus-within, [data-filled]), :where([data-glass-filter-fields] [data-input-size]) > [data-rac]:focus-within):not([data-invalid]) {
   background: linear-gradient(180deg, var(--glass-sheen), transparent 62%), var(--glass-pick-fill);
   box-shadow: inset 0 0 0 1px var(--glass-rim), var(--glass-pick-shadow);
 }
-.peach-react [data-filter-search]:focus-within { outline: 2px solid var(--color-border-focus-ring); outline-offset: 1px; }
+.peach-react :is([data-filter-search], :where([data-glass-filter-fields] [data-input-size]) > [data-rac]):focus-within { outline: 2px solid var(--color-border-focus-ring); outline-offset: 1px; }
 .peach-react [data-filter-search] > svg { color: var(--glass-text-secondary); }
-.peach-react [data-filter-search] > input {
+.peach-react :is([data-filter-search] > input, :where([data-glass-filter-fields] [data-input-size]) > [data-rac] input) {
   flex: 1;
   min-width: 0;
   padding: 0;
@@ -96,12 +101,14 @@
   cursor: pointer;
 }
 .peach-react [data-filter-search][data-compact]:not(:focus-within, [data-open], [data-filled]) > input { flex: 0 0 0; width: 0; opacity: 0; }
-.peach-react [data-filter-search] > input::placeholder { color: var(--glass-text-secondary); opacity: 1; }
-:root:not(.dark) .peach-react [data-filter-search]:not(:focus-within, [data-filled]) {
+.peach-react :is([data-filter-search] > input, :where([data-glass-filter-fields] [data-input-size]) > [data-rac] input):not([aria-invalid="true"])::placeholder {
+  color: var(--glass-text-secondary); opacity: 1;
+}
+:root:not(.dark) .peach-react :is([data-filter-search], :where([data-glass-filter-fields] [data-input-size]) > [data-rac]):not([data-invalid], :focus-within, [data-filter-search][data-filled]) {
   background: var(--glass-control-subtle);
   box-shadow: inset 0 0 0 1px var(--field-ring);
 }
-:root:not(.dark) .peach-react [data-filter-search]:not(:focus-within, [data-filled]):hover {
+:root:not(.dark) .peach-react :is([data-filter-search], :where([data-glass-filter-fields] [data-input-size]) > [data-rac]):not([data-invalid], :focus-within, [data-filter-search][data-filled]):hover {
   background: var(--glass-control-hover);
 }
 .peach-react [data-filter-search] > input::-webkit-search-cancel-button { display: none; }
@@ -123,6 +130,8 @@
   /* 小于 16px 的输入框聚焦时手机浏览器会把整页放大。 */
   .peach-react [data-filter-search] { flex-basis: 148px; }
   .peach-react [data-filter-search]:is(:focus-within, [data-open]) { flex-basis: 200px; min-width: 148px; }
-  .peach-react [data-filter-search] > input { font-size: 16px; }
+  .peach-react :is([data-filter-search] > input, :where([data-glass-filter-fields] [data-input-size]) > [data-rac] input) { font-size: 16px; }
 }
-@media (prefers-reduced-motion: reduce) { .peach-react [data-filter-search] { transition: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .peach-react :is([data-filter-search], :where([data-glass-filter-fields] [data-input-size]) > [data-rac]) { transition: none; }
+}

@@ -629,8 +629,8 @@ body[data-density="dense"] .peach-react :is([data-media-trash-mark], [data-media
   z-index: 1;
   display: block;
   flex: none;
-  width: calc(45px + 16px * (var(--media-avatar-visible) - 1));
-  max-width: min(109px, max(45px, 30%));
+  width: calc(var(--media-avatar-stack-base, 45px) + var(--media-avatar-stack-peek, 16px) * (var(--media-avatar-visible) - 1));
+  max-width: var(--media-avatar-stack-max, min(109px, max(45px, 30%)));
   height: 46px;
   margin: -4px -2px -2px;
   padding: 0;
@@ -639,15 +639,15 @@ body[data-density="dense"] .peach-react :is([data-media-trash-mark], [data-media
 .peach-react [data-media-avatars]:is(:hover, :has(:focus-visible)) { --lift-motion: var(--board-motion); }
 .peach-react [data-media-avatars] > [data-media-avatar] {
   position: absolute;
-  top: 6px;
-  left: calc(5px + (100% - 45px) / var(--media-avatar-gaps) * var(--media-avatar-index));
+  top: var(--media-avatar-stack-top, 6px);
+  left: calc(var(--media-avatar-stack-inset, 5px) + (100% - var(--media-avatar-stack-base, 45px)) / var(--media-avatar-gaps) * var(--media-avatar-index));
   margin: 0;
   box-shadow: 0 0 0 2px var(--ground);
   transform: translate(var(--lift-x, 0), var(--lift-y, 0)) scale(var(--lift-scale, 1));
   transition: left var(--lift-motion, var(--board-motion)), transform var(--lift-motion, var(--board-motion));
 }
 .peach-react [data-media-avatars]:not([data-list-people] [data-media-avatars]):is(:hover, :has(:focus-visible)) > [data-media-avatar] {
-  left: calc(5px + 30px * var(--media-avatar-index));
+  left: calc(var(--media-avatar-stack-inset, 5px) + var(--media-avatar-stack-expanded, 30px) * var(--media-avatar-index));
 }
 .peach-react [data-media-avatars] > :nth-child(1) { --media-avatar-index: 0; z-index: 5; }
 .peach-react [data-media-avatars] > :nth-child(2) { --media-avatar-index: 1; z-index: 4; }

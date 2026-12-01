@@ -14,6 +14,7 @@ import { RiCloseLine } from '@remixicon/react';
 import { IconButton } from '@/components/base/buttons/icon-button';
 import { cx } from '@/utils/cx';
 import { t } from '../../i18n';
+import { spriteGlyph } from './sprite-glyph';
 
 const WIDTH = {
   'avatar-picker': 'max-w-avatar-picker',
@@ -97,8 +98,15 @@ export function ModalFrame({ isOpen, onOpenChange, width, label, children, surfa
   );
 }
 
-export function ModalClose({ label = t('catalog:shared.close'), ...props }: Omit<ComponentProps<typeof IconButton>, 'aria-label' | 'icon' | 'size'> & { label?: string }) {
-  return <IconButton {...props} data-modal-close="" size="small" icon={RiCloseLine} aria-label={label} />;
+export function ModalClose({ label = t('catalog:shared.close'), icon = RiCloseLine, ...props }: Omit<ComponentProps<typeof IconButton>, 'aria-label' | 'size'> & { label?: string }) {
+  return <IconButton {...props} data-modal-close="" size="small" icon={icon} aria-label={label} />;
+}
+
+const stageCloseGlyph = spriteGlyph('x');
+
+/** 播放舞台按 #closeStage 定位；叉号与播放器控件使用同一枚线条图标。 */
+export function StageClose({ onClose, label = t('catalog:shared.close') }: { onClose(): void; label?: string }) {
+  return <ModalClose data-stage-close="" id="closeStage" icon={stageCloseGlyph} label={label} title={label} onClick={onClose} />;
 }
 
 export function ModalHeader({ title, description, meta, leading, actions, onClose, closeLabel, closeDisabled, ...props }:

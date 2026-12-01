@@ -1535,7 +1535,18 @@
     "density": "Card density",
     "notifications": "Notification center",
     "tutorial": "Getting started",
-    "showButton": "Show {{label}}"
+    "pickButton": "Choose a button to add",
+    "allShown": "All buttons are shown"
+  },
+  "sidebarFilters": {
+    "title": "Sidebar filters",
+    "catalog": "Library",
+    "follow": "Following",
+    "catalogOrder": "library filters",
+    "followOrder": "following filters",
+    "choose": "Choose a filter to add",
+    "allShown": "All filters are shown",
+    "empty": "No filters shown"
   },
   "sidebarOrder": {
     "allShown": "All pages are shown",
@@ -1546,8 +1557,7 @@
     "moveItemDown": "Move {{label}} down",
     "moveItemUp": "Move {{label}} up",
     "moveUp": "Move up",
-    "pickPage": "Choose a page to add",
-    "reset": "Reset sidebar order"
+    "pickPage": "Choose a page to add"
   },
   "signedInDevices": {
     "passwordChangeNotice": "Changing the access password signs out all devices.",

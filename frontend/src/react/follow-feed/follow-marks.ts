@@ -82,13 +82,15 @@ export function followIdentity(item: FollowItem, authorSources: readonly FollowS
   if (!poster) {
     const name = authorName(authorSources, aliases);
     return { author: name || text(item.author) || text(item.source_label) || t('follow:feedMarks.creatorNotFound'),
-      avatar: authorAvatarHtml(authorSources, name), credited: '', entityName: followAuthorEntity(authorSources) };
+      avatar: authorAvatarHtml(authorSources, name), credited: '', entityName: followAuthorEntity(authorSources),
+      authorKey: authorSources[0]?.author_key };
   }
   const key = (value: unknown) => String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   const own = context.sources.find((row) => key(row.ref) === key(poster));
   const group = own?.author_key ? context.sources.filter((row) => row.author_key === own.author_key) : own ? [own] : [];
   const author = (group.length && authorName(group, aliases)) || poster;
-  return { author, avatar: authorAvatarHtml(group, author), credited: credit.credited || '', entityName: followAuthorEntity(group) };
+  return { author, avatar: authorAvatarHtml(group, author), credited: credit.credited || '', entityName: followAuthorEntity(group),
+    authorKey: own?.author_key };
 }
 
 /** 说「这一条是哪个版本」的字样，排在标题前面，与主页标题里的版次字样同一个控件。WIP 说的是

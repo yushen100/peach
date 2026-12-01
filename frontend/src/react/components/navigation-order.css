@@ -1,12 +1,12 @@
 [data-navigation-frame]{display:flex;align-items:flex-start;gap:4px;min-width:0;max-width:100%}
 [data-navigation-frame]>[data-board-tab-list]{flex:1;min-width:0;margin-bottom:0}
 [data-navigation-frame][data-navigation-axis=y]{flex-direction:column;align-items:stretch}
-[data-navigation-menu]{display:inline-flex;align-items:center;justify-content:center;flex:none;width:32px;height:36px;padding:0;border:0;border-radius:var(--control-radius);background:transparent;color:var(--ink-2);font-size:22px;line-height:1;cursor:pointer}
-[data-navigation-menu]:hover{background:var(--hover);color:var(--ink)}
+[data-navigation-menu]{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;flex:none;width:32px;height:32px;min-height:32px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--ink-2);font-size:22px;line-height:1;cursor:pointer}
+[data-navigation-menu]:is(:hover,[aria-expanded=true]){background:var(--navigation-menu-hover,var(--hover));color:var(--ink)}
 [data-navigation-menu]:focus-visible{outline:2px solid var(--tungsten);outline-offset:-2px}
 button[data-navigation-menu] svg{width:16px;height:16px;flex:none}
 [data-navigation-frame][data-navigation-axis=y]>[data-navigation-menu]{align-self:flex-end}
-[data-navigation-order][data-settings-nav]>button[data-navigation-menu],[data-sidebar-nav]>button[data-navigation-menu]{width:32px;min-height:32px;height:32px;align-self:flex-end;justify-content:center;padding:0}
+[data-navigation-order][data-settings-nav]>button[data-navigation-menu],[data-sidebar-nav]>button[data-navigation-menu]{align-self:flex-end;justify-content:center;padding:0}
 [data-navigation-rows]{display:flex;flex-direction:column;gap:4px}
 [data-navigation-rows]>:is([data-tab],[data-navigation-drag-preview]){display:flex;align-items:center;gap:8px;padding:4px 8px;min-height:40px;border-radius:var(--control-radius);background:var(--hover);cursor:grab}
 [data-navigation-rows]>:is([data-tab],[data-navigation-drag-preview]):not([data-sidebar-row])>span{flex:1;min-width:0;overflow-wrap:anywhere}

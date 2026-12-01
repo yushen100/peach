@@ -22,7 +22,7 @@ import { memo, useCallback, useRef, useState, type CSSProperties, type MouseEven
 import { hasSelectionModifier } from '../../selection';
 import { cardRatio as layoutRatio } from '@peach/appearance';
 import {
-  cardArtwork, cardIdentity, entityAvatar, frameArtwork, relayoutCovers, releaseHover, wireHover,
+  cardArtwork, cardIdentity, entityAvatar, frameArtwork, relayoutCovers, releaseHover, wireHover, type IdentityItem,
 } from '@peach/card-art';
 import { esc, fmtDur, fmtSize } from '@peach/legacy/core';
 import { Button } from '@/components/base/buttons/button';
@@ -131,7 +131,7 @@ export interface MediaCardProps {
 export const editionNames = (group: NonNullable<MediaItem['edition_group']>) =>
   group.editions.map((label, index) => partsLabel(group.editions_parts?.[index], label)).join(' · ');
 
-export function identityParts(item: MediaItem, openEntity?: (kind: string, name: string) => void): { avatar: ReactNode; who: ReactNode; cast: ReactNode } {
+export function identityParts(item: IdentityItem & Pick<MediaItem, 'id'>, openEntity?: (kind: string, name: string) => void): { avatar: ReactNode; who: ReactNode; cast: ReactNode } {
   const { kind, name, coStarred, performers, refs, total } = cardIdentity(item);
   const avatar = coStarred
     ? (

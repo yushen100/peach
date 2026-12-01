@@ -9,6 +9,7 @@
  * `commitContextFilter`、`navTo` 与关注页的筛选。导航顺序读的是同一份 `appSettings`
  * （`host.store`）：设置面板或这一列自己拖动改了顺序，侧栏按 store 的通知当场重排。 */
 import type { SettingsStore } from '../../settings-store';
+import type { SidebarFilterPreferences } from '../../sidebar-filters';
 
 /** 来源那一行开头的小记号：本地与在线是雪碧图字形，网盘是官方站标，其余按计费画一个点。 */
 export type SidebarDot =
@@ -41,6 +42,12 @@ export interface SidebarFacets {
   duration: boolean;
 }
 
+export interface SidebarColumnContext {
+  listScope: string;
+  scope: Readonly<Record<string, string>>;
+  revision: number;
+}
+
 export type SidebarContent =
   /** `key` 换了就是一份新聚合：分组的默认展开重新按按下态定，计数徽标按上一次的值决定弹不弹。 */
   | { kind: 'catalog'; key: string; facets: SidebarFacets }
@@ -56,13 +63,14 @@ export interface SidebarProps {
   filters: Record<string, string | number | null | undefined>;
   /** 就地刷新的数字：成员不动，计数照这一份改，名单里没有的记 0；「展开全部」照它摊开。 */
   latest: SidebarFacets | null;
+  columns?: SidebarColumnContext;
 }
 
 export interface SidebarHost {
   /** 侧栏画进去的那一层（`#drawerScroll`），也是常驻组件的宿主。覆盖式滚动条由壳挂在它上面，轨道住在 `#drawer` 里。 */
   scroll: HTMLElement;
-  /** 界面偏好的那一份 store（`appSettings`）；侧栏只读写其中的 `sidebarOrder`。 */
-  store: SettingsStore<{ sidebarOrder: string[] }>;
+  /** 界面偏好的那一份 store（`appSettings`）。 */
+  store: SettingsStore<{ sidebarOrder: string[]; sidebarFilters?: SidebarFilterPreferences }>;
   /** 侧栏能放的全部入口，`[键, 名称, 字形]`；首页那一项的键是空串。 */
   navCatalog: readonly (readonly [string, string, string])[];
   /** 这一项此刻亮不亮（壳的 `navOn`，读地址与目录筛选）。 */

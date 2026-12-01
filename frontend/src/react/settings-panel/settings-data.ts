@@ -19,6 +19,7 @@ import { withBackoff } from '../../polling';
 import { queryClient } from '../query';
 import type { NavigationOrders } from '../../navigation-order';
 import type { SortControls } from '../../sort-controls';
+import type { SidebarFilterPreferences } from '../../sidebar-filters';
 import { PROFILE_SETTINGS_KEY, type TableLayout, type TableLayoutChange } from '../../table-column-order';
 
 export const SETTINGS_URL = '/api/settings';
@@ -52,6 +53,7 @@ export interface SyncedSettings {
   interfaceLanguage?: InterfaceLanguageChoice;
   systemLanguage?: string | null;
   sidebarOrder?: string[];
+  sidebarFilters?: SidebarFilterPreferences;
   manageOrder?: string[];
   navigationOrders?: NavigationOrders;
   sortControls?: SortControls;

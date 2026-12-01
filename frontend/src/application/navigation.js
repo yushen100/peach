@@ -26,7 +26,7 @@ export function paintNav(){
 
 export function paintSidebar(patch={}){
   const surface=navigationState.surfacePath();
-  if(surface!==layoutState.sidebarSurface){layoutState.sidebarSurface=surface;layoutState.sidebarProps={...layoutState.sidebarProps,content:null,latest:null}}
+  if(surface!==layoutState.sidebarSurface){layoutState.sidebarSurface=surface;layoutState.sidebarProps={...layoutState.sidebarProps,content:null,latest:null,columns:undefined}}
   layoutState.sidebarProps={...layoutState.sidebarProps,...patch};
   sidebarApi()?.render(layoutState.sidebarProps);
 }

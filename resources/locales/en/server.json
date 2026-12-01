@@ -1126,6 +1126,7 @@
       "navigationOrdersInvalid": "Navigation order needs known groups and order arrays.",
       "performerNameLanguageInvalid": "performerNameLanguage only accepts zh-CN, ja, en, ja-local or local-ja.",
       "sortControlsInvalid": "Sort options require valid groups, order arrays and hidden option arrays.",
+      "sidebarFiltersInvalid": "Invalid sidebar filter group or order.",
       "tableLayoutsInvalid": "Invalid table column layout settings.",
       "browsePreferencesInvalid": "Invalid browsing or appearance preferences.",
       "profileMissing": "profile {{profile}} doesn't exist.",

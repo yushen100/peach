@@ -323,9 +323,8 @@ body #stats [data-section-nav]{background:none;border-radius:0;padding:0;box-sha
 body #stats [data-section-nav] h2{margin:0 0 12px;padding:0;font:var(--board-body-medium);color:var(--color-text-primary)}
 body #stats [data-section-items]{gap:4px;border:0;overflow:visible}
 body #stats [data-section-items]>[aria-selected]{flex:none;min-height:var(--control-h);height:auto;padding:8px 12px;border:0;border-radius:var(--control-radius);background:none;box-shadow:none;text-align:left;font:var(--board-body-medium);color:var(--color-text-secondary)}
-body #stats [data-section-items]>[aria-selected]:hover{background:var(--color-background-primary-hover);color:var(--color-text-primary)}
+body #stats [data-section-items]>[aria-selected=false]:is(:hover,:focus-visible){background:var(--glass-control-hover);color:var(--color-text-primary)}
 body #stats [data-section-items]>[aria-selected=true]{background:var(--color-background-tertiary-default);color:var(--color-text-primary)}
-body #stats :is([aria-label="配置分区"],[aria-label="复核分类"])>[aria-selected=false]:hover{background:none;color:var(--color-text-primary)}
 body #stats [data-section-items]>[aria-selected]:focus-visible{outline:2px solid var(--color-border-focus-ring);outline-offset:-2px}
 @media(max-width:900px){
  body #stats [data-section-items]{flex-direction:row;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain}
@@ -522,8 +521,6 @@ button,input,select,textarea{font-family:inherit}
 .board-glow-mark-glow{left:0;top:0;background:var(--glow-swatch,var(--ink))}
 .board-glow-mark-accent{left:0;bottom:0;z-index:1;background:var(--color-accent-500)}
 .board-glow-toggle[data-glow-off] .board-glow-mark-glow{display:none}
-/* 这一排两枚键悬停只提图标色，不抬底色：它们坐在侧栏那块玻璃上，一块 6px 圆角的灰方片
-   盖上去，玻璃在那一格里就断了。顶栏那批 `.ib` 站在实底上，那条抬填充的悬停照旧。 */
 .board-glow-toggle:hover,.board-foot-actions>#settingsBtn:hover{background:transparent;color:var(--ink)}
 .board-glow-toggle:focus-visible{outline:2px solid var(--tungsten);outline-offset:2px}
 /* 这张卡穿的是媒体库选择弹层那身液态玻璃，规则就是同一条，见下面 `.board-library-menu`
@@ -831,16 +828,14 @@ html.board-high-contrast :is(.card .badge,[data-glass-pane]){background:var(--gr
   backdrop-filter:var(--glass-pick);-webkit-backdrop-filter:var(--glass-pick);
   box-shadow:inset 0 0 0 1px var(--glass-rim),var(--glass-pick-shadow)}
 .board-filter-frame #count{min-height:48px}
-/* 复核分类长成次级菜单：底下那一屏是同一份复核队列换了个筛法，十枚下划线并排会
-   把它读成十块各不相干的内容。药丸走全站横排互斥那一套——选中只有填充，未选中
-   悬停只提文字色。键盘行为仍是 tablist，方向键在同一条里移动焦点。 */
+/* 复核分类使用页签底色，方向键在同一条里移动焦点。 */
 /* 药丸的字要和标题同一条左边，所以整排往外挪掉一枚药丸的内边距——对齐看的是文字，
    不是药丸那块底。 */
 /* 这一条跟标题、面包屑和下面那块浮层同一条左边。往外挪 12px 能让第一个标签的字
    顶到那条线上，代价是选中那块底色比整页任何东西都往左出去一截。 */
 .reviewtabs{margin-inline:0}
 .reviewtabs button{height:32px;padding:0 12px;gap:6px;border-radius:var(--control-radius);color:var(--color-text-secondary);font:var(--board-body)}
-.reviewtabs button:hover{background:none;color:var(--color-text-primary)}
+.reviewtabs button[aria-selected=false]:is(:hover,:focus-visible){background:var(--glass-control-hover);color:var(--color-text-primary)}
 /* ── 复核队列的分页条照 Board 的 Pagination（pagination.tsx）：nav 两端对齐、gap 8；上一页／下一页是 32px 的次级小键
    （圆角 8、内边距 6/8）；页码 32×32、圆角 8、Body Medium，当前页借次级键的面（primary 底、border-button 描边、xs 阴影），
    其它页码只有文字，悬停 primary-hover 底；「…」是三级文字色。页码格不做过渡：动了背景和阴影，换页时上一枚当前页会

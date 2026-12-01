@@ -14,7 +14,8 @@
 [data-sidebar-actions]>button:hover:not(:disabled){background:var(--hover);color:var(--ink)}
 [data-sidebar-actions]>button:disabled{opacity:.4}
 [data-sidebar-order] [data-sidebar-add-row]{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:5px}
-/* 触屏从拖柄排序，手指扫过名称时仍能滚动模型列表。 */
+[data-sidebar-order]>[data-navigation-menu]{justify-self:end}
+/* 触屏从拖柄排序，手指扫过名称时仍能滚动设置。 */
 @media (pointer:coarse){
-  [data-ordered-preference-scroll]>[data-navigation-order=preferences]>[data-tab]{touch-action:auto}
+  [data-navigation-order=preferences]>[data-sidebar-row]{touch-action:auto}
 }

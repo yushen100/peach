@@ -43,7 +43,7 @@ import { IdentityCell, IdentitySeries } from '../components/identity-cell';
 import { MediaCarousel } from '../components/media-carousel';
 import { CatalogPicture } from './catalog-picture';
 import { LibraryAIPanel } from './library-ai-panel';
-import { ModalClose } from '../components/modal-frame';
+import { StageClose } from '../components/modal-frame';
 import { fetchJavDetail, javDetailKey } from '../jav-detail/jav-detail';
 import { busyProps } from '../settings/use-action';
 import { LIBRARY_PROCESSING_URL } from '../library-processing/library-processing';
@@ -94,7 +94,7 @@ export function ItemDetailPage(props: ItemDetailProps) {
     if (error) return (
       <div data-stage-grid="" data-item-detail="">
         <div data-detail-failure="">
-          <CloseStage onClose={actions.close} />
+          <StageClose onClose={actions.close} />
           <DetailFailure detail={requestErrorMessage(error)} busy={result.isFetching || queueResult.isFetching}
             onRetry={() => { if (queueResult.error) void queueResult.refetch(); if (result.error) void result.refetch() }} />
         </div>
@@ -103,7 +103,7 @@ export function ItemDetailPage(props: ItemDetailProps) {
     return (
       <div data-stage-grid="" data-item-detail="">
         <div data-stage-media="" data-item-media="none">
-          <CloseStage onClose={actions.close} />
+          <StageClose onClose={actions.close} />
           <div data-item-placeholder="" />
         </div>
       </div>
@@ -111,11 +111,6 @@ export function ItemDetailPage(props: ItemDetailProps) {
   }
   return <Detail key={result.data.id} {...props} item={withPartLabel(result.data, queue)} queue={queue} />;
 }
-
-/** 关闭键。`id` 留着：Escape、点浮窗外面与壳的兜底都按 `#closeStage` 找它再点一下。 */
-const CloseStage = ({ onClose }: { onClose(): void }) => (
-  <ModalClose data-stage-close="" id="closeStage" title={t('catalog:shared.close')} onClick={onClose} />
-);
 
 function Detail(props: ItemDetailProps & { item: DetailItem; queue: DetailQueue | null }) {
   const { item, queue, actions, helpers } = props;
@@ -204,7 +199,7 @@ function MediaFrame({ item, gate, helpers, actions, autoplay, onEnded }: {
   return (
     <div ref={frameRef} data-stage-media="" data-item-media={gate || 'video'} data-item-gallery={hasPictures ? '' : undefined}
       data-item-picture={image !== -2 ? '' : undefined}>
-      <CloseStage onClose={actions.close} />
+      <StageClose onClose={actions.close} />
       <div data-player-toolbar="">
         <span data-player-stats-slot="" />
         {hasPictures ? <button type="button" data-jav-preview-toggle="" aria-pressed={image !== -2}

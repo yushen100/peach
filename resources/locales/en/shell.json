@@ -617,8 +617,8 @@
     "menuLabel": "{{group}} order settings",
     "moveDown": "Move {{name}} down",
     "moveUp": "Move {{name}} up",
-    "resetDone": "This group's order was reset",
-    "resetGroup": "Reset this group's order",
+    "resetDone": "Default order restored for {{group}}",
+    "resetGroup": "Restore default order for {{group}}",
     "syncFailed": "Order saved on this device, but sync failed. {{error}}"
   },
   "networkBanner": {

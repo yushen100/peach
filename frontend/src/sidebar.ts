@@ -7,9 +7,8 @@ const KNOWN_SIDEBAR_KEYS = new Set([...DEFAULT_SIDEBAR_ORDER, ...OPTIONAL_SIDEBA
 const sidebarKeyAlias = (key: string) => (key === 'ads' || key === 'dupes' ? 'data-cleanup' : key);
 
 /** 当前可见入口按默认次序重排，额外入口接在其后。 */
-export function resetSidebarOrder(order: readonly string[]): string[] {
-  return [...DEFAULT_SIDEBAR_ORDER.filter(key => order.includes(key)),
-    ...order.filter(key => !DEFAULT_SIDEBAR_ORDER.includes(key))];
+export function resetSidebarOrder(order: readonly string[], defaults: readonly string[] = DEFAULT_SIDEBAR_ORDER): string[] {
+  return [...defaults.filter(key => order.includes(key)), ...order.filter(key => !defaults.includes(key))];
 }
 
 /** 本机或数据库里读到的侧栏顺序：认旧键、去重、丢掉这一版没有的入口；一项不剩时回到默认顺序。 */

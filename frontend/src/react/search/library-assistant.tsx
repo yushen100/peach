@@ -582,7 +582,7 @@ export function LibraryAssistant() {
       : !viewingConversation ? <>
         <SearchWelcome profile={profile} demoCases={<>
           <Button type="button" size="xs" variant="ghost" leadingIcon={showDemos ? RiEyeOffLine : RiEyeLine}
-            aria-expanded={showDemos} aria-controls={examplesId} data-copy-interact=""
+            aria-expanded={showDemos} aria-controls={examplesId} data-ai-button="round" data-copy-interact=""
             onClick={event => { if (!event.altKey) toggleDemos(); }}>
             <span className="text-caption-1-regular" data-copy-key={'catalog.libraryAssistant.' + demosLabel}>{copy(demosLabel)}</span>
           </Button>

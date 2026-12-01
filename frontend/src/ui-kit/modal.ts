@@ -143,7 +143,7 @@ export function confirmModal({title,body,items=[],confirmLabel,cancelLabel=t('sh
   dialog.innerHTML=`<header data-modal-header><h3 data-modal-title id="${titleId}"></h3>${danger || holdToConfirm || choices.length ? '' : nativeModalClose}</header>
     <div class="ui-geist-modal-scroll"><div class="ui-geist-modal-body" data-modal-body="footer" data-modal-content>
       <p id="${titleId}-body"></p><div data-modal-error></div></div></div>
-    <footer data-modal-footer="${choices.length ? 'choices' : 'actions'}">
+    <footer data-modal-footer="${choices.length ? 'choices' : 'actions'}" data-copy-interact>
       <button type="button" class="geist-button" data-modal-cancel></button>
       <button type="button" class="geist-button primary" data-modal-confirm></button>
     </footer>`;

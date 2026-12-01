@@ -8,7 +8,7 @@ import { apiGet, errorMessage } from '../../api';
 import { textLang } from '../../core/text-lang';
 import { Button, ButtonLink } from '@/components/base/buttons/button';
 import { CloudDownloadDialog, type DownloadPrefill } from '../activity/cloud-download-dialog';
-import { ModalClose } from '../components/modal-frame';
+import { StageClose } from '../components/modal-frame';
 import { Note } from '../components/note';
 import { QueryErrorNote } from '../components/query-error-note';
 import { DetailFailure } from '../components/detail-failure';
@@ -41,14 +41,11 @@ export function JavDetailPage(props: JavDetailProps) {
   const retry = () => { refresh.current = true; void result.refetch() };
   return <div data-jav-detail="" data-item-detail="" data-stage-grid="">
     {result.data ? <Work key={props.code} {...props} item={result.data} /> : <div data-jav-failure="" data-detail-failure="">
-      <Close close={props.actions.close} />
+      <StageClose onClose={props.actions.close} />
       {result.error ? <DetailFailure detail={`${props.code} · ${errorMessage(result.error)}`} busy={result.isFetching} onRetry={retry} /> : null}
     </div>}
   </div>;
 }
-
-const Close = ({ close }: { close(): void }) => <ModalClose data-stage-close="" id="closeStage"
-  title={t('catalog:shared.close')} onClick={close} />;
 
 function Work({ code, item, actions, readOnly }: JavDetailProps & { item: JavDetail }) {
   const part = useAction();
@@ -85,7 +82,7 @@ function Work({ code, item, actions, readOnly }: JavDetailProps & { item: JavDet
   }) };
   return <>
     <div data-stage-media="" data-jav-art="" data-jav-playing={preview === -2 ? '' : undefined}>
-      <Close close={actions.close} />
+      <StageClose onClose={actions.close} />
       {item.preview_video_url ? <button type="button" data-jav-preview-toggle="" aria-pressed={preview === -2}
         onClick={() => setPreview(preview === -2 ? -1 : -2)}><Glyph name={preview === -2 ? 'image' : 'play'} />{preview === -2 ? t('catalog:detailMedia.viewImages') : t('catalog:javDetail.sampleVideo')}</button>
         // 预告没取到：说在预告本来出现的位置，点一下就重取，原因在悬停提示里。

@@ -5,14 +5,18 @@
 .peach-react [data-column-filter-avatar] { position: relative; display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; overflow: hidden; border-radius: 50%; }
 .peach-react [data-column-filter-avatar][data-avatar-size="medium"] { width: 32px; height: 32px; }
 .peach-react [data-column-filter-avatar] > span { grid-area: 1 / 1; }
+.peach-react .bui-table th [data-table-column-filter] {
+  font: inherit;
+  letter-spacing: inherit;
+}
 .peach-react [data-column-filter-options] { overflow-anchor: none; }
 .peach-react [data-column-filter-offline] { cursor: not-allowed; }
 .peach-react [data-column-filter-offline] img { filter: grayscale(1); }
-:root:not(.dark) .peach-react [data-filter-popover-search] [data-input-size] > [data-rac]:has(input):not(:focus-within) {
+:root:not(.dark) .peach-react [data-filter-popover-search] [data-input-size] > [data-rac]:has(input):not(:focus-within):where(:not([data-glass-filter-fields] *)) {
   background: var(--color-background-tertiary-default);
   box-shadow: inset 0 0 0 1px var(--field-ring);
 }
-:root:not(.dark) .peach-react [data-filter-popover-search] input::placeholder {
+:root:not(.dark) .peach-react [data-filter-popover-search] input:where(:not([data-glass-filter-fields] input))::placeholder {
   color: var(--color-text-secondary);
   opacity: 1;
 }

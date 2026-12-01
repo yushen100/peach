@@ -16,6 +16,7 @@ import { EntityFolderWorkspace } from '../catalog-folders/catalog-folders-page';
 
 import { errorMessage } from '../../api';
 import type { MediaCardLayout } from '../catalog-grid/types';
+import { entityWorksListKey } from '../catalog-grid/catalog-grid';
 import { EmptyState } from '../components/empty-state';
 import { runBulkAction } from '../components/bulk-action';
 import { deleteProfilesAction } from '../index/roster-actions';
@@ -480,7 +481,7 @@ function EntityLoaded(props: EntityPageProps & { entity: EntityPageData }) {
           : (
             <EntityBodyPage kind={kind} name={name} view={view} roster={rosterProps} items={items.data ?? null}
               revision={itemsRevision} fetchPage={fetchPage}
-              listScope={JSON.stringify([kind, name, filters, props.jav, filters.sort === 'seed' ? props.seed : ''])}
+              listScope={entityWorksListKey(kind, name, filters, props.jav, props.seed)}
               filters={filters} facetScope={{ scope_kind: kind, scope_name: name, jav: props.jav ? '1' : '' }}
               restoreNavigation={props.restoreNavigation}
               photos={photos} photoSize={props.photoSize}

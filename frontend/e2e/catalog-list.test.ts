@@ -215,6 +215,16 @@ describe('馆藏卡片与列表', () => {
           sameColor: getComputedStyle(node).backgroundColor === getComputedStyle(handle, '::after').backgroundColor };
       });
       assert.deepEqual(line, { width: 1, edge: 0, sameColor: true });
+      const filterTypes = await page.locator('[data-catalog-table] th [data-table-column-filter] > span > .truncate')
+        .evaluateAll(labels => labels.map(label => {
+          const typography = (element: Element) => {
+            const { fontSize, fontWeight, lineHeight, letterSpacing } = getComputedStyle(element);
+            return { fontSize, fontWeight, lineHeight, letterSpacing };
+          };
+          return { label: typography(label), header: typography(label.closest('th')!) };
+        }));
+      assert.ok(filterTypes.length > 0);
+      for (const { label, header } of filterTypes) assert.deepEqual(label, header);
       const first = page.locator('[data-catalog-table] [data-catalog-row]').first();
       await first.evaluate(row => row.scrollIntoView({ block: 'center' }));
       const second = page.locator('[data-catalog-table] [data-catalog-row]').nth(1);
