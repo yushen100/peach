@@ -95,6 +95,9 @@ jobs:
       version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # 旧版客户端兼容核对要读每个已发布版本标签里的源码（ADR-0120）；默认的浅检出不带标签。
+          fetch-depth: 0
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.14'
@@ -176,6 +179,13 @@ jobs:
           Copy-Item scripts/smoke_split_update.py release/smoke_split_update.py
           python scripts/changelog.py --notes '${{ steps.version.outputs.version }}' --to release/RELEASE_NOTES.md
           if ($LASTEXITCODE -ne 0) { throw 'CHANGELOG.md 缺这一版的一节，不发没有说明的版本' }
+      # 已装版本的更新代码改不了：用支持范围内每个版本标签里的代码原样读这一版的真实制品，
+      # 有一个版本装不上就不交出候选制品（ADR-0120）。取不到版本标签时同样失败，不跳过。
+      - name: 核对支持范围内的旧版客户端能升级到这一版
+        shell: pwsh
+        run: |
+          & ./.venv/Scripts/python.exe scripts/update_compat.py --packages release --version '${{ steps.version.outputs.version }}'
+          if ($LASTEXITCODE -ne 0) { throw '支持范围内的旧版客户端装不上这一版' }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: desktop-candidate

@@ -5320,6 +5320,49 @@ class DownloadOnlySmokeCheckoutTests(unittest.TestCase):
                 self.assertEqual(completed.returncode, 0, completed.stderr)
 
 
+def release_workflow_jobs() -> dict[str, dict]:
+    """`release.yml` 的各个作业：依赖、运行条件、原文，以及按执行顺序排列的步骤原文。"""
+    jobs, current = {}, None
+    lines = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8").splitlines()
+    for line in lines[lines.index("jobs:") + 1:]:
+        header = re.fullmatch(r"  ([A-Za-z0-9_-]+):", line)
+        if header:
+            current = jobs.setdefault(header[1], {"needs": [], "if": None, "body": "", "steps": []})
+            continue
+        if current is None:
+            continue
+        current["body"] += line + "\n"
+        if line.startswith("      - "):
+            current["steps"].append("")
+        if current["steps"]:
+            current["steps"][-1] += line + "\n"
+        field = re.fullmatch(r"    (needs|if): (.+)", line)
+        if field and field[1] == "needs":
+            current["needs"] = re.findall(r"[A-Za-z0-9_-]+", field[2])
+        elif field:
+            current["if"] = field[2]
+    return jobs
+
+
+class ReleaseRehearsalGateTests(unittest.TestCase):
+    """演练产出的制品到标签上原样发布，不再构建：发布门槛要在演练的构建作业里拦下。"""
+
+    def test_split_windows_packages_pass_the_old_client_gate_before_upload(self):
+        """ADR-0120 的核对要读拆分后的真实制品，并排在交出候选制品之前。"""
+        packaging = [job["steps"] for job in release_workflow_jobs().values()
+                     if "scripts/package_windows_release.py" in job["body"]]
+        self.assertEqual(len(packaging), 1)
+
+        def positions(needle):
+            return [index for index, step in enumerate(packaging[0]) if needle in step]
+
+        split, gate, upload = (positions(needle) for needle in (
+            "scripts/package_windows_release.py", "scripts/update_compat.py", "actions/upload-artifact"))
+        self.assertEqual((len(split), len(gate), len(upload)), (1, 1, 1))
+        self.assertLessEqual(split[0], gate[0])
+        self.assertLess(gate[0], upload[0])
+
+
 class R2ReleaseTests(unittest.TestCase):
     def test_publication_preserves_existing_index_and_verifies_published_metadata(self):
         module = load_script("release_r2")
@@ -5449,19 +5492,7 @@ class R2ReleaseTests(unittest.TestCase):
 
         按作业依赖判定：创建 Release 的作业之后，必须有一个同条件运行的作业发布镜像。
         """
-        jobs, current = {}, None
-        lines = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8").splitlines()
-        for line in lines[lines.index("jobs:") + 1:]:
-            header = re.fullmatch(r"  ([A-Za-z0-9_-]+):", line)
-            if header:
-                current = jobs.setdefault(header[1], {"needs": [], "if": None, "body": ""})
-            elif current is not None:
-                current["body"] += line + "\n"
-                field = re.fullmatch(r"    (needs|if): (.+)", line)
-                if field and field[1] == "needs":
-                    current["needs"] = re.findall(r"[A-Za-z0-9_-]+", field[2])
-                elif field:
-                    current["if"] = field[2]
+        jobs = release_workflow_jobs()
 
         def ancestors(name):
             return {parent for need in jobs[name]["needs"] for parent in {need, *ancestors(need)}}
