@@ -1,4 +1,4 @@
-name: 项目看板同步
+name: Project board sync
 
 on:
   pull_request_target:

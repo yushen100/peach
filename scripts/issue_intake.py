@@ -27,19 +27,20 @@ HEADING = re.compile(r"^ {0,3}#{1,6}\s*(.+?)\s*#*\s*$", re.M)
 TYPE_LINE = re.compile(r"^type:\s*(\S+)\s*$", re.M)
 OPTIONAL = re.compile(r"[（(][^）)]*[）)]")
 NOTICE = """\
-这条 issue 没有按模板填写，已自动关闭。请编辑正文，补上模板的章节（缺陷：问题描述、复现步骤、运行环境；\
-建议：使用场景、期望的行为），用通用技术说法描述问题；补齐后会自动重新打开。也可以从 \
-[New issue](https://github.com/peach-mitao/peach/issues/new/choose) 重新选择模板提交，或按 \
-[参与 Peach](https://github.com/peach-mitao/peach/blob/master/CONTRIBUTING.zh-CN.md#开-issue) 里的命令用 `gh` 提交。
-
 This issue was closed automatically because it does not follow an issue template. Edit it to add the \
 template sections (bug: What happened, Steps to reproduce, Environment; feature: Use case, Desired \
 behavior) in plain technical language, and it will reopen. You can also pick a template from \
 [New issue](https://github.com/peach-mitao/peach/issues/new/choose), or submit with `gh` as shown in \
 [CONTRIBUTING](https://github.com/peach-mitao/peach/blob/master/CONTRIBUTING.md#opening-an-issue).
+
+这条 issue 没有按模板填写，已自动关闭。请编辑正文，补上模板的章节（缺陷：问题描述、复现步骤、运行环境；\
+建议：使用场景、期望的行为），用通用技术说法描述问题；补齐后会自动重新打开。也可以从 \
+[New issue](https://github.com/peach-mitao/peach/issues/new/choose) 重新选择模板提交，或按 \
+[参与 Peach](https://github.com/peach-mitao/peach/blob/master/CONTRIBUTING.zh-CN.md#开-issue) 里的命令用 `gh` 提交。
 """
 NOTICE_AUTHOR = "github-actions[bot]"
-NOTICE_MARK = NOTICE.split("，", 1)[0]
+#: 提示评论的开头：英文段与中文段各取第一个分句。现在英文在前；早先发出的那批中文在前，重开时也要认得出来一起折叠。
+NOTICE_MARKS = tuple(paragraph.split(" because", 1)[0].split("，", 1)[0] for paragraph in NOTICE.split("\n\n"))
 
 Template = tuple[str, list[tuple[str, ...]]]
 
@@ -90,7 +91,7 @@ def notice_ids(comments: list[dict]) -> list[str]:
     """issue 重开后要折叠的提示评论：本工作流以 Actions 身份发出、以提示开头的那几条。"""
     return [comment["node_id"] for comment in comments
             if (comment.get("user") or {}).get("login") == NOTICE_AUTHOR
-            and (comment.get("body") or "").lstrip().startswith(NOTICE_MARK)]
+            and (comment.get("body") or "").lstrip().startswith(NOTICE_MARKS)]
 
 
 def main(argv: list[str] | None = None) -> int:
