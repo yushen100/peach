@@ -1,4 +1,4 @@
-<!-- translated-from: docs/zh-CN/maintain/RELEASING.md sha256:9cf2e35f2d1f -->
+<!-- translated-from: docs/zh-CN/maintain/RELEASING.md sha256:6162335ac558 -->
 
 # Releasing
 
@@ -20,7 +20,7 @@ Releases go only through GitHub Actions. `scripts/release_tag.py` is the only en
 | `ghcr-mirror.yml` (Republish to GHCR) | Manual | Copies a version already published on Docker Hub to ghcr by digest |
 | `dockerhub-readme.yml` (Docker Hub overview sync) | Overview changes on master, manual | Updates the Docker Hub overview text |
 
-GitGud only stores code and release artifacts and doesn't run CI: `gitgud-mirror.yml` pushes with `ci.skip`, and the repository has no GitLab build or release pipeline; releases go only through GitHub Actions ([ADR-0183](../adr/0183-github-only-release-pipeline.md)). If a machine still has a scheduled task registered that calls `scripts/run_gitlab_runner.py`, you can disable and delete it; that launcher serves only that task.
+GitGud only stores code and release artifacts and doesn't run CI: `gitgud-mirror.yml` pushes with `ci.skip`, and the repository has no GitLab build or release pipeline; releases go only through GitHub Actions ([ADR-0183](../adr/0183-github-only-release-pipeline.md)).
 
 ## When to release
 

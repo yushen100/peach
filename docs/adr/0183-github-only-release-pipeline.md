@@ -1,4 +1,4 @@
-<!-- translated-from: docs/zh-CN/adr/0183-github-only-release-pipeline.md sha256:0396e2fa5384 -->
+<!-- translated-from: docs/zh-CN/adr/0183-github-only-release-pipeline.md sha256:0c40fbe83fa4 -->
 
 # ADR-0183: Releases run only on GitHub Actions; GitGud is only a backup
 
@@ -43,7 +43,7 @@ The four items in the left column were added during the few days when the main r
 
 **4. Mainline test selection keeps only the baseline decision.** `ci_scope.verified_base` keeps computing the change scope for the Test workflow. GitHub's Test runs the complete selected scope on both Windows and macOS, and the list of platform-sensitive cases that ADR-0119 kept for the GitGud mainline is deleted along with the pipeline.
 
-**5. Self-hosted GitGud runners no longer have jobs.** The launcher `scripts/run_gitlab_runner.py` is kept for machines that still have the scheduled task registered.
+**5. Self-hosted GitGud runners no longer have jobs.** The runner's scheduled task on the maintainer's machine has been unregistered, and the launcher `scripts/run_gitlab_runner.py` has been deleted with it.
 
 ## Rejected alternatives
 

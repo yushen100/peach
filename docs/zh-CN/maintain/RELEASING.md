@@ -18,7 +18,7 @@
 | `ghcr-mirror.yml`（Republish to GHCR） | 手动 | 把 Docker Hub 上已发布的版本按摘要复制到 ghcr |
 | `dockerhub-readme.yml`（Docker Hub overview sync） | master 上概览变更、手动 | 更新 Docker Hub 概览正文 |
 
-GitGud 只保存代码与发布制品，不跑 CI：`gitgud-mirror.yml` 推送时带 `ci.skip`，仓库里也没有 GitLab 的构建或发布流水线；发布只走 GitHub Actions（[ADR-0183](../adr/0183-github-only-release-pipeline.md)）。机器上若还注册着调用 `scripts/run_gitlab_runner.py` 的计划任务，可以停用并删除，这个启动器只服务该任务。
+GitGud 只保存代码与发布制品，不跑 CI：`gitgud-mirror.yml` 推送时带 `ci.skip`，仓库里也没有 GitLab 的构建或发布流水线；发布只走 GitHub Actions（[ADR-0183](../adr/0183-github-only-release-pipeline.md)）。
 
 ## 什么时候发
 
