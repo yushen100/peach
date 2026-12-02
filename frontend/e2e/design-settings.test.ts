@@ -509,9 +509,9 @@ describe('设计决定：设置、口味、统计与筛选玻璃', () => {
             return [Math.round(rect.width), Math.round(rect.height)];
           };
           const group = getComputedStyle(panel.querySelector('[data-setting-group]:not([hidden]) [data-setting-card]')!);
-          const toggles = [...panel.querySelectorAll('[data-setting-group]:not([hidden]) [data-toggle]')];
+          const toggles = [...panel.querySelectorAll('[data-setting-group]:not([hidden]) [data-setting-switch]')];
           const on = panel.querySelector('#uiSoundsSetting')!, row = on.closest('[data-setting-row]')!;
-          const title = row.querySelector('b')!.getBoundingClientRect(), knob = on.getBoundingClientRect();
+          const title = row.querySelector('b')!.getBoundingClientRect(), knob = row.querySelector('[data-setting-switch]')!.getBoundingClientRect();
           const close = panel.querySelector('#settingsClose')!;
           const closeStyle = getComputedStyle(close);
           const closeRadius = closeStyle.borderTopLeftRadius;
@@ -521,7 +521,7 @@ describe('设计决定：设置、口味、统计与筛选玻璃', () => {
             group: [group.backgroundColor, group.borderTopLeftRadius],
             toggles: [...new Set(toggles.map((node) => box(node).join('×')))],
             toggleOnRow: knob.top < title.bottom && knob.left > title.right,
-            theme: [...panel.querySelectorAll('#themeSetting label')].map((node) => box(node).join('×')),
+            theme: [...panel.querySelectorAll('#themeSetting button')].map((node) => box(node).join('×')),
             themeIcon: box(panel.querySelector('#themeSetting svg')!).join('×'),
             close: [box(close).join('×'), rounded, closeStyle.paddingLeft],
             navDivider: nav.boxShadow.match(/-?\d+px/g),
@@ -534,7 +534,7 @@ describe('设计决定：设置、口味、统计与筛选玻璃', () => {
         assert.deepEqual(shown.toggles, ['42×24'], `${viewport.name}：开关不是同一副 42×24`);
         // 开关只有 42px，跟标题同一行绰绰有余；跟着换行只是白占一行高度。
         assert.equal(shown.toggleOnRow, true, `${viewport.name}：开关没有留在标题那一行`);
-        assert.deepEqual(shown.theme, ['32×32', '32×32', '32×32'], `${viewport.name}：主题三档不是 32px 的圆`);
+        assert.deepEqual(shown.theme, ['36×24', '36×24', '36×24'], `${viewport.name}：主题三档应采用 BoardUI 图标分段的相同尺寸`);
         assert.equal(shown.themeIcon, '16×16');
         assert.deepEqual(shown.close, ['24×24', true, '0px'], `${viewport.name}：设置关闭键采用 BoardUI 的 24px 圆钮`);
         assert.deepEqual(opened.problems, []);

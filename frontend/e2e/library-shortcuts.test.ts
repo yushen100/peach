@@ -118,7 +118,7 @@ describe('我的收藏弹层', () => {
         assert.equal(await dialog.getByRole('tab', { name: '事务所', exact: true }).getAttribute('aria-selected'), 'true');
         await dialog.getByRole('tab', { name: '保存的筛选', exact: true }).click();
         assert.equal(await dialog.getByRole('tab', { name: '保存的筛选', exact: true }).getAttribute('aria-selected'), 'true');
-        assert.equal(await dialog.getByRole('textbox', { name: '搜索收藏' }).count(), 0);
+        assert.equal(await dialog.getByRole('searchbox', { name: '搜索收藏' }).count(), 0);
         await dialog.getByRole('textbox', { name: '筛选名称' }).fill('VR 待看');
         await dialog.getByRole('button', { name: '保存当前筛选', exact: true }).click();
         const link = dialog.getByRole('link', { name: 'VR 待看', exact: true });

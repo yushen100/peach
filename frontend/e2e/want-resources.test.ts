@@ -169,9 +169,8 @@ describe('JAV 入库作品卡', () => {
         assert.ok(geometry.scrollWidth <= geometry.viewportWidth + 1, JSON.stringify(geometry));
         assert.deepEqual(geometry.offenders, []);
         await card.screenshot({ path: `../build/want-resources-${viewport.name}.png` });
-        await card.locator('summary').click();
-        await page.waitForFunction(() => document.querySelectorAll('[data-resource-protocol]').length === 8 &&
-          !document.querySelector('details [inert=""]'));
+        await card.getByRole('button', { name: '更多资源（5 条）', exact: true }).click();
+        await card.locator('[data-resource-protocol]').nth(7).waitFor({ state: 'visible' });
         assert.equal(await card.locator('[data-resource-protocol]:visible').count(), 8);
         const phase = page.locator('[data-want-phase="searching"]');
         await phase.locator('label:has(input[value="available"])').click();

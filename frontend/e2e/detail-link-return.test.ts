@@ -45,7 +45,7 @@ describe('详情返回', () => {
         } }));
         const source = '/data-cleanup?view=issues#libraryProcessing';
         await page.goto(new URL(source, page.url()).href);
-        const summary = page.locator('#libraryProcessing summary');
+        const summary = page.locator('#libraryProcessing').getByRole('button', { name: /^问题清单/ });
         await summary.click();
         const link = page.locator(`#libraryProcessing a[href^="/assets/${ITEM.plain}"]`);
         const requests: string[] = [];

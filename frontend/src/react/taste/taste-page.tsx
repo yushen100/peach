@@ -1,3 +1,8 @@
+import { FileDropArea } from '../components/file-drop-field';
+import { SnapshotStat } from '../components/snapshot-stat';
+import type { UploadReading } from '../../api';
+import { UploadProgress } from '../components/upload-progress';
+import { ActivityMotion } from '../components/activity-motion';
 /* 口味页：两套证据说同一件事。
  *
  * 左边是浏览器记录（这台机器上读到的、或从别处导进来的私有导出），右边是 Peach 自己的
@@ -16,10 +21,11 @@ import { createContext, useContext, useRef, useState, type ReactNode } from 'rea
 import { ImageWithFallback } from '../components/image-with-fallback';
 import type { ChangeEvent } from 'react';
 import {
-  RiArrowDownSLine, RiArrowRightSLine, RiCompassLine, RiDatabase2Line, RiDeleteBinLine,
+  RiArrowDownSLine, RiArrowRightSLine, RiCompassLine, RiDatabase2Line,
   RiEyeLine, RiHistoryLine, RiPriceTag3Line, RiSearchLine, RiThumbDownLine,
   RiThumbUpLine, RiUploadLine, RiBookmarkLine, RiExternalLinkLine,
 } from '@remixicon/react';
+import { DeleteIcon } from '../components/action-icons';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { Popover, Tab, TabPanel, Tabs } from 'react-aria-components';
 import { MenuDialog as Dialog } from '../components/menu-dialog';
@@ -48,7 +54,7 @@ import { Note } from '../components/note';
 import { Page } from '../components/page';
 import { Progress } from '../components/progress';
 import { SEGMENT, SEGMENTED_TRACK, SegmentedTabList as TabList } from '../components/segmented';
-import { StatCard, statCardClass, STAT_STRIP } from '../components/stat-card';
+import { STAT_STRIP } from '../components/stat-card';
 import { queryClient } from '../query';
 import { Disclosure } from '../settings/section';
 import { busyProps } from '../settings/use-action';
@@ -110,12 +116,8 @@ function TasteRecordActions() {
 /** 一格读数：一个名字、一个大数、一句它的来历。和统计页的读数卡是同一张卡。 */
 function SummaryCard({ icon: Icon, term, figure, detail, detailTitle, accent }:
 { icon: Glyph; term: string; figure: string; detail?: string; detailTitle?: string; accent: number }) {
-  return (
-    <div className={statCardClass()}>
-      <StatCard label={term} icon={Icon} accent={accent} figure={figure}
-        footer={<span className="block min-w-0 truncate" title={detailTitle || detail}>{detail ?? ''}</span>} />
-    </div>
-  );
+  return <SnapshotStat icon={Icon} label={term} figure={figure} accent={accent} meta={detail}
+    hint={detailTitle && detailTitle !== detail ? detailTitle : undefined} />;
 }
 
 /** 站点圆标：先垫首字母，服务端那枚圆标叠上去；取不到就把 `<img>` 摘掉，露出首字母。
@@ -303,8 +305,8 @@ function HistoryGuide({ onboarding, done }: { onboarding: boolean; done: boolean
     setSkipped(true);
   };
   return (
-    <div className={cardClass({ padding: 'none', className: 'p-4' })}>
-      <Disclosure summary={t('manage:taste.importGuide')} defaultOpen={onboarding}>
+    <div data-history-guide="" className="min-w-0 [&_summary]:min-h-9 [&_summary]:w-fit [&_summary]:gap-2">
+      <Disclosure trailing summary={t('manage:taste.importGuide')} defaultOpen={onboarding}>
         <p className="text-body-2-regular text-text-secondary">{GUIDE_LOCAL}</p>
         <p className="text-body-2-regular text-text-secondary">{GUIDE_REMOTE}</p>
         <ul className="flex list-disc flex-col gap-1 pl-5 text-body-2-regular text-text-secondary">
@@ -334,11 +336,11 @@ function HistoryActions(
   const pick = (act: () => void) => { setOpen(false); act() };
   return (
     <>
-      <span data-guide-target="history-import" data-button-group data-split-button data-variant="primary">
-        <Button leadingIcon={RiCompassLine} title={REFRESH_TITLE} onClick={onRefresh} {...busyProps(busy)}>
+      <span data-guide-target="history-import" data-split-size="small" data-button-group data-split-button data-variant="primary">
+        <Button size="small" leadingIcon={RiCompassLine} title={REFRESH_TITLE} onClick={onRefresh} {...busyProps(busy)}>
           {t('manage:taste.readBrowserHistory')}
         </Button>
-        <Button ref={trigger} iconOnly leadingIcon={RiArrowDownSLine}
+        <Button size="small" ref={trigger} iconOnly leadingIcon={RiArrowDownSLine}
           aria-label={t('manage:taste.moreHistoryOptions')} aria-haspopup="dialog" aria-expanded={open}
           {...busyProps(busy)} onClick={() => { if (!busy) setOpen(true) }} />
       </span>
@@ -393,7 +395,7 @@ function SourceList(
                 </small>
               </span>
               <Button variant="secondary" size="small" aria-label={t('manage:taste.removeSourceLabel', { source: source.profile })} className="shrink-0"
-                iconOnly leadingIcon={RiDeleteBinLine} {...busyProps(remove.isPending)}
+                iconOnly leadingIcon={DeleteIcon} {...busyProps(remove.isPending)}
                 onClick={() => {
                   if (remove.isPending) return;
                   void confirmModal({
@@ -444,8 +446,9 @@ export function TastePage(props: TasteProps) {
     mutationFn: (window: string) => fetchTaste(window, undefined, true),
     onSuccess: (result, window) => { queryClient.setQueryData(tasteKey(window), result) },
   });
+  const [transfer, setTransfer] = useState<UploadReading | null>(null);
   const load = useMutation({
-    mutationFn: (chosen: File) => importTasteExport(chosen),
+    mutationFn: (chosen: File) => importTasteExport(chosen, setTransfer),
     onSuccess: (result) => {
       /* 服务端回的是「全部时间」那一份，页面跟着切过去：刚导进来的记录多半不在当前
          这个窗口里，留在原范围上会看见一份没有任何变化的结果。先把它换进缓存再切范围，
@@ -457,12 +460,16 @@ export function TastePage(props: TasteProps) {
     },
   });
 
+  const importFile = (chosen: File) => {
+    if (load.isPending) return;
+    load.reset();
+    setTransfer(null);
+    load.mutate(chosen);
+  };
   const pickFile = (event: ChangeEvent<HTMLInputElement>) => {
     const chosen = event.currentTarget.files?.[0];
     event.currentTarget.value = '';
-    if (!chosen || load.isPending) return;
-    load.reset();
-    load.mutate(chosen);
+    if (chosen) importFile(chosen);
   };
   const startRefresh = () => {
     if (running || refresh.isPending) return;
@@ -517,14 +524,15 @@ export function TastePage(props: TasteProps) {
               onSelectionChange={(key) => { if (key !== null) setRange(String(key)) }}>
               {TASTE_WINDOWS.map(([key, name]) => <SelectItem key={key} id={key}>{name}</SelectItem>)}
             </Select>
-            <HistoryActions busy={running || refresh.isPending || load.isPending}
-              onRefresh={startRefresh} onImport={() => file.current?.click()}
-              onImportBookmarks={() => bookmarkFile.current?.click()} />
-            {/* 原生文件选择器长相不可控，按钮归 BoardUI，输入框只留着接文件。 */}
-            <input ref={file} type="file" tabIndex={-1} aria-hidden className="hidden"
-              onChange={pickFile} />
-            <input ref={bookmarkFile} type="file" tabIndex={-1} aria-hidden className="hidden"
-              data-bookmark-import onChange={pickFile} />
+            <FileDropArea label={t('manage:taste.importHistoryFile')} disabled={load.isPending || running || refresh.isPending}
+              compact onFile={importFile}>
+              <HistoryActions busy={running || refresh.isPending || load.isPending}
+                onRefresh={startRefresh} onImport={() => file.current?.click()}
+                onImportBookmarks={() => bookmarkFile.current?.click()} />
+              <input ref={file} type="file" tabIndex={-1} aria-hidden className="hidden" onChange={pickFile} />
+              <input ref={bookmarkFile} type="file" tabIndex={-1} aria-hidden className="hidden"
+                data-bookmark-import onChange={pickFile} />
+            </FileDropArea>
           </div>
         </div>
         <HistoryGuide onboarding={onboarding}
@@ -533,7 +541,13 @@ export function TastePage(props: TasteProps) {
         <div aria-live="polite" className="flex flex-col gap-3 empty:hidden">
           {running ? <TaskProgress kind={activityKind('taste-refresh')} label={jobText(job, 'message') || t('manage:taste.refreshing')}
             value={job?.checked} total={job?.total} /> : null}
-          {load.isPending ? <TaskProgress kind="gather" label={t('manage:taste.importing')} /> : null}
+          {load.isPending && (transfer?.sent
+            ? <TaskProgress kind="gather" label={t('manage:taste.importing')} />
+            : <div className="rounded-2lg bg-background-tertiary-default px-4 py-3">
+                <UploadProgress reading={transfer} label={<span className="inline-flex items-center gap-2">
+                  <ActivityMotion kind="linear-dots" />{t('manage:taste.uploading')}
+                </span>} />
+              </div>)}
           {data.stale && data.error ? (
             <Note tone="error" action={<Button variant="secondary" size="small"
               {...busyProps(retry.isPending)} onClick={() => retry.mutate(range)}>{t('manage:shared.retryNow')}</Button>}>
@@ -547,10 +561,11 @@ export function TastePage(props: TasteProps) {
           <div className={STAT_STRIP}>
             <SummaryCard accent={0} icon={RiHistoryLine} term={t('manage:tasteSkeleton.browsingHistory')}
               figure={Number(summary.history_visits || 0).toLocaleString()}
-              detail={historySpan(summary)} detailTitle={`${tasteDate(summary.range_start)}—${tasteDate(summary.range_end)}`} />
+              detail={historySpan(summary)} detailTitle={summary.range_start && summary.range_end ? `${tasteDate(summary.range_start)}—${tasteDate(summary.range_end)}` : undefined} />
             <SummaryCard accent={1} icon={RiPriceTag3Line} term={t('manage:tasteSkeleton.tasteDimensions')}
               figure={categories.length.toLocaleString()} detail={categories[0]?.name || t('manage:taste.noTopDimension')} />
-            <SummaryCard accent={2} icon={RiSearchLine} term={t('manage:tasteSkeleton.browsingLeads')} figure={gaps.length.toLocaleString()} />
+            <SummaryCard accent={2} icon={RiSearchLine} term={t('manage:tasteSkeleton.browsingLeads')}
+              figure={gaps.length.toLocaleString()} detail={gaps[0]?.name || t('manage:taste.noBrowsingLeads')} />
             <SummaryCard accent={3} icon={RiBookmarkLine} term={t('manage:taste.bookmarks')}
               figure={Number(summary.bookmarks || 0).toLocaleString()}
               detail={t('manage:taste.privateExports', { count: Number(storage.exports || 0), size: fmtSize(storage.bytes || 0) })} />

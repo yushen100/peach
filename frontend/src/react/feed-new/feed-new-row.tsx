@@ -3,7 +3,8 @@
  * 按下去换成填实的星；三样都直接改这一行的节点，不重画整行——重画会把横滚的位置和自动滚动
  * 一起打回起点。一条都没有就整块不出。 */
 import { useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type KeyboardEvent } from 'react';
-import { RiEyeLine, RiEyeOffLine, RiPlayLine, RiStarLine } from '@remixicon/react';
+import { RiEyeLine, RiEyeOffLine, RiStarLine } from '@remixicon/react';
+import { OpenDetailsIcon } from '../components/action-icons';
 import { createPortal } from 'react-dom';
 import { ShellActionsContext } from '../router/router';
 import { SourceAvatar } from '../components/source-avatar';
@@ -180,7 +181,7 @@ export function FeedNewRow({ feedNew, host, wire, act, settled, error, retry }: 
     if (!card) return;
     const link = card.querySelector<HTMLAnchorElement>('a.feednewopen');
     const operations: WorkContextOperation[] = [];
-    if (link && actions) operations.push({ id: 'open', label: t('catalog:mediaActions.open'), icon: RiPlayLine,
+    if (link && actions) operations.push({ id: 'open', label: t('catalog:mediaActions.open'), icon: OpenDetailsIcon,
       run: () => actions.navigate(link.getAttribute('href')!) });
     const want = card.querySelector<HTMLButtonElement>('[data-feed-action="want"],[data-feed-action="unwant"]');
     if (want) operations.push({ id: 'want', label: t(want.dataset.feedAction === 'unwant' ? 'follow:wantToggle.remove' : 'follow:wantToggle.want'),

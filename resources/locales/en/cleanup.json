@@ -124,6 +124,14 @@
     "hideCopies": "Hide copies"
   },
   "links": {
+    "types": "Link types",
+    "notChecked": "Links haven’t been checked yet",
+    "notCheckedHint": "Select Check links to see which addresses are gone and which can be retried.",
+    "noLinks": "No external links yet",
+    "noDead": "No confirmed dead links",
+    "noRetry": "No links to retry",
+    "checkClear": "No issues found in this check",
+    "nothingChecked": "No links to check this time",
     "allReachable": "All links are reachable.",
     "checkAgain": "Check again",
     "checkFailed": "Check failed",

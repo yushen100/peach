@@ -184,6 +184,8 @@
     "share": "选定的 AI 服务会收到请求及相关对话或筛选条件。需要补查官网时，仅发送公开帮助主题。请勿输入密码、令牌或私有网址。",
     "shareExternal": "选定的 AI 服务会收到请求及相关对话或筛选条件。仅向官网发送公开帮助主题，库外查询词会发送给 JavDB。",
     "help": {
+      "guide": "Peach 指南原文",
+      "model": "AI 生成的回答",
       "button": "使用说明",
       "search": "查使用说明",
       "title": "Peach 使用帮助",
@@ -366,6 +368,9 @@
     "failed": "作品操作未完成"
   },
   "avatarPicker": {
+    "sourceLabel": "图片来源",
+    "localImage": "本机图片",
+    "codeCover": "番号封面",
     "backToChoices": "返回备选图片",
     "baseImage": "底图",
     "castCount": "{{count, number}} 人",

@@ -1,3 +1,4 @@
+import { cx } from '@/utils/cx';
 /* 热力图：统计页的播放时间与口味页的浏览时间共用。
  *
  * Recharts 没有热力图，EvilCharts 的 Recharts 分支也没有，所以格子仍是自绘的 SVG：一格一个
@@ -41,9 +42,9 @@ function HeatTooltip(
     <div aria-hidden
       // oxlint-disable-next-line shadcn/no-inline-styles -- 浮层跟着指到的那一格走，位置是运行期算出的百分比
       style={{ left: `${left}%`, top: `${top}%` }}
-      className={`pointer-events-none absolute z-10 -mt-2 -translate-y-full ${TIP_SURFACE} ${ANCHOR[anchor]}`}>
-      <div className="font-medium text-foreground">{cell.label}</div>
-      <TipRow name={series} value={cell.count} swatch={<i className={`${TIP_SWATCH} ${TONES[tone].dot}`} />} />
+      className={cx('pointer-events-none absolute z-10 -mt-2 -translate-y-full', TIP_SURFACE, ANCHOR[anchor])}>
+      <div className="text-caption-1-medium text-text-primary">{cell.label}</div>
+      <TipRow name={series} value={cell.count} swatch={<i className={cx(TIP_SWATCH, TONES[tone].dot)} />} />
     </div>
   );
 }
@@ -56,7 +57,7 @@ export function HeatCard(
   { title, words, cells, total, columns, rows, axis, footer, tone }:
   {
     title: string; words: HeatWords; cells: HeatCell[]; total: number;
-    columns: number; rows: number; axis?: ReactNode; footer: ReactNode; tone: HeatTone;
+    columns: number; rows: number; axis?: (active: number) => ReactNode; footer: ReactNode; tone: HeatTone;
   },
 ) {
   const [shown, setShown] = useState(-1);
@@ -98,7 +99,7 @@ export function HeatCard(
         <div className="min-w-0 overflow-x-auto">
           <svg ref={grid} role="img" aria-label={title} onPointerLeave={() => setShown(-1)}
             viewBox={`0 0 ${width} ${height}`} className={axis ? 'block h-auto min-w-80 w-full' : 'block h-auto w-full'}>
-            {axis}
+            {axis?.(shown)}
             {cells.map((item, index) => {
               const { x, y } = at(index);
               return (
@@ -106,9 +107,8 @@ export function HeatCard(
                   aria-label={`${item.label}${t('shell:format.clauseSeparator')}${words.cell(item.count)}`}
                   x={x} y={y} width={SIZE} height={SIZE} rx={3} fillOpacity={item.share || 1}
                   opacity={shown >= 0 && shown !== index ? 0.4 : 1}
-                  className={item.share
-                    ? `outline-none transition-opacity duration-200 focus-visible:stroke-border-focus-ring ${TONES[tone].fill}`
-                    : 'fill-chart-track outline-none transition-opacity duration-200 focus-visible:stroke-border-focus-ring'}
+                  className={cx('outline-none transition-opacity duration-200 focus-visible:stroke-border-focus-ring',
+                    item.share ? TONES[tone].fill : 'fill-chart-track')}
                   onPointerEnter={() => setShown(index)}
                   onFocus={() => { setShown(index); setStop(index); }} onBlur={() => setShown(-1)}
                   onKeyDown={(event) => move(event, index)} />
@@ -129,15 +129,15 @@ export function HeatCard(
 }
 
 /** 星期 × 小时的坐标：左边一列星期，顶上每隔两小时一个钟点。 */
-const HOUR_AXIS = (
+const hourAxis = (active: number) => (
   <>
     {WEEKDAYS.map((name, day) => (
       <text key={name} x={0} y={18 + day * STEP + 7} dominantBaseline="middle"
-        className="fill-text-secondary text-caption-1-regular">{name}</text>
+        className={Math.floor(active / 24) === day ? 'fill-text-primary text-caption-1-medium' : 'fill-text-secondary text-caption-1-regular'}>{name}</text>
     ))}
-    {Array.from({ length: 24 }, (_, hour) => (hour % 2 ? null : (
+    {Array.from({ length: 24 }, (_, hour) => (hour % 2 && hour !== active % 24 ? null : (
       <text key={hour} x={30 + hour * STEP} y={8} dominantBaseline="middle"
-        className="fill-text-secondary text-caption-1-regular">{hour}</text>
+        className={active % 24 === hour ? 'fill-text-primary text-caption-1-medium' : 'fill-text-secondary text-caption-1-regular'}>{hour}</text>
     )))}
   </>
 );
@@ -160,7 +160,7 @@ export function ActivityHeat(
   return (
     <div className="inline-grid w-full items-start gap-5 lg:grid-cols-2">
       <HeatCard title={title} words={words} tone={tone}
-        cells={hours.cells} total={hours.total} columns={24} rows={7} axis={HOUR_AXIS}
+        cells={hours.cells} total={hours.total} columns={24} rows={7} axis={hourAxis}
         footer={<><span>{t('manage:charts.dayByHour')}</span><span>{activity?.timezone || 'UTC+08:00'}</span></>} />
       <HeatCard title={dailyTitle} words={words} tone={tone}
         cells={days.cells} total={days.total} columns={13} rows={7}

@@ -1,5 +1,4 @@
-/* 侧栏光晕的详细设置，照 feralui.dev/gradients 的工作台面板来：参数行是「84px 标签 + 自绘拉条 +
- * 右侧等宽读数」，颜色行点开在自己下方弹一张色板。
+/* 侧栏光晕的参数使用 BoardUI Slider，颜色行点开后在下方显示色板。
  * 取证见 docs/reference-snapshots/feralui-studio-boardui-accent-measured.md。
  *
  * 预设色块在这一屏和侧栏底部那张配色卡上是同一组色块、同一份写入（`GlowPresetGrid`），两处读的都是
@@ -9,6 +8,7 @@
  * 颗粒、柔化、大小和三枚颜色于是全都管不着任何东西，这一档把它们收起来，换一句说明颜色由明暗
  * 主题给。漂移速度不收——自带那两团也在漂。「恢复默认」同样不收，任何一档下都要能一步回到出厂那一套。 */
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { Button } from '@/components/base/buttons/button';
 
 import { closeAnchoredMenu, wireAnchoredMenu } from '@peach/legacy/ui';
 import {
@@ -20,7 +20,7 @@ import { GlowPresetGrid } from '../components/glow-preset-grid';
 import { useOverlayScrollbar } from '../components/overlay-scrollbar';
 import type { SettingsEditorHost } from './settings-panel-api';
 import { Icon } from './icon';
-import { DialRow } from './legacy-controls';
+import { GlowSlider } from './preference-controls';
 import { t } from '../../i18n';
 
 type Field = 'strength' | 'noise' | 'speed' | 'soften' | 'size';
@@ -100,14 +100,14 @@ export function GlowSettings({ host }: { host: SettingsEditorHost }) {
           {/* 拖动中只改参数、只排一帧重画；落盘留给松手那一下。其余玻璃面跟着走的只有速度，
               而它那两枚变量只能写在根上，所以拖动期间只有侧栏那一层在变，松手才铺到整页。 */}
           {FIELDS.map(([field, label, max]) => (
-            <DialRow key={field} field={field} label={label} max={max} value={glow[field]} hidden={native && field !== 'speed'}
+            <GlowSlider key={field} field={field} label={label} max={max} value={glow[field]} hidden={native && field !== 'speed'}
               onStep={(value) => { host.store.value.homeGlow[field] = value; host.changed('glowFrame') }}
               onSettle={() => { host.saveLocal(); if (field === 'speed') host.changed('glow') }} />
           ))}
         </div>
-        <div data-glow-actions="">
-          <button type="button" className="geist-button" data-glow-reset="" data-copy-interact=""
-            onClick={() => { host.store.value.homeGlow = normalizeHomeGlow(null); host.saveLocal(); host.changed('glow') }}>{t('settings:shared.reset')}</button>
+        <div data-glow-actions="" className="peach-react">
+          <Button variant="secondary" size="small" data-glow-reset="" data-copy-interact=""
+            onClick={() => { host.store.value.homeGlow = normalizeHomeGlow(null); host.saveLocal(); host.changed('glow') }}>{t('settings:shared.reset')}</Button>
         </div>
         </div>
       </section>

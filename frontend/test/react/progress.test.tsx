@@ -4,7 +4,7 @@ import { expect, it } from 'vitest';
 import { Progress } from '../../src/react/components/progress';
 import { mountRoot } from './render';
 
-const fillOf = (bar: Element) => Number(bar.querySelectorAll('rect')[1]?.getAttribute('width'));
+const fillOf = (bar: Element) => 100 + parseFloat(bar.querySelector<HTMLElement>('[style*="translate"]')!.style.translate);
 
 it('超额完成按满格读，负数与坏值按零读', async () => {
   const { host } = await mountRoot(

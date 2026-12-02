@@ -116,7 +116,7 @@ export function NotificationCenter({ actions, trigger }: { actions: ShellActions
     id: 'open', label, href, follow: linkFor(href, readId).onClick,
   });
   const issueCards: NotificationCenterItem[] = rows.map(issue => ({
-    id: issueId(issue), category: 'attention', status: 'error', title: codedText(issue, 'title'),
+    id: issueId(issue), category: 'attention', status: issue.severity ?? 'error', title: codedText(issue, 'title'),
     timestamp: momentText(issue.since ?? issue.noticed_at), unread: true,
     actions: [actionLink(issue.href, codedText(issue, 'link_label'), issueId(issue))],
     retry: issue.retry && issue.retry_available ? <RetryIssue url={issue.retry} /> : undefined,

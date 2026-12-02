@@ -15,9 +15,8 @@ describe('孤儿记录数据表', () => {
     try {
       const surface = (node: Element) => {
         const style = getComputedStyle(node);
-        return { shadow: style.boxShadow, border: style.border, radius: style.borderRadius };
+        return { shadow: style.boxShadow, border: style.borderTopWidth, radius: style.borderRadius };
       };
-      const fieldsetFace = await page.locator('#link-manager section').evaluate(surface);
       const items = Array.from({ length: 23 }, (_, index) => ({
         id: index + 1, name: `作品 ${23 - index}・很长的作品名称用于复核截断和操作区域`,
         code: '', location: 'pikpak', duration: 600, size: 10, vanished_at: 100,
@@ -43,7 +42,7 @@ describe('孤儿记录数据表', () => {
       assert.ok(widths.item! > widths.target! * 2, JSON.stringify(widths));
       assert.ok(widths.target! <= 144, JSON.stringify(widths));
       const tableFace = await page.locator('#orphan-records [data-data-table-panel]').evaluate(surface);
-      assert.deepEqual(tableFace, fieldsetFace, '数据表面板与管理卡片使用统一边线和阴影');
+      assert.deepEqual(tableFace, { shadow: 'none', border: '1px', radius: '16px' });
       const scroller = table.locator('..');
       assert.equal(await scroller.getAttribute('data-overlay-scrollbar'), 'true');
       if (viewport.mobile) {

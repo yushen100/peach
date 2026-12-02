@@ -236,12 +236,6 @@
   }
 }
 
-/* 站外链接那几格读数：按可用宽度自动排，一格最窄 150px。 */
-@utility link-stat-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-}
-
 /* 索引页的名册网格：列宽不随版式变，大图只把圆框拉成竖幅，一屏人数不变而每张脸更大。
  * 公司格放宽一档；760px 以下收回人格那一档，手机上仍是两列。 */
 @utility index-grid-person {
@@ -624,37 +618,53 @@ html:has([data-selection-dock]) {
   border-bottom: 1px solid var(--color-border-button-default);
 }
 
-/* 关注表格坐在关注列表的 secondary 外框里，自己的 primary 面负责浅色的白底与暗色的
- * 实体卡面；选中行回到 BoardUI Data Table 的 secondary 反馈。这里的边线取 button border，
- * 因为 Peach 暗色 primary 与 separator 同为 neutral-800，用 separator 会完全消失。 */
+/* 带工具栏的表格从表头到分页共用一道外框；独立表格由滚动容器收边。 */
+.peach-react [data-table-surface],
+.peach-react [data-static-table],
 .peach-react [data-board-data-table] {
-  /* 隐藏列标题的绝对定位由表格外框承接，滚动内容不扩大页面。 */
+  min-width: 0;
+  border: 1px solid var(--color-border-table);
+  border-radius: var(--radius-2xl);
+  background: var(--color-background-full);
+}
+.peach-react [data-table-surface] {
+  gap: 8px;
+  padding: 8px 0 12px;
+  box-shadow: none;
+}
+.peach-react [data-table-surface] > :where([role="toolbar"], [role="group"], [data-responsive-toolbar], [data-list-skeleton-tools], [data-index-skeleton-columns], [data-table-pagination], p, footer) {
+  padding-inline: 12px;
+}
+.peach-react [data-table-surface] > :is(footer, [data-follow-summary]) {
+  margin: 0 0 -12px;
+}
+.peach-react [data-table-surface] > [data-table-pagination] {
+  padding-top: 12px;
+  border-top: 1px solid var(--color-separator-border);
+}
+.peach-react [data-board-data-table] {
   position: relative;
   overflow: hidden;
-  border: 1px solid var(--color-border-button-default);
-  border-radius: var(--radius-surface);
-  background: var(--color-background-primary-default);
+}
+.peach-react [data-table-surface] > [data-board-data-table] {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
-.peach-react [data-board-data-table] .bui-table th {
-  border-top: 0;
+/* 表格的半透明底色整行绘制，分数缩放时相邻单元格不会各留半个像素。 */
+.peach-react [data-board-data-table] .bui-table tbody tr:hover {
+  --row-hover-color: var(--table-row-highlight, var(--color-background-primary-hover));
+  @apply shadow-[inset_0_0_0_100vmax_var(--library-row-tint,transparent),inset_0_0_0_100vmax_var(--row-hover-color)];
 }
-
-.peach-react [data-board-data-table] .bui-table th,
-.peach-react [data-board-data-table] .bui-table tbody tr:not(:last-child) {
-  border-color: var(--color-border-button-default);
-}
-
-/* 指着哪一行哪一行换底：整行都能点选之后，没有这层反馈就不知道点下去落在哪一行。
- * 取 BoardUI primary 面的 hover 档，只给没选中的行；选中行的底色在下面，压过这一条。 */
-.peach-react [data-board-data-table] .bui-table tbody tr:hover,
 .peach-react [data-source-divider] > :hover {
   background-color: var(--color-background-primary-hover);
 }
 
 .peach-react [data-board-data-table] .bui-table tbody tr[data-follow-selected],
 .peach-react [data-board-data-table] .bui-table tbody tr[data-board-selected] {
-  background-color: var(--color-background-secondary-default);
+  --table-row-highlight: var(--color-background-secondary-default);
+  background-color: var(--table-row-highlight);
 }
 
 /* 卡片视图里勾上的来源行走同一档反馈：两种视图共用一个勾选集合，只有表格给底色的话，
@@ -720,28 +730,7 @@ html:has([data-selection-dock]) {
   z-index: 1;
   bottom: 4px;
   left: 50%;
-  display: grid;
-  width: 40px;
-  height: 20px;
-  padding: 0;
   transform: translateX(-50%);
-  place-items: center;
-  border: 1px solid var(--color-border-button-default);
-  border-radius: 999px;
-  background: var(--color-background-primary-default);
-  box-shadow: var(--shadow-sm);
-  color: var(--color-text-secondary);
-  cursor: pointer;
-}
-
-.peach-react [data-ranking-toggle]:hover {
-  background: var(--color-background-primary-hover);
-  color: var(--color-text-primary);
-}
-
-.peach-react [data-ranking-toggle]:focus-visible {
-  outline: 2px solid var(--color-border-focus-ring);
-  outline-offset: 2px;
 }
 
 .peach-react [data-ranking-toggle] svg {
@@ -804,14 +793,14 @@ html:has([data-selection-dock]) {
 }
 
 .bui-table {
-  @apply w-full border-collapse text-left;
+  @apply w-full border-collapse text-start;
 }
 /* Header background + border-y live on the cells: with border-collapse the
  * browser doesn't paint backgrounds/borders set on the <thead> row group.
  * Backgrounds/borders are set with explicit CSS (theme vars) rather than
  * @apply, which drops border-width/bg on these row-group cells. */
-.bui-table th {
-  @apply px-3 py-2.5 text-left align-middle text-body-medium text-text-tertiary whitespace-nowrap outline-none;
+.bui-table thead th {
+  @apply px-3 py-2.5 text-start align-middle text-body-medium text-text-tertiary whitespace-nowrap outline-none;
   background-color: var(--color-background-secondary-default);
   border-top: 1px solid var(--color-separator-border);
   border-bottom: 1px solid var(--color-separator-border);
@@ -823,6 +812,14 @@ html:has([data-selection-dock]) {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+[data-responsive-toolbar]:has(> [data-toolbar-search]) > [data-toolbar-heading] { margin-inline-end: 0; }
+[data-toolbar-search] { flex: 1 1 9rem; min-width: 0; max-width: 20rem; }
+[data-toolbar-search] + [data-toolbar-actions] { margin-inline-start: auto; }
+@media (max-width: 640px) {
+  [data-toolbar-search] { max-width: none; }
+  [data-toolbar-search] + [data-toolbar-actions] { width: 100%; gap: 4px; }
+  [data-toolbar-search] + [data-toolbar-actions] > :is(div, span) { gap: 4px; }
 }
 [data-toolbar-heading] {
   display: flex;
@@ -840,9 +837,8 @@ html:has([data-selection-dock]) {
   align-items: center;
   gap: 8px;
 }
-[data-pagination-layout] { grid-template-columns: auto minmax(0, 1fr) auto; }
 
-.bui-table td {
+.bui-table tbody :is(th, td) {
   @apply px-3 py-2.5 align-middle text-body-medium text-text-primary outline-none;
   transition: padding 200ms ease, font-size 200ms ease;
 }
@@ -869,3 +865,18 @@ html:has([data-selection-dock]) {
 @utility assistant-library-width {
   max-width: 55%;
 }
+
+/* BoardUI Progress 的不定量状态在等待服务端回执时使用。 */
+@keyframes bui-progress-sweep {
+  from { translate: -100% 0; }
+  to { translate: 250% 0; }
+}
+
+/* SnapshotStat 的读数来自同一时点，没有同期差值。 */
+.peach-react [data-snapshot-stat] { position: relative; min-width: 0; }
+.peach-react [data-snapshot-stat] section > div:last-child > :last-child,
+.peach-react [data-snapshot-stat]:not([data-has-caption]) section > div:last-child { display: none; }
+.peach-react [data-snapshot-stat] section > div:nth-child(2) p,
+.peach-react #resource-sync [data-snapshot-stat] section > div:last-child p { white-space: normal; overflow-wrap: anywhere; }
+.peach-react [data-snapshot-stat]:has(> [data-snapshot-status]) { display: flex; flex-direction: column; border-radius: 1rem; background: var(--color-background-secondary-default); }
+.peach-react [data-snapshot-status] { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: 0 1rem .75rem; }

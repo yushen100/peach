@@ -36,8 +36,8 @@
 | `Button`；遗留层 `.primary` | Button | 原样（React）；改样式（遗留层） | 左右内边距加宽：中文字比拉丁字宽，四边等距时两侧字贴边；按下不跟上游的缩放，换渐变已经读得出按下 | [Button 实测](../reference-snapshots/boardui-pro-access-card-measured.md) |
 | `IconButton`；筛选浮层 `FilterIconButton` | Icon Button | 原样；筛选浮层用包装件 | 纯图标键清除默认内边距；收藏入口、换一批与资料更新共用同一包装件 | [注册表记录](../reference-snapshots/boardui-registry-measured.md) |
 | `LinkButton`、`ButtonLink` | Link Button | 原样 | 外链保持外链字形与蓝字；带字按钮的字形改取 `--icon-inline`，随字号缩放 | [注册表记录](../reference-snapshots/boardui-registry-measured.md) |
-| BoardUI `Input`、`HintText` | Input | 原样 | 数值非法时用锚定在字段旁的小提示，上游把错误放在字段下方并用 `errorMessage` 关联：用户指定的差异 | [`upstream/boardui-input.json`](../reference-snapshots/upstream/boardui-input.json) |
-| 带单位数值设置（`frontend/src/number-setting.ts`） | Input adornment、Switch | 改样式 | 单位在框内尾部；可关闭的功能显示开关，关闭时隐藏数值并保留上次合法值 | 无单独取证 |
+| BoardUI `Input`、`HintText` | Input | 原样 | 用 `errorMessage` 将校验错误关联到输入框 | [`upstream/boardui-input.json`](../reference-snapshots/upstream/boardui-input.json) |
+| 带单位数值设置（`NumberSetting`） | Number Field、Switch | 原样组件加 Peach 校验 | 单位跟在数字框后，范围错误显示在下方。可选设置关闭时隐藏数字框，再打开时恢复上次合法值 | [数值设置](../../frontend/src/react/settings-panel/number-setting.tsx) |
 | BoardUI `Switch`；遗留 Toggle | Switch | 原样；改样式（遗留层） | 保留 checkbox 与 switch 语义 | [注册表记录](../reference-snapshots/boardui-registry-measured.md) |
 | `SegmentedRadioGroup`；遗留 Switch（radio 分段） | Segmented Control | 改样式 | 暗色滑块比轨道亮一档：Peach 暗色页面更深，上游取值会与轨道同色；与排序键同行时取紧凑档 | [页面对照](../reference-snapshots/boardui-pages-measured.md)、[设置与页签](../reference-snapshots/boardui-settings-tabs.md) |
 | `Select`（`frontend/src/react/components/select.tsx`） | Select | 原样外加前缀 | 收一个文字 `prefix`，工具栏里的下拉不点开也看得出在选什么；面板最小宽度跟随触发框 | `frontend/src/react/boardui/ORIGIN.md` |
@@ -54,15 +54,18 @@
 | `Note`、Banner | 无（Announcement 未取得） | 自写 | 持久反馈留在发生位置，失败带重试入口，不改成会自动消失的通知 | [浮层取证](../reference-snapshots/boardui-overlays-measured.md#notification-与-toast) |
 | 全站提示（`frontend/src/board-tooltip.ts`） | Tooltip | 改样式 | 用原生 Popover 定位；保留含义与键盘焦点可见性 | [注册表记录](../reference-snapshots/boardui-registry-measured.md) |
 | `DataTableFrame`、`DataTable`（TanStack Table 驱动） | Table；Data Table 只读不抄 | 原样（Table）加自组合 | 选中行铺蓝色薄底；不采用紧凑档分段器；行不可聚焦，焦点落在格内控件 | [表格与勾选框](../reference-snapshots/boardui-table-measured.md) |
-| `Pagination`、`DataTableFooter` | Pagination | 改样式 | 中文标签；手机页码独占第二排 | [表格与勾选框](../reference-snapshots/boardui-table-measured.md#pagination) |
+| 索引搜索、标签候选 | Search Field、ComboBox | 原样 | 索引搜索按输入过滤，标签从候选列表选取 | [上游条目](../../frontend/src/react/boardui/ORIGIN.md) |
+| 作品行菜单 | Context Menu | 原样加 Peach 行操作 | 右键和长按均可打开菜单，多选与打开详情沿用各页面动作 | [上游条目](../../frontend/src/react/boardui/ORIGIN.md) |
+| 上传与容量读数 | File Upload、Progress、Meter | Peach 拖放组件与上游读数组合 | 各入口校验允许的文件类型和数量。上传进度按请求体字节计算，文件传完后等待服务器确认 | [上游条目](../../frontend/src/react/boardui/ORIGIN.md) |
+| `Pagination`、`DataTableFooter` | Pagination | 原样加本地化 | `TemplateCopyProvider` 提供页码的读屏名称；上一页和下一页也使用当前语言 | [表格与勾选框](../reference-snapshots/boardui-table-measured.md#pagination) |
 | `Chip`；筛选条上的标签 | Chip、Badge | 原样（Chip）；自写（标签） | 已生效的筛选以详情面板标签为基底，带移除键：每一颗都要能就地撤掉，跨页面认得出是同一个词 | [页面对照](../reference-snapshots/boardui-pages-measured.md) |
 | BoardUI `Avatar`；身份头像 | Avatar | 原样加暗色例外 | 无图头像底色不用上游暗色默认值，它与卡面同色 | [页面对照](../reference-snapshots/boardui-pages-measured.md) |
 | 侧栏与切换器 | Sidebar | 改样式 | 数据库标识放进圆盘，悬停与展开态同一圈线；移动端使用遮罩 | [页面对照](../reference-snapshots/boardui-pages-measured.md#排名列表批量条与侧栏切换器2026-09-08) |
-| `StatCard`、`PlainStat` | Stat Cards | 改样式 | 整卡可作入口；没有历史对比时不显示涨跌 | [页面对照](../reference-snapshots/boardui-pages-measured.md#首页两排复核分页与数据管理页2026-09-09) |
+| `StatCard`、`PlainStat`、`SnapshotStat` | Stat Cards | 原样（静态读数）加 Peach 组合 | 口味汇总和资源同步使用页脚说明来源或范围。带操作的指标卡保留入口，没有历史对比时隐藏涨跌 | [页面对照](../reference-snapshots/boardui-pages-measured.md#首页两排复核分页与数据管理页2026-09-09) |
 | `ExpandableRanking` 与排行条 | Bar List（Pro 未取得） | 自写 | 保留底部渐隐与展开高度过渡；直接显示终值，没有入场动画 | [页面对照](../reference-snapshots/boardui-pages-measured.md) |
 | 统计与口味图表（径向、雷达、热力、流向） | Radial、Radar、Heatmap、Sankey（Pro 未取得） | 自写 | 依据公开文档实现，至少三个有效维度才绘制雷达；实现与依赖见 ORIGIN | [注册表记录](../reference-snapshots/boardui-registry-measured.md#charts-公开行为) |
 | 目录树与面包屑 | Tree View、Breadcrumb、Direction | 原样 | 面包屑按钮走 Peach 导航；不引入 Next.js | [页面对照](../reference-snapshots/boardui-pages-measured.md#目录浏览2026-10-17) |
-| 首次设置、登录、错误页外框（`frontend/src/react/pages/auth-card.tsx`） | Auth Card | 自写（参照公开外观） | 最宽 560px，保留目录增删、来源选择、可选密码、高级设置等表单 | [页面对照](../reference-snapshots/boardui-pages-measured.md#首次设置页2026-09-10) |
+| 首次设置、登录、错误页外框（`frontend/src/react/pages/auth-card.tsx`） | Auth Card | 自写（参照公开外观） | 登录卡最宽 400px，首次设置表单最宽 560px。卡面在亮色用 `background-primary-default`、暗色用 `background-secondary-default`，保留路径选择、访问模式和密码表单 | [页面对照](../reference-snapshots/boardui-pages-measured.md#首次设置页2026-09-10) |
 | 扫描与采集键（`ProcessingActions`） | Split Button 外观、`menu-styles.ts` | 自写 | 触发键是 `iconOnly` 的 `Button`，面板用 React Aria `Popover`；`DropdownTrigger` 套不进 `Button` 的档位 | `frontend/src/react/boardui/ORIGIN.md` |
 | 常驻处理任务、三档处理强度 | Agent Progress、Composer Panel Effort（公开演示） | 自写 | 进度由服务端真实阶段推进，不把计时当作完成 | [扫描任务控件](../reference-snapshots/processing-task-controls.md) |
 | 安装后教程卡 | NotificationViewport、Announcement；RareUI Task List | 自写 | 任务按实际状态自动打勾，不可手动勾选 | [安装后教程](../reference-snapshots/rareui-boardui-post-setup-tutorial.md) |
@@ -74,9 +77,9 @@
 
 下列控件在 BoardUI 注册表里没有对应源码，由 Peach 在 `frontend/src/react/components/` 等目录自写；每一项的实现位置与原因见 `frontend/src/react/boardui/ORIGIN.md`「没有逐字复制的部分」。
 
-- 反馈与等待：`Note`、`Progress`、`ProgressRing`、`TaskProgress` 与语义等待动画、`EmptyState`、Toast 栈、骨架。
-- 结构与折叠：`Fieldset`、设置分区 `Section` 与 `Disclosure`、`CollapseRegion`、覆盖式滚动条。
-- 选择与操作：`SelectionDock`、图标选择弹层、二选一切换、文件选择键、`ProcessingActions`、三档处理强度。
+- 反馈与等待：`Note`、`TaskProgress`、语义等待动画、`EmptyState`、Toast 栈和骨架。确定进度使用 BoardUI 的横条或圆环。
+- 结构与折叠：`Fieldset`、设置分区、`CollapseRegion`、覆盖式滚动条。`Disclosure` 在普通说明中使用 `AccordionItem`，可定位设置和行式折叠使用原生 `details`。
+- 选择与操作：`SelectionDock`、图标选择弹层、二选一切换、`ProcessingActions`、三档处理强度。
 - 数据展示：读数兼页签、排行、径向图、雷达图与排行条、热力图、流向图。
 - 媒体：视频播放器、照片灯箱、沉浸队列、媒体轮播。
 

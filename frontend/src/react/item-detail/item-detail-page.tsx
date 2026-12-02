@@ -1,3 +1,4 @@
+import { Textarea } from '@/components/base/textarea/textarea';
 /* 作品详情（ADR-0031）：舞台里那一整块——播放区、右侧队列、侧栏与下方的「接着看」。
  *
  * 舞台（`<dialog id="stage">`）、它的进出场、小窗与 Video.js 都归舞台岛（`../stage/`），关注详情
@@ -22,7 +23,8 @@ import { codedText } from '../../core/server-text';
 import { EDITION_TONE } from '../../core/jav-title';
 import { Button } from '@/components/base/buttons/button';
 import { Note } from '../components/note';
-import { RiPlayLine, RiSubtractLine } from '@remixicon/react';
+import { RiSubtractLine } from '@remixicon/react';
+import { OpenDetailsIcon } from '../components/action-icons';
 import { CastPopover } from '../components/cast-popover';
 import type { WorkContextOperation } from '../components/work-context-menu';
 import { CatalogGridPage } from '../catalog-grid/catalog-grid-page';
@@ -327,7 +329,7 @@ function Queue({ queue, itemId, helpers, actions }: {
         const open = () => actions.openQueueItem(ref, row.id);
         const remove = () => reorder.remove(row.id);
         const operations: WorkContextOperation[] = [];
-        if (!gone) operations.push({ id: 'open', label: t('catalog:mediaActions.open'), icon: RiPlayLine, run: open });
+        if (!gone) operations.push({ id: 'open', label: t('catalog:mediaActions.open'), icon: OpenDetailsIcon, run: open });
         if (queue.kind === 'playlist') operations.push({ id: 'remove', label: t('catalog:detailQueue.removeFromPlaylist'),
           icon: RiSubtractLine, run: remove });
         const key = String(row.id);
@@ -677,8 +679,8 @@ function Preference({ item, open, write }: { item: DetailItem; open: boolean; wr
   const saving = write.busy.has('preference');
   return (
     <div id="preferencePanel" data-item-preference="" hidden={!open}>
-      <textarea ref={field} id="likeReason" maxLength={2000} placeholder={t('catalog:detailFeedback.likeReasonPlaceholder')} value={reason}
-        onChange={(event) => setReason(event.target.value)} />
+      <Textarea ref={field} aria-label={t('catalog:detailFeedback.likeReason')} id="likeReason" maxLength={2000} placeholder={t('catalog:detailFeedback.likeReasonPlaceholder')} value={reason}
+        onChange={setReason} />
       <div data-preference-foot="">
         <span id="preferenceState" aria-live="polite">{write.preferenceState}</span>
         <button type="button" className="geist-button primary" id="savePreference" data-save-preference="" title={t('catalog:detailFeedback.submitReason')} aria-label={t('catalog:detailFeedback.submitReason')}

@@ -1,1 +1,14 @@
-{}
+{
+  "snapshotStat": {
+    "about": "Thông tin về {{label}}"
+  },
+  "fileTransfer": {
+    "dropHere": "Thả tệp vào đây",
+    "oneFile": "Chọn một tệp mỗi lần",
+    "unsupported": "Định dạng tệp không được hỗ trợ",
+    "dropText": "Thả tệp .txt vào đây",
+    "textOnly": "Chọn một tệp .txt",
+    "uploading": "Đang tải lên",
+    "processing": "Đang xử lý tệp"
+  }
+}

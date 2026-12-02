@@ -170,7 +170,7 @@ describe('读数卡', () => {
     for (const id of ['link-manager', 'resource-sync']) {
       const section = host.querySelector(`#${id}`)!;
       const title = section.querySelector(`#${id}-title`)!;
-      expect(title.tagName).toBe('H3');
+      expect(title.tagName).toBe(id === 'link-manager' ? 'H2' : 'H3');
       expect(title.parentElement).not.toBe(section);
       expect(section.querySelector(':scope > h2, :scope > h3')).toBeNull();
     }
@@ -417,6 +417,8 @@ describe('链接管理', () => {
     status: 'complete', check_id: 'check-3', checked: 3, total: 3, scope: 'all',
     gone: [row(1)], unclear: [row(2, { note: '403', link_kind: 'social' }), row(3, { note: '500' })],
   };
+  const switchResults = (host: ParentNode, group: 'gone' | 'unclear') =>
+    click(host.querySelector<HTMLButtonElement>(`[role="tab"][data-tab="${group}"]`)!);
   const stats = {
     total: 719, entities: 210, by_kind: { official: 224, social: 373, catalog: 100, source_reference: 22 },
     top_hosts: [['x.com', 300], ['instagram.com', 70], ['linktr.ee', 3], ['tiktok.com', 1]],
@@ -430,14 +432,15 @@ describe('链接管理', () => {
     }, '/api/links/prune': { status: 'idle' } });
     const host = await wrap(<LinkManager />);
     await settle();
-    const gone = host.querySelector('[aria-label="地址已失效"]')!;
+    const gone = host.querySelector('[role="grid"][aria-label="地址已失效"]')!;
     expect(gone.textContent).toContain('链接名称');
     expect(gone.textContent).toContain('Peach 资料');
     expect(gone.querySelector('[data-link-identity]')?.getAttribute('href')).toBe('/performers/31');
     expect(gone.querySelector('[data-link-identity] img')?.getAttribute('src')).toContain('/entity-image?kind=performer&id=31');
     expect(gone.querySelector('[data-link-address] img')?.getAttribute('src')).toBe('/link-mark?id=1');
     expect(gone.querySelector('[data-link-name] img')).toBeNull();
-    const unclear = host.querySelector('[aria-label="本次未访问成功"]')!;
+    await switchResults(host, 'unclear');
+    const unclear = host.querySelector('[role="grid"][aria-label="本次未访问成功"]')!;
     expect(unclear.querySelector('[data-link-name]')?.textContent).toBe('example.com');
     expect(unclear.querySelector('[data-link-identity]')?.textContent).toContain('女优 2');
   });
@@ -448,7 +451,8 @@ describe('链接管理', () => {
     }, '/api/links/prune': { status: 'idle' } });
     const host = await wrap(<LinkManager />);
     await settle();
-    const notes = [...host.querySelectorAll('[aria-label="本次未访问成功"] [data-link-rechecked]')].map((node) => node.textContent);
+    await switchResults(host, 'unclear');
+    const notes = [...host.querySelectorAll('[role="grid"][aria-label="本次未访问成功"] [data-link-rechecked]')].map((node) => node.textContent);
     expect(notes).toEqual(['临时故障，共自动试了 3 次']);
   });
 
@@ -456,9 +460,12 @@ describe('链接管理', () => {
     serve({ '/api/links': stats, '/api/links/check': { ...checked, status: 'idle' }, '/api/links/prune': { status: 'idle' } });
     const host = await wrap(<LinkManager />);
     await settle();
-    const cells = [...host.querySelectorAll('.link-stat-grid > div')].map((cell) => cell.textContent);
+    expect(host.querySelector('[data-snapshot-stat]')?.textContent).toContain('链接总数719');
+    expect(host.querySelector('[data-snapshot-stat]')?.textContent).toContain('分布在 210 个女优、厂牌与系列');
+    expect(host.querySelector('[data-empty-state]')?.textContent).toContain('尚未检查链接');
+    const cells = [...host.querySelectorAll('ul[aria-label="链接类型"] > li')].map((cell) => cell.textContent);
     expect(cells).toEqual([
-      '链接总数719分布在 210 个女优、厂牌与系列', '官网/事务所224', '社交账号373', '作品资料站100', '资料出处22',
+      '官网/事务所224', '社交账号373', '作品资料站100', '资料出处22',
     ]);
     expect([...host.querySelectorAll('#link-manager a')].map((link) => link.textContent))
       .toEqual(['x.com', 'instagram.com', 'linktr.ee']);
@@ -479,8 +486,11 @@ describe('链接管理', () => {
     });
     const host = await wrap(<LinkManager />);
     await settle();
-    expect(host.querySelector('[aria-label="地址已失效"]')?.textContent).toContain('女优 1');
-    expect(host.querySelector('[aria-label="本次未访问成功"]')?.textContent).toContain('社交账号');
+    expect(host.querySelector('[role="grid"][aria-label="地址已失效"]')?.textContent).toContain('女优 1');
+    await switchResults(host, 'unclear');
+    expect(host.querySelector('[role="grid"][aria-label="本次未访问成功"]')?.textContent).toContain('社交账号');
+    expect(buttonNamed('删除 1 条失效链接', host)).toBeNull();
+    await switchResults(host, 'gone');
     await click(buttonNamed('删除 1 条失效链接', host));
     await settle();
     expect(seen).toHaveLength(1);
@@ -515,6 +525,7 @@ describe('链接管理', () => {
     });
     const host = await wrap(<LinkManager />);
     await settle();
+    await switchResults(host, 'unclear');
     await click(buttonNamed('立即重试全部（2）', host));
     await settle();
     expect(server.posts('/api/links/check').filter((body) => !(body as { status_only?: boolean }).status_only))
@@ -531,7 +542,7 @@ describe('链接管理', () => {
     });
     const host = await wrap(<LinkManager />);
     await settle();
-    await click(buttonNamed('检查死链', host));
+    await click(buttonNamed('检查链接', host));
     await settle();
     expect(host.textContent).toContain('清单已过期，请重新检查');
   });

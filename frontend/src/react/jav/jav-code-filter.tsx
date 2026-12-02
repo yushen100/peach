@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button } from '@/components/base/buttons/button';
-import { Input } from '@/components/base/input/input';
+import { SearchField } from '@/components/base/search-field/search-field';
 import { t } from '../../i18n';
 
 function codeKey(value: string) {
@@ -18,7 +18,8 @@ export function JavCodeFilter({ value, onChange }: { value: string; onChange(val
     event.preventDefault();
     if (codeKey(text)) onChange(text.trim());
   }}>
-    <Input size="small" label={label} value={text} onChange={setText} maxLength={80} />
+    <SearchField size="small" label={label} value={text} onChange={setText} maxLength={80}
+      clearLabel={t('catalog:shared.clearSearch')} />
     <div className="flex justify-end gap-2">
       <Button variant="ghost" size="small" type="button" disabled={!value}
         onClick={() => onChange('')}>{t('catalog:shared.clearFilters')}</Button>

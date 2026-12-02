@@ -326,6 +326,9 @@ describe('设计决定：人物与厂牌资料页', () => {
       const choices = page.waitForRequest(request => new URL(request.url()).pathname === '/api/avatar-choices');
       await editor.locator('[data-profile-avatar]').click();
       await editor.getByRole('heading', { name: '更换头像' }).waitFor();
+      const upload = editor.locator('[data-modal-footer="tools"] [data-file-drop]');
+      const uploadBox = await upload.boundingBox();
+      assert.equal(uploadBox?.height, 36);
       assert.equal(new URL((await choices).url()).searchParams.get('kind'), 'performer');
       await page.keyboard.press('Escape');
       await editor.locator('[data-profile-avatar]').waitFor();

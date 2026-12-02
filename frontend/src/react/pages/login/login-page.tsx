@@ -43,7 +43,7 @@ function LoginForm({ data }: { data: PageData }) {
   const token = data.mode === 'legacy' || data.mode === 'denied';
   const [reason, setReason] = useState(data.error || (data.invalid === 'true' ? (token ? WRONG_TOKEN : WRONG_PASSWORD) : ''));
   return (
-    <AuthCard title="Peach">
+    <AuthCard compact title="Peach">
       {data.mode === 'denied' ? <Note tone="warning">{FIRST_ACCESS_DENIED}</Note> : null}
       <form method="post" action={`/login?${new URLSearchParams({ next: data.next || '/' })}`}
         aria-labelledby="auth-card-title" className="flex flex-col gap-6">

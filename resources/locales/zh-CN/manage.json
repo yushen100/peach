@@ -150,6 +150,7 @@
   "customSources": {
     "loadFailed": "自定义采集来源读取失败",
     "addSource": "添加来源",
+    "emptyGuide": "要按番号查询元数据，先添加来源的 HTTPS 地址。启用前可以用一个番号试查。",
     "codeAsIs": "原样",
     "codeFormat": "接口番号格式",
     "codeLowercase": "小写",
@@ -295,6 +296,10 @@
     "statusNotFound": "服务未返回导出任务编号"
   },
   "downloadsPanel": {
+    "allDownloads": "查看全部下载",
+    "reconciliation": "等待更新状态的云下载",
+    "reconciliationEmpty": "当前没有等待更新状态的云下载。",
+    "refreshing": "正在刷新下载任务…",
     "cancelDownload": "取消",
     "channelAlert": "{{detail}}。浏览器添加已暂停，恢复后自动继续",
     "codeUnrecognized": "番号未识别",
@@ -889,6 +894,7 @@
     "uploadFile": "导入文件"
   },
   "stats": {
+    "coverageSummary": "资料覆盖统计",
     "breakdownsLabel": "统计维度",
     "capacityNotFound": "容量未知",
     "climaxCount": "高潮计数",
@@ -906,6 +912,8 @@
     "hasCode": "有番号",
     "hasCreator": "有创作者",
     "hasLabel": "有厂牌",
+    "itemsLoadFailed": "作品列表读取失败",
+    "noMatchingWorks": "没有找到匹配的作品",
     "itemsSeries": "条目",
     "itemsUnit": "个条目",
     "length15to40": "15–40 分钟",
@@ -920,6 +928,11 @@
     "mediumIllustration": "插画",
     "mediumImage": "图片",
     "mediumOther": "其它文件",
+    "missingCode": "无番号",
+    "missingCreator": "无创作者",
+    "missingDuration": "未读取时长",
+    "missingFrames": "未抽帧",
+    "missingStudio": "无厂牌",
     "newFollow": "添加关注",
     "noContentTagsTitle": "还没有内容标签",
     "noLengthHint": "需先读取视频时长。",
@@ -1239,6 +1252,7 @@
     "importHistoryFile": "导入历史文件",
     "importedBookmarks": "导入文件 · {{host}} · {{count, number}} 枚书签",
     "importedHistory": "导入文件 · {{host}} · {{count, number}} 条历史",
+    "uploading": "正在上传口味数据",
     "importing": "正在导入口味数据",
     "last30Days": "最近 30 天",
     "last7Days": "最近 7 天",
@@ -1260,6 +1274,7 @@
     "noSourceHint": "导入或读取浏览记录以查看来源设备。",
     "noSourcesTitle": "还没有数据源",
     "noTopDimension": "尚无主维度",
+    "noBrowsingLeads": "暂无浏览线索",
     "noVisitsHint": "还没有可用于分析的口味网站访问记录。",
     "notEnoughData": "记录还不够",
     "nothingToExplore": "还没有可探索的入口",

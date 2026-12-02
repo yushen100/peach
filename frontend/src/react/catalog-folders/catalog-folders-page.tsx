@@ -8,7 +8,7 @@ import { Breadcrumb, BreadcrumbItem } from '@/components/base/breadcrumb/breadcr
 import { TreeView, TreeViewItem } from '@/components/base/tree-view/tree-view';
 import { Button, ButtonLink } from '@/components/base/buttons/button';
 import { IconButton } from '@/components/base/buttons/icon-button';
-import { Input } from '@/components/base/input/input';
+import { SearchField } from '@/components/base/search-field/search-field';
 import { Checkbox } from '@/components/base/checkbox/checkbox';
 import { isCatalogPath } from '@peach/legacy/core';
 import { errorMessage } from '../../api';
@@ -171,7 +171,7 @@ export function FolderTree({ scope, selected, current, go, reportedError, showVi
   };
   const failed = [roots.error, ...branches.map(branch => branch.error)].find(error => error && error !== reportedError);
   return <section aria-label={t('catalog:catalogFolders.navigation')} className="catalog-folder-navigation flex min-h-0 min-w-0 flex-col gap-3">
-    <Input aria-label={t('catalog:catalogFolders.search')} placeholder={t('catalog:catalogFolders.search')} leadingIcon={RiSearchLine} value={search}
+    <SearchField clearLabel={t('catalog:shared.clearSearch')} aria-label={t('catalog:catalogFolders.search')} placeholder={t('catalog:catalogFolders.search')} value={search}
       onChange={setSearch} size="small" />
     {failed ? <Note tone="error" action={<Button variant="secondary" size="small" onClick={() => { if (roots.error) void roots.refetch(); branches.forEach(branch => { if (branch.error) void branch.refetch() }) }}>{t('catalog:shared.retryNow')}</Button>}>{errorMessage(failed)}</Note> : null}
     <div className="folder-tree-frame relative flex min-h-0 flex-col overflow-hidden rounded-3xl"><div ref={scroll} className="folder-tree-scroller">

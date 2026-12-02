@@ -171,6 +171,25 @@ describe('作品详情岛', () => {
     } finally { release(); await opened.close() }
   });
 
+  for (const viewport of VIEWPORTS) it(`封面上传按钮与提示完整落在拖放区内（${viewport.name}）`, async () => {
+    const opened = await openItemPage(browser, `/assets/${ITEM.plain}`, viewport);
+    try {
+      const { page } = opened;
+      await page.locator('#stage [data-item-edit-open]').click();
+      const drop = page.locator('[data-edit-cover] [data-file-drop]');
+      await drop.waitFor();
+      const contained = await drop.evaluate(zone => {
+        const frame = zone.getBoundingClientRect();
+        return [...zone.children].every(child => {
+          const box = child.getBoundingClientRect();
+          return box.left >= frame.left && box.right <= frame.right + 1
+            && box.top >= frame.top && box.bottom <= frame.bottom + 1;
+        });
+      });
+      assert.ok(contained);
+    } finally { await opened.close() }
+  });
+
   for (const viewport of VIEWPORTS) it(`本地标签选择器复用覆盖式滚动条（${viewport.name}）`, async () => {
     const opened = await openItemPage(browser, `/assets/${ITEM.plain}`, viewport);
     try {

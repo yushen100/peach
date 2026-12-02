@@ -621,7 +621,7 @@
         "note": "Review these files individually before archiving or deleting them"
       },
       "records": {
-        "description": "Resume points, auto-repair receipts, review lists, and archives",
+        "description": "Resume unfinished tasks and view automatic repair results, review lists, and archives",
         "label": "Task & review records",
         "note": "Task progress and unfinished review decisions are lost"
       },
@@ -2099,7 +2099,7 @@
     },
     "upgradeRepairs": {
       "invalidReceipt": "The post-update processing record is invalid",
-      "noDanglingReceipt": "No receipt for the dangling candidate repair",
+      "noDanglingReceipt": "No record of repairing candidate data with missing links",
       "integrityFailed": "The database integrity check failed while updating existing metadata",
       "foreignKeyFailed": "The relationship check failed while updating existing metadata",
       "receiptNeedsPrepare": "The post-update processing record needs to be prepared again. Try again",
@@ -3615,7 +3615,7 @@
         "link": "Open push settings"
       },
       "downloads": {
-        "title": "Couldn't reconcile {{count}} cloud download tasks for now",
+        "title": "Couldn't update the status of {{count}} cloud downloads",
         "link": "View cloud downloads"
       },
       "followSchedule": {

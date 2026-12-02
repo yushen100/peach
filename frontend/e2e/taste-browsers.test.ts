@@ -85,6 +85,14 @@ describe('口味浏览器来源', () => {
         await route.fulfill({ json: { removed: 1284, dashboard: data() } });
       });
       await page.reload(); await settle(page);
+      const tabs = page.getByRole('tab', { name: '浏览器记录', exact: true }).locator('..');
+      const drop = page.getByRole('group', { name: '导入历史文件', exact: true });
+      const range = page.getByRole('button', { name: /全部时间/ }).first();
+      const controls = await Promise.all([tabs, range, drop].map(control => control.boundingBox()));
+      const [track] = controls;
+      assert.ok(track && controls.every(control => control?.height === track.height));
+      if (!viewport.mobile) assert.ok(controls.every(control => control?.y === track.y));
+      await page.getByText('暂无浏览线索', { exact: true }).waitFor();
       await page.getByRole('button', { name: '更多取得浏览记录的方式', exact: true }).click();
       const chooser = page.waitForEvent('filechooser');
       await page.getByRole('button', { name: '导入书签文件', exact: true }).click();

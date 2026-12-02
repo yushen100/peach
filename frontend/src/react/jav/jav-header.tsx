@@ -9,11 +9,12 @@ import type { SuggestOption } from '../follow-manage/follow-search';
 import { JAV_SEARCH_LABELS } from './jav-navigation';
 import { SortableBoardTabs } from '../components/navigation-order';
 import { IndexSearch } from '../index/index-search';
+import { TableToolbar } from '../components/table-toolbar';
 import { FilterSearch } from '../components/filter-glass';
 import { t } from '../../i18n';
 
 /** 页头一行：标题、分区自己的筛选框（同名册页的 `IndexSearch`，靠右）、查找资源。有筛选浮层的分区
- *  查找在浮层里（`JavGlassSearch`），不传；馆藏用目录那条浮层的。 */
+ *  查找在浮层里（`JavSectionSearch`），不传；馆藏用目录那条浮层的。 */
 export function JavHeader({ tab, navigate, find, search }: {
   tab: string; navigate(path: string): void; find(): void; search?: ReactNode;
 }) {
@@ -42,11 +43,21 @@ const NO_SUGGEST = async () => [] as SuggestOption[];
 /** 没有筛选浮层的分区，查找留在页头。 */
 const HEADER_SEARCH = new Set(['wants']);
 
-/** 新作、发现、在线目录浮层下排的查找：词就是地址里的 `q`，候选同原来页头那一枚。 */
-export function JavGlassSearch({ tab }: { tab: string }) {
+/** 同一分区的卡片和表格共用地址中的查询词与候选。 */
+export function JavSectionSearch({ tab, inTable = false }: { tab: string; inTable?: boolean }) {
   const shown = useJavAddress();
-  return <FilterSearch label={JAV_SEARCH_LABELS[tab] || ''} value={new URLSearchParams(shown.search).get('q') || ''}
-    onQuery={q => writeJavQuery({ q })} suggest={JAV_SUGGEST[tab] ? { key: `jav-${tab}`, load: JAV_SUGGEST[tab]! } : undefined} />;
+  const props = { label: JAV_SEARCH_LABELS[tab] || '', value: new URLSearchParams(shown.search).get('q') || '',
+    onQuery: (q: string) => writeJavQuery({ q }), suggest: JAV_SUGGEST[tab] ? { key: `jav-${tab}`, load: JAV_SUGGEST[tab]! } : undefined };
+  return inTable ? <IndexSearch fullWidth {...props} /> : <FilterSearch {...props} />;
+}
+
+export function JavTableToolbar({ tab, children }: { tab: 'online' | 'releases' | 'discover'; children: ReactNode }) {
+  const key = tab === 'releases' ? 'javTabs.newReleases' : tab === 'discover' ? 'javTabs.discover' : 'javTabs.online';
+  const label = t(`catalog:${key}`);
+  return <TableToolbar responsive label={t('shell:dataTable.toolbar', { label })}
+    heading={<span data-copy-key={`catalog.${key}`}>{label}</span>} search={<JavSectionSearch inTable tab={tab} />}>
+    <div data-toolbar-actions="">{children}</div>
+  </TableToolbar>;
 }
 
 /** 五个分区共用的常驻页头：换分区时这一棵不拆，页签的选中底板从上一格滑到下一格，标题原地不动。

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ClipboardEventHandler, type DragEvent } from 'react';
+import { fileDropHandlers } from '../../core/file-drop';
+import { useEffect, useRef, useState, type ClipboardEventHandler } from 'react';
 import { RiCloseLine, RiFileTextLine, RiVideoLine } from '@remixicon/react';
 import { Button } from '@/components/base/buttons/button';
 import { encodeFile, IMAGE_BYTES } from '../feedback/capture';
@@ -85,7 +86,6 @@ export function useAssistantAttachment(disabled: boolean) {
   const [error, setError] = useState('');
   const input = useRef<HTMLInputElement>(null);
   const active = useRef<AbortController | null>(null);
-  const dragDepth = useRef(0);
   useEffect(() => () => active.current?.abort(), []);
   useEffect(() => {
     if (!file) return;
@@ -94,7 +94,6 @@ export function useAssistantAttachment(disabled: boolean) {
   }, [file]);
   useEffect(() => {
     if (disabled) {
-      dragDepth.current = 0;
       setDragging(false);
     }
   }, [disabled]);
@@ -148,32 +147,10 @@ export function useAssistantAttachment(disabled: boolean) {
     if (files.length > 1) setError(copy('oneFile'));
     else void attach(files[0]);
   };
-  const hasFiles = (event: DragEvent) => event.dataTransfer.types.includes('Files');
-  const dropTarget = {
-    onDragEnter(event: DragEvent<HTMLDivElement>) {
-      if (!hasFiles(event)) return;
-      event.preventDefault();
-      if (!disabled && ++dragDepth.current === 1) setDragging(true);
-    },
-    onDragOver(event: DragEvent<HTMLDivElement>) {
-      if (!hasFiles(event)) return;
-      event.preventDefault();
-      event.dataTransfer.dropEffect = disabled ? 'none' : 'copy';
-    },
-    onDragLeave() {
-      if (dragDepth.current && --dragDepth.current === 0) setDragging(false);
-    },
-    onDrop(event: DragEvent<HTMLDivElement>) {
-      const files = event.dataTransfer.files;
-      if (!files.length && !hasFiles(event)) return;
-      event.preventDefault();
-      dragDepth.current = 0;
-      setDragging(false);
-      if (disabled) return;
-      if (files.length > 1) setError(copy('oneFile'));
-      else if (files.length) void attach(files[0]);
-    },
-  };
+  const dropTarget = fileDropHandlers(disabled, setDragging, files => {
+    if (files.length === 1) void attach(files[0]);
+    else setError(copy('oneFile'));
+  });
   const fileInput = <input ref={input} type="file" accept={accept} hidden aria-label={copy('add')}
     onChange={event => {
       const [selected] = event.currentTarget.files ?? [];

@@ -120,6 +120,7 @@ export function SearchComposer({ query, setQuery, busy, stop, submit, conditions
   const prompt = assistantCopy(fixedTask ? 'fixedTaskInput' : 'prompt');
   const preview = attachment?.preview;
   return <div className="relative flex min-w-0 flex-col gap-1.5" {...attachment?.dropTarget}
+    data-file-drop={attachment ? '' : undefined} data-drop-target={attachment?.dragging || undefined}
     data-ai-attachment-target={attachment ? '' : undefined} data-dragging={attachment?.dragging || undefined}>
     <div data-ai-search-composer-motion={loading ? 'active' : 'idle'}>
       <ComposerLoader active={loading} radius={preview ? 24 : undefined}>

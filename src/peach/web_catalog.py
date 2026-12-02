@@ -563,6 +563,11 @@ def catalog_filter(contract: WebContract, args):
     translation_where, translation_par = _translation_filter(_catalog_filter_values(args, "translation_missing"), trash)
     where += translation_where
     par += translation_par
+    table_query = (args.get("table_q") or "").strip()
+    if table_query:
+        condition, values = _catalog_keyword_filter(contract, table_query)
+        where.append(condition)
+        par.extend(values)
     queries = _catalog_filter_values(args, "q")
     if queries:
         terms = [_catalog_keyword_filter(contract, query.strip()) for query in queries]
@@ -663,16 +668,7 @@ def q_items(contract: WebContract, args, *, playback_queue=False, assignment=Fal
     off = max(0, int(args.get("offset", 0)))
     include_total = args.get("count", "1") != "0"
     fetch_limit = lim if include_total else lim + 1
-    sql = ("SELECT a.id,a.location,a.path,a.name,a.catalog_title,a.original_title,a.medium,"
-           "a.creator,a.studio,a.code,a.release_date,a.size,"
-           "a.duration,a.width,a.height,a.ctx_length,a.ctx_orient,a.snapshot_path,"
-           f"a.play_count,{_FIRST_SEEN_UTC} AS first_seen,a.last_played,a.leave_ratio,a.feedback,"
-           "a.disposal,a.disposal_reason,a.rating,a.o_count,"
-           "a.play_seconds,a.max_reached,a.seek_count,a.region,"
-           f"{EFFECTIVE_REGION_SQL} AS effective_region,"
-           "EXISTS(SELECT 1 FROM watch_queue w WHERE w.asset_id=a.id "
-           f"AND w.profile_id='{DEFAULT_PROFILE_ID}') AS watch_later "
-           "FROM asset a WHERE " + " AND ".join(where) + f" ORDER BY {order} LIMIT ? OFFSET ?")
+    sql = CATALOG_LIST_SELECT + "FROM asset a WHERE " + " AND ".join(where) + f" ORDER BY {order} LIMIT ? OFFSET ?"
     with contract.read_connection() as c:
         rows = [dict(r) for r in c.execute(sql, par + [fetch_limit, off])]
         has_more = len(rows) > lim if not include_total else None
@@ -681,6 +677,16 @@ def q_items(contract: WebContract, args, *, playback_queue=False, assignment=Fal
         # 为它单独再发一次请求只是把同一条 WHERE 又跑一遍。
         cnt, total_bytes, work_total = (
             _catalog_totals(contract, where, par, args) if include_total else (None, None, None))
+    attach_catalog_list_fields(contract, rows, assignment=assignment)
+    shown = orientation_member(args)
+    attach_multipart_groups(contract, rows, shown)
+    attach_edition_groups(contract, rows, shown)
+    return {"total": cnt, "work_total": work_total, "bytes": total_bytes, "items": rows, "has_more": has_more}
+
+def attach_catalog_list_fields(contract: WebContract, rows: list[dict], *, assignment=False) -> None:
+    """首页、统计等清单共用逐文件的封面、归属和人员投影。"""
+    if not rows:
+        return
     attach_catalog_card_identity(contract, rows)
     sources = dict(_download_source_names(contract))
     for r in rows:
@@ -696,10 +702,7 @@ def q_items(contract: WebContract, args, *, playback_queue=False, assignment=Fal
         if assignment and path:
             r["file_path"] = path
     attach_saved_follow_cards(contract, rows)
-    shown = orientation_member(args)
-    attach_multipart_groups(contract, rows, shown)
-    attach_edition_groups(contract, rows, shown)
-    return {"total": cnt, "work_total": work_total, "bytes": total_bytes, "items": rows, "has_more": has_more}
+
 
 def attach_catalog_card_identity(contract: WebContract, rows: list[dict]) -> None:
     """批量投影馆藏卡片的署名和经过隐藏规则筛选的摘要标签。"""
@@ -1636,6 +1639,17 @@ def effective_region_sql(alias: str = "a") -> str:
 
 
 EFFECTIVE_REGION_SQL = effective_region_sql()
+
+CATALOG_LIST_SELECT = (
+    "SELECT a.id,a.location,a.path,a.name,a.catalog_title,a.original_title,a.medium,"
+    "a.creator,a.studio,a.code,a.release_date,a.size,"
+    "a.duration,a.width,a.height,a.ctx_length,a.ctx_orient,a.snapshot_path,"
+    f"a.play_count,{_FIRST_SEEN_UTC} AS first_seen,a.last_played,a.leave_ratio,a.feedback,"
+    "a.disposal,a.disposal_reason,a.rating,a.o_count,"
+    "a.play_seconds,a.max_reached,a.seek_count,a.region,"
+    f"{EFFECTIVE_REGION_SQL} AS effective_region,"
+    "EXISTS(SELECT 1 FROM watch_queue w WHERE w.asset_id=a.id "
+    f"AND w.profile_id='{DEFAULT_PROFILE_ID}') AS watch_later ")
 
 #: JAV 语境下的资产过滤片段。历史缺连字符编号先规范化，但仍必须再有发行证据；
 #: 否则 RAIKUN325 这类账号和 JI-103 creator clip 会混入。FC2 单独保留。

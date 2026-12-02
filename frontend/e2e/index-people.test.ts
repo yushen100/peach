@@ -272,6 +272,61 @@ describe('本地与在线艺人共用名册布局', () => {
       assert.deepEqual(opened.problems, []);
     } finally { await opened.close() }
   });
+  it('名册补全等待首批别名，回车按所选名称过滤，空结果保持收起', { timeout: 60_000 }, async () => {
+    const opened = await visit(browser, '/performers', VIEWPORTS[0]);
+    let release = () => {};
+    const pending = new Promise<void>(resolve => { release = resolve });
+    try {
+      const page = opened.page;
+      await page.route('**/api/suggest?**', async route => {
+        const q = new URL(route.request().url()).searchParams.get('q');
+        await pending;
+        const items = q === 'alias' ? [{ value: '杏子', matched: 'alias', n: 12, entity_id: 701 }] : [];
+        await route.fulfill({ json: { groups: [{ kind: 'performer', items }] } });
+      });
+      const input = page.locator('#index [data-index-search] input[role="combobox"]');
+      const toggle = page.locator('#index [data-index-search] button[aria-haspopup="listbox"]');
+      await input.waitFor();
+      assert.equal(await toggle.isVisible(), false);
+      const requested = page.waitForRequest(request => {
+        const url = new URL(request.url());
+        return url.pathname === '/api/suggest' && url.searchParams.get('q') === 'alias';
+      });
+      await input.fill('alias');
+      await requested;
+      assert.equal(await input.getAttribute('aria-expanded'), 'false');
+      assert.equal(await toggle.isVisible(), false);
+      release();
+      const option = page.locator('[data-trigger="ComboBox"] [role="option"]');
+      await option.waitFor();
+      assert.equal(await toggle.isVisible(), true);
+      assert.match(await option.innerText(), /alias/);
+      assert.equal(await option.locator('[data-column-filter-avatar]').count(), 1);
+      await input.press('ArrowDown');
+      await input.press('Tab');
+      await option.waitFor({ state: 'hidden' });
+      assert.equal(await input.inputValue(), 'alias');
+      await input.focus();
+      await option.waitFor();
+      await input.press('Escape');
+      await option.waitFor({ state: 'hidden' });
+      assert.equal(await input.inputValue(), 'alias');
+      await input.press('ArrowDown');
+      await page.waitForFunction(() => !!document.querySelector('#index [role="combobox"]')?.getAttribute('aria-activedescendant'));
+      await input.press('Enter');
+      await page.waitForURL(url => url.searchParams.get('q') === '杏子');
+      assert.equal(await input.inputValue(), '杏子');
+      const empty = page.waitForResponse(response => {
+        const url = new URL(response.url());
+        return url.pathname === '/api/suggest' && url.searchParams.get('q') === 'absent';
+      });
+      await input.fill('absent');
+      await empty;
+      assert.equal(await toggle.isVisible(), false);
+      await input.press('ArrowDown');
+      assert.equal(await input.getAttribute('aria-expanded'), 'false');
+    } finally { release(); await opened.close() }
+  });
   it('名册过滤框在手机上弹出的软键盘回车键标成「搜索」', { timeout: 60_000 }, async () => {
     const opened = await visit(browser, '/performers', VIEWPORTS[1]);
     let release = () => {};

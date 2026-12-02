@@ -1,3 +1,6 @@
+import { FileDropArea } from '../components/file-drop-field';
+import type { UploadReading } from '../../api';
+import { UploadProgress } from '../components/upload-progress';
 /* 详情标题旁的「编辑资料」：一个弹层改完这部片的字段、归属和标签，点保存一次写进账本（ADR-0165）。
  *
  * 弹层沿用 `formModal`：遮罩、焦点、Escape 和失败时原因留在原位都由它给，这里只画字段。
@@ -152,6 +155,7 @@ export function ItemEditDialog({ item, helpers, close, onSaved, suggestion }: {
     return { ...before, text: { ...before.text, ...text },
       studio: studio && !sameChoice(before.studio, { name: studio, id: null }) ? { name: studio, id: null } : before.studio };
   });
+  const [transfer, setTransfer] = useState<UploadReading | null>(null);
   const draft = useRef(initial);
   const [view, setView] = useState<{ host: Element; dialog: FormDialog } | null>(null);
   useEffect(() => {
@@ -166,7 +170,10 @@ export function ItemEditDialog({ item, helpers, close, onSaved, suggestion }: {
         const cover = draft.current.cover;
         let saved: { item: DetailItem } | null = null;
         if (cover.kind === 'image') {
-          saved = await apiSendBytes<{ item: DetailItem }>(`${ITEM_COVER_URL}?id=${opened.id}&origin=${cover.origin}`, cover.blob);
+          setTransfer({ loaded: 0, total: cover.blob.size, sent: false });
+          try {
+            saved = await apiSendBytes<{ item: DetailItem }>(`${ITEM_COVER_URL}?id=${opened.id}&origin=${cover.origin}`, cover.blob, undefined, setTransfer);
+          } finally { setTransfer(null) }
         } else if (cover.kind === 'restore') {
           saved = await apiSend<{ item: DetailItem }>(`${ITEM_COVER_URL}/restore`, { id: opened.id });
         }
@@ -190,6 +197,7 @@ export function ItemEditDialog({ item, helpers, close, onSaved, suggestion }: {
   return view ? createPortal(<UNSAFE_PortalProvider getContainer={() => overlayHost(view.dialog.dialog)}>
     <EditFields item={given.current.item} helpers={helpers} initial={initial}
       update={value => { draft.current = value }} />
+    {transfer && <UploadProgress reading={transfer} />}
   </UNSAFE_PortalProvider>, view.host) : null;
 }
 
@@ -331,9 +339,12 @@ function CoverRow({ item, value, onChange }: { item: DetailItem; value: CoverDra
           </span>
             : <span data-cover-preview="">{value.kind === 'image' ? <img src={value.url} alt="" /> : <Glyph name="image-off" />}</span>}
           <div data-cover-actions="">
+            <FileDropArea label={t('catalog:itemEdit.coverUpload')} accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+              onFile={chosen => image(chosen, 'upload')}>
+              <Button variant="secondary" size="small" data-cover-upload="" onClick={() => file.current?.click()}>{t('catalog:itemEdit.coverUpload')}</Button>
+            </FileDropArea>
             <div data-cover-buttons="">
               {current ? <ItemCoverCrop item={current} labelled onSaved={setPosterBox} /> : null}
-              <Button variant="secondary" size="small" data-cover-upload="" onClick={() => file.current?.click()}>{t('catalog:itemEdit.coverUpload')}</Button>
               <Button variant="secondary" size="small" data-cover-frame="" onClick={() => {
                 playerFrame().then(blob => image(blob, 'frame'), error => setFailure(error instanceof Error ? error.message : String(error)));
               }}>{t('catalog:itemEdit.coverFrame')}</Button>

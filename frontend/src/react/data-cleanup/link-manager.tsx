@@ -8,7 +8,8 @@
  * 链接本身好好的。混成一张会让人顺手把好链接一起删掉，所以「地址已失效」和「本次未
  * 访问成功」各占一张，只有前一张接得上删除。 */
 import { useEffect, useState, type ReactNode } from 'react';
-import { RiDeleteBinLine, RiExternalLinkLine, RiFileCopyLine, RiRefreshLine } from '@remixicon/react';
+import { RiCheckboxCircleLine, RiExternalLinkLine, RiFileCopyLine, RiLink, RiRefreshLine } from '@remixicon/react';
+import { DeleteIcon } from '../components/action-icons';
 import { useQuery } from '@tanstack/react-query';
 import { entityPath, esc, firstGrapheme } from '@peach/legacy/core';
 import { entityFaceImg } from '@peach/card-art';
@@ -24,9 +25,11 @@ import { useBackgroundJob } from '../background-job';
 import { runBulkAction, type BulkAction } from '../components/bulk-action';
 import { DataTable, type DataColumn } from '../components/data-table';
 import type { DockAction } from '../components/selection-dock';
-import {
-  Fieldset, FieldsetTitle, RESULT_PANEL, RESULT_SECTION,
-} from '../components/fieldset';
+import { BoardTabs, TabCount } from '../components/board-tabs';
+import { SnapshotStat } from '../components/snapshot-stat';
+import { EmptyState } from '../components/empty-state';
+import { cardClass } from '../components/card';
+import { LINK_OVERVIEW_LAYOUT, LINK_SUMMARY_WIDTH } from '../../cleanup-tool-skeletons';
 import { Note } from '../components/note';
 import { SiteMark } from '../components/site-mark';
 import { ColumnFilterAvatar } from '../components/column-filter-avatar';
@@ -55,18 +58,6 @@ const UNCLEAR_HINT = t('cleanup:links.unclearHint');
 const PRUNE_HINT = t('cleanup:links.pruneHint');
 
 const count = (value: number | undefined) => Number(value || 0).toLocaleString();
-
-/** 一格读数：名目、数字、可选的一句注。每一类各占一格：挤成一行时标签和数字之间只剩
- *  间隔点，数字归谁全靠猜。 */
-function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-0.5">
-      <span className="text-caption-1-regular text-text-secondary">{label}</span>
-      <b className="text-title-2-medium tabular-nums text-text-primary">{value}</b>
-      {note ? <small className="text-caption-1-regular text-text-secondary">{note}</small> : null}
-    </div>
-  );
-}
 
 function LinkTable(
   { title, items, hint, picked, onPick, actions, controls, retry, retrying, footer, confirmed = false }:
@@ -124,9 +115,10 @@ function LinkTable(
       </a> },
   ];
   return (
-    <div className={RESULT_SECTION} data-link-results={confirmed ? 'gone' : 'unclear'}>
+    <div className="min-w-0" data-link-results={confirmed ? 'gone' : 'unclear'}>
       <DataTable preferenceId={confirmed ? 'links-dead' : 'links-unreached'} label={title} items={items} columns={columns} rowId={(item) => String(item.id)}
-        description={hint} unit={t('cleanup:links.unit')} panel={false} footerActions={footer}
+        searchText={item => [item.entity, linkLabel(item.label), item.url].join(' ')}
+        description={hint} unit={t('cleanup:links.unit')} footerActions={footer}
         rowLabel={(item) => t('cleanup:links.rowLabel', { entity: item.entity, link: linkLabel(item.label) || item.url })}
         selected={picked.map(String)} onSelected={(ids) => onPick(ids.map(Number))}
         contextOperations={(item) => [
@@ -141,6 +133,7 @@ function LinkTable(
 
 export function LinkManager() {
   const stats = useQuery({ queryKey: LINKS_KEY, queryFn: ({ signal }) => fetchLinkStats(signal) });
+  const [group, setGroup] = useState<'gone' | 'unclear' | null>(null);
   const [picked, setPicked] = useState<number[]>([]);
   const [gonePicked, setGonePicked] = useState<number[]>([]);
   const prune = useBackgroundJob<LinkPruneState, { checkId: string; ids?: number[] }>({
@@ -163,7 +156,7 @@ export function LinkManager() {
 
   const state = check.job;
   const checkId = state?.check_id ?? '';
-  useEffect(() => { setPicked([]); setGonePicked([]) }, [checkId]);
+  useEffect(() => { setPicked([]); setGonePicked([]); setGroup(null) }, [checkId]);
 
   const running = check.running || check.start.isPending;
   const removing = prune.running || prune.start.isPending;
@@ -172,13 +165,14 @@ export function LinkManager() {
   const done = state?.status === 'complete';
   const gone = state?.gone ?? [];
   const unclear = state?.unclear ?? [];
+  const active = group ?? (gone.length ? 'gone' : 'unclear');
   const retryable = done ? unclear : [];
   const selectedRetryable = retryable.filter((item) => picked.includes(item.id)).map((item) => item.id);
   const info = stats.data;
   const hosts = (info?.top_hosts ?? []).slice(0, 3);
 
   const run = (retry?: readonly number[]) => {
-    if (!actionsReady || running || (retry && !retry.length)) return;
+    if (!actionsReady || running || removing || (retry && !retry.length)) return;
     check.start.mutate(retry ? { retry, checkId } : {});
   };
   /* 删除是一趟后台任务，结论由任务那块回执说；删了撤不回，弹窗写明。`all` 时不带 id，删整份清单。 */
@@ -191,7 +185,7 @@ export function LinkManager() {
   });
   const host = { receipt: () => {} };
   const removeAll = () => {
-    if (!actionsReady || removing || !gone.length) return;
+    if (!actionsReady || running || removing || !gone.length) return;
     void runBulkAction(removeGone(t('cleanup:links.deleteDead'), true), gone, host);
   };
 
@@ -233,74 +227,100 @@ export function LinkManager() {
     </>;
     const pickedLabel = t('cleanup:links.retrySelected', { count: selectedRetryable.length });
     result = done || gone.length || unclear.length ? (
-      <div className={RESULT_PANEL}>
+      <div className="flex min-w-0 flex-col gap-3">
         {pruned?.status === 'complete' ? <Note tone="success" title={t('cleanup:links.pruneDone')}>{pruneText(pruned)}</Note> : null}
-        <LinkTable title={t('cleanup:links.dead')} items={gone} hint={GONE_HINT} picked={gonePicked} onPick={setGonePicked} confirmed
-          footer={done && gone.length ? <>
-            <p className="mr-auto min-w-0 text-caption-1-regular text-text-secondary">{PRUNE_HINT}</p>
-            <Button variant="secondary" {...busyProps(removing)} onClick={removeAll}>
-              {t('cleanup:links.deleteDeadCount', { count: gone.length })}
-            </Button>
-          </> : null}
-          actions={(chosen) => [{ action: removeGone(t('cleanup:links.deleteSelected', { count: chosen.length })),
-            items: chosen, host, disabled: !done || removing,
-            rowAction: { label: t('cleanup:links.deleteDead'), icon: RiDeleteBinLine } }]} />
-        <LinkTable title={t('cleanup:links.unreached')} items={unclear} hint={UNCLEAR_HINT}
-          picked={picked} onPick={setPicked} retry={done ? id => run([id]) : undefined} retrying={running} footer={retryable.length
-            ? <Button variant="primary" leadingIcon={RETRY} {...busyProps(running)}
-                onClick={() => run(retryable.map((item) => item.id))}>{t('cleanup:links.retryAll', { count: retryable.length })}</Button>
-            : null}
-          controls={retryable.length
-            ? <Button variant="secondary" leadingIcon={RETRY} disabled={!selectedRetryable.length} {...busyProps(running)}
-                onClick={() => run(selectedRetryable)}>{pickedLabel}</Button>
-            : null} />
-        {done && !gone.length && !unclear.length
-          ? <p className={`${RESULT_SECTION} text-body-regular text-notification-success-foreground`}>{t('cleanup:links.allReachable')}</p>
-          : null}
+        {gone.length || unclear.length ? <>
+          <BoardTabs<'gone' | 'unclear'> label={t('cleanup:links.columnResult')} panelPrefix="link-results"
+            className="self-start max-w-full" value={active} onChange={setGroup}
+            tabs={[
+              { value: 'gone', label: t('cleanup:links.dead'), badge: <TabCount value={gone.length} /> },
+              { value: 'unclear', label: t('cleanup:links.unreached'), badge: <TabCount value={unclear.length} /> },
+            ]} />
+          <div role="tabpanel" id="link-results-panel-gone" aria-labelledby="link-results-tab-gone" hidden={active !== 'gone'}>
+            {active === 'gone' && (gone.length ? (
+              <LinkTable title={t('cleanup:links.dead')} items={gone} hint={GONE_HINT}
+                picked={gonePicked} onPick={setGonePicked} confirmed
+                footer={done && <>
+                  <p className="mr-auto min-w-0 text-caption-1-regular text-text-secondary">{PRUNE_HINT}</p>
+                  <Button variant="secondary" disabled={!actionsReady || running} {...busyProps(removing)} onClick={removeAll}>
+                    {t('cleanup:links.deleteDeadCount', { count: gone.length })}
+                  </Button>
+                </>}
+                actions={(chosen) => [{ action: removeGone(t('cleanup:links.deleteSelected', { count: chosen.length })),
+                  items: chosen, host, disabled: !actionsReady || !done || running || removing,
+                  rowAction: { label: t('cleanup:links.deleteDead'), icon: DeleteIcon } }]} />
+            ) : <EmptyState size="compact" icon={RiCheckboxCircleLine} title={t('cleanup:links.noDead')}>{null}</EmptyState>)}
+          </div>
+          <div role="tabpanel" id="link-results-panel-unclear" aria-labelledby="link-results-tab-unclear" hidden={active !== 'unclear'}>
+            {active === 'unclear' && (unclear.length ? (
+              <LinkTable title={t('cleanup:links.unreached')} items={unclear} hint={UNCLEAR_HINT} picked={picked} onPick={setPicked}
+                retry={done ? id => run([id]) : undefined} retrying={!actionsReady || running || removing}
+                footer={retryable.length > 0 && (
+                  <Button variant="primary" leadingIcon={RETRY} disabled={!actionsReady || removing} {...busyProps(running)}
+                    onClick={() => run(retryable.map((item) => item.id))}>{t('cleanup:links.retryAll', { count: retryable.length })}</Button>
+                )}
+                controls={retryable.length > 0 && (
+                  <Button variant="secondary" leadingIcon={RETRY} disabled={!actionsReady || removing || !selectedRetryable.length}
+                    {...busyProps(running)} onClick={() => run(selectedRetryable)}>{pickedLabel}</Button>
+                )} />
+            ) : <EmptyState size="compact" icon={RiCheckboxCircleLine} title={t('cleanup:links.noRetry')}>{null}</EmptyState>)}
+          </div>
+        </> : done && !pruned ? <EmptyState size="compact" icon={state.total ? RiCheckboxCircleLine : RiLink}
+          title={state.total ? t('cleanup:links.checkClear') : t('cleanup:links.nothingChecked')}>
+          {state.total ? checkLine(state) : null}
+        </EmptyState> : null}
       </div>
     ) : null;
   }
 
+  if (!result && state?.status === 'idle' && info) {
+    result = <EmptyState size="compact" icon={RiLink}
+      title={info.total ? t('cleanup:links.notChecked') : t('cleanup:links.noLinks')}>
+      {info.total ? t('cleanup:links.notCheckedHint') : null}
+    </EmptyState>;
+  }
+
   return (
-    <section id="link-manager" aria-labelledby="link-manager-title" className="flex scroll-mt-20 flex-col gap-4">
-      <Fieldset layout="stack" labelledBy="link-manager-title" footer={
-        <Button data-link-check="" leadingIcon={LinkCheckIcon} disabled={!actionsReady} {...busyProps(running)} onClick={() => run()}>
+    <section id="link-manager" aria-labelledby="link-manager-title" className="flex min-w-0 scroll-mt-20 flex-col gap-4">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="link-manager-title" data-copy-key="cleanup.tools.links" data-link-page-heading="">{t('cleanup:tools.links')}</h2>
+        <Button data-link-check="" leadingIcon={LinkCheckIcon} disabled={!actionsReady || removing || info?.total === 0}
+          {...busyProps(running)} onClick={() => run()}>
           {running ? t('cleanup:links.checking') : done ? t('cleanup:links.checkAgain') : t('cleanup:links.checkLinks')}
         </Button>
-      }>
-        <FieldsetTitle id="link-manager-title" gap="small">{t('cleanup:tools.links')}</FieldsetTitle>
-        {prune.query.isError ? <QueryErrorNote titleKey="cleanup:links.pruneStatusFailed" query={prune.query} /> : null}
-        {stats.isError
-          ? <QueryErrorNote titleKey="cleanup:links.statsLoadFailed" query={stats} />
-          : info
-            ? <>
-                <div className="link-stat-grid mt-4 gap-x-8 gap-y-3">
-                  <Stat label={t('cleanup:links.totalLinks')} value={count(info.total)}
-                    note={t('cleanup:links.entitySpread', { count: Number(info.entities || 0) })} />
-                  {Object.entries(info.by_kind ?? {}).map(([kind, value]) => (
-                    <Stat key={kind} label={LINK_KINDS[kind] || kind} value={count(value)} />
-                  ))}
-                </div>
-                {hosts.length
-                  ? <div className="mt-4 flex min-w-0 flex-col gap-0.5">
-                      <span className="text-caption-1-regular text-text-secondary">{t('cleanup:links.topSites')}</span>
-                      <div className="flex min-w-0 flex-wrap gap-x-5 gap-y-2">
-                        {hosts.map(([host, n]) => <span key={host} data-top-host="" className="inline-flex min-w-0 max-w-full items-center gap-1.5">
-                          <a href={`https://${host}`} target="_blank" rel="noopener noreferrer"
-                            className="inline-flex min-w-0 items-center gap-1.5 text-body-2-medium text-text-primary">
-                            <SiteMark linkId={info.top_host_link_ids?.[host]} /><span className="min-w-0 wrap-anywhere">{host}</span>
-                            <RiExternalLinkLine aria-hidden className="size-(--icon-inline) shrink-0" />
-                          </a>
-                          <Chip variant="caption" color="neutral"><span className="tabular-nums">{count(n)}</span></Chip>
-                        </span>)}
-                      </div>
-                    </div>
-                  : null}
-              </>
-            : null}
-        <div aria-live="polite" className="mt-4 flex flex-col gap-3 empty:hidden">{progress}</div>
-      </Fieldset>
-      <div aria-live="polite" className="empty:hidden">{result}</div>
+      </header>
+      {prune.query.isError && <QueryErrorNote titleKey="cleanup:links.pruneStatusFailed" query={prune.query} />}
+      {stats.isError ? <QueryErrorNote titleKey="cleanup:links.statsLoadFailed" query={stats} /> : info && (
+        <div className={LINK_OVERVIEW_LAYOUT}>
+          <div className={LINK_SUMMARY_WIDTH}><SnapshotStat icon={RiLink} label={t('cleanup:links.totalLinks')} figure={count(info.total)}
+            meta={t('cleanup:links.entitySpread', { count: info.entities })} /></div>
+          {(Object.keys(info.by_kind).length > 0 || hosts.length > 0) && <div className={cardClass({ className: 'flex min-w-0 flex-1 flex-col justify-center gap-3' })}>
+            {Object.keys(info.by_kind).length > 0 && <section>
+              <h3 data-copy-key="cleanup.links.types" className="mb-2 text-body-2-medium text-text-secondary">{t('cleanup:links.types')}</h3>
+              <ul aria-label={t('cleanup:links.types')} className="flex flex-wrap gap-x-5 gap-y-2">
+                {Object.entries(info.by_kind).map(([kind, value]) => <li key={kind} className="inline-flex items-center gap-1.5 text-body-2-medium">
+                  {LINK_KINDS[kind] || kind}<Chip variant="caption" color="neutral">{count(value)}</Chip>
+                </li>)}
+              </ul>
+            </section>}
+            {hosts.length > 0 && <section>
+              <h3 data-copy-key="cleanup.links.topSites" className="mb-2 text-body-2-medium text-text-secondary">{t('cleanup:links.topSites')}</h3>
+              <ul className="flex min-w-0 flex-wrap gap-x-5 gap-y-2">
+                {hosts.map(([host, n]) => <li key={host} data-top-host="" className="inline-flex min-w-0 max-w-full items-center gap-1.5">
+                  <a href={`https://${host}`} target="_blank" rel="noopener noreferrer"
+                    className="inline-flex min-w-0 items-center gap-1.5 text-body-2-medium text-text-primary">
+                    <SiteMark linkId={info.top_host_link_ids?.[host]} /><span className="min-w-0 wrap-anywhere">{host}</span>
+                    <RiExternalLinkLine aria-hidden className="size-(--icon-inline) shrink-0" />
+                  </a>
+                  <Chip variant="caption" color="neutral"><span className="tabular-nums">{count(n)}</span></Chip>
+                </li>)}
+              </ul>
+            </section>}
+          </div>}
+        </div>
+      )}
+      <div aria-live="polite" className="flex flex-col gap-3 empty:hidden">{progress}</div>
+      <div className="min-w-0 empty:hidden">{result}</div>
     </section>
   );
 }

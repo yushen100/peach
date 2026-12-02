@@ -764,6 +764,7 @@ body .popmenu [aria-checked=true]{background:color-mix(in srgb,var(--color-text-
 [data-split-button][data-button-group]>button{position:relative;z-index:1;height:36px;border:0;border-radius:0;box-shadow:none;overflow:visible}
 [data-split-button][data-button-group]>button+button{border-left:0}
 [data-split-button][data-button-group]>button+button::after{content:"";position:absolute;z-index:2;inset-block:0;left:-1px;width:1px;background:var(--split-seam);pointer-events:none}
+[data-split-button][data-button-group][data-split-size=small]>button{height:32px}
 [data-split-button][data-variant=primary]{--split-seam:var(--color-accent-400);border:0;background:none;box-shadow:none}
 [data-split-button][data-variant=primary]>button:not(:disabled){background:var(--board-blue);color:#fff}
 [data-split-button][data-variant=primary]>button:not(:disabled,[aria-disabled=true]):active{background:var(--board-blue-active)}

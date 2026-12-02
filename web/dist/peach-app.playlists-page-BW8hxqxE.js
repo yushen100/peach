@@ -1,7 +1,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "bd7d86a0-3057-4458-9195-12691281a991", e._sentryDebugIdIdentifier = "sentry-dbid-bd7d86a0-3057-4458-9195-12691281a991");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "acf47bfa-da85-46fc-90b9-c42a4c9c0355", e._sentryDebugIdIdentifier = "sentry-dbid-acf47bfa-da85-46fc-90b9-c42a4c9c0355");
 	} catch {}
 })();
 import { $542a13ca2fa5b484$export$5b6b19405a83ff9d as e, Button as t, EmptyFocusButton as n, EmptyState as r, IndexSearch as i, Input as a, MENU_ITEM as o, MENU_ITEM_INTERACTIVE as s, MENU_POPOVER_SURFACE as c, MenuDialog as l, MixCard as u, ModalFrame as d, ModalHeader as f, ObjectOrderDialog as p, PLAYLISTS_KEY as m, RetryNote as h, __toESM as g, busyProps as _, confirmModal as v, createPlaylist as y, cx as b, deletePlaylist as x, errorMessage as S, fetchPlaylist as C, fetchPlaylists as w, keepPlaylist as T, posterUrl as E, recreatePlaylist as D, refreshPlaylists as O, renamePlaylist as k, reorderPlaylist as A, require_jsx_runtime as j, require_react as M, resumeAssetId as N, spriteGlyph as P, t as F, useMutation as I, useQuery as L } from "./peach-app.js";
@@ -265,7 +265,7 @@ function X({ openPlaylist: e, openEntity: a, canFlip: o, toast: s, revision: c }
 							];
 							return n && l.unshift({
 								id: "open",
-								label: F("catalog:mediaActions.open"),
+								label: F("catalog:playlistsPage.open", { name: r }),
 								icon: P("play"),
 								run: () => e(t.id, n)
 							}), /* @__PURE__ */ (0, z.jsx)(u, {
@@ -344,4 +344,4 @@ function Z({ row: e, close: t, toast: n }) {
 }
 export { X as PlaylistsPage };
 
-//# debugId=bd7d86a0-3057-4458-9195-12691281a991
+//# debugId=acf47bfa-da85-46fc-90b9-c42a4c9c0355

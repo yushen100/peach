@@ -12,7 +12,7 @@
 import { sankey, sankeyLinkHorizontal } from 'd3-sankey';
 import { clipGraphemes } from '@peach/legacy/core';
 
-import { apiGet, apiSend, ApiError } from '../../api';
+import { apiGet, apiSend, apiSendBytes, type UploadObserver } from '../../api';
 import { BACKOFF_MAX_MS, backoffMs, failureStreak } from '../../polling';
 import type { BarRow } from '../charts/bar-card';
 import type { ActivityCounts } from '../charts/heat';
@@ -216,25 +216,10 @@ export const removeTasteSource = (sourceKey: string, window: string) =>
  *
  * 文件原样当请求体发，文件名走 `X-Peach-Filename`：走 multipart 就要在服务端多接一个
  * 解析器，而这里只有一个文件、一个名字。服务端回的是「全部时间」那一份 dashboard。 */
-export async function importTasteExport(file: File): Promise<{ dashboard: TasteData }> {
-  const response = await fetch(TASTE_IMPORT_URL, {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: {
-      'Content-Type': 'application/octet-stream',
-      'X-Peach-Filename': encodeURIComponent(file.name),
-    },
-    body: file,
+export function importTasteExport(file: File, observe?: UploadObserver) {
+  return apiSendBytes<{ dashboard: TasteData }>(TASTE_IMPORT_URL, file, undefined, observe, {
+    'Content-Type': 'application/octet-stream', 'X-Peach-Filename': encodeURIComponent(file.name),
   });
-  let payload: unknown = null;
-  try {
-    payload = await response.json();
-  } catch { /* 失败响应不一定是 JSON，下面按状态码兜底 */ }
-  if (!response.ok) {
-    const reason = (payload as { error?: string } | null)?.error;
-    throw new ApiError(reason || t('manage:taste.importFailedStatus', { status: response.status }), response.status, payload);
-  }
-  return payload as { dashboard: TasteData };
 }
 
 /** 读取浏览记录那一趟在任务中心登记的 `task_key`：它可以从别的页面或上一次会话里起来，

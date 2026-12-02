@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { RemoteReportingSettings, type RemoteReportingState } from '../../src/react/settings/remote-reporting-settings';
-import { click, mount, settle, switches } from './render';
+import { buttonNamed, click, mount, settle, switches } from './render';
 
 const initial: RemoteReportingState = {
   usage: false, errors: false, available: false,
@@ -16,11 +16,13 @@ describe('版本统计与错误诊断', () => {
       usage: { status: 'queued', last_sent_at: sent }, errors: { status: 'unknown' },
     } }} receipt={vi.fn()} />);
     expect(host.textContent).toContain(`上次发送：${new Date(sent).toLocaleDateString('zh-CN')}`);
-    const rules = host.querySelector('summary');
+    const rules = buttonNamed('统计字段与发送规则', host)!;
+    expect(rules.getAttribute('aria-expanded')).toBe('false');
     await click(rules);
-    expect(host.querySelector('details')?.open).toBe(true);
-    expect(host.textContent).toContain(initial.fields.usage);
-    expect(host.textContent).toContain(initial.notice);
+    expect(rules.getAttribute('aria-expanded')).toBe('true');
+    const panel = document.getElementById(rules.getAttribute('aria-controls')!)!;
+    expect(panel.textContent).toContain(initial.fields.usage);
+    expect(panel.textContent).toContain(initial.notice);
   });
   it('两类统计只显示一个日期，取最近一次已发送的时间', async () => {
     const latest = '2026-11-08T10:00:00Z';

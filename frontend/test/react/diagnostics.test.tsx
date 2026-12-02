@@ -43,7 +43,7 @@ it('刮削记录显示后台进度并支持取消', async () => {
   expect((buttonNamed('导出刮削记录', host) as HTMLButtonElement).disabled).toBe(true);
   await click(buttonNamed('取消导出', host));
   expect(buttonNamed('取消导出', host)?.getAttribute('aria-busy')).toBe('true');
-  expect(buttonNamed('取消导出', host)?.querySelector('.ui-geist-spinner')).not.toBeNull();
+  expect(buttonNamed('取消导出', host)?.querySelector('[data-action-spinner]')).not.toBeNull();
   await cancelled.release(new Response(JSON.stringify({ ...running, status: 'cancelling', stage_code: 'diagnostics.cancelling' })));
   expect(host.textContent).toContain('正在取消导出');
   expect(host.querySelector('[role="progressbar"]')).toBeNull();
@@ -76,7 +76,7 @@ it('再次导出在启动期间隐藏旧回执，完成后只提供本次文件'
   expect(document.activeElement).toBe(button);
   expect(button.disabled).toBe(false);
   expect(button.getAttribute('aria-busy')).toBe('true');
-  expect(button.querySelector('.ui-geist-spinner')).not.toBeNull();
+  expect(button.querySelector('[data-action-spinner]')).not.toBeNull();
   expect(linkNamed('下载已生成的文件', host)).toBeNull();
   expect(host.textContent).not.toContain('导出已完成');
   expect(fetch.mock.calls.filter(([, options]) => options?.method === 'POST')).toHaveLength(1);
@@ -120,7 +120,7 @@ it('展开作品表格并复制可识别信息；零结果有独立空态', asyn
   vi.stubGlobal('navigator', { clipboard: { writeText: clipboard } });
   publishLibraries([{ id: 'library-one', name: '收藏', icon: 'film' }]);
   const { host, props } = await open();
-  await click(host.querySelector('summary'));
+  await click(buttonNamed('缺时长 · 2 项', host));
   await click(buttonNamed('作品甲', host));
   expect(props.openItem).toHaveBeenCalledWith(1);
   // 媒体库列与作品列表同一个归属：在库里的写库名，不在库里的写存储来源，都带图标。
@@ -161,10 +161,10 @@ it('重新检查等待响应时显示转圈、保留焦点且只发一次请求'
   expect(document.activeElement).toBe(button);
   expect(button.disabled).toBe(false);
   expect(button.getAttribute('aria-busy')).toBe('true');
-  expect(button.querySelector('.ui-geist-spinner')).not.toBeNull();
+  expect(button.querySelector('[data-action-spinner]')).not.toBeNull();
   expect(fetch.mock.calls.filter(([url]) => url === '/api/diagnostics')).toHaveLength(1);
   await refresh.release(new Response(JSON.stringify(data())));
-  expect(button.querySelector('.ui-geist-spinner')).toBeNull();
+  expect(button.querySelector('[data-action-spinner]')).toBeNull();
 });
 it('异常检查位于首区，其他检查可展开且没有重复条目', async () => {
   const report = data();

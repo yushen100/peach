@@ -11,7 +11,8 @@
  * 从中间截断，它直接改写这一格的文字，交给 React 管的话下一次重画会和它互相覆盖。 */
 import { memo, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import { hasSelectionModifier } from '../../selection';
-import { RiCheckboxLine, RiDeleteBinLine, RiFolderOpenLine, RiPlayLine, RiRestartLine } from '@remixicon/react';
+import { spriteGlyph } from '../components/sprite-glyph';
+import { DeleteIcon, OpenDetailsIcon, RevealFileIcon, SelectItemsIcon } from '../components/action-icons';
 import { esc, fmtSize } from '@peach/legacy/core';
 import { Button } from '@/components/base/buttons/button';
 
@@ -74,7 +75,7 @@ export function JunkActions({ state, compact }: { state: ReturnType<typeof useJu
     <div data-jav-actions="" data-junk-actions="" data-compact={compact ? '' : undefined} data-has-source=""
       className="flex flex-wrap gap-2">
       <Button variant="secondary" size={size} data-junk-action="reveal" iconOnly={compact}
-        leadingIcon={compact ? RiFolderOpenLine : undefined} title={t('cleanup:junk.revealTitle')} aria-label={t('cleanup:junk.revealTitle')}
+        leadingIcon={compact ? RevealFileIcon : undefined} title={t('cleanup:junk.revealTitle')} aria-label={t('cleanup:junk.revealTitle')}
         {...busyProps(busy === 'reveal')} onClick={reveal}>{compact ? null : t('cleanup:junk.reveal')}</Button>
       <Button variant="secondary" size={size} data-junk-action={decision.operation} title={decision.label}
         {...busyProps(busy === decision.operation)} onClick={operate(decision.operation)}>{decision.label}</Button>
@@ -92,19 +93,19 @@ export const junkOpenable = (item: JunkItem) => item.junk_kind === 'video' || it
 export function junkContextOperations(item: JunkItem, view: JunkView, selected: boolean, actions: JunkQueueActions, busy = false) {
   const decision = junkDecision(view);
   const operations: WorkContextOperation[] = [
-    { id: 'reveal', label: t('cleanup:junk.reveal'), icon: RiFolderOpenLine, disabled: busy,
+    { id: 'reveal', label: t('cleanup:junk.reveal'), icon: RevealFileIcon, disabled: busy,
       run: async () => {
         const failure = await actions.reveal(item);
         if (failure) throw new Error(failure);
       } },
-    { id: 'select', label: t(selected ? 'catalog:mediaActions.deselect' : 'catalog:mediaActions.select'), icon: RiCheckboxLine,
+    { id: 'select', label: t(selected ? 'catalog:mediaActions.deselect' : 'catalog:mediaActions.select'), icon: SelectItemsIcon,
       run: () => actions.toggleSelection(item.id, false) },
-    { id: decision.operation, label: decision.label, icon: RiRestartLine, disabled: busy,
+    { id: decision.operation, label: decision.label, icon: spriteGlyph(decision.glyph), disabled: busy,
       run: () => actions.operate(item, decision.operation) },
-    { id: 'trash', label: t('cleanup:duplicates.moveToTrash'), icon: RiDeleteBinLine, danger: true, disabled: busy,
+    { id: 'trash', label: t('cleanup:duplicates.moveToTrash'), icon: DeleteIcon, danger: true, disabled: busy,
       run: () => actions.operate(item, 'dispose') },
   ];
-  if (junkOpenable(item)) operations.unshift({ id: 'open', label: t('catalog:mediaActions.open'), icon: RiPlayLine,
+  if (junkOpenable(item)) operations.unshift({ id: 'open', label: t('catalog:mediaActions.open'), icon: OpenDetailsIcon,
     run: anchor => actions.open(item, anchor) });
   return operations;
 }

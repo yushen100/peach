@@ -72,7 +72,7 @@ const paths = (root: ParentNode) => [...root.querySelectorAll<HTMLInputElement>(
 const field = (root: ParentNode, key: string) => root.querySelector<HTMLInputElement>(`#f-${key}`);
 const radio = (root: ParentNode, label: string) =>
   [...root.querySelectorAll('label')].find((node) => node.textContent?.trim() === label);
-const advanced = (root: ParentNode) => [...root.querySelectorAll('summary')].find((node) => node.textContent === '高级设置');
+const advanced = (root: ParentNode) => buttonNamed('高级设置', root);
 async function fillRequiredInputs(root: ParentNode) {
   for (const path of paths(root)) if (!path.value) await type(path, 'D:\\Videos');
   const password = root.querySelector<HTMLInputElement>('#access-password');
@@ -179,15 +179,15 @@ it('目录与访问范围直接显示，端口和局域网名称按需展开', a
   expect(host.textContent).toContain('完成设置后扫描媒体目录');
   // 「谁可以访问」是两段式单选，局域网在左边并且默认选中。
   const group = host.querySelector('[role="radiogroup"]')!;
-  expect(group.closest('details')).toBeNull();
+  expect(group.closest('details, [role="group"][aria-hidden]')).toBeNull();
   expect([...group.querySelectorAll('input[type="radio"]')].map((input) => [
     (input as HTMLInputElement).value, (input as HTMLInputElement).checked])).toEqual([['2', true], ['1', false]]);
 });
 
 it('读取策略直接显示，新增文件夹沿用所属媒体库', async () => {
   const { host, sent } = await open({}, { [SETUP_URL]: { status: 200, body: done() } });
-  expect(host.querySelector('[data-media-read-policy]')?.closest('details')).toBeNull();
-  expect(host.querySelector('[data-library-head]')?.closest('details')).toBeNull();
+  expect(host.querySelector('[data-media-read-policy]')?.closest('details, [role="group"][aria-hidden]')).toBeNull();
+  expect(host.querySelector('[data-library-head]')?.closest('details, [role="group"][aria-hidden]')).toBeNull();
   await click(buttonNamed('添加文件夹', host));
   await type(paths(host)[1], 'E:\\More');
   await submitForm(host);
@@ -508,7 +508,7 @@ describe('完成态', () => {
     const entry = [...host.querySelectorAll('a')].find((link) => link.textContent === '进入 Peach');
     expect(entry?.getAttribute('href')).toBe('http://127.0.0.1:8900/?onboarding=1');
     expect(document.activeElement).toBe(entry);
-    const facts = [...host.querySelectorAll('summary')].find((node) => node.textContent === '运行信息');
+    const facts = buttonNamed('运行信息', host);
     expect(facts?.getAttribute('aria-expanded')).toBe('false');
     expect(document.title).toBe('Peach · 设置完成');
   });
@@ -565,7 +565,7 @@ describe('Docker', () => {
     await click(buttonNamed('继续', host)); await settle();
     expect(host.querySelector('h1')?.textContent).toBe('访问与网络');
     expect(radio(host, '只有这台电脑')).toBeUndefined();
-    expect(advanced(host)).toBeUndefined();
+    expect(advanced(host)).toBeNull();
     expect(host.textContent).not.toContain('访问地址：');
     expect(host.querySelector('#access-password')).not.toBeNull();
     await type(host.querySelector<HTMLInputElement>('#access-password'), 'correct-password');

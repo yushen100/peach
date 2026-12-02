@@ -8,12 +8,14 @@ import { tagSkeletonHtml, TAG_PAGE_SIZES } from '../../tag-skeleton';
 import { DataTableFooter } from '../components/table-controls';
 import { useTagPageBounds, useTagPagination } from './tag-pagination';
 import { FilterActionButton } from '../components/filter-glass';
+import { IndexTablePanel } from './index-list';
+import { IndexSearch } from './index-search';
 import { Note } from '../components/note';
 import { enterPageSelection, exitPageSelection, usePageSelection } from '../components/page-selection';
 import { SelectionDock } from '../components/selection-dock';
 import { useAction } from '../settings/use-action';
 import { ONLINE_TAG_CATEGORIES, TAG_CATEGORIES, indexOrder, tagGroups, type TagView } from './index-data';
-import { TagAlphabet, TagCloud, TagFilters, TagList } from './index-tags';
+import { TAG_SUGGEST, TagAlphabet, TagCloud, TagFilters, TagList } from './index-tags';
 import { TagEditor, useTagStatusCounts, confirmTagOperation, managedTagId, previewTagOperation, toastHost, tagBlockScopeLabel, tagOperation, type Command, type EditorOperation, type ManagedTag, type TagId, type TagScope } from './tag-operations';
 import { contentTrashAction } from './roster-actions';
 import { CatalogAssignment, type MembershipTarget } from './catalog-membership';
@@ -88,9 +90,9 @@ export function TagManager({ search, onSearch, category = 'all', view = 'cloud',
       onView={next => { setLocalView(next); onView?.(next) }} onJump={at => onJump ? onJump(at) : root.current?.querySelector(`[data-alpha-group="${at}"]`)?.scrollIntoView({ block:'start', behavior:'smooth' })} status={{ hidden, blocked, ...counts,
         onChange: value => { setHidden(value); setBlocked(false) },
         ...(online ? { onBlocked: () => { setBlocked(true); setHidden(false) } } : {}) }}
-      search={{ value: query, onQuery: onSearch ?? setLocalSearch }}
+      {...(activeView !== 'list' && { search: { value: query, onQuery: onSearch ?? setLocalSearch } })}
       actions={<>
-        {online ? <FilterActionButton onPress={() => setEditing('rule')}>
+        {online ? <FilterActionButton data-copy-interact="" onPress={() => setEditing('rule')}>
           <span data-copy-key="catalog.tagManager.addRule">{t('catalog:tagManager.addRule')}</span>
         </FilterActionButton> : null}
         {inventory.data?.duplicate_groups.length ? <FilterActionButton busy={action.busy === 'repair'} onPress={() => run({ operation: 'repair', ids: [] })}>{t('catalog:tagManager.mergeDuplicates')}</FilterActionButton> : null}
@@ -98,6 +100,9 @@ export function TagManager({ search, onSearch, category = 'all', view = 'cloud',
         {inventory.isPending || visible.length ? <FilterActionButton busy={!visible.length} onPress={() => setPicked(current => new Map([...current, ...visible.map(row => [row.k, row] as const)]))}>{t('catalog:tagManager.selectPage')}</FilterActionButton> : null}
         {picked.size ? <FilterActionButton onPress={exitPageSelection}>{t('catalog:tagManager.clearSelection')}</FilterActionButton> : null}
       </>} />
+    <IndexTablePanel list={activeView === 'list'} label={t('catalog:tagManager.label')}
+      search={<IndexSearch fullWidth label={t('catalog:tagManager.filterTags')} value={query}
+        onQuery={onSearch ?? setLocalSearch} suggest={TAG_SUGGEST} />}>
     {inventory.isPending ? <div dangerouslySetInnerHTML={{ __html:tagSkeletonHtml({ mode:activeView, pageSize:pagination.pageSize, selecting }) }} />
       : inventory.isError ? <Note tone="error" action={<Button variant="secondary" onClick={() => void inventory.refetch()}>{t('catalog:shared.retryNow')}</Button>}>{t('catalog:tagManager.loadFailed')}</Note>
         : visible.length ? (activeView === 'alphabet' ? <TagAlphabet groups={groups} actions={actions} />
@@ -106,6 +111,7 @@ export function TagManager({ search, onSearch, category = 'all', view = 'cloud',
           : <Note tone="neutral">{t('catalog:tagManager.noMatches')}</Note>}
     {inventory.data ? <div className="mt-5"><DataTableFooter label={t('catalog:tagManager.label')} total={inventory.data.total} pagination={pagination}
       onChange={changePage} unit={t('catalog:peopleIndex.footerUnit')} pageUnit={t('catalog:peopleIndex.footerPageUnit')} pageSizes={TAG_PAGE_SIZES} /></div> : null}
+    </IndexTablePanel>
     {action.error ? <Note tone="error">{action.error}</Note> : null}
     <SelectionDock label={t('catalog:tagManager.actions')} count={t('catalog:tagFilters.selectedCount', { count: picked.size })} visible={picked.size > 0}
       actions={[

@@ -64,6 +64,15 @@ describe('JAV 推荐与加载结构', () => {
       await page.locator('[data-catalog-table] [data-release-row]').first().waitFor();
       assert.deepEqual(await columnWidths(), waitingWidths);
       const onlineTable = page.locator('[data-online-catalog-table]');
+      const toolbar = onlineTable.getByRole('toolbar');
+      await toolbar.getByRole('heading', { name: '在线目录', exact: true }).waitFor();
+      const pageSearch = toolbar.getByRole('searchbox', { name: '筛选本页' });
+      const visibleCount = await onlineTable.locator('[data-release-row]').count();
+      await pageSearch.fill('unmatched-fixture-keyword');
+      await onlineTable.getByText('本页没有符合条件的作品', { exact: true }).waitFor();
+      await pageSearch.fill('');
+      await onlineTable.locator('[data-release-row]').first().waitFor();
+      assert.equal(await onlineTable.locator('[data-release-row]').count(), visibleCount);
       assert.equal(await onlineTable.locator('thead .react-aria-ColumnResizer').count(), 7);
       const columnKeys = () => onlineTable.locator('thead th[data-key]:not([data-table-space])').evaluateAll(
         headers => headers.map(header => header.getAttribute('data-key')));
@@ -82,7 +91,7 @@ describe('JAV 推荐与加载结构', () => {
       assert.equal(headerCue.decoration, 'none');
       assert.notEqual(headerCue.fill, 'rgba(0, 0, 0, 0)');
       await codeFilter.click();
-      await page.getByRole('textbox', { name: '搜索番号', exact: true }).waitFor();
+      await page.getByRole('searchbox', { name: '搜索番号', exact: true }).waitFor();
       await page.keyboard.press('Escape');
       await mode('cards').click();
       await page.getByText('available', { exact: true }).first().waitFor();

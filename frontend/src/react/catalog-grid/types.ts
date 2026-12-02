@@ -4,7 +4,7 @@
 import type { FaceRef } from '@peach/card-art';
 import type { TextPart } from '../../core/server-text';
 /** 卡片署名行上一个实体的引用：头像取图与取景都从这里来。 */
-export interface MediaEntityRef extends FaceRef { id: number }
+export interface MediaEntityRef extends FaceRef { id: number; name?: string }
 
 /** `/api/items` 的一条。只列卡片读到的字段，其余原样带着，壳的缓存要的是整条。 */
 export interface MediaItem {

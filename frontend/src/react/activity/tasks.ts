@@ -31,15 +31,16 @@ export interface BackgroundIssue {
   noticed_at: string;
   retry: string | null;
   retry_available: boolean;
+  severity?: 'error' | 'warning';
 }
 
 export const fetchBackgroundIssues = (signal?: AbortSignal) =>
   apiGet<{ issues: BackgroundIssue[] }>(BACKGROUND_ISSUES_URL, signal);
 
-export const downloadsPageQuery = (page = 1, limit = 20, search = '') => ({
-  queryKey: [...DOWNLOADS_KEY, 'page', page, limit, search],
+export const downloadsPageQuery = (page = 1, limit = 20, search = '', reconciliation = false) => ({
+  queryKey: [...DOWNLOADS_KEY, 'page', page, limit, search, reconciliation],
   queryFn: ({ signal }: { signal: AbortSignal }) =>
-    apiGet<DownloadsSnapshot>(`${DOWNLOADS_URL}?limit=${limit}&page=${page}${search ? `&q=${encodeURIComponent(search)}` : ''}`, signal),
+    apiGet<DownloadsSnapshot>(`${DOWNLOADS_URL}?limit=${limit}&page=${page}${search ? `&q=${encodeURIComponent(search)}` : ''}${reconciliation ? '&reconciliation=1' : ''}`, signal),
 });
 
 export type TaskControlAction = 'pause' | 'resume' | 'cancel';
@@ -169,7 +170,7 @@ export async function prefetchTasks(signal: AbortSignal): Promise<void> {
 export async function prefetchActivity(signal: AbortSignal): Promise<void> {
   const tasks = prefetchTasks(signal);
   const issues = queryClient.prefetchQuery({ queryKey: BACKGROUND_ISSUES_KEY, queryFn: () => fetchBackgroundIssues(signal) });
-  const downloads = downloadsPageQuery();
+  const downloads = downloadsPageQuery(1, 20, '', new URLSearchParams(location.search).get('downloads') === 'reconciliation');
   void queryClient.prefetchQuery({ ...downloads, queryFn: () => downloads.queryFn({ signal }) });
   // 页首告警会改变首屏布局，末尾的云下载可以独立就绪。
   await Promise.allSettled([tasks, issues]);

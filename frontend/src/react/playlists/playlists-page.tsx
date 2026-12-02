@@ -234,7 +234,7 @@ export function PlaylistsPage({ openPlaylist, openEntity, canFlip, toast, revisi
                 { id: 'sort', label: t('catalog:playlistOrder.reorder'), icon: PLAYLIST, run: onSort },
                 { id: 'delete', label: t('catalog:playlistsPage.delete'), icon: TRASH, danger: true, run: onDelete },
               ];
-              if (resume) contextOperations.unshift({ id: 'open', label: t('catalog:mediaActions.open'),
+              if (resume) contextOperations.unshift({ id: 'open', label: t('catalog:playlistsPage.open', { name }),
                 icon: spriteGlyph('play'), run: () => openPlaylist(row.id, resume) });
               return (
                 <MixCard key={row.id} data-playlist-card={String(row.id)} name={name}

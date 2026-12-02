@@ -161,7 +161,7 @@ def change_ignored(config, group_key, asset_ids, ignore):
         atomic_write_text(path, json.dumps({key: sorted(values) for key, values in state.items() if values}))
 
 
-def library(settings, config, filters=None, *, show_ignored=False):
+def library(settings, config, filters=None, *, show_ignored=False, searches=None):
     groups = {key: group(key) for key in GROUP_CODES}
     try:
         with closing(sqlite3.connect(settings.db_path.resolve().as_uri() + "?mode=ro", uri=True, timeout=1)) as connection:
@@ -178,6 +178,10 @@ def library(settings, config, filters=None, *, show_ignored=False):
         ids = ignored.get(key, set())
         ignored_count = sum(item["id"] in ids for item in items)
         visible = [item for item in items if (item["id"] in ids) == show_ignored]
+        term = (searches or {}).get(key, "").strip().casefold()
+        if term:
+            visible = [item for item in visible if any(term in str(item.get(field) or "").casefold()
+                       for field in ("title", "name", "path", "code"))]
         return {**group(key, visible, config=config, filters=(filters or {}).get(key)),
                 "ignored_count": ignored_count}
     groups["duration"] = grouped("duration", [assets[row[0]] for row in rows if not row[2] or row[2] <= 0])

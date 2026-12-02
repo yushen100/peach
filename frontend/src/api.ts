@@ -6,6 +6,8 @@
  * 迟到的响应不能再往新页面上写东西。 */
 
 /** 服务端明确回了非 2xx。`status` 留给调用方区分 401／409／404 这类需要不同处置的情况。 */
+import { postWithProgress, type UploadObserver } from './core/upload';
+export type { UploadReading, UploadObserver } from './core/upload';
 import { markResolved, requestErrorMessage } from './core/request-error';
 import { registerResponseEntities } from './core/entity-links';
 import { libraryScopedPath } from './core/library-scope';
@@ -68,10 +70,10 @@ export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> 
 }
 
 /** 请求体是文件字节的写操作（编辑资料换封面）；失败的处理与 `apiSend` 一致。 */
-export async function apiSendBytes<T>(path: string, body: Blob, signal?: AbortSignal): Promise<T> {
-  const response = await send(path, {
-    method: 'POST', ...(signal ? { signal } : {}),
-    headers: { Accept: 'application/json', 'Content-Type': body.type || 'application/octet-stream' },
+export async function apiSendBytes<T>(path: string, body: Blob, signal?: AbortSignal, observe?: UploadObserver, extraHeaders?: Record<string, string>): Promise<T> {
+  const headers = { Accept: 'application/json', 'Content-Type': body.type || 'application/octet-stream', ...extraHeaders };
+  const response = observe ? await postWithProgress(path, body, headers, observe, signal) : await send(path, {
+    method: 'POST', ...(signal ? { signal } : {}), headers,
     credentials: 'same-origin',
     body,
   });
@@ -89,12 +91,13 @@ export async function apiSendBytes<T>(path: string, body: Blob, signal?: AbortSi
 }
 
 /** 带 JSON 请求体的写操作。失败时原响应体挂在 `ApiError.body` 上，字段级原因由调用方取。 */
-export async function apiSend<T>(path: string, body: unknown, method = 'POST', signal?: AbortSignal): Promise<T> {
-  const response = await send(path, {
-    method, ...(signal ? { signal } : {}),
-    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+export async function apiSend<T>(path: string, body: unknown, method = 'POST', signal?: AbortSignal, observe?: UploadObserver): Promise<T> {
+  const headers = { Accept: 'application/json', 'Content-Type': 'application/json' };
+  const encoded = JSON.stringify(body);
+  const response = observe && method === 'POST' ? await postWithProgress(path, encoded, headers, observe, signal) : await send(path, {
+    method, ...(signal ? { signal } : {}), headers,
     credentials: 'same-origin',
-    body: JSON.stringify(body),
+    body: encoded,
   });
   let payload: unknown = null;
   try {

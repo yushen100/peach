@@ -1002,7 +1002,7 @@
     "lastSentAt": "Last sent: {{date}}",
     "needsConsent": "Needs consent again",
     "notSent": "Not sent yet",
-    "participation": "Participation receipt",
+    "participation": "Participation status delivery record",
     "pendingOff": "Off status pending",
     "pendingOn": "On status pending",
     "preview": "Preview upload",

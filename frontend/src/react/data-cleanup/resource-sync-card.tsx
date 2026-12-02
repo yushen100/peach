@@ -23,7 +23,8 @@ import { TaskProgress } from '../components/task-progress';
 import { AnimatedNumber } from '../components/animated-number';
 import { activityKind } from '../../activity-kinds';
 import { spriteGlyph } from '../components/sprite-glyph';
-import { PlainStat, plainStatClass } from '../components/stat-card';
+import { SnapshotStat } from '../components/snapshot-stat';
+import { RiDeleteBinLine, RiEyeOffLine, RiFolderLine, RiDatabase2Line } from '@remixicon/react';
 import { queryClient } from '../query';
 import type { WriterAccess } from '../router/shell-actions';
 import { SourceMark } from '../settings/section';
@@ -54,32 +55,31 @@ function ScanResult({ scan, partial = false }: { scan: ResourceScanState; partia
   return (
     <>
       <div className={RESULT_ROW}>
-        {(scan.sources ?? []).map((source) => (
-          <article key={source.location} className={plainStatClass()}>
-            <PlainStat label={SOURCE_LABELS[source.location] || t('cleanup:resourceSync.storageFallback')}
-              mark={<SourceMark mark={MEDIA_SOURCE_ICONS[source.location] ?? 'database'} />}
-              aside={<ConnectionStatus online={source.online}>{source.online ? t('cleanup:resourceSync.online') : t('cleanup:resourceSync.offline')}</ConnectionStatus>}
+        {(scan.sources ?? []).map((source) => {
+          const statusKey = source.online ? 'cleanup:resourceSync.online' : 'cleanup:resourceSync.offline';
+          return (
+            <SnapshotStat key={source.location} label={SOURCE_LABELS[source.location] || t('cleanup:resourceSync.storageFallback')}
+              icon={() => <SourceMark mark={MEDIA_SOURCE_ICONS[source.location] ?? 'database'} />}
               figure={source.online ? t('cleanup:resourceSync.missingCount', { count: Number(source.missing || 0) }) : '—'}
-              meta={source.online ? sourceMeta(source) : t('cleanup:resourceSync.skipped', { summary: sourceMeta(source) })} wrapMeta />
-            {source.online && source.unreadable > 0
-              ? <span className="self-start"><StatusLabel tone="warning">{count(source.unreadable)} {t('cleanup:resourceSync.unreadableDirs')}</StatusLabel></span> : null}
-          </article>
-        ))}
+              meta={source.online ? sourceMeta(source) : t('cleanup:resourceSync.skipped', { summary: sourceMeta(source) })}>
+              <div className="absolute end-4 top-4">
+                <ConnectionStatus online={source.online}>
+                  <span data-copy-key={statusKey.replace(':', '.')}>{t(statusKey)}</span>
+                </ConnectionStatus>
+              </div>
+              {source.online && source.unreadable > 0 && <div data-snapshot-status="">
+                <StatusLabel tone="warning">{count(source.unreadable)} {t('cleanup:resourceSync.unreadableDirs')}</StatusLabel>
+              </div>}
+            </SnapshotStat>
+          );
+        })}
       </div>
       {!partial && <div className={RESULT_ROW}>
-        <article className={plainStatClass()}>
-          <PlainStat label={t('cleanup:resourceSync.toPurge')} figure={t('cleanup:resourceSync.purgeCount', { count: Number(purgeCount(scan) || 0) })} meta={t('cleanup:resourceSync.purgeHint')} />
-        </article>
-        <article className={plainStatClass()}>
-          <PlainStat label={t('cleanup:resourceSync.toVanish')} figure={t('cleanup:resourceSync.vanishCount', { count: Number(scan.vanish || 0) })} meta={t('cleanup:resourceSync.vanishHint')} />
-        </article>
-        <article className={plainStatClass()}>
-          <PlainStat label={t('cleanup:resourceSync.emptyDirs')} figure={t('cleanup:resourceSync.emptyDirCount', { count: Number(scan.empty || 0) })} meta={t('cleanup:resourceSync.emptyDirsHint')} />
-        </article>
-        <article className={plainStatClass()}>
-          <PlainStat label={t('cleanup:resourceSync.cache')} figure={t('cleanup:resourceSync.cacheCount', { count: Number(cache.files || 0) })}
+        <SnapshotStat icon={RiDeleteBinLine} accent={0} label={t('cleanup:resourceSync.toPurge')} figure={t('cleanup:resourceSync.purgeCount', { count: Number(purgeCount(scan) || 0) })} meta={t('cleanup:resourceSync.purgeHint')} />
+        <SnapshotStat icon={RiEyeOffLine} accent={1} label={t('cleanup:resourceSync.toVanish')} figure={t('cleanup:resourceSync.vanishCount', { count: Number(scan.vanish || 0) })} meta={t('cleanup:resourceSync.vanishHint')} />
+        <SnapshotStat icon={RiFolderLine} accent={2} label={t('cleanup:resourceSync.emptyDirs')} figure={t('cleanup:resourceSync.emptyDirCount', { count: Number(scan.empty || 0) })} meta={t('cleanup:resourceSync.emptyDirsHint')} />
+        <SnapshotStat icon={RiDatabase2Line} accent={3} label={t('cleanup:resourceSync.cache')} figure={t('cleanup:resourceSync.cacheCount', { count: Number(cache.files || 0) })}
             meta={cache.files ? fmtSize(cache.bytes) : ''} />
-        </article>
       </div>}
     </>
   );

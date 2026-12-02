@@ -5,7 +5,8 @@
  * 标签和之后被人改过、不动的作品，确认后才写账本。撤回的回执留在表上方，被跳过的作品可以
  * 点开核对。没有自动写入也没有回执时整块不出现。 */
 import { useState } from 'react';
-import { RiArrowGoBackLine, RiPlayLine } from '@remixicon/react';
+import { RiArrowGoBackLine } from '@remixicon/react';
+import { OpenDetailsIcon } from '../components/action-icons';
 import { useQuery } from '@tanstack/react-query';
 import { VisuallyHidden } from 'react-aria-components';
 
@@ -134,10 +135,11 @@ export function AutoLandingsCard(
         <DataTable preferenceId="auto-landings" label={t('manage:autoLandings.title')} items={items} columns={columns}
           title={t('manage:autoLandings.title')} titleId="auto-landings-title" unit={t('manage:autoLandings.unit')}
           description={DESCRIPTION}
+          searchText={item => [workLabel(item), fieldName(item), writtenText(item), ruleName(item)].join(' ')}
           rowId={(item) => item.item_key} rowLabel={(item) => `${workLabel(item)} ${fieldName(item)}`}
           selected={selected} onSelected={setSelected}
           contextOperations={({ asset_id, gone }) => asset_id && !gone
-            ? [{ id: 'open', label: t('catalog:mediaActions.open'), icon: RiPlayLine, run: () => openItem(asset_id) }] : []}
+            ? [{ id: 'open', label: t('catalog:mediaActions.open'), icon: OpenDetailsIcon, run: () => openItem(asset_id) }] : []}
           actions={(chosen, clear) => [{ action: revert(chosen.length), items: chosen, host, disabled: locked, done: clear,
             rowAction: { label: t('manage:shared.revert'), icon: RiArrowGoBackLine } }]} />
       ) : null}

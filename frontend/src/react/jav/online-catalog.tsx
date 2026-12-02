@@ -8,7 +8,7 @@ import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
 import { apiGet, errorMessage } from '../../api';
 import { JAV_CATALOG_TIERS, JAV_RECOMMENDATION_GRID, JAV_TAG_STRIP_SKELETON, javFacetTiersHtml, javTagPlaceholdersHtml, onlineCatalogCardsHtml } from '../../jav-skeleton';
-import { JavGlassSearch } from './jav-header';
+import { JavSectionSearch } from './jav-header';
 import { castPersonName, dmmPerformerName } from '../components/cast-popover';
 import { t } from '../../i18n';
 import { columnRangeKinds, readColumnFilters, withinColumnRange, writeColumnFilters, type ColumnRange } from '../../column-filters';
@@ -235,7 +235,7 @@ export function OnlineCatalog({ navigate, query: keyword = '' }: { navigate(path
     onOpenChange: (open: boolean) => setOpenFacet(current => open ? id : current === id ? '' : current),
   });
   const actress = filters.actress || (waiting ? '' : query.data?.selected_actress || '');
-  /* 目录站自己不认关键词：页头那个框只在取回的这一页里按番号、片名、女优、厂牌与标签筛。 */
+  /* 在线目录按页返回；关键词在当前页的番号、片名、艺人、厂牌与标签中匹配。 */
   const fetched = query.data?.items ?? EMPTY_WORKS;
   const works = useMemo(() => {
     const needle = keyword.toLocaleLowerCase();
@@ -349,11 +349,11 @@ export function OnlineCatalog({ navigate, query: keyword = '' }: { navigate(path
   const showTable = view === 'list' && (waiting || Boolean(query.data));
   const empty = query.data && !waiting && !items.length && !query.error && !query.data.coverUnverified
     ? <EmptyState icon={RiCompassLine}
-        title={t(works.length ? 'catalog:javOnline.noPageMatches'
+        title={t(works.length || keyword ? 'catalog:javOnline.noPageMatches'
           : query.data.total ? 'catalog:javOnline.noCoveredWorks' : 'catalog:javOnline.noMatches')}
-        actions={works.length ? <Button size="small" onClick={() => {
+        actions={works.length || keyword ? <Button size="small" onClick={() => {
           setStatus('all'); setCode(''); setRanges({ release: undefined, dur: undefined });
-          writeJavQuery({ status: '', code: '', column_filters: '' });
+          writeJavQuery({ q: '', status: '', code: '', column_filters: '' });
         }}>{t('catalog:shared.clearFilters')}</Button> : null}>{null}</EmptyState> : null;
   return <section aria-label={label} aria-busy={waiting} className="flex min-w-0 flex-col gap-4">
     {initialLoading ? <div className="contents" dangerouslySetInnerHTML={{ __html: javFacetTiersHtml() }} />
@@ -380,12 +380,12 @@ export function OnlineCatalog({ navigate, query: keyword = '' }: { navigate(path
           : <FilterTagStrip choices={quickTags} onSelect={chooseTag} />}
       </div>} bottom={<>
         <span data-catalog-summary=""><span data-catalog-readout="">{waiting ? <span data-skeleton="count" aria-hidden
-          className="skeleton-sheen inline-block h-3.5 w-28 rounded-md" /> : query.data && (query.data.coverOmitted || pageFiltered)
+          className="skeleton-sheen inline-block h-3.5 w-28 rounded-md" /> : query.data && (query.data.coverOmitted || pageFiltered || keyword)
           ? t('catalog:javOnline.coveredCount', { shown: items.length, total: query.data.total })
           : t('catalog:countLabel.works', { count: query.data?.total || 0 })}</span>
         {localOrder ? <span className="whitespace-nowrap text-caption-1-regular text-text-secondary">{t('catalog:javOnline.localSort')}</span> : null}
         {pageFiltered ? <span className="whitespace-nowrap text-caption-1-regular text-text-secondary">{t('catalog:javOnline.pageFilters')}</span> : null}
-        <JavGlassSearch tab="online" />
+        {!showTable && <JavSectionSearch tab="online" />}
         </span>
         <FilterToolbarControls tools={<>
           <CatalogDisplayControls cardLayout={<Segments label={t('catalog:entityFilter.javCardLayout')} value={layout} options={JAV_LAYOUTS} onChange={storeJavLayout} />} />

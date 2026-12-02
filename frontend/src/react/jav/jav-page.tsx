@@ -35,7 +35,7 @@ import { TaskProgress } from '../components/task-progress';
 import { activityKind } from '../../activity-kinds';
 import { DISCOVERY_SORTS, discoveryOrder, discoveryScore, recommendationScore, type DiscoverySort } from './discovery-sorts';
 import { jobText, serverLabelList } from '../../core/server-text';
-import { JavGlassSearch } from './jav-header';
+import { JavSectionSearch } from './jav-header';
 import { t } from '../../i18n';
 import { entityDisplayName } from '../../core/entity-names';
 import { columnRangeKinds, readColumnFilters, withinColumnRange, writeColumnFilters, type ColumnRange, type ColumnFilters } from '../../column-filters';
@@ -252,6 +252,13 @@ function Discover({ readOnly, receipt, resource, query, navigate, clearText }: {
   const shown = view === 'list' ? items.slice(start, start + listPosition.pageSize) : items;
   useVisibleJavWorks(shown);
   const rectangle = useJavRectangle(!waiting);
+  const empty = !waiting && !discoveries.error && !items.length ? <EmptyState icon={RiCompassLine} title={filtered ? t('catalog:javDiscover.noMatches') : t('catalog:javDiscover.noTasteMatches')}
+      actions={<><ButtonLink size="small" href="/taste" variant="secondary">{t('catalog:javDiscover.viewTaste')}</ButtonLink>
+        {filtered ? <Button variant="primary" size="small" onClick={clearFilters}>{t('catalog:shared.clearFilters')}</Button>
+        : scope === 'library' ? <ButtonLink variant="primary" size="small" href="/">{t('catalog:entityPage.browseCollection')}</ButtonLink>
+        : <ButtonLink variant="primary" size="small" href="/jav?tab=online">{t('catalog:javTabs.online')}</ButtonLink>}</>}>
+      {filtered ? t('catalog:javDiscover.clearFiltersHint') : scope === 'library' ? t('catalog:javDiscover.libraryEmptyHint') : t('catalog:javDiscover.externalEmptyHint')}
+    </EmptyState> : null;
   return <section ref={section} aria-label={t('catalog:shared.recommendedForYou')} aria-busy={waiting} className="flex min-w-0 flex-col gap-4">
     {waiting ? <div className="contents" dangerouslySetInnerHTML={{ __html: javFacetTiersHtml() }} />
       : people.length || studios.length ? <div data-catalog-tiers="" data-discover-tiers="" className={JAV_CATALOG_TIERS}>
@@ -282,7 +289,7 @@ function Discover({ readOnly, receipt, resource, query, navigate, clearText }: {
           <span data-catalog-readout="">{waiting ? <span data-skeleton="count" aria-hidden className="relative inline-block h-3.5 w-37.5 rounded-md align-middle skeleton-sheen" /> : t('catalog:countLabel.works', { count: items.length })}</span>
           <LibraryShortcuts currentHref={() => location.pathname + location.search} />
         </span>
-        <JavGlassSearch tab="discover" />
+        {view !== 'list' && <JavSectionSearch tab="discover" />}
         {filtered ? <FilterActionButton onPress={clearFilters}>{t('catalog:shared.clearFilters')}</FilterActionButton> : null}
         <FilterToolbarControls tools={<>
         {scope === 'external' ? <FilterIconButton data-entity-batch="" data-jav-metadata-update=""
@@ -314,15 +321,9 @@ function Discover({ readOnly, receipt, resource, query, navigate, clearText }: {
       <Button variant="secondary" size="small" disabled={!!metadataAction.busy}
         onClick={() => updateMetadata(metadataCommand.current)}>{t('catalog:shared.retryNow')}</Button>
     }>{metadataAction.error}</Note> : null}
-    {!waiting && !discoveries.error && !items.length ? <EmptyState icon={RiCompassLine} title={filtered ? t('catalog:javDiscover.noMatches') : t('catalog:javDiscover.noTasteMatches')}
-      actions={<><ButtonLink size="small" href="/taste" variant="secondary">{t('catalog:javDiscover.viewTaste')}</ButtonLink>
-        {filtered ? <Button variant="primary" size="small" onClick={clearFilters}>{t('catalog:shared.clearFilters')}</Button>
-        : scope === 'library' ? <ButtonLink variant="primary" size="small" href="/">{t('catalog:entityPage.browseCollection')}</ButtonLink>
-        : <ButtonLink variant="primary" size="small" href="/jav?tab=online">{t('catalog:javTabs.online')}</ButtonLink>}</>}>
-      {filtered ? t('catalog:javDiscover.clearFiltersHint') : scope === 'library' ? t('catalog:javDiscover.libraryEmptyHint') : t('catalog:javDiscover.externalEmptyHint')}
-    </EmptyState> : null}
+    {view === 'cards' && empty}
     {action.error ? <Note tone="error">{action.error}</Note> : null}
-    {view === 'list' ? waiting || items.length > 0 ? <><ReleaseTable items={shown} waiting={waiting} tableTop={tableTop}
+    {view === 'list' ? waiting || discoveries.data ? <><ReleaseTable empty={empty} items={shown} waiting={waiting} tableTop={tableTop}
       discovery={{ sort, dir: direction, tag, headers: {
         ...facetMenus(false),
         release: rangeHeader('release', t('catalog:catalogList.releaseDate')),

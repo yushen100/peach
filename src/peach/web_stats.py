@@ -38,7 +38,11 @@ from .taste_history import (
 )
 from .user_messages import UserFacingError, UserInterruptedError, UserRuntimeError, error_fields, message_fields
 from .web_activity import DEFAULT_PROFILE_ID
-from .web_catalog import attach_avatar_availability, tag_is_not_a_performer_name, tag_not_hidden
+from .web_catalog import (
+    CATALOG_LIST_SELECT, attach_avatar_availability, attach_catalog_list_fields,
+    tag_is_not_a_performer_name, tag_not_hidden,
+)
+from .web_follow import attach_recent_follow_fields
 from .media_sources import cost_for
 from .web_state import CACHE_TTL, WebContract, path_version
 from .taste_browsers import browser_sources, configure_browser, enabled_history_sources, enabled_bookmark_sources
@@ -455,6 +459,58 @@ def _storage_volumes() -> list[dict[str, object]]:
 PRESENT = "COALESCE(disposal,'')<>'vanished' AND NOT peach_is_local_extra(name,path)"
 PRESENT_A = "COALESCE(a.disposal,'')<>'vanished' AND NOT peach_is_local_extra(a.name,a.path)"
 
+_INVENTORY_VIDEOS = f"a.medium='video' AND {PRESENT_A}"
+_ENTITY_COVERAGE = ("EXISTS (SELECT 1 FROM asset_entity ae JOIN entity e ON e.id=ae.entity_id "
+                    "WHERE ae.asset_id=a.id AND e.kind='{}')")
+_COVERAGE_FIELDS = {
+    "creator": _ENTITY_COVERAGE.format("creator"),
+    "code": "NULLIF(a.code,'') IS NOT NULL",
+    "studio": _ENTITY_COVERAGE.format("studio"),
+    "thumb": "a.snapshot_path IS NOT NULL",
+    "duration": "a.duration IS NOT NULL",
+}
+
+
+_COVERAGE_SORT = {
+    "title": "coalesce(nullif(a.catalog_title,''), nullif(a.name,''), a.code)",
+    "name": "a.name", "code": "a.code", "location": "a.location",
+}
+
+
+def q_stats_items(contract: WebContract, args):
+    """资料覆盖数字对应的库存行。每个文件算一项，与统计页的分子、分母一致。"""
+    field = args.get("field", "")
+    state = args.get("state", "present")
+    if field not in _COVERAGE_FIELDS or state not in ("present", "missing"):
+        raise ValueError("invalid coverage filter")
+    page_size = min(max(int(args.get("limit", "20")), 1), 100)
+    requested_page = max(1, int(args.get("page", "1")))
+    predicate = _COVERAGE_FIELDS[field]
+    where = " FROM asset a WHERE " + _INVENTORY_VIDEOS + (
+        f" AND NOT ({predicate})" if state == "missing" else f" AND ({predicate})")
+    sort = args.get("sort", "")
+    direction = args.get("dir", "asc")
+    if (sort and sort not in _COVERAGE_SORT) or direction not in {"asc", "desc"}:
+        raise ValueError("invalid coverage sort")
+    order = "a.id DESC"
+    if sort:
+        order = f"{_COVERAGE_SORT[sort]} COLLATE NOCASE {direction.upper()}, {order}"
+    values = ()
+    needle = str(args.get("q") or "").strip()
+    if needle:
+        where += " AND (" + " OR ".join(
+            f"instr(lower(a.{column}), lower(?)) > 0" for column in ("catalog_title", "name", "code")) + ")"
+        values = (needle,) * 3
+    with contract.read_connection() as c:
+        c.execute("BEGIN")
+        total = c.execute("SELECT count(*)" + where, values).fetchone()[0]
+        page = min(requested_page, max(1, (total + page_size - 1) // page_size))
+        items = [dict(row) for row in c.execute(
+            CATALOG_LIST_SELECT + where
+            + f" ORDER BY {order} LIMIT ? OFFSET ?", (*values, page_size, (page - 1) * page_size))]
+    attach_catalog_list_fields(contract, items)
+    return {"total": total, "page": page, "items": items}
+
 
 #: 视频的时长与画质分档（`LENGTH_BANDS`、`QUALITY_BANDS`）是账本 `ctx_length`、`ctx_quality` 的取值，
 #: 定义在 `catalog_vocabulary`；时长档的显示名由前端按取值给。
@@ -548,6 +604,7 @@ def q_stats(contract: WebContract):
     out.update(contract.cached_until_changed(
         "stats-playback", lambda: _playback_stats(contract),
         _utc_offset(datetime.now().astimezone()), tables=PLAY_STATS_TABLES))
+    out["recent"] = _recent_list_rows(contract, out["recent"])
     out.update(contract.cached_for("stats-storage", _storage_stats, ttl=CACHE_TTL))
     return out
 
@@ -572,25 +629,13 @@ def _ledger_stats(contract: WebContract, libraries) -> dict:
             ).fetchone()
             out["by_library"].append({"k": library["id"], "name": library["name"],
                                       "icon": library["icon"], **dict(counts)})
-        v = c.execute(f"SELECT count(*) FROM asset WHERE medium='video' AND {PRESENT}").fetchone()[0]
+        fields = ", ".join(f"count(*) FILTER (WHERE {condition}) AS {name}"
+                           for name, condition in _COVERAGE_FIELDS.items())
+        out["attribution"] = dict(c.execute(
+            f"SELECT count(*) videos, {fields} FROM asset a WHERE {_INVENTORY_VIDEOS}").fetchone())
         def one(sql, *a):
             r = c.execute(sql, a).fetchone()
             return r[0] if r else 0
-        out["attribution"] = {
-            "videos": v,
-            "creator": one("SELECT count(DISTINCT ae.asset_id) FROM asset_entity ae "
-                           "JOIN entity e ON e.id=ae.entity_id JOIN asset a ON a.id=ae.asset_id "
-                           f"WHERE a.medium='video' AND {PRESENT_A} AND e.kind='creator'"),
-            "code": one(f"SELECT count(*) FROM asset WHERE medium='video' AND {PRESENT} "
-                        "AND code IS NOT NULL AND code<>''"),
-            "studio": one("SELECT count(DISTINCT ae.asset_id) FROM asset_entity ae "
-                          "JOIN entity e ON e.id=ae.entity_id JOIN asset a ON a.id=ae.asset_id "
-                          f"WHERE a.medium='video' AND {PRESENT_A} AND e.kind='studio'"),
-            "thumb": one(f"SELECT count(*) FROM asset WHERE medium='video' AND {PRESENT} "
-                         "AND snapshot_path IS NOT NULL"),
-            "duration": one(f"SELECT count(*) FROM asset WHERE medium='video' AND {PRESENT} "
-                            "AND duration IS NOT NULL"),
-        }
         out["tag_source"] = [dict(r) for r in c.execute(
             "SELECT source k, count(*) n, count(DISTINCT asset_id) assets "
             "FROM asset_tag GROUP BY source ORDER BY n DESC")]
@@ -663,6 +708,27 @@ def _playback_stats(contract: WebContract) -> dict:
         out["play_activity"] = _play_activity(c, has_follow)
         out["replays"] = _replays(c, has_follow)
     return out
+
+
+def _recent_list_rows(contract: WebContract, recent: list[dict]) -> list[dict]:
+    """对最终入选的播放记录补当前媒体信息，保持缓存中的观看时间与排列。"""
+    rows = [row.copy() for row in recent]
+    library_ids = [row["id"] for row in rows if row["kind"] == "library"]
+    online = [row for row in rows if row["kind"] == "online"]
+    with contract.read_connection() as connection:
+        if library_ids:
+            marks = ",".join("?" for _ in library_ids)
+            assets = [dict(record) for record in connection.execute(
+                CATALOG_LIST_SELECT + f"FROM asset a WHERE a.id IN ({marks})", library_ids)]
+            attach_catalog_list_fields(contract, assets)
+            by_id = {asset["id"]: asset for asset in assets}
+            for row in rows:
+                if row["kind"] == "library" and row["id"] in by_id:
+                    asset = by_id[row["id"]]
+                    row.update(asset, last_played=row["last_played"])
+        if online:
+            attach_recent_follow_fields(contract, connection, online)
+    return rows
 
 
 def _storage_stats() -> dict:

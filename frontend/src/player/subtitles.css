@@ -38,3 +38,16 @@
 .vjs-peach-caption-window{max-width:100%;padding:.15em .3em;background:var(--peach-caption-window)}
 .vjs-peach-caption-line{display:block;width:fit-content;max-width:100%;margin:0 auto;padding:0 .15em;white-space:pre-line;overflow-wrap:anywhere;background:var(--peach-caption-background);box-decoration-break:clone}
 .video-js.vjs-user-inactive.vjs-playing .vjs-peach-captions{bottom:5%}
+
+.vjs-peach-settings-menu [data-subtitle-file][data-file-drop] {
+  margin-block: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  border: 1px dashed var(--color-border-button-default);
+  border-radius: .75rem;
+}
+.vjs-peach-settings-menu [data-subtitle-file][data-drop-target] { border-color: var(--color-border-focus-ring); }
+.vjs-peach-settings-menu [data-subtitle-file] small { font-size: var(--fs-xs); color: var(--color-text-secondary); }

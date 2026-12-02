@@ -1,8 +1,8 @@
-import { spinnerHtml } from '../../ui-kit/markup';
+import { cx } from '@/utils/cx';
+import { SpinnerGlyph } from '@/components/base/spinner/spinner';
 
-const markup = { __html: spinnerHtml('') };
-
-/** 按钮文字提供名称，转圈只反馈请求正在等待。 */
 export function ActionSpinner({ className }: { className?: string }) {
-  return <span className={className} aria-hidden dangerouslySetInnerHTML={markup} />;
+  return <span data-action-spinner="" aria-hidden className={cx('inline-flex shrink-0 items-center justify-center', className)}>
+    <SpinnerGlyph size="sm" />
+  </span>;
 }

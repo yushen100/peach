@@ -7,7 +7,7 @@ import { Button } from '@/components/base/buttons/button';
 import { LinkButton } from '@/components/base/buttons/link-button';
 import { AgentThinking } from '@/components/application/agent-thinking/agent-thinking';
 import { MENU_POPOVER_SURFACE } from '@/components/base/dropdown/menu-styles';
-import { Input } from '@/components/base/input/input';
+import { SearchField } from '@/components/base/search-field/search-field';
 import { RadioDot } from '@/components/base/radio/radio';
 import { Select, SelectItem } from '@/components/base/select/select';
 import { cx } from '@/utils/cx';
@@ -301,7 +301,7 @@ function SearchModelChoices({ connections, fallback, value, onChange, setup }: {
         {searching ? <div data-ai-quick-model-field="" className="flex min-w-0 flex-1 items-center gap-1" onKeyDownCapture={event => {
           if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeSearch(); }
         }}>
-          <Input aria-label={copy('filterModels')} placeholder={copy('filterModels')} size="small" data-input-appearance="plain"
+          <SearchField clearLabel={t('catalog:shared.clearSearch')} aria-label={copy('filterModels')} placeholder={copy('filterModels')} size="small" data-input-appearance="plain"
             autoFocus className="min-w-0 flex-1"
             value={modelQuery} onChange={setModelQuery} />
           <Button type="button" size="xs" variant="ghost" iconOnly leadingIcon={RiSearchLine}

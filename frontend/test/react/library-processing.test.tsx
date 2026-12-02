@@ -211,7 +211,7 @@ it('来源说没有只报一个数，不算问题也不提供失败重试', asyn
   expect(record.closest('.border-t')!.className).toContain('border-current/20');
   expect(host.querySelector('[role="alert"]')).toBeNull();
   expect(buttonNamed('立即重试未完成项')).toBeNull();
-  expect(host.querySelector('details')).toBeNull();
+  expect([...host.querySelectorAll('button[aria-expanded]')].some(button => button.textContent?.includes('问题清单'))).toBe(false);
 });
 
 it('已结束的部分结果提供浏览与定向重试，中断保持错误提示', async () => {
@@ -336,9 +336,11 @@ it('失败时把问题清单折叠进错误提示，重试只交失败的那些�
 
   const alert = host.querySelector('[role="alert"]');
   expect(alert?.textContent).toContain('2 项需要处理');
-  const details = alert!.querySelector('details')!;
-  expect(details.open).toBe(false);
-  expect(details.querySelector('summary')?.textContent).toBe('问题清单：共 23 项，展开查看前 1 项');
+  const toggle = buttonNamed('问题清单：共 23 项，展开查看前 1 项', alert!)!;
+  expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  await click(toggle);
+  expect(toggle.getAttribute('aria-expanded')).toBe('true');
+  const details = document.getElementById(toggle.getAttribute('aria-controls')!)!;
   expect(details.querySelector('li a')?.getAttribute('href')).toBe('/assets/7');
   expect(details.querySelector('li')?.textContent).toContain('样品.mp4');
   expect(details.querySelector('li code')?.textContent).toBe('R:\\Media\\样品.mp4');
@@ -349,7 +351,9 @@ it('失败时把问题清单折叠进错误提示，重试只交失败的那些�
   /* 同一块红底上叠着三段：结论、清单、日志地址。条与条、段与段之间各横一条线，
      不然几十条同样长短的明细连成一片，看不出哪一条结束了。 */
   expect(list.querySelector('li')!.className).toContain('border-b');
-  expect(details.parentElement?.className).toContain('border-t');
+  expect(details.closest('.border-t')).not.toBeNull();
+  await click(toggle);
+  expect(toggle.getAttribute('aria-expanded')).toBe('false');
   /* 完整记录是出事之后自己去翻的东西，退回灰字，清单收着也看得见；旁边是打开它和
      导出它的两颗键，导出和这份记录排在一起。 */
   const reveal = alert!.querySelector('button[aria-label="查看文件位置"]')!;

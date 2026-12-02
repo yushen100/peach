@@ -1,4 +1,3 @@
-import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CONFIGURATION_URL, PICK_FOLDER_URL } from '../../src/configuration-endpoints';
@@ -417,36 +416,35 @@ describe('保存', () => {
 
 it('CloudDrive 建议按硬盘分三档，页内只留怎么填，原理链到仓库文档', async () => {
   const host = await mount(<CloudDriveGuide />);
+  const toggle = buttonNamed('CloudDrive 设置帮助', host)!;
+  expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  await click(toggle);
   const tiers = host.querySelectorAll('[aria-label="按缓存所在硬盘分档"] > li');
   expect(tiers).toHaveLength(3);
   expect([...tiers[0]!.querySelectorAll('dt')].map((dt) => dt.textContent))
     .toEqual(['缓存上限', '读取长度（默认 / 最小）', '同时处理视频']);
   expect(host.textContent).toContain('256 / 128 KB');
   expect(host.textContent).toContain('上限不要填 0');
-  expect(host.querySelector('details')?.open).toBe(false);
   expect([...host.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
     'https://www.clouddrive2.com/help.html',
     'https://github.com/peach-mitao/peach/blob/master/docs/guide/CLOUDDRIVE.md',
   ]);
 });
 
-it('折叠开合走共用 Collapse：点开长到内容高度，收起时高度收回 0 并锁住正文', async () => {
-  vi.useFakeTimers();
+it('设置帮助展开时显示完整正文，收起后移出可访问内容', async () => {
   const host = await mount(<CloudDriveGuide />);
-  const details = host.querySelector('details')!;
-  const summary = details.querySelector('summary')!;
-  const body = document.getElementById(summary.getAttribute('aria-controls')!)!;
-  expect(body.parentElement).toBe(details);
-  expect(body.inert).toBe(true);
-  await click(summary);
-  expect(details.open).toBe(true);
-  expect(summary.getAttribute('aria-expanded')).toBe('true');
-  expect(body.classList.contains('ui-fcollapse')).toBe(true);
-  expect(body.inert).toBe(false);
-  await act(async () => { vi.advanceTimersByTime(260); });
-  expect(body.style.height).toBe('auto');
-  await click(summary);
-  expect(summary.getAttribute('aria-expanded')).toBe('false');
-  expect(body.style.height).toBe('0px');
-  expect(body.inert).toBe(true);
+  const toggle = buttonNamed('CloudDrive 设置帮助', host)!;
+  const body = document.getElementById(toggle.getAttribute('aria-controls')!)!;
+  expect(body.getAttribute('hidden')).toBe('until-found');
+  expect(body.getAttribute('aria-hidden')).toBe('true');
+  await click(toggle);
+  expect(toggle.getAttribute('aria-expanded')).toBe('true');
+  expect(body.hasAttribute('hidden')).toBe(false);
+  expect(body.getAttribute('aria-hidden')).toBe('false');
+  expect(body.style.getPropertyValue('--disclosure-panel-height')).toBe('auto');
+  await click(toggle);
+  expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  expect(body.style.getPropertyValue('--disclosure-panel-height')).toBe('0px');
+  expect(body.getAttribute('hidden')).toBe('until-found');
+  expect(body.getAttribute('aria-hidden')).toBe('true');
 });

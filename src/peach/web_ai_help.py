@@ -294,7 +294,7 @@ def _help_sources(state, search_query, primary_topic, prompt_language, *, public
     if bundled and not attached and (public_topic_only or versioned or (primary_topic == "troubleshoot" and not result.get("bundled"))):
         guide = bundled[0]
         answer = guide["excerpt"]
-        fallback = {**result, "bundled": True, "answer": answer}
+        fallback = {**result, "bundled": True, "answer": answer, "answer_origin": "guide"}
         # A one-paragraph bundled guide carries its manual URL in the routing catalog.
         if "\n" not in answer:
             for number, source in enumerate(sources, 1):
@@ -339,7 +339,7 @@ def _summarize_reply(infer, request_model, evidence, result, fallback):
             result["suggestions"] = suggestions
     answer = answer.strip()[:6000]
     citations = _paragraph_citations(answer, result["sources"], reply.data.get("citations"))
-    return {**result, "answer": answer, **({"citations": citations} if citations else {})}
+    return {**result, "answer": answer, "answer_origin": "model", **({"citations": citations} if citations else {})}
 
 
 def _paragraph_citations(answer, sources, citations):

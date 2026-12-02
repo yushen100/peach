@@ -118,7 +118,7 @@ describe('配置中的系统诊断', () => {
     });
     try {
       const section = opened.page.locator('#diagnostics-startup');
-      await section.locator('details summary').click();
+      await section.getByRole('button', { name: '最近一次启动记录', exact: true }).click();
       await section.getByText(/绑定服务端口.*42/).waitFor();
       assert.equal(await section.getByRole('button', { name: '记录下次启动', exact: true }).count(), 0);
     } finally { await opened.close(); }
@@ -147,7 +147,7 @@ describe('配置中的系统诊断', () => {
         const badge = page.locator('[data-diagnostic-check="media_mounts"] [data-diagnostic-status="warning"]');
         await badge.waitFor();
         assert.notEqual(await badge.evaluate(node => getComputedStyle(node).backgroundColor), 'rgba(0, 0, 0, 0)');
-        await page.locator('summary').filter({ hasText: '缺封面 · 31 项' }).click();
+        await page.getByRole('button', { name: '缺封面 · 31 项', exact: true }).click();
         const table = page.getByRole('grid', { name: '缺封面', exact: true });
         await table.waitFor();
         assert.equal(await table.getByRole('row').count(), 21);
@@ -273,7 +273,7 @@ describe('配置中的系统诊断', () => {
         assert.equal(await sessions.locator(':scope > article').count(), 2);
         assert.equal(await source.getAttribute('data-diagnostic-source'), 'minnano-av');
         await sessions.getByRole('link', { name: '打开来源和凭证' }).waitFor();
-        const sessionDetails = source.locator('summary').filter({ hasText: '会话详情' });
+        const sessionDetails = source.getByRole('button', { name: '会话详情', exact: true });
         assert.equal(await sessionDetails.getAttribute('aria-expanded'), 'false');
         await sessionDetails.focus();
         await sessionDetails.press('Enter');

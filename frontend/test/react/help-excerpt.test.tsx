@@ -29,10 +29,10 @@ describe('official help Markdown', () => {
       expect(references).toHaveLength(1);
       const reference = references[0]!;
       expect(reference.closest('p')?.textContent).toBe('Keep the data volume.[2]');
-      const details = host.querySelector('details')!;
-      expect(details.open).toBe(false);
+      const toggle = host.querySelector('[data-ai-help-sources] button[aria-expanded]')!;
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
       await act(async () => reference.click());
-      expect(details.open).toBe(true);
+      expect(toggle.getAttribute('aria-expanded')).toBe('true');
       const sourceRow = document.getElementById(reference.getAttribute('aria-controls')!)!;
       expect(document.activeElement).toBe(sourceRow);
       expect(sourceRow.querySelector('a')?.href).toBe(source + '#data');

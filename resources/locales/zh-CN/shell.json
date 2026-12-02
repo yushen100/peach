@@ -1,4 +1,16 @@
 {
+  "snapshotStat": {
+    "about": "{{label}}说明"
+  },
+  "fileTransfer": {
+    "dropHere": "将文件拖到这里",
+    "oneFile": "请每次选择一个文件",
+    "unsupported": "不支持这种文件格式",
+    "dropText": "将 .txt 文件拖到这里",
+    "textOnly": "请选择 .txt 文件",
+    "uploading": "正在上传",
+    "processing": "正在处理文件"
+  },
   "notifications": {
     "title": "通知中心",
     "unread": "通知中心，{{count}} 条未读通知",
@@ -202,6 +214,8 @@
     "waiting": "{{scope}} {{count, number}} 部新作的封面还在排队，可以现在一起取。"
   },
   "dataTable": {
+    "searchIn": "搜索{{label}}",
+    "noMatch": "没有匹配的记录",
     "bulkActions": "{{label}}批量操作",
     "clearSelection": "取消选择",
     "contextActions": "快捷操作",

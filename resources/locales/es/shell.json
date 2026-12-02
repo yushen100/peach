@@ -1,1 +1,14 @@
-{}
+{
+  "snapshotStat": {
+    "about": "Acerca de {{label}}"
+  },
+  "fileTransfer": {
+    "dropHere": "Arrastra un archivo aquí",
+    "oneFile": "Selecciona un solo archivo",
+    "unsupported": "Formato de archivo no compatible",
+    "dropText": "Arrastra aquí un archivo .txt",
+    "textOnly": "Selecciona un archivo .txt",
+    "uploading": "Subiendo",
+    "processing": "Procesando archivo"
+  }
+}

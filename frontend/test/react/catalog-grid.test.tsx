@@ -522,14 +522,14 @@ describe('作品卡', () => {
     expect([...host.querySelectorAll('[data-media-tag]')].map((tag) => tag.textContent)).toEqual(['#a', '#b', '#c']);
   });
 
-  it('悬停控件各用只代表自己的那枚字形：快退、快进是转向箭头，打开详情是摊开', async () => {
+  it('悬停控件各用只代表自己的那枚字形：快退、快进是转向箭头，打开详情是信息图标', async () => {
     const { host } = await render(item(13));
     const glyphs = [...host.querySelectorAll('[data-media-seek] button')]
       .map((button) => [button.getAttribute('aria-label'), button.querySelector('use')?.getAttribute('href')]);
     expect(glyphs).toEqual([
       [expect.stringContaining('后退'), '#i-rotate-ccw'],
       [expect.stringContaining('前进'), '#i-rotate-cw'],
-      ['打开详情', '#i-expand'],
+      ['打开详情', '#i-info'],
     ]);
   });
 

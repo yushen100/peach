@@ -60,6 +60,7 @@
   cursor: text;
   transition: background-color .12s ease, box-shadow .12s ease;
 }
+.peach-react [data-filter-search]:where(:not([data-invalid])) { border-radius: var(--pill-radius); }
 .peach-react [data-filter-search] {
   flex: 0 1 176px;
   gap: 6px;

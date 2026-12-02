@@ -1,11 +1,3 @@
-/* 三种处理方式对比表：步骤一列，三档各一列，做与不做用符号，不靠颜色单独分辨。 */
-.peach-react [data-policy-matrix] { width: 100%; max-width: 560px; margin-top: 4px; border-collapse: collapse; color: var(--ink-2); }
-.peach-react [data-policy-matrix] :is(th, td) { padding: 6px 8px; border-bottom: 1px solid var(--line-soft); text-align: center; font-weight: 400; }
-.peach-react [data-policy-matrix] thead th { color: var(--muted); }
-.peach-react [data-policy-matrix] tbody th { text-align: left; color: var(--ink-2); }
-.peach-react [data-policy-matrix] [data-policy-cell="on"] { color: var(--ink); }
-.peach-react [data-policy-matrix] [data-policy-cell="off"] { color: var(--muted); }
-.peach-react [data-policy-matrix] tr:last-child > * { border-bottom: 0; }
 /* 「媒体库与目录」按媒体库分组，照关注页「作者卡 → 来源行」的结构：一个媒体库一张白卡，标题行在上、
  * 下面一道分隔线；同一库的文件夹在卡里一行一行排，行与行之间是通栏细线，「添加文件夹」在最后一行。
  * 分隔线取 button border：Peach 暗色 primary 与 separator 同为 neutral-800，用 separator 会看不见。 */

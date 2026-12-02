@@ -434,13 +434,13 @@ describe('AI 助手和模型设置', () => {
         await setup.getByRole('img', { name: 'Claude', exact: true }).waitFor({ state: 'visible' });
         await setup.getByRole('link', { name: '配置 AI 服务', exact: true }).waitFor({ state: 'visible' });
         await choices.getByRole('button', { name: '快速搜索', exact: true }).click();
-        const modelSearch = choices.getByRole('textbox', { name: '搜索模型', exact: true });
+        const modelSearch = choices.getByRole('searchbox', { name: '搜索模型', exact: true });
         await setup.waitFor({ state: 'hidden' });
         const closeModelSearch = choices.getByRole('button', { name: '关闭模型搜索', exact: true });
         await closeModelSearch.hover();
         await closeModelSearch.focus();
         assert.equal(await modelSearch.evaluate(input => {
-          const shell = input.closest('[data-input-size]')?.querySelector(':scope > div[data-rac]');
+          const shell = input.closest('[role="group"]');
           return shell ? getComputedStyle(shell).outlineStyle : null;
         }), 'none');
         await modelSearch.fill('deepseek');

@@ -3,7 +3,8 @@
  * 看这几帧、然后读这一句，是同一件事的两半，所以它们合成卡片中段那一个框。候选表单和
  * 身份证据不进框：它们每一项自己就是一个框，再套一层就是框中框。 */
 import { useEffect, useState } from 'react';
-import { RiExternalLinkLine, RiPlayLine } from '@remixicon/react';
+import { RiExternalLinkLine } from '@remixicon/react';
+import { OpenDetailsIcon } from '../components/action-icons';
 import { VisuallyHidden } from 'react-aria-components';
 
 import { Button, ButtonLink } from '@/components/base/buttons/button';
@@ -70,7 +71,7 @@ export function OriginAsset(
         <b title={name} className="w-full truncate text-body-medium text-text-primary">
           {asset.code || name || t('manage:reviewEvidence.originalVideo')}
         </b>
-        <Button variant="secondary" size="small" leadingIcon={RiPlayLine}
+        <Button variant="secondary" size="small" leadingIcon={OpenDetailsIcon}
           onClick={() => openItem(asset.id)}>{t('manage:reviewEvidence.openOriginal')}</Button>
       </div>
     </div>

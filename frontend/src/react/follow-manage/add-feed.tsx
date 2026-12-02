@@ -9,7 +9,7 @@ import type { FaceRef } from '../../card-art/markup';
 import { cardClass } from '../components/card';
 import { ActionSpinner } from '../components/action-spinner';
 import { Note } from '../components/note';
-import { FieldLabel, Help } from '../settings/section';
+import { Help } from '../settings/section';
 import { busyProps, useAction } from '../settings/use-action';
 import { followFeedPages, lookupFeedActor, suggestFeedActors, type FeedLookup, type FeedSubscription } from './follow-manage';
 import { FollowSearch, type SuggestOption } from './follow-search';
@@ -184,7 +184,6 @@ export function AddFeed({ readOnly, toast, onAdded, initialName = '' }: AddFeedP
             {serverLabel(result.dmm_unavailable.error_code ?? '', result.dmm_unavailable.error, result.dmm_unavailable.error_params)}
           </Note> : null}
           {rows.length ? <>
-            <FieldLabel>{t('follow:addCreatorSource.results')}</FieldLabel>
             <SearchResults label={t('follow:addJavFeed.searchResults')}
               items={subscribing ? rows.map(row => ({ ...row, selectable: false })) : rows} onPick={(id, on) => setPicked(now => {
               const next = new Set(now);

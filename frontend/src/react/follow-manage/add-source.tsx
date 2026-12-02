@@ -106,8 +106,8 @@ function PickRow({ row, at, hidden, unpicked, onPick }: {
   const failureText = (name: string, reason: string) =>
     serverLabel(row.failure_codes?.[name]?.code ?? '', reason, row.failure_codes?.[name]?.params);
   return <div className="flex min-w-0 flex-col gap-2">
-    <b className="text-body-medium text-text-primary">{row.line}</b>
-    {candidates.length ? <SearchResults label={t('follow:addCreatorSource.results')} items={candidates.map(candidate => {
+    <b hidden={candidates.length > 0} className="text-body-medium text-text-primary">{row.line}</b>
+    {candidates.length ? <SearchResults label={row.line} items={candidates.map(candidate => {
       const id = candidateKey(at, candidate);
       return {
         id, name: codedText(candidate, 'label'), provider: candidate.provider, providerLabel: candidate.provider_label,

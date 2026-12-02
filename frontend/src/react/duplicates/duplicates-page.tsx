@@ -1,3 +1,4 @@
+import { cx } from '@/utils/cx';
 /* 重复文件页：同番号、时长相近、分卷标记一致的几份文件归成一组，每组挑一个留下。
  *
  * 顶上一块汇总、一条批量保留的玻璃条，下面每组一张卡：组头有勾选框、判据与可回收多少，行里是
@@ -46,7 +47,8 @@ import {
   type DuplicateFile, type DuplicateGroup, type KeepRule,
 } from './duplicates';
 import { t } from '../../i18n';
-import { RiCheckboxLine, RiDeleteBinLine, RiPlayLine, RiRestartLine, RiSaveLine } from '@remixicon/react';
+import { RiRestartLine, RiSaveLine } from '@remixicon/react';
+import { DeleteIcon, OpenDetailsIcon, SelectItemsIcon } from '../components/action-icons';
 import { useWorkContextMenu, type WorkContextOperation } from '../components/work-context-menu';
 
 const PLAY = spriteGlyph('play');
@@ -119,8 +121,8 @@ const unkeepAction = (label: string): BulkAction<DuplicateGroup> => ({
 interface Disposal { groups: readonly DuplicateGroup[]; keep: KeepRule; key: string }
 
 function evidenceFlag(group: DuplicateGroup) {
-  if (group.identical) return <span className={`${FLAG} text-(--keep)`}>{t('cleanup:duplicates.sha1Match')}</span>;
-  return <span className={`${FLAG} text-text-secondary`}>
+  if (group.identical) return <span className={cx(FLAG, 'text-(--keep)')}>{t('cleanup:duplicates.sha1Match')}</span>;
+  return <span className={cx(FLAG, 'text-text-secondary')}>
     {group.evidence === 'same_code_short_copy' ? t('cleanup:duplicates.sameCodeShorter') : t('cleanup:duplicates.byDuration')}
   </span>;
 }
@@ -133,12 +135,12 @@ function FileRow({ file, reference, openItem, selected, onSelect, onKeep, onTras
 }) {
   const menu = useWorkContextMenu();
   const open = () => openItem(file.id);
-  const operations: WorkContextOperation[] = [{ id: 'open', label: t('catalog:mediaActions.open'), icon: RiPlayLine, run: open }];
+  const operations: WorkContextOperation[] = [{ id: 'open', label: t('catalog:mediaActions.open'), icon: OpenDetailsIcon, run: open }];
   if (onSelect) operations.push({ id: 'select', label: t(selected ? 'catalog:mediaActions.deselect' : 'catalog:mediaActions.select'),
-    icon: RiCheckboxLine, run: () => onSelect(!selected) });
+    icon: SelectItemsIcon, run: () => onSelect(!selected) });
   if (onKeep) operations.push({ id: 'keep', label: t('cleanup:duplicates.keepThisFile'), icon: RiSaveLine,
     disabled: busy, run: onKeep });
-  if (onTrash) operations.push({ id: 'trash', label: t('cleanup:duplicates.moveToTrash'), icon: RiDeleteBinLine,
+  if (onTrash) operations.push({ id: 'trash', label: t('cleanup:duplicates.moveToTrash'), icon: DeleteIcon,
     danger: true, disabled: busy, run: onTrash });
   const context = { key: file.id, operations };
   const location = LOC[file.location] || file.location || file.drive;
@@ -162,9 +164,9 @@ function FileRow({ file, reference, openItem, selected, onSelect, onKeep, onTras
           <FilenameComparison value={file.name} reference={reference?.name} onOpen={open} />
           {file.is_largest || file.is_longest || file.is_new
             ? <span className="flex max-w-full flex-wrap gap-1">
-                {file.is_new ? <i className={`${MARK} not-italic bg-background-primary-hover text-text-primary`}>{t('cleanup:duplicates.newCopy')}</i> : null}
-                {file.is_largest ? <i className={`${MARK} not-italic bg-background-primary-hover text-text-secondary`}>{t('cleanup:duplicates.largest')}</i> : null}
-                {file.is_longest ? <i className={`${MARK} not-italic bg-(--keep)/22 text-(--keep)`}>{t('cleanup:duplicates.longest')}</i> : null}
+                {file.is_new ? <i className={cx(MARK, 'not-italic bg-background-primary-hover text-text-primary')}>{t('cleanup:duplicates.newCopy')}</i> : null}
+                {file.is_largest ? <i className={cx(MARK, 'not-italic bg-background-primary-hover text-text-secondary')}>{t('cleanup:duplicates.largest')}</i> : null}
+                {file.is_longest ? <i className={cx(MARK, 'not-italic bg-(--keep)/22 text-(--keep)')}>{t('cleanup:duplicates.longest')}</i> : null}
               </span>
             : null}
           {onKeep ? <Button size="xs" variant="secondary" className="shrink-0" data-duplicate-keep-file="" data-copy-interact=""
@@ -410,7 +412,7 @@ export function DuplicatesPage({ openItem, toast, failure }: DuplicatesProps) {
             const context = () => {
               const operations: WorkContextOperation[] = [
                 { id: 'select', label: groupSelected ? t('catalog:mediaActions.deselect') : t('cleanup:duplicates.selectGroup', { code: group.code }),
-                  icon: RiCheckboxLine, run: () => toggle(group, !groupSelected) },
+                  icon: SelectItemsIcon, run: () => toggle(group, !groupSelected) },
                 { id: 'keep', label: t(keptView ? 'cleanup:duplicates.unkeep' : 'cleanup:duplicates.keepAll'),
                   icon: keptView ? RiRestartLine : RiSaveLine, disabled: !!pending, run: () => keepOne(group, key('keep'), !keptView) },
               ];
@@ -422,7 +424,7 @@ export function DuplicatesPage({ openItem, toast, failure }: DuplicatesProps) {
                   ['all', t('cleanup:duplicates.trashGroup')],
                 ] as [KeepRule, string][];
                 for (const [rule, label] of rules) operations.push({ id: rule, label,
-                  icon: rule === 'all' ? RiDeleteBinLine : RiSaveLine, danger: rule === 'all', disabled: !!pending,
+                  icon: rule === 'all' ? DeleteIcon : RiSaveLine, danger: rule === 'all', disabled: !!pending,
                   run: () => run({ groups: one, keep: rule, key: key(rule) }) });
               }
               return { key: groupKey(group), operations };
@@ -441,10 +443,10 @@ export function DuplicatesPage({ openItem, toast, failure }: DuplicatesProps) {
                   </span>
                   {evidenceFlag(group)}
                   {group.new_files
-                    ? <span className={`${FLAG} text-text-primary`}>{t('cleanup:duplicates.newFiles', { count: group.new_files })}</span>
+                    ? <span className={cx(FLAG, 'text-text-primary')}>{t('cleanup:duplicates.newFiles', { count: group.new_files })}</span>
                     : null}
                   {group.cross_drive
-                    ? <span className={`${FLAG} text-text-secondary`}>{t('cleanup:duplicates.crossDrive', { drives: group.drives.join(' ') })}</span>
+                    ? <span className={cx(FLAG, 'text-text-secondary')}>{t('cleanup:duplicates.crossDrive', { drives: group.drives.join(' ') })}</span>
                     : null}
                   <span className="ml-auto flex flex-wrap gap-2 max-compact:ml-0 max-compact:w-full">
                     {keptView

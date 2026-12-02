@@ -4,7 +4,8 @@ import { ImageWithFallback } from '../components/image-with-fallback';
 import { Radio } from 'react-aria-components';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { RiStarLine, RiExternalLinkLine, RiDeleteBinLine, RiSearchLine, RiRestartLine, RiCheckboxLine } from '@remixicon/react';
+import { RiStarLine, RiExternalLinkLine, RiSearchLine, RiRestartLine } from '@remixicon/react';
+import { DeleteIcon, SelectItemsIcon } from '../components/action-icons';
 
 import { Button, ButtonLink } from '@/components/base/buttons/button';
 import { Checkbox } from '@/components/base/checkbox/checkbox';
@@ -88,8 +89,8 @@ function WantRow({ want, readOnly, busy, onReset, onRemove, onCloudDownload, dow
   if (want.phase === 'given_up') operations.push({ id: 'reset', label: t('catalog:wants.searchAgain'), icon: RiRestartLine,
     disabled: readOnly || !!busy, run: onReset });
   if (picked) operations.push({ id: 'select', label: t(picked.on ? 'catalog:mediaActions.deselect' : 'catalog:mediaActions.select'),
-    icon: RiCheckboxLine, run: () => picked.toggle(!picked.on) });
-  operations.push({ id: 'remove', label: t('catalog:shared.remove'), icon: RiDeleteBinLine, danger: true,
+    icon: SelectItemsIcon, run: () => picked.toggle(!picked.on) });
+  operations.push({ id: 'remove', label: t('catalog:shared.remove'), icon: DeleteIcon, danger: true,
     disabled: readOnly || !!busy, run: onRemove });
   const menuContext = { key: want.id, operations };
   return (
@@ -122,7 +123,7 @@ function WantRow({ want, readOnly, busy, onReset, onRemove, onCloudDownload, dow
           {want.phase === 'searching' || want.phase === 'given_up' ? (
             <Button variant="primary" size="small" leadingIcon={RiSearchLine} onClick={onCloudDownload}>{t('catalog:shared.searchTorrents')}</Button>
           ) : null}
-          <Button variant="secondary" size="small" leadingIcon={RiDeleteBinLine} disabled={readOnly} {...busyProps(busy === `remove:${want.id}`)}
+          <Button variant="secondary" size="small" leadingIcon={DeleteIcon} disabled={readOnly} {...busyProps(busy === `remove:${want.id}`)}
             onClick={onRemove}>{t('catalog:shared.remove')}</Button>
         </div>
       </div>

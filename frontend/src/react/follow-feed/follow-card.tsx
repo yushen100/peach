@@ -30,7 +30,8 @@ import {
   learnFollowDims, sourceMark,
 } from './follow-marks';
 import { t } from '../../i18n';
-import { RiBookmarkLine, RiCheckboxLine, RiEyeLine, RiEyeOffLine, RiPlayLine, RiRestartLine } from '@remixicon/react';
+import { RiBookmarkLine, RiEyeLine, RiEyeOffLine, RiRestartLine } from '@remixicon/react';
+import { OpenDetailsIcon, SelectItemsIcon } from '../components/action-icons';
 import { useWorkContextMenu, type WorkContextOperation } from '../components/work-context-menu';
 
 /** 时长只在是真时长时写：来源没给、给了 0 或给了一个明显是占位的数，都不出这一格。 */
@@ -151,7 +152,7 @@ function FollowCardView(props: FollowCardProps) {
   const badges = followBadges(group, item);
   const saved = item.status === 'saved';
   const operations: WorkContextOperation[] = [
-    { id: 'open', label: t('catalog:mediaActions.open'), icon: RiPlayLine, run: () => actions.openDetail(item.id) },
+    { id: 'open', label: t('catalog:mediaActions.open'), icon: OpenDetailsIcon, run: () => actions.openDetail(item.id) },
   ];
   if (props.onSave) operations.push({ id: 'save', label: t(saved ? 'follow:shared.saved' : 'follow:followDetail.saveToDatabase'),
     icon: RiBookmarkLine, disabled: saved || !!busy, run: () => props.onSave?.(item.id) });
@@ -165,7 +166,7 @@ function FollowCardView(props: FollowCardProps) {
       icon: RiRestartLine, disabled: !!busy, run: () => props.onStatus?.(item.id, 'new') });
   }
   if (actions.toggleSelection) operations.push({ id: 'select', label: t(selected ? 'catalog:mediaActions.deselect' : 'catalog:mediaActions.select'),
-    icon: RiCheckboxLine, run: () => actions.toggleSelection?.(item.id, false) });
+    icon: SelectItemsIcon, run: () => actions.toggleSelection?.(item.id, false) });
   const menuContext = { key: item.id, operations };
 
   const click = (event: MouseEvent<HTMLElement>) => {

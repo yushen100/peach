@@ -49,9 +49,7 @@ export function meteredPreviewIds(items: PreviewItem[], javImage: string, frames
     && !pictured(item, javImage, frames)).map(item => item.id))];
 }
 
-/** 单独一行；`className` 交给所在布局定外边距，列表页由父级间距负责。`meteredIds` 是开了流量保护、
- *  同步不读的那一批，和可同步的那批合在同一条里，多一颗先确认再只为它们补预览的次要按钮。
- *  条上的关闭钮写本机偏好 `completionPrompt`，网格、列表与详情里的这一条一起收起，设置里可以再打开。 */
+/** 列表、网格和详情共用缺少预览提示。流量保护的影片须单独确认补图。 */
 export function LibraryCompletionPrompt({ assetIds, meteredIds = [], onComplete, className = 'mb-4' }: {
   assetIds: number[]; meteredIds?: number[]; onComplete?(): void; className?: string;
 }) {
@@ -111,10 +109,8 @@ function Completion({ assetIds, meteredIds, onComplete, className }: {
   };
   const blocked = state?.metadata_only ? t('manage:completionPrompt.previewsDisabled') : '';
   const dismiss = () => { const settings = appSettingsStore(); settings.value.completionPrompt = false; settings.save() };
-  // 主按钮在最右：两批都有时「同步这些影片」是主操作，流量保护那批是它左边的次要按钮。
-  return <section aria-label={t('manage:completionPrompt.regionLabel')} aria-live="polite" data-library-completion="" className={cx('@container', className)}>
-    <Note tone={problem ? 'warning' : 'neutral'} action={<div className="flex flex-wrap items-center gap-2">
-      {meteredIds.length ? <Button variant={assetIds.length ? 'secondary' : 'primary'} disabled={!!blocked}
+  const actions = <div className="flex flex-wrap items-center gap-2">
+      {meteredIds.length ? <Button variant={assetIds.length ? 'secondary' : 'primary'} size="medium" disabled={!!blocked}
         title={blocked || undefined} {...busyProps(busy)} onClick={() => { void meteredRun() }}>
         {assetIds.length ? t('manage:completionPrompt.fillMetered', { count: metered }) : t('manage:completionPrompt.fillThese', { count: metered })}</Button> : null}
       {assetIds.length ? <ProcessingActions busy={busy} metadataOnly={state?.metadata_only} onRun={command => {
@@ -124,7 +120,9 @@ function Completion({ assetIds, meteredIds, onComplete, className }: {
       }} /> : null}
       <Button variant="ghost" size="small" iconOnly leadingIcon={RiCloseLine} data-completion-dismiss=""
         aria-label={t('manage:completionPrompt.dismiss')} title={t('manage:completionPrompt.dismiss')} onClick={dismiss} />
-    </div>}>
+    </div>;
+  return <section aria-label={t('manage:completionPrompt.regionLabel')} aria-live="polite" data-library-completion="" className={cx('@container', className)}>
+    <Note tone={problem ? 'warning' : 'neutral'} action={actions}>
       {message}{' '}<LinkButton href="/data-cleanup#libraryProcessing" size="small" trailingIcon={RiArrowRightLine}>
       {problem ? t('manage:completionPrompt.openScanFetch') : t('manage:completionPrompt.viewDetails')}
     </LinkButton></Note>

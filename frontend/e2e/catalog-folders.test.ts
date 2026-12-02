@@ -92,7 +92,7 @@ describe('首页文件夹浏览', () => {
         const nameFilter = dialog.locator('[data-table-column-filter="name"]');
         await nameFilter.waitFor();
         const color = await nameFilter.evaluate(button => getComputedStyle(button).color);
-        await dialog.getByRole('textbox', { name: '搜索当前目录' }).fill('no matches');
+        await dialog.getByRole('searchbox', { name: '搜索当前目录' }).fill('no matches');
         const empty = dialog.locator('[data-empty-state]').filter({ hasText: '没有匹配的文件或文件夹' });
         await empty.waitFor();
         assert.equal(await nameFilter.getAttribute('data-filter-active'), '');
@@ -116,7 +116,7 @@ describe('首页文件夹浏览', () => {
         assert.equal(await dialog.getByRole('button', { name: /每页/ }).count(), 0);
         await nameFilter.press('Enter');
         const filterDialog = page.getByRole('dialog', { name: '筛选名称', exact: true });
-        const filterInput = filterDialog.getByRole('textbox', { name: '搜索当前目录' });
+        const filterInput = filterDialog.getByRole('searchbox', { name: '搜索当前目录' });
         await filterInput.waitFor();
         await page.waitForFunction(() => document.activeElement?.matches('[role="dialog"] input'));
         assert.equal(await filterInput.evaluate(input => input === document.activeElement), true);

@@ -82,7 +82,7 @@ async function openProps(path: ManagedPath, run: Run): Promise<object | null> {
     if (!run.live) return null;
     return { tab: javTab(search().get('tab')), readOnly: !!runtime?.ledger_read_only } satisfies ManagedOpenProps['/jav'];
   }
-  if (path === '/stats') return {} satisfies ManagedOpenProps['/stats'];
+  if (path === '/stats') return { search: window.location.search } satisfies ManagedOpenProps['/stats'];
   if (path === '/taste') {
     const onboarding = cameFromSetup;
     writeShell({ cameFromSetup: false });

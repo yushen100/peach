@@ -25,9 +25,9 @@ describe('配置表单与行间距', () => {
     });
     try {
       const row = opened.page.locator('[data-credential-provider="simpcity"]');
-      const details = row.locator('details').first();
-      if (!await details.evaluate(node => (node as HTMLDetailsElement).open)) {
-        await details.locator(':scope > summary').click();
+      const toggle = row.getByRole('button', { name: /^(填写凭据|修改凭据)$/ });
+      if (await toggle.getAttribute('aria-expanded') === 'false') {
+        await toggle.click();
       }
       await row.locator('a[href^="https://simpcity.cr/"]').waitFor();
       await row.getByRole('button', { name: '在浏览器登录并连接' }).click();

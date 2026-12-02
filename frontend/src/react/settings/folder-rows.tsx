@@ -5,7 +5,7 @@
  * 按行错误、新行接焦点与选择文件夹的忙态归 `useFolderRows`；弹系统对话框那一请求由调用方注入，这里不认识任何端点，首启页的独立
  * 页面包因此不必带上主界面的请求封装。 */
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { RiDeleteBinLine } from '@remixicon/react';
+import { DeleteIcon } from '../components/action-icons';
 import { MEDIA_SOURCE_ICONS } from '@peach/legacy/ui';
 
 import { Button } from '@/components/base/buttons/button';
@@ -179,7 +179,7 @@ export function FolderRow({ label, path, onPath, error, inputRef, picking, onPic
           validationBehavior="aria" isInvalid={Boolean(error)} hint={error || undefined} />
         {status ? <div className="flex h-9 shrink-0 items-center">{status}</div> : null}
         <IconButton icon={FolderSearchIcon} aria-label={t('settings:folderRow.pickDirectory')} onClick={onPick} {...busyProps(picking)} />
-        {onRemove ? <Button variant="secondary" iconOnly leadingIcon={RiDeleteBinLine} aria-label={t('settings:folderRow.removeDirectory')} onClick={onRemove} /> : null}
+        {onRemove ? <Button variant="secondary" iconOnly leadingIcon={DeleteIcon} aria-label={t('settings:folderRow.removeDirectory')} onClick={onRemove} /> : null}
       </div>
       <div className="flex flex-wrap items-end gap-2">
         {children}

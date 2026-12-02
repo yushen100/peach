@@ -1,4 +1,16 @@
 {
+  "snapshotStat": {
+    "about": "About {{label}}"
+  },
+  "fileTransfer": {
+    "dropHere": "Drop a file here",
+    "oneFile": "Choose one file",
+    "unsupported": "Unsupported file type",
+    "dropText": "Drop a .txt file here",
+    "textOnly": "Choose a .txt file",
+    "uploading": "Uploading",
+    "processing": "Processing file"
+  },
   "notifications": {
     "title": "Notifications",
     "unread_one": "Notifications, {{count}} unread notification",
@@ -239,6 +251,8 @@
     "waiting_other": "{{scope}}, {{count, number}} new releases are still waiting for covers. Fetch them all now."
   },
   "dataTable": {
+    "searchIn": "Search {{label}}",
+    "noMatch": "No matching records",
     "bulkActions": "{{label}} bulk actions",
     "clearSelection": "Clear selection",
     "contextActions": "Context actions",

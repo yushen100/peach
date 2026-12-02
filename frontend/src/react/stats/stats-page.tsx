@@ -11,14 +11,15 @@ import {
   RiDatabase2Line, RiEyeLine, RiHardDrive2Line, RiHistoryLine, RiPriceTag3Line, RiVideoLine,
 } from '@remixicon/react';
 import { useQuery } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 
 import { fmtSize, LOC } from '@peach/legacy/core';
 import { MEDIA_SOURCE_ICONS } from '@peach/legacy/ui';
 
-import { settingsPath } from '@peach/history';
+import { settingsPath, shellNavigate } from '@peach/history';
 import { ButtonLink } from '@/components/base/buttons/button';
+import { LinkButton } from '@/components/base/buttons/link-button';
 
 import { statsSkeleton } from '../../management-skeletons';
 import type { StatsProps } from '../bundle';
@@ -27,6 +28,8 @@ import { CHART_COLORS } from '../charts/chart-card';
 import { ActivityHeat } from '../charts/heat-card';
 import { cardClass } from '../components/card';
 import { EmptyState } from '../components/empty-state';
+import { type DataColumn } from '../components/data-table';
+import { StatsWorkTable } from './stats-work-table';
 import { ExpandableRanking } from '../components/expandable-ranking';
 import { QueryErrorNote } from '../components/query-error-note';
 import { ConnectionStatus } from '../components/connection-status';
@@ -36,10 +39,11 @@ import { Progress } from '../components/progress';
 import { SEGMENT, SEGMENTED_TRACK, SegmentedTabList } from '../components/segmented';
 import { StatCard, statCardClass, STAT_STRIP } from '../components/stat-card';
 import { RadialCard } from './radial-card';
+import { CoverageItems } from './coverage-items';
 import {
-  bandRows, fetchStats, fmtCount, known, lengthRows, mediumRows, percentText, playedFor, playedItemUrl,
-  reachedShare, replayRows, STATS_KEY, watchedShare, watchNote,
-  type Attribution, type Count, type RecentPlay, type StatsData, type StorageVolume, type TagSource, type TopTag,
+  bandRows, fetchStats, fmtCount, known, lengthRows, mediumRows, percentText, playedFor,
+  reachedShare, replayRows, STATS_KEY, watchedShare, watchNote, COVERAGE_LABELS, coverageRoute, statsPath,
+  type Attribution, type Count, type CoverageField, type RecentPlay, type StatsData, type StorageVolume, type TagSource, type TopTag,
 } from './stats';
 import { codedText } from '../../core/server-text';
 import { t } from '../../i18n';
@@ -86,21 +90,29 @@ function Fact({ term, value }: { term: string; value: Count }) {
 }
 
 /** 一条带进度的覆盖率：读数、占比与那条条共用同一对分子分母。 */
-function Coverage({ term, value, total }: { term: string; value: Count; total: number }) {
+function Coverage({ field, value, total, search }: { field: CoverageField; value: Count; total: number; search: string }) {
   const max = Math.max(total, 1);
+  const [present, missing] = COVERAGE_LABELS[field];
+  const term = t(present);
   return (
     <div className="flex flex-col gap-1.5 border-b border-separator-border py-3 last:border-b-0">
-      <p className="flex items-baseline justify-between gap-3 text-body-2-regular text-text-primary">
-        <span>{term}</span>
-        <b className="text-body-2-medium tabular-nums">
-          {fmtCount(value)}
-          {known(value)
-            ? <span className="ml-1.5 text-caption-1-regular text-text-secondary">{percentText(value, total)}</span>
-            : null}
-        </b>
-      </p>
-      <Progress meter label={t('manage:shared.termProgress', { term, value: fmtCount(value), total: total.toLocaleString() })}
-        value={known(value) ? within(value, max) : 0} max={max} />
+      {known(value) ? <>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 tabular-nums">
+          <div className="flex items-baseline gap-2">
+            <LinkButton href={statsPath(search, { metric: field, state: 'present' })} size="small" variant="secondary">
+              <span data-copy-key={present.replace(':', '.')}>{term}</span> {fmtCount(value)}
+            </LinkButton>
+            <span className="text-caption-1-regular text-text-secondary">{percentText(value, total)}</span>
+          </div>
+          <LinkButton href={statsPath(search, { metric: field, state: 'missing' })} size="small">
+            <span data-copy-key={missing.replace(':', '.')}>{t(missing)}</span> {fmtCount(total - value)}
+          </LinkButton>
+        </div>
+        <Progress meter label={t('manage:shared.termProgress', { term, value: fmtCount(value), total: total.toLocaleString() })}
+          value={within(value, max)} max={max} />
+      </> : <p className="flex justify-between gap-3 text-body-2-regular text-text-secondary">
+        <span>{term}</span><span>{t('manage:shared.unknown')}</span>
+      </p>}
     </div>
   );
 }
@@ -173,15 +185,11 @@ function ViewingCharts({ data }: { data: StatsData }) {
   );
 }
 
-function CoverageDetail({ attribution }: { attribution: Attribution }) {
-  const videos = attribution.videos;
+function CoverageDetail({ attribution, search }: { attribution: Attribution; search: string }) {
   return (
     <div className="flex flex-col">
-      <Coverage term={t('manage:stats.hasCreator')} value={attribution.creator} total={videos} />
-      <Coverage term={t('manage:stats.hasCode')} value={attribution.code} total={videos} />
-      <Coverage term={t('manage:stats.hasLabel')} value={attribution.studio} total={videos} />
-      <Coverage term={t('manage:stats.framesExtracted')} value={attribution.thumb} total={videos} />
-      <Coverage term={t('manage:stats.durationProbed')} value={attribution.duration} total={videos} />
+      {(Object.keys(COVERAGE_LABELS) as CoverageField[]).map(field =>
+        <Coverage key={field} field={field} value={attribution[field]} total={attribution.videos} search={search} />)}
     </div>
   );
 }
@@ -255,6 +263,19 @@ function TagRanking({ tags, tagLabel, onTag, hasMedia }: { tags: TopTag[]; hasMe
   );
 }
 
+const recentColumns: DataColumn<RecentPlay>[] = [
+  { id: 'progress', label: t('catalog:catalogList.watchProgress'), min: 180, width: 240, value: watchedShare,
+    render: row => {
+      const watched = watchedShare(row);
+      return <div className="flex min-w-0 flex-col gap-1">
+        <Progress meter label={t('manage:stats.watchedShare', { percent: watched.toFixed(0) })} value={watched} />
+        <small className="text-caption-1-regular text-text-secondary">
+          {t('manage:stats.watchedReached', { watched: watched.toFixed(0), reached: reachedShare(row).toFixed(0) })} · {watchNote(row)}
+        </small>
+      </div>;
+    } },
+];
+
 function RecentWatches({ rows, hasMedia }: { rows: RecentPlay[]; hasMedia: boolean }) {
   if (!rows.length) {
     return (
@@ -262,33 +283,8 @@ function RecentWatches({ rows, hasMedia }: { rows: RecentPlay[]; hasMedia: boole
         actions={<ButtonLink variant="secondary" href={hasMedia ? '/' : '/settings/library'} size="small">{hasMedia ? t('manage:shared.browseCollection') : t('manage:shared.addMedia')}</ButtonLink>}>{NO_WATCH_HINT}</EmptyState>
     );
   }
-  return (
-    <div className="flex flex-col gap-5">
-      {rows.map((row) => {
-        const real = watchedShare(row);
-        return (
-          <article key={`${row.kind}:${row.id}`} className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <div className="min-w-0 grow basis-64">
-              <h3 className="min-w-0 text-body-2-medium text-text-primary">
-                <a href={playedItemUrl(row)} data-middle-truncate
-                  className="block max-w-full overflow-hidden whitespace-nowrap hover:underline">{row.name}</a>
-              </h3>
-              <p className="flex flex-wrap gap-3 text-caption-1-regular text-text-secondary">
-                {row.creator ? <span className="min-w-0 wrap-anywhere">{row.creator}</span> : null}
-                <span>{watchNote(row)}</span>
-              </p>
-            </div>
-            <div className="min-w-0 basis-40">
-              <Progress meter label={t('manage:stats.watchedShare', { percent: real.toFixed(0) })} value={real} />
-              <small className="mt-1.5 block text-caption-1-regular text-text-secondary">
-                {t('manage:stats.watchedReached', { watched: real.toFixed(0), reached: reachedShare(row).toFixed(0) })}
-              </small>
-            </div>
-          </article>
-        );
-      })}
-    </div>
-  );
+  return <StatsWorkTable preferenceId="stats-recent" searchText={row => [row.name, row.creator].filter(Boolean).join(' ')} label={t('manage:stats.recentlyWatched')}
+    items={rows} columns={recentColumns} />;
 }
 
 function TagSources({ sources, videos }: { sources: TagSource[]; videos: number }) {
@@ -330,7 +326,21 @@ function MetricTab(
   );
 }
 
-export function StatsPage(props: StatsProps) {
+export function StatsPage({ search = '', ...props }: StatsProps & { search?: string }) {
+  const result = coverageRoute(search);
+  return result ? <CoverageItems search={search} route={result} /> : <StatsDashboard {...props} search={search} />;
+}
+
+function StatsDashboard({ search, ...props }: StatsProps & { search: string }) {
+  const [params, setParams] = useState(() => new URLSearchParams(search));
+  const tab = params.get('tab') || 'inventory';
+  const breakdown = params.get('breakdown') || 'tags';
+  function select(key: 'tab' | 'breakdown', value: string) {
+    const next = new URLSearchParams(params);
+    next.set(key, value);
+    setParams(next);
+    shellNavigate(statsPath(next.toString(), {}), { replace: true });
+  }
   const stats = useQuery({ queryKey: STATS_KEY, queryFn: ({ signal }) => fetchStats(signal) });
   const data = stats.data;
   if (!data) {
@@ -345,13 +355,14 @@ export function StatsPage(props: StatsProps) {
   const storage = data.storage_summary;
   const videos = data.by_loc.reduce((sum, row) => sum + row.videos, 0);
   const bytes = data.by_loc.reduce((sum, row) => sum + row.bytes, 0);
-  const coverage = known(data.tag_cov) ? percentText(data.tag_cov, data.attribution.videos) : t('manage:shared.notFound');
+  const coverage = known(data.tag_cov) ? percentText(data.tag_cov, data.attribution.videos) : t('manage:shared.unknown');
   const covered = `${fmtCount(data.tag_cov)} / ${data.attribution.videos.toLocaleString()}`;
   const showBreakdowns = videos > 0 || data.top_tags.length > 0 || data.recent.length > 0 || data.tag_source.length > 0;
   return (
     <Page>
       {stats.error ? <QueryErrorNote titleKey="manage:stats.loadFailedTitle" query={stats} /> : null}
-      <Tabs defaultSelectedKey="inventory" className="flex flex-col gap-4">
+      <Tabs selectedKey={['inventory', 'viewing', 'coverage', 'storage'].includes(tab) ? tab : 'inventory'}
+        onSelectionChange={key => select('tab', String(key))} className="flex flex-col gap-4">
         <TabList aria-label={t('manage:stats.viewsLabel')} className={STAT_STRIP}>
           <MetricTab id="inventory" label={t('manage:statsSkeleton.collection')} icon={RiDatabase2Line} accent={0}
             figure={videos.toLocaleString()} detail={fmtSize(bytes)} />
@@ -381,7 +392,7 @@ export function StatsPage(props: StatsProps) {
         </TabPanel>
         <TabPanel id="coverage">
           <Detail headline={<Headline term={t('manage:stats.contentTagCoverage')} figure={coverage} unit={covered} />}>
-            <CoverageDetail attribution={data.attribution} />
+            <CoverageDetail attribution={data.attribution} search={params.toString()} />
           </Detail>
         </TabPanel>
         <TabPanel id="storage">
@@ -391,7 +402,8 @@ export function StatsPage(props: StatsProps) {
         </TabPanel>
       </Tabs>
       {/* 旧 `.insightpanel`：整块一张 16px 的填充卡，页签是卡内顶上那条分段控件。 */}
-      {showBreakdowns ? <Tabs defaultSelectedKey="tags" className={`${cardClass({ padding: 'none' })} flex flex-col`}>
+      {showBreakdowns ? <Tabs selectedKey={['tags', 'recent', 'sources'].includes(breakdown) ? breakdown : 'tags'}
+        onSelectionChange={key => select('breakdown', String(key))} className={`${cardClass({ padding: 'none' })} flex flex-col`}>
         <div className="px-4 pt-3">
           <SegmentedTabList aria-label={t('manage:stats.breakdownsLabel')} className={SEGMENTED_TRACK}>
             <Tab id="tags" className={SEGMENT}>{t('manage:statsSkeleton.contentTags')}</Tab>

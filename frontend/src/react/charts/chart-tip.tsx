@@ -13,7 +13,7 @@ import { ChartTooltip } from '@/registry/ui/recharts-tooltip';
 
 /** 浮层的面。热力图的浮层自己定位，拼在这串后面。 */
 export const TIP_SURFACE =
-  'flex min-w-32 flex-col gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-xl';
+  'flex min-w-32 flex-col gap-1.5 rounded-lg border border-separator-border bg-background-primary-default px-2.5 py-1.5 text-caption-1-regular shadow-lg';
 
 /** 浮层里的一行：色点、这一组数的叫法、数。 */
 export function TipRow({ swatch, name, value, format = (at) => at.toLocaleString() }:
@@ -21,9 +21,9 @@ export function TipRow({ swatch, name, value, format = (at) => at.toLocaleString
   return (
     <div className="flex w-full items-center gap-2">
       {swatch}
-      <div className="flex flex-1 items-center justify-between gap-4 leading-none">
-        <span className="text-muted-foreground">{name}</span>
-        <span className="font-mono font-medium tabular-nums text-foreground">{format(value)}</span>
+      <div className="flex flex-1 items-center justify-between gap-4">
+        <span className="text-text-secondary">{name}</span>
+        <span className="text-caption-1-medium tabular-nums text-text-primary">{format(value)}</span>
       </div>
     </div>
   );
@@ -43,7 +43,7 @@ function TipContent({ active, payload, label, nameKey, valueKey, hideLabel, form
   const title = hideLabel || typeof label !== 'string' ? null : (config[label]?.label ?? label);
   return (
     <div className={TIP_SURFACE}>
-      {title ? <div className="font-medium text-foreground">{title}</div> : null}
+      {title ? <div className="text-caption-1-medium text-text-primary">{title}</div> : null}
       {items.map((item, index) => {
         const row = (item.payload ?? {}) as Record<string, unknown>;
         const named = nameKey ? row[nameKey] : undefined;

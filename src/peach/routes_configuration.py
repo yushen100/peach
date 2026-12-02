@@ -93,7 +93,8 @@ def library_diagnostic_rows(request: Request, args: dict[str, str] = Depends(req
     if key not in library_diagnostics.GROUP_CODES:
         raise UserValueError("api.catalog.invalidColumnFilters")
     data = library_diagnostics.library(request.app.state.settings, settings_file.active(),
-                                       {key: args.get("column_filters")}, show_ignored=args.get("view") == "ignored")
+                                       {key: args.get("column_filters")}, show_ignored=args.get("view") == "ignored",
+                                       searches={key: args.get("q", "")})
     return data["groups"][key]
 
 

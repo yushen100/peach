@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { boundedPreference } from '../../src/number-setting';
 import { dayReading, NumberSetting, type NumberSettingId } from '../../src/react/settings-panel/number-setting';
-import './render';
+import { type as typeValue } from './render';
 
 const unmounts: (() => void)[] = [];
 beforeEach(() => { localStorage.clear() });
@@ -24,17 +24,16 @@ async function setup(id: NumberSettingId, value: number | null, label = '搜索�
   await render(value);
   return {
     host, apply, rerender: render,
-    input: () => host.querySelector<HTMLInputElement>('input[type=number]')!,
+    input: () => host.querySelector<HTMLInputElement>('[data-number-fields] input')!,
     toggle: () => host.querySelector<HTMLInputElement>('[role=switch]')!,
   };
 }
 
-/** 原生数字框的 `change`：失焦或回车才提交，打字途中不提交。 */
-const commit = (input: HTMLInputElement, value: string) => act(async () => {
-  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value);
-  input.dispatchEvent(new Event('input', { bubbles: true }));
-  input.dispatchEvent(new Event('change', { bubbles: true }));
-});
+async function commit(input: HTMLInputElement, value: string) {
+  await act(async () => { input.focus() });
+  await typeValue(input, value);
+  await act(async () => { input.blur() });
+}
 const flip = (toggle: HTMLInputElement) => act(async () => { toggle.click() });
 
 it('越界的数不提交、标出错误，改对之后错误消失', async () => {
@@ -48,7 +47,10 @@ it('越界的数不提交、标出错误，改对之后错误消失', async () =
   expect(error.hidden).toBe(false);
   expect(error.textContent).toBe('请输入 1–50 的整数（条）');
   expect(descriptions).toContain(error.id);
-  await commit(input(), '17');
+  await act(async () => { input().focus() });
+  await typeValue(input(), '17');
+  expect(apply).not.toHaveBeenCalled();
+  await act(async () => { input().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })) });
   expect(apply).toHaveBeenLastCalledWith(17);
   expect(input().hasAttribute('aria-invalid')).toBe(false);
   expect(error.hidden).toBe(true);
@@ -93,25 +95,25 @@ it('必填的那几项没有开关', async () => {
   const { host, input } = await setup('batchSizeSetting', 60, '每批作品');
   expect(host.querySelector('[role=switch]')).toBeNull();
   expect(input().value).toBe('60');
-  expect(host.querySelector('[data-number-control] span')!.textContent).toBe('个');
+  expect(host.querySelector('#batchSizeSetting-unit')!.textContent).toBe('个');
 });
 
 it('点步进或按方向键立即提交一档，达到上下限时停住', async () => {
   const { host, apply, input, rerender } = await setup('seekSecondsSetting', 299, '快进 / 快退步长');
-  const up = host.querySelector<HTMLButtonElement>('[data-number-step="up"]')!;
-  const down = host.querySelector<HTMLButtonElement>('[data-number-step="down"]')!;
-  await act(async () => up.click());
-  expect([input().value, up.disabled, apply.mock.calls]).toEqual(['300', true, [[300]]]);
-  await act(async () => up.click());
+  const up = () => host.querySelector<HTMLButtonElement>('button[aria-label$="增加 1"]')!;
+  const down = () => host.querySelector<HTMLButtonElement>('button[aria-label$="减少 1"]')!;
+  await act(async () => up().click());
+  expect([input().value, up().disabled, apply.mock.calls]).toEqual(['300', true, [[300]]]);
+  await act(async () => up().click());
   expect(apply).toHaveBeenCalledTimes(1);
   await act(async () => {
     input().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
   });
-  expect([input().value, up.disabled, apply.mock.calls]).toEqual(['299', false, [[300], [299]]]);
+  expect([input().value, up().disabled, apply.mock.calls]).toEqual(['299', false, [[300], [299]]]);
   await rerender(1);
-  expect(down.disabled).toBe(true);
+  expect(down().disabled).toBe(true);
   await commit(input(), '301');
-  expect([up.disabled, down.disabled, apply.mock.calls]).toEqual([true, true, [[300], [299]]]);
+  expect([up().disabled, down().disabled, apply.mock.calls]).toEqual([true, true, [[300], [299]]]);
 });
 
 it('读回的偏好只认区间内的整数', () => {

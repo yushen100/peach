@@ -499,7 +499,7 @@ describe('设计决定：控件、状态与首页顶部', () => {
     try {
       const alert = opened.page.locator('#libraryProcessing [role="alert"]');
       await expectBody(opened.page, '/data-cleanup 处理失败提示', [alert], opened.problems);
-      await alert.locator('summary').click();
+      await alert.getByRole('button', { name: /^问题清单/ }).click();
       const list = alert.locator('ul');
       await list.waitFor({ state: 'visible', timeout: 5_000 });
       const geometry = await alert.evaluate((element) => {

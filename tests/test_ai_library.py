@@ -93,7 +93,7 @@ class AILibraryTests(unittest.TestCase):
             result = web_ai_help.search(
                 self.state, {**payload, "summarize": True}, allow_oauth=False, on_usage=None, prompt_language="en",
             )
-            self.assertEqual(result, {"answer": "Keep the /data volume.", "sources": expected_sources})
+            self.assertEqual(result, {"answer": "Keep the /data volume.", "answer_origin": "model", "sources": expected_sources})
             self.assertEqual(json.loads(infer.call_args.kwargs["text"]),
                              {"question": payload["query"], "sources": expected_sources})
 
@@ -276,6 +276,7 @@ class AILibraryTests(unittest.TestCase):
         ):
             result = web_ai_help.search(self.state, {"query": "为什么馆藏首页空白"}, allow_oauth=False,
                                         on_usage=None, prompt_language="zh-CN")
+        self.assertEqual(result["answer_origin"], "guide")
         self.assertIn("全部媒体库", result["answer"])
         self.assertEqual(result["sources"], [source])
 

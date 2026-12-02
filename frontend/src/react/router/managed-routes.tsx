@@ -173,11 +173,11 @@ export const MANAGED_ROUTES: ManagedRouteTable = {
   },
   '/stats': {
     element: <ManagedMatch path="/stats" />,
-    prefetch: (_open, signal) => withPage(statsPage, prefetchStats(signal)),
+    prefetch: (open, signal) => withPage(statsPage, prefetchStats(signal, open.search)),
     /* 点一个内容标签是「回目录并按它筛选」，整页换成目录仍归壳。 */
-    page: (_open, actions) => {
+    page: (open, actions) => {
       const { StatsPage } = statsPage.get();
-      return <StatsPage tagLabel={tagLabel} onTag={actions.openTag} />;
+      return <StatsPage search={open.search} tagLabel={tagLabel} onTag={actions.openTag} />;
     },
   },
   '/taste': {

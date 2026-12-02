@@ -41,7 +41,7 @@ import { releaseColumns } from './release-table-columns';
 import { CatalogDisplayControls } from '../catalog-grid/catalog-view-toggle';
 import { useCatalogView } from '../catalog-grid/catalog-view';
 import { useJavRectangle, useVisibleJavWorks } from './jav-selection';
-import { JavGlassSearch } from './jav-header';
+import { JavSectionSearch } from './jav-header';
 import { t } from '../../i18n';
 import { rememberPageSize, rememberedPageSize } from '../components/page-size-preferences';
 import { columnRangeKinds, columnValueSelected, readColumnFilters, toggleColumnValue, writeColumnFilters, type ColumnRange, type ColumnSelection } from '../../column-filters';
@@ -201,6 +201,11 @@ export function Releases({ readOnly, receipt, resource, query, navigate, clearTe
     setFilters(current => ({ ...current, page: pages }));
     writeJavQuery({ page: pages > 1 ? String(pages) : '' });
   }, [data, releases.isPlaceholderData, filters.page, pages]);
+  const empty = !waiting && !releases.error && !data?.items.length ? <EmptyState icon={RiRssLine} title={filtered ? t('catalog:javReleases.noMatches') : t('catalog:javReleases.emptyTitle')}
+      actions={filtered ? <Button size="small" onClick={clear}>{t('catalog:shared.clearFilters')}</Button>
+        : <ButtonLink size="small" href="/subscriptions?tab=add">{t('catalog:javReleases.addSubscription')}</ButtonLink>}>
+      {filtered ? t('catalog:javReleases.clearFiltersHint') : t('catalog:javReleases.emptyHint')}
+    </EmptyState> : null;
   return <section ref={section} aria-label={t('catalog:entityHero.subscribeNewReleases')} aria-busy={waiting || releases.isFetching} className="flex min-w-0 scroll-mt-24 flex-col gap-4">
     {waiting ? <div data-catalog-tiers="" className={JAV_CATALOG_TIERS} aria-busy="true" dangerouslySetInnerHTML={{ __html: TIER_PLACEHOLDERS }} /> : null}
     {data && (data.facets.performers.length || data.facets.studios.length) ? <div data-catalog-tiers="" data-release-tiers="" className={JAV_CATALOG_TIERS}>
@@ -222,7 +227,7 @@ export function Releases({ readOnly, receipt, resource, query, navigate, clearTe
       </div> : null} bottom={<>
         <span data-catalog-readout="">{waiting ? <span data-skeleton="count" aria-hidden className="relative inline-block h-3.5 w-37.5 rounded-md align-middle skeleton-sheen" />
           : filtered ? t('catalog:javReleases.matchedCount', { matched: data?.total || 0, count: data?.candidate_total || 0 }) : t('catalog:countLabel.works', { count: data?.total || 0 })}</span>
-        <JavGlassSearch tab="releases" />
+        {view !== 'list' && <JavSectionSearch tab="releases" />}
         {filtered ? <FilterActionButton onPress={clear}>{t('catalog:shared.clearFilters')}</FilterActionButton> : null}
         <FilterToolbarControls tools={<>
           <Shuffle onPress={reshuffle} busy={filters.sort === 'random' && releases.isFetching} />
@@ -274,13 +279,9 @@ export function Releases({ readOnly, receipt, resource, query, navigate, clearTe
         receipt(got === total ? t('catalog:javReleases.coversFetched', { count: total }) : t('catalog:javReleases.coversPartial', { got, count: total }));
         void releases.refetch();
       }} />}
-    {!waiting && !releases.error && !data?.items.length && (view === 'cards' || !filtered) ? <EmptyState icon={RiRssLine} title={filtered ? t('catalog:javReleases.noMatches') : t('catalog:javReleases.emptyTitle')}
-      actions={filtered ? <Button size="small" onClick={clear}>{t('catalog:shared.clearFilters')}</Button>
-        : <ButtonLink size="small" href="/subscriptions?tab=add">{t('catalog:javReleases.addSubscription')}</ButtonLink>}>
-      {filtered ? t('catalog:javReleases.clearFiltersHint') : t('catalog:javReleases.emptyHint')}
-    </EmptyState> : null}
+    {view === 'cards' && empty}
     {action.error ? <Note tone="error">{action.error}</Note> : null}
-    {view === 'list' ? waiting || data?.items.length || filtered ? <ReleaseTable items={data?.items || []} waiting={waiting} filters={filters} tableTop={tableTop}
+    {view === 'list' ? waiting || data ? <ReleaseTable empty={empty} items={data?.items || []} waiting={waiting} filters={filters} tableTop={tableTop}
       selecting={!releases.isPlaceholderData}
       studios={data?.facets.studios || []} javImage={settings.value.javImage} readOnly={readOnly} navigate={navigate}
       facets={data?.facets} onFilter={chooseValues} onRange={chooseRange}

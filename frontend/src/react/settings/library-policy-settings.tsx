@@ -39,13 +39,15 @@ export function PolicyLegend() {
     <div data-policy-legend="" className="flex flex-col gap-1">
       <Help>{POLICY_SUMMARY}</Help>
       <Disclosure summary={t('settings:libraryPolicy.compare')}>
-        <table data-policy-matrix="" className="text-body-2-regular">
-          <thead><tr><th scope="col"><VisuallyHidden>{t('settings:libraryPolicy.step')}</VisuallyHidden></th>
-            {POLICY_COLUMNS.map(name => <th key={name} scope="col">{name}</th>)}</tr></thead>
-          <tbody>{POLICY_MATRIX.map(([step, ...cells]) => <tr key={step}><th scope="row">{step}</th>
-            {cells.map((cell, index) => <td key={POLICY_COLUMNS[index]} data-policy-cell={cell === '✓' ? 'on' : cell === '—' ? 'off' : 'choice'}>
-              {cell === '✓' ? <span aria-label={t('settings:libraryPolicy.included')}>✓</span> : cell === '—' ? <span aria-label={t('settings:libraryPolicy.notIncluded')}>—</span> : cell}</td>)}</tr>)}</tbody>
-        </table>
+        <div data-static-table="" className="mt-1 w-full max-w-140 overflow-x-auto">
+          <table data-policy-matrix="" className="bui-table min-w-96">
+            <thead><tr><th scope="col"><VisuallyHidden>{t('settings:libraryPolicy.step')}</VisuallyHidden></th>
+              {POLICY_COLUMNS.map(name => <th key={name} scope="col">{name}</th>)}</tr></thead>
+            <tbody>{POLICY_MATRIX.map(([step, ...cells]) => <tr key={step}><th scope="row">{step}</th>
+              {cells.map((cell, index) => <td key={POLICY_COLUMNS[index]}>
+                {cell === '✓' ? <span aria-label={t('settings:libraryPolicy.included')}>✓</span> : cell === '—' ? <span className="text-text-tertiary" aria-label={t('settings:libraryPolicy.notIncluded')}>—</span> : cell}</td>)}</tr>)}</tbody>
+          </table>
+        </div>
         <Help>{POLICY_COVER_NOTE}</Help>
       </Disclosure>
     </div>

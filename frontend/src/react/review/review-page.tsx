@@ -325,7 +325,7 @@ export function ReviewPage(props: ReviewProps) {
       {/* 分类目录位于正文左侧；窄屏使用正文上方的导航。 */}
       <div className="flex flex-col gap-5 review-split:flex-row review-split:items-start review-split:gap-6">
         <div data-section-nav className="w-full min-w-0 review-split:sticky review-split:top-topbar review-split:w-review-tabs review-split:shrink-0">
-          <h2 id="reviewcategories">{t('manage:reviewPage.categories')}</h2>
+          <h2 id="reviewcategories" data-copy-key="manage.reviewPage.categories">{t('manage:reviewPage.categories')}</h2>
           <SortableBoardTabs group="review" label={t('manage:reviewPage.categories')} value={category} onChange={goCategory}
             orientation={narrow ? 'horizontal' : 'vertical'} panelPrefix="review" sectionItems
             className="" itemClassName={TAB_CLASS} disabled={decide.isPending || bulk.isPending}

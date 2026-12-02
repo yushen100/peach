@@ -1,7 +1,7 @@
 /* 用户自配索引器；地址和 API key 分开保存，读取时只返回凭据是否存在。 */
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { RiDeleteBinLine } from '@remixicon/react';
+import { DeleteIcon } from '../components/action-icons';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/base/buttons/button';
 import { Checkbox } from '@/components/base/checkbox/checkbox';
@@ -139,7 +139,7 @@ function IndexerForm({ initial, receipt }: { initial: State; receipt(message: st
                 <div className="flex min-h-10 items-center justify-between gap-3">
                   <Switch isSelected={row.enabled} isDisabled={Boolean(action.busy)}
                     onChange={(enabled) => update(row.key, { enabled })}>{t('settings:shared.enable')}</Switch>
-                  <Button variant="secondary" type="button" size="small" leadingIcon={RiDeleteBinLine} disabled={Boolean(action.busy)}
+                  <Button variant="secondary" type="button" size="small" leadingIcon={DeleteIcon} disabled={Boolean(action.busy)}
                     aria-label={t('settings:indexers.removeLabel', { index: index + 1 })}
                     onClick={() => setRows(current => current.filter(item => item.key !== row.key))}>{t('settings:shared.remove')}</Button>
                 </div>

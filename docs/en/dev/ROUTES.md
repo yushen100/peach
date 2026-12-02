@@ -1,4 +1,4 @@
-<!-- translated-from: docs/dev/ROUTES.md sha256:3a829ab9325a -->
+<!-- translated-from: docs/dev/ROUTES.md sha256:a6ce23d9a60e -->
 
 # Page addresses
 
@@ -110,8 +110,8 @@ The path always identifies the current asset. When the player moves to another i
 | `/settings/diagnostics` | Diagnostics |
 | `/subscriptions` | Subscriptions (follow management); `tab=add` is "Add follow" |
 | `/sources` | Sources (sources and credentials) |
-| `/tasks` | Tasks (task center) and download progress |
-| `/stats` | Stats |
+| `/tasks` | Tasks and download progress. `?downloads=reconciliation#cloudDownloads` lists downloads awaiting reconciliation. Recovered downloads leave the list. |
+| `/stats` | Library statistics. `tab=coverage` opens metadata coverage, and `metric=thumb&state=missing` lists videos without extracted thumbnails. `breakdown=recent` opens recently watched works. Detail tables support search (`q`), sorting (`sort`, `dir`), and pagination (`page`, `limit`). |
 | `/taste` | Taste analysis |
 | `/review` | Review (manual review) |
 | `/data-cleanup` | Library tools overview |

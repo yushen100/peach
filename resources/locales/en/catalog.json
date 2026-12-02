@@ -188,6 +188,8 @@
     "share": "The selected AI service receives your request and relevant chat context or filters. The website receives only a public help topic when needed. Do not enter passwords, tokens, or private URLs.",
     "shareExternal": "The selected AI service receives your request and relevant chat context or filters. The website receives only a public help topic. JavDB receives external search terms.",
     "help": {
+      "guide": "From the Peach guide",
+      "model": "AI-generated answer",
       "button": "Help",
       "search": "Search help",
       "title": "Peach Help",
@@ -370,6 +372,9 @@
     "failed": "Video action failed"
   },
   "avatarPicker": {
+    "sourceLabel": "Image source",
+    "localImage": "Local image",
+    "codeCover": "Cover by code",
     "backToChoices": "Back to options",
     "baseImage": "Base image",
     "castCount_one": "{{count, number}} person",

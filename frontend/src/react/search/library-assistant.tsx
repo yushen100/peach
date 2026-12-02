@@ -1,6 +1,9 @@
+import { UploadProgress } from '../components/upload-progress';
+import type { UploadReading } from '../../api';
 import { useId, useState, useSyncExternalStore } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { RiAddLine, RiArrowGoBackLine, RiArrowRightLine, RiCloseLine, RiDeleteBinLine, RiEyeLine, RiEyeOffLine, RiHistoryLine } from '@remixicon/react';
+import { RiAddLine, RiArrowGoBackLine, RiArrowRightLine, RiCloseLine, RiEyeLine, RiEyeOffLine, RiHistoryLine } from '@remixicon/react';
+import { DeleteIcon } from '../components/action-icons';
 import { Button, ButtonLink } from '@/components/base/buttons/button';
 import { SegmentedControl, SegmentedControlItem } from '@/components/base/segmented-control/segmented-control';
 import { cx } from '@/utils/cx';
@@ -166,6 +169,21 @@ export function LibraryAssistant() {
   const historyLimit = settings.value.searchHistoryLimit;
   const action = useAction();
   const busy = Boolean(action.busy);
+  const [transfer, setTransfer] = useState<UploadReading | null>(null);
+  async function sendAttachment<T>(path: string, payload: unknown, signal: AbortSignal, attached: boolean) {
+    if (!attached) return apiSend<T>(path, payload, 'POST', signal);
+    const clear = () => setTransfer(null);
+    signal.addEventListener('abort', clear, { once: true });
+    setTransfer({ loaded: 0, sent: false });
+    try {
+      return await apiSend<T>(path, payload, 'POST', signal, next => {
+        if (!signal.aborted) setTransfer(next.sent ? null : next);
+      });
+    } finally {
+      signal.removeEventListener('abort', clear);
+      if (!signal.aborted) clear();
+    }
+  }
   const attachment = useAssistantAttachment(busy || demo);
   const [submittedFiles, setSubmittedFiles] = useState<Record<string, AttachmentPreview>>({});
   const setup = useQuery({
@@ -338,13 +356,13 @@ export function LibraryAssistant() {
     setResults({});
     setStopped(false);
     setPlannedWork(undefined);
-    void action.run('help', signal => apiSend<HelpResult>('/api/ai-library/help-search', {
+    void action.run('help', signal => sendAttachment<HelpResult>('/api/ai-library/help-search', {
       query: text, summarize: hasPlanner, topic, public_topic_only: true,
       ...(!topic && (hasPlanner || suggested) && previousHelp?.helpResult?.answer && {
         previous_help: { question: previousHelp.turn.text, ...(hasPlanner && { answer: previousHelp.helpResult.answer }) },
       }),
       prompt_language: assistantLanguage(profile), ...(selection && { connection: selection }), ...attachmentPayload(file),
-    }, 'POST', signal), result => {
+    }, signal, !!file), result => {
       const tokens = result.usage ?? EMPTY_USAGE;
       const next = {
         requests: usage.requests + tokens.requests, measured: usage.measured + tokens.measured,
@@ -369,9 +387,9 @@ export function LibraryAssistant() {
     if (fixed) {
       setQuery('');
       runSearch({ ...submitted, automatic: true, fixedTask: fixed.name }, async (signal, report) => {
-        const result = await apiSend<{ answer: string; usage?: TokenUsage | null }>(CUSTOM_TASKS_URL + '/run', {
+        const result = await sendAttachment<{ answer: string; usage?: TokenUsage | null }>(CUSTOM_TASKS_URL + '/run', {
           id: fixed.id, text, prompt_language: assistantLanguage(profile), ...attachmentPayload(file),
-        }, 'POST', signal).catch(cause => {
+        }, signal, !!file).catch(cause => {
           if (cause instanceof ApiError) report((cause.body as { usage?: TokenUsage } | null)?.usage);
           throw cause;
         });
@@ -393,13 +411,13 @@ export function LibraryAssistant() {
       const previous = [...messages].reverse().find(entry => !entry.work && !entry.stopped && entry.filters
         && Object.keys(entry.filters).length && (entry.turn.library ?? '') === library)?.filters;
       const previousHelp = messages.at(-1);
-      const result = await apiSend<SearchPlan & { usage?: ConversationUsage | null }>('/api/ai-library/search-plan', {
+      const result = await sendAttachment<SearchPlan & { usage?: ConversationUsage | null }>('/api/ai-library/search-plan', {
         assistant: true, use_model: hasPlanner,
         prompt_language: assistantLanguage(profile),
         query: text, scope: requestScope, ...(selection && { connection: selection }), ...attachmentPayload(file),
         ...(previous && { previous_filters: previous }),
         ...(previousHelp?.helpResult?.answer && { previous_help: { question: previousHelp.turn.text, answer: previousHelp.helpResult.answer } }),
-      }, 'POST', signal).catch(cause => {
+      }, signal, !!file).catch(cause => {
         if (cause instanceof ApiError) report((cause.body as { usage?: TokenUsage } | null)?.usage);
         throw cause;
       });
@@ -506,7 +524,7 @@ export function LibraryAssistant() {
             <Button size="small" variant="ghost" className="min-w-0 flex-1 justify-start" onClick={() => {
               setScope(entry.scope); setConditions({ ...Object.fromEntries(FIELDS.map(field => [field, ''])), ...entry.filters });
             }}><span className="truncate">{entry.name}</span></Button>
-            <Button size="xs" variant="ghost" iconOnly leadingIcon={RiDeleteBinLine}
+            <Button size="xs" variant="ghost" iconOnly leadingIcon={DeleteIcon}
               aria-label={copy('removeEntry') + ' ' + entry.name} onClick={() => updatePresets(presets.filter((_, position) => position !== index))} />
           </div>)}
         </div> : null}
@@ -575,6 +593,7 @@ export function LibraryAssistant() {
     headerAction={<AssistantSettings profile={profile}
       update={updateProfile} canConfigure={Boolean(available?.settings_editable)} disabled={busy} />}
     onBack={back} backDisabled={busy}>
+    {busy && transfer && <UploadProgress reading={transfer} />}
     {workTask ? <WorkTaskWorkspace key={workTask} task={workTask} library={library} profile={profile}>
       {workTaskDemo ? <RecordedTaskDemo task={workTask} phase={taskPlayback.phase} run={taskPlayback.run} profile={profile} /> : null}
     </WorkTaskWorkspace>
@@ -670,7 +689,10 @@ function SearchMessage({ turn, file }: { turn: Turn; file?: AttachmentPreview })
 
 function FixedTaskAnswer({ answer, profile }: { answer: string; profile: AssistantProfile }) {
   return <AssistantResponse profile={profile} text={answer} conversation>
-    <p data-ai-fixed-answer="" data-ai-chat-reply="" className={cx(ASSISTANT_CHAT_BUBBLE, 'whitespace-pre-wrap')}>{answer}</p>
+    <div data-ai-fixed-answer="" data-ai-chat-reply="" className={cx(ASSISTANT_CHAT_BUBBLE, 'flex flex-col gap-1')}>
+      <span className="text-caption-1-medium text-text-secondary" data-copy-key="catalog.libraryAssistant.help.model">{copy('help.model')}</span>
+      <p className="whitespace-pre-wrap">{answer}</p>
+    </div>
   </AssistantResponse>;
 }
 
@@ -683,7 +705,7 @@ function SearchHistory({ recent, historyEnabled, active, busy, create, openRecen
       <Button size="small" variant="ghost" leadingIcon={RiHistoryLine}
         className="min-w-0 flex-1 justify-start" title={name} aria-current={current ? 'true' : undefined}
         disabled={busy} onClick={open}><span className="truncate">{name}</span></Button>
-      <Button size="xs" variant="ghost" iconOnly leadingIcon={RiDeleteBinLine} data-ai-search-history-remove=""
+      <Button size="xs" variant="ghost" iconOnly leadingIcon={DeleteIcon} data-ai-search-history-remove=""
         aria-label={copy('removeEntry') + ' ' + name} title={copy('removeEntry')} disabled={busy} onClick={remove} />
     </li>;
   return <div data-ai-search-history="" className="flex min-w-0 flex-col gap-4">

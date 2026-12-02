@@ -69,13 +69,6 @@
 /* 首屏骨架保留独立表格，接管后的列宽由公共 DataTable 保存。 */
 [data-index-list]:not([data-rac]) { table-layout: fixed; }
 [data-index-list]:not([data-rac]) [data-table-space] { width: 0; padding: 0; }
-[data-index-list-skeleton] [data-index-skeleton-sort] { position: relative; }
-[data-index-list-skeleton] [data-index-skeleton-sort]::after {
-  content: "";
-  position: absolute;
-  inset: 20% 0 20% auto;
-  border-right: 1px solid var(--line);
-}
 @media (width < 500px) {
   [data-index-list-skeleton] col[data-index-list-actions] { width: 76px !important; }
   [data-index-list-skeleton] col[data-index-list-summary] { width: 96px !important; }
@@ -83,3 +76,6 @@
 .peach-react :is([data-index-grid][data-layout="list"], [data-tag-index-list]) [data-rectangle-hit] td {
   background: var(--color-background-secondary-hover);
 }
+
+.peach-react [data-search-combo] > [role=group] { height: 2.25rem; border-radius: 9999px; }
+.peach-react [data-search-combo]:not([data-has-options]) button[aria-haspopup=listbox] { display: none; }
