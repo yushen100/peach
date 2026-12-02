@@ -8,6 +8,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from peach import entry_links
+from peach.user_messages import UserValueError
 
 
 def ref(provider: str, external_id: str, kind: str = "performer") -> dict:
@@ -334,10 +335,11 @@ class EntryLinkSettingsFileTests(unittest.TestCase):
         self.assertEqual(entry_links.read(self.root)["missav"]["host"], "missav.ai")
 
     def test_an_address_with_a_path_is_refused(self):
-        with self.assertRaises(ValueError) as caught:
+        with self.assertRaises(UserValueError) as caught:
             entry_links.save(self.root, self.body(
                 javdb={"host": "javdb.com/actors/{javdb_id}"}))
-        self.assertIn("只写域名本身", str(caught.exception))
+        self.assertEqual(caught.exception.code, "errors.entryLinks.hostShape")
+        self.assertEqual(caught.exception.params["example"], "javdb.com")
 
     def test_clearing_the_box_goes_back_to_the_default_domain(self):
         entry_links.save(self.root, self.body(missav={"host": "missav.ai"}))

@@ -61,6 +61,7 @@ export interface PanelSettings {
   doubleTapPercent: number;
   autoFullscreen: boolean;
   detailAutoplay: boolean;
+  playbackLoudness: boolean;
   autoChineseSubtitles: boolean;
   afterPlayback: AfterPlayback;
   resumeRestartPercent: number;

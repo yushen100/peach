@@ -169,7 +169,7 @@ export function Credentials(
   /* 记下哪些来源已配好：配置页骨架据此画每行的徽章位与展开态（站点清单本身是静态登记）。 */
   useEffect(() => { rememberShape('credentials', { done: rows.filter(credentialDone).map(row => row.provider) }) }, [data]);
   if (!rows.length) {
-    return <EmptyState size="compact" icon={RiKey2Line} title={t('follow:sourceCredentials.emptyTitle')}>{t('follow:sourceCredentials.emptyHint')}</EmptyState>;
+    return <EmptyState size="compact" icon={RiKey2Line} title={t('follow:sourceCredentials.emptyTitle')} />;
   }
   const pendingLabel = pending.length ? <span className="text-body-2-regular text-text-error-primary">{t('follow:sourceCredentials.pendingCount', { count: pending.length })}</span> : null;
   const groups = <>{[

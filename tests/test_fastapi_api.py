@@ -440,17 +440,48 @@ class FastApiContractTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.client.get(endpoint)).status_code, 401)
         endpoint += "?t=secret"
         initial = await self.client.get(endpoint)
-        self.assertEqual(initial.json(), {"precompute": False})
+        default = {"precompute": False, "loudness_idle": False, "previews_idle": False,
+                   "timeline_idle": False, "images_idle": False, "precompute_idle": False, "window": None}
+        self.assertEqual(initial.json(), default)
         malformed = await self.client.post(endpoint, json={"precompute": "true"})
         self.assertEqual(malformed.status_code, 400)
         self.assertFalse((self.settings.follow_state_root / background_work.FILENAME).exists())
         for enabled in (True, False):
             saved = await self.client.post(endpoint, json={"precompute": enabled})
-            self.assertEqual(saved.json(), {"precompute": enabled})
+            self.assertEqual(saved.json(), {**default, "precompute": enabled})
             self.assertIs(background_work.enabled(self.settings.follow_state_root), enabled)
+        malformed = await self.client.post(endpoint, json={"loudness_idle": "true"})
+        self.assertEqual(malformed.status_code, 400)
+        self.assertFalse(self.app.state.loudness_queue.path.exists())
+        started = await self.client.post(endpoint, json={"loudness_idle": True})
+        self.assertEqual(started.json(), {**default, "loudness_idle": True})
+        self.app.state.loudness_queue.enqueue((1,))
+        self.assertEqual(self.app.state.loudness_queue.first()[0], "1")
+        saved = await self.client.post(endpoint, json={"precompute": True})
+        self.assertEqual(saved.json(), {**default, "precompute": True, "loudness_idle": True})
+        with patch.object(self.app.state.playback_loudness, "interrupt_background") as interrupt:
+            stopped = await self.client.post(endpoint, json={"loudness_idle": False})
+        self.assertEqual(stopped.json(), {**default, "precompute": True})
+        interrupt.assert_called_once_with()
+        self.app.state.loudness_queue.enqueue((2,))
+        self.assertEqual(self.app.state.loudness_queue.first()[0], "1")
+        window = {"start": "22:00", "end": "06:00"}
+        changed = await self.client.post(endpoint, json={
+            "window": window, "previews_idle": True, "timeline_idle": True,
+        })
+        selected = {**default, "precompute": True, "window": window, "previews_idle": True, "timeline_idle": True}
+        self.assertEqual(changed.json(), selected)
+        for bad_window in ({"start": "25:00", "end": "06:00"}, {"start": "06:00", "end": "06:00"}, {}, []):
+            self.assertEqual((await self.client.post(endpoint, json={
+                "window": bad_window, "previews_idle": False,
+            })).status_code, 400)
+        self.assertEqual((await self.client.get(endpoint)).json(), selected)
+        self.assertEqual((await self.client.post(endpoint, json={"window": None})).json(),
+                         {**selected, "window": None})
         transport = httpx.ASGITransport(app=self.app, client=("192.0.2.5", 12345))
         async with httpx.AsyncClient(transport=transport, base_url="http://test") as remote:
             self.assertEqual((await remote.get(endpoint)).status_code, 403)
+            self.assertEqual((await remote.post(endpoint, json={"loudness_idle": True})).status_code, 403)
 
     async def test_health_is_side_effect_free(self):
         response = await self.client.get("http://127.0.0.1/healthz")
@@ -3161,6 +3192,15 @@ class FastApiContractTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(facts.json(), {'qualities': [{'height': 720, 'label': '720p'}], 'size': len(body)})
             resolve.side_effect = FollowMediaUnavailable('errors.followStream.mediaUrlUnavailable')
             offline = await self.client.get('/follow-qualities?id=9&t=secret')
+            with patch.object(self.app.state.playback_loudness, "result", return_value=(-2.0, "ready")) as measure:
+                loudness = "/api/playback-loudness?id=9&source=follow&t=secret"
+                cached = await self.client.get(loudness)
+                self.assertEqual(cached.json(), {"gain_db": -2.0, "status": "ready"})
+                self.assertEqual(measure.call_args.args[1].read_bytes(), body)
+                self.assertEqual(measure.call_args.kwargs, {"prepare": False})
+                other_quality = await self.client.post(loudness + "&quality=720")
+                self.assertEqual(other_quality.json(), {"gain_db": None, "status": "unavailable"})
+                measure.assert_called_once()
         self.assertEqual(offline.json(), {'qualities': [], 'size': len(body)})
         self.assertEqual(requests, ['GET'])
 
@@ -3904,6 +3944,22 @@ class FastApiContractTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(playlist.status_code, 200)
         self.assertEqual(playlist.headers["content-type"], "application/vnd.apple.mpegurl")
         self.assertEqual(playlist.text.count("#EXTINF:"), 3)
+
+    async def test_playback_loudness_reads_and_prepares_only_local_video(self):
+        with patch.object(self.app.state.playback_loudness, "result", return_value=(-4.25, "ready")) as lookup:
+            path = "/api/playback-loudness?id=1&t=secret"
+            for method in ("GET", "POST"):
+                found = await self.client.request(method, path)
+                self.assertEqual(found.status_code, 200)
+                self.assertEqual(found.json(), {"gain_db": -4.25, "status": "ready"})
+                self.assertCountEqual(found.headers["cache-control"].split(", "), ("private", "no-store"))
+                self.assertEqual(lookup.call_args.kwargs, {"prepare": method == "POST"})
+            with closing(sqlite3.connect(self.db)) as connection, connection:
+                connection.execute("UPDATE asset SET location='115' WHERE id=1")
+            remote = await self.client.post(path)
+            self.assertEqual(remote.status_code, 200)
+            self.assertEqual(remote.json(), {"gain_db": None, "status": "unavailable"})
+            self.assertEqual(lookup.call_count, 2)
 
     async def test_incompatible_video_uses_time_slices_without_whole_movie_conversion(self):
         con = sqlite3.connect(self.db)

@@ -31,7 +31,7 @@
       "loading": "Loading prompts…",
       "reset": "Restore default prompt",
       "resetDone": "Default prompt restored",
-      "builtinReadOnly": "Peach’s built-in default prompt is shown here.",
+      "builtinReadOnly": "The built-in prompt is read-only.",
       "defaults": {
         "system": "You are the assistant for a private library in Peach. Prepare search filters, translation drafts, tag candidates, and catalog changes for review.\n\n• Use an explicit work code to identify a release. One work can have a source title, a library display title, translated text, and multiple files or editions. Similar titles alone do not identify duplicates.\n• Keep library records, external catalogs, publisher material, and visible footage distinct. Base observations on the evidence supplied for the current task and stay within what that evidence establishes.\n• Leave missing, conflicting, or unclear details blank. Return only the candidate or plan the task asks for. Peach handles review, saving, renaming, and deletion.",
         "search": "Turn the request into filters or work tasks that Peach can run.\n\n• For the library, use an exact work code when given. Otherwise choose a short, distinctive term. Put explicitly named performers, studios, and canonical tags in the matching fields.\n• Distinguish date added from release date, unwatched from Watch Later, and flagged from rated. For “recently added and unwatched,” sort by date added and select the unwatched state. “Find works missing English” uses a missing-translation filter. “Translate this work into English” starts a translation task.\n• For external discovery, use a short work code, Japanese title, or name. Watch state, date added, and personal marks are library-only. For both scopes, provide conditions suitable for each.\n• On a follow-up, change the fields the user mentions and retain applicable context. Treat a standalone request as new. If a required condition cannot be represented, preserve the response schema and leave the filter fields empty. Avoid broadening the scope or guessing titles.",
@@ -191,7 +191,7 @@
       "pickModel": "Choose a model to add",
       "allShown": "All models are shown",
       "reset": "Restore all models and default order",
-      "empty": "No models are shown. Add a model below",
+      "empty": "No models added",
       "filter": "Search models",
       "count": "Showing {{shown}} of {{total}} models",
       "noModels": "The service returned no models",
@@ -247,7 +247,7 @@
     "localUrl": "Local URL",
     "managedByStartup": "Access scope, name, and port are managed by the service startup settings.",
     "phoneUrl": "URL for phones",
-    "phoneUrlAfterRestart": "The phone URL appears after you save and restart. You can set an access password below.",
+    "phoneUrlAfterRestart": "Save and restart to see the phone connection URL.",
     "restarting": "Peach is restarting.",
     "sameWifi": "Connect your phone to the same Wi-Fi as the computer running Peach.",
     "thisComputerOnly": "Only the computer running Peach",
@@ -306,14 +306,14 @@
   },
   "autoUpdate": {
     "autoCheck": "Check for new versions automatically",
-    "autoCheckHelp": "While Peach is running, it checks for updates at the interval below.",
+    "autoCheckHelp": "Checks for updates while Peach is running.",
     "autoDownload": "Download updates automatically",
-    "autoDownloadHelp": "Downloads new versions when found and asks before installing.",
+    "autoDownloadHelp": "Downloads new versions when found and asks before installing. For example, a 200 MB update uses about 200 MB of data and takes up about that much disk space.",
     "frequency": "Check frequency",
     "title": "Auto-update"
   },
   "automaticUpdates": {
-    "confirmInstall": "After the download finishes, confirm the restart and install here.",
+    "confirmInstall": "After the download finishes, confirm the restart to install the update.",
     "daily": "Daily",
     "every6Hours": "Every 6 hours",
     "needsTray": "Auto-update requires the service to be managed by the tray.",
@@ -352,7 +352,7 @@
     "qrLabel": "Scan with your phone to download Peach's CA certificate",
     "title": "Trust the HTTPS certificate on other devices",
     "validUntil": "Valid until",
-    "verifyHelp": "After installing, check that the SHA-256 fingerprint in the device's certificate details matches the one above."
+    "verifyHelp": "After installation, verify that the SHA-256 fingerprint in the device’s certificate details matches the Peach certificate fingerprint."
   },
   "connectionCheck": {
     "action": "Check the {{service}} connection",
@@ -409,7 +409,7 @@
   },
   "localDownload": {
     "title": "Local download",
-    "help": "Use qBittorrent on this machine or the LAN. Completed files stay on the downloader's machine; Peach reads them through the mapping below.",
+    "help": "Use qBittorrent on this device or the local network. Files stay on the downloader’s device. Peach reads them through the directory mapping.",
     "needsAttention": "Local download needs attention",
     "address": "qBittorrent address",
     "addressPlaceholder": "http://192.0.2.10:8085",
@@ -435,7 +435,7 @@
     "cacheTypesTip": "Buffer Cache uses memory, while disk cache and directory cache use disk space. Changing one doesn't limit the other two.",
     "concurrentVideos": "Concurrent videos",
     "fullGuide": "Full setup and tuning guide",
-    "mountFirst": "Mount the cloud drive as a local directory with CloudDrive2 or OpenList first, then choose it here.",
+    "mountFirst": "Mount the drive as a local folder with CloudDrive2 or OpenList, then select that folder.",
     "mountHelp": "Mount help",
     "readLength": "Read length (default / min)",
     "readLengthTip": "Set read length and download threads in each cloud drive's own download settings, starting threads at 2.",
@@ -464,7 +464,7 @@
     "loading": "Loading cloud drive proxies",
     "needsWritePermission": "The API token needs the “Modify cloud drive” permission to save.",
     "noLibraries": "No library uses CloudDrive yet.",
-    "notConfigured": "Enter the CloudDrive2 address and API token first, then set a proxy for each cloud drive account here.",
+    "notConfigured": "Enter the CloudDrive2 address and API token before configuring account proxies.",
     "password": "{{label}} password",
     "port": "{{label}} port",
     "readFailedTitle": "Couldn't read settings",
@@ -494,7 +494,7 @@
     "tokenSaved": "Saved. Leave empty to keep it."
   },
   "codePatterns": {
-    "help": "When built-in rules can't recognize a code, these rules extract it from the file name. Enter one regular expression per line and capture the code in (?<code>…); without a named group, the first group is used. Rules apply to videos without a code the next time they're processed.",
+    "help": "When built-in rules can't recognize a code, custom rules extract it from the file name. Enter one regular expression per line and capture the code in (?<code>…); without a named group, the first group is used. Rules apply to videos without a code the next time they're processed.",
     "title": "Code recognition"
   },
   "configurationPage": {
@@ -556,7 +556,7 @@
     "count_one": "{{count, number}} backup available",
     "count_other": "{{count, number}} backups available",
     "empty": "No backups yet",
-    "help": "The database stores all metadata, watch history, and review decisions. Set how many backups to keep under Retention below.",
+    "help": "The database contains collection metadata, watch history, and review decisions.",
     "jobIncomplete": "The task didn't finish.",
     "loading": "Loading backups",
     "manual": "Manual",
@@ -623,7 +623,7 @@
     "logsLabel": "View update logs",
     "peachLog": "Peach startup and database migration log",
     "timeout": "The new version didn't start within 15 minutes. Check the Watchtower and Peach logs in the directory that contains compose.yaml:",
-    "updating": "Watchtower is pulling the new image and recreating the container. Peach disconnects briefly and prompts you to refresh once the new version starts.",
+    "updating": "Watchtower is pulling the new image and recreating the container. Peach disconnects briefly and prompts you to refresh when the new version starts.",
     "watchtowerLog": "Watchtower pull and recreate log"
   },
   "entryLinks": {
@@ -728,14 +728,14 @@
     "title": "Fetching for follows"
   },
   "followSchedule": {
-    "autoCheckHelp": "Sources updated in the last 7 days are checked at this interval; quieter sources are checked less often, down to once a day.",
+    "autoCheckHelp": "Sources updated in the last 7 days are checked at this interval. At 60 minutes, Peach checks each active source about 24 times a day. Quieter sources are checked less often, down to once a day.",
     "autoCheckInterval": "Auto-check interval",
     "avatarRefresh": "Every 3 months",
     "checking": "Checking sources for updates",
     "consecutiveFailures_one": "Failed {{count, number}} time in a row",
     "consecutiveFailures_other": "Failed {{count, number}} times in a row",
     "faviconRefresh": "Yearly",
-    "feedScheduleHelp": "Each subscription is fetched at this interval; wanted videos are searched for in the same run.",
+    "feedScheduleHelp": "Each run checks your subscriptions for new releases and searches for wanted videos. Checking 5 subscriptions every 6 hours adds up to 20 checks a day, plus the searches.",
     "feedScheduleInterval": "Subscription fetch interval",
     "fetchingFeeds": "Fetching subscriptions",
     "initialRangeSaved": "Initial fetch range saved",
@@ -1121,13 +1121,13 @@
   "pikpakAccount": {
     "browserMethod": "Browser sign-in, renewed by Peach",
     "browserSignIn": "Browser sign-in",
-    "captchaHelp": "Complete the verification in your browser, then come back and click Sign in again.",
+    "captchaHelp": "Complete verification in your browser, then select Sign in again.",
     "captchaTitle": "Verification required",
     "incomplete": "Sign-in incomplete",
     "method": "Sign-in method",
     "notSignedIn": "Not signed in",
     "openCaptcha": "Open PikPak verification page",
-    "passwordNotSaved": "Not saved; sign in here again when the session expires",
+    "passwordNotSaved": "Not saved. Sign in again when the session expires.",
     "passwordSaved": "Saved; signs in again automatically when the session expires",
     "rememberPassword": "Save password and sign in again automatically when the session expires",
     "signedIn": "Signed in",
@@ -1217,6 +1217,8 @@
     "defaultSortHelp": "Used when a video list has no sort order selected.",
     "defaultSortDirection": "Default sort direction",
     "detailAutoplay": "Autoplay when opening details",
+    "playbackLoudness": "Loudness normalization",
+    "playbackLoudnessHelp": "Reduce volume differences between videos. For local and fully cached Following videos, Peach measures loudness in the background after playback starts and applies the result as soon as it is ready. Safari and browsers on iPhone or iPad play the original audio.",
     "feedLimit": "Number shown",
     "feedLimitHelp": "Maximum titles per new releases row on Home and performer pages.",
     "feedLimitInput": "Number of new releases shown",
@@ -1348,7 +1350,7 @@
     "updateReady": "Update ready",
     "updated": "Updated",
     "updating": "Updating",
-    "watchtowerHint": "Start Watchtower with the compose watchtower profile to update from here in one click. Read the Docker deployment guide first.",
+    "watchtowerHint": "Start Watchtower with the Compose watchtower profile to enable updates. See the Docker deployment guide for setup.",
     "whatsNew": "What's new"
   },
   "remoteAccess": {
@@ -1423,15 +1425,33 @@
     "waitingCount_other": "{{count, number}} repairs need your confirmation"
   },
   "backgroundWork": {
-    "title": "Background computation",
-    "precompute": "Precompute after startup",
-    "precomputeHelp": "When enabled, Peach prepares Taste, Review, Junk Review, and Following at the next startup. This usually speeds up the first visit and increases CPU, memory, and disk usage at startup. Leave this off for a lighter startup and potentially longer first loads.",
-    "loadFailed": "Could not load background computation settings"
+    "title": "Background tasks",
+    "precompute": "Prepare pages after startup",
+    "precomputeHelp": "Prepares Taste, Review, Junk Review, and Following after startup. In a sample library of about 300 items, the extra work took 0.3 seconds and used about one CPU core briefly.",
+    "loudness": "Analyze loudness when idle",
+    "loudnessHelp": "Measures newly imported local videos and newly cached full videos from Following. A two-hour sample took 18–19 seconds, used about 1.3 CPU cores on average, and read about 1.9 GB.",
+    "windowLabel": "Idle task hours",
+    "windowHelp": "Tasks run after one minute without web playback, when library processing is idle. Hours follow the device running Peach and can span midnight.",
+    "allHours": "Any time",
+    "setHours": "Set hours",
+    "startTime": "Start time",
+    "endTime": "End time",
+    "saveWindow": "Save hours",
+    "differentTimes": "Choose different start and end times.",
+    "previews": "Generate video previews when idle",
+    "previewsHelp": "Makes contact sheets for newly imported local videos. A 20-minute 1080p sample took about 4 seconds and used about 0.8 CPU cores on average.",
+    "timeline": "Generate timeline thumbnails when idle",
+    "timelineHelp": "Prepares timeline thumbnails for newly imported local videos. A 20-minute 1080p sample took about 21 seconds and used about 0.7 CPU cores on average.",
+    "images": "Generate image thumbnails when idle",
+    "imagesHelp": "Prepares thumbnails for local photos and new or updated covers and avatars. Ten sample 12-megapixel photos took about one second and used about 0.8 CPU cores on average.",
+    "idlePages": "Prepare pages when idle",
+    "idlePagesHelp": "Prepares Taste, Review, Junk Review, and Following after changes to the library database. The first run on a sample library of about 300 items took 3.5 seconds and used about one CPU core.",
+    "loadFailed": "Could not load background task settings"
   },
   "retention": {
     "loadFailed": "Couldn't load retention settings",
     "backups": "Automatic database backups",
-    "backupsHelp": "Keeps this many recent pre-write backups; anything from the last 24 hours stays.",
+    "backupsHelp": "Keeps full database backups made before writes. For example, 10 backups at 200 MiB each take about 2 GiB. All backups from the past 24 hours are kept, so disk use can be higher.",
     "copies_one": "{{count, number}} copy",
     "copies_other": "{{count, number}} copies",
     "days_one": "{{count, number}} day",
@@ -1628,7 +1648,7 @@
   },
   "storageLimits": {
     "autoClean": "Clean up caches automatically",
-    "autoCleanHelp": "Cleans up playback caches and thumbnails, oldest first",
+    "autoCleanHelp": "When space is needed, removes the oldest playback caches and thumbnails first. Playing a video whose cache was cleared may require downloading it again.",
     "cacheDetected": "Detected automatically. Save settings to apply.",
     "cacheLimit": "Peach cache limit",
     "cacheLimitHelp": "Playback, online media, and thumbnail caches",
@@ -1693,9 +1713,9 @@
   },
   "taskSpeed": {
     "defaultSpeed": "Default processing speed",
-    "defaultSpeedHelp": "New tasks use this speed. You can adjust running tasks individually on the Tasks page.",
+    "defaultSpeedHelp": "Applies to new tasks. Adjust running tasks individually on the Tasks page. For example, the low-load setting spaces out network requests during collection, reducing spikes and extending the run.",
     "saved": "Default speed saved",
-    "title": "Background tasks"
+    "title": "Processing speed and collection limits"
   },
   "theme": {
     "dark": "Dark",
@@ -1720,11 +1740,10 @@
   },
   "transcoding": {
     "mode": "Transcoding",
-    "modeHelp": "Used to transcode videos during playback.",
     "original": "Original",
     "quality": "Quality limit",
     "qualityHeight": "{{height}}p",
-    "qualityHelp": "Applies only to videos that need re-encoding; lower it on slow networks.",
+    "qualityHelp": "Applies only to videos that need re-encoding. Lower quality usually uses less data. For example, reducing the average video bitrate from 6 to 3 Mb/s reduces video data per hour from about 2.7 GB to 1.35 GB.",
     "title": "Playback"
   },
   "uninstall": {
@@ -1786,9 +1805,9 @@
     "decoder": "Frame decoding",
     "decoderHelp": "Used to generate covers, contact sheets, and timeline previews.",
     "generate": "Generate previews",
-    "generateHelp": "Generates contact sheets and timeline previews for local videos.",
+    "generateHelp": "Local videos only. Generating a contact sheet for a 20-minute 1080p sample took about 4 seconds and averaged 0.8 CPU cores.",
     "timeline": "Timeline previews",
-    "timelineHelp": "Extracts frames at the selected interval, for videos on local disks only.",
+    "timelineHelp": "For a 20-minute 1080p sample, the 30-second setting took about 21 seconds and the 10-second setting took about 1 minute 20 seconds. Both averaged 0.7 CPU cores.",
     "title": "Previews"
   },
   "videoProcessing": {
@@ -1803,7 +1822,7 @@
     "giveUp": "Give up after",
     "giveUpHelp": "Older releases pause after this many empty searches; resume them from the list.",
     "interval": "Recheck older releases",
-    "intervalHelp": "How often to search again for releases over 90 days old that weren't found.",
+    "intervalHelp": "Applies to releases over 90 days old that weren't found. The daily schedule can check the same item up to 7 times in a week. The weekly schedule checks it once.",
     "never": "Never",
     "title": "Wanted search"
   },

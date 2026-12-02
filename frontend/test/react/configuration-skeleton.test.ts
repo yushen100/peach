@@ -74,7 +74,7 @@ describe('随配置变化的分区按上次记录的结构画', () => {
     expect(sections(draw('下载渠道'))).toEqual(['浏览器添加 JAV']);
     rememberShape('downloads', { cloud: true, has115: true, pikpak: true, pikpakRoots: false, pikpakLoggedIn: false, browserLogin: true, localDownload: true });
     const root = draw('下载渠道');
-    expect(sections(root)).toEqual(['云下载', 'PikPak 账号', '本地下载', '浏览器添加 JAV']);
+    expect(sections(root)).toEqual(['PikPak 账号', '云下载', '本地下载', '浏览器添加 JAV']);
     expect([...card(root, 'PikPak 账号').querySelectorAll('button')].map(key => key.textContent)).toEqual(['用浏览器登录', '登录']);
   });
 

@@ -73,9 +73,9 @@ export function SectionSkeleton({ label, html }: { label: string; html: () => st
  *
  *  底色比卡面暗一点点，通到卡片左右两沿（旧 `.geist-fieldset-footer` 的 `--board-card-foot`）：
  *  卡片的左内边距在卡自己身上，所以这一条要把它抵掉再自己补回来。 */
-export function Footer({ status, children }: { status?: ReactNode; children?: ReactNode }) {
+export function Footer({ status, children, className }: { status?: ReactNode; children?: ReactNode; className?: string }) {
   return (
-    <div className="-ml-3 flex flex-wrap items-center justify-end gap-3 rounded-b-2xl border-t border-separator-border bg-card-footer px-3 py-3 empty:hidden">
+    <div className={cx('-ml-3 flex flex-wrap items-center justify-end gap-3 rounded-b-2xl border-t border-separator-border bg-card-footer px-3 py-3 empty:hidden', className)}>
       {status ? <div className="mr-auto min-w-0 text-body-2-regular text-text-secondary">{status}</div> : null}
       {children}
     </div>

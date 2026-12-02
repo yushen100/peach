@@ -97,10 +97,10 @@ export function DownloadSettings({ initial, receipt, active = true }: {
   const pikpakAccount = hasPikPak && (state.pikpak.logged_in || Boolean(username.trim()));
   return (
     <ConfigurationContents entries={[
-      hasCloud && { id: 'downloads-cloud', label: t('settings:cloudDownload.title'),
-        content: <DownloadForm state={state} settle={setState} receipt={receipt} pikpakAccount={pikpakAccount} active={active} /> },
       hasPikPak && { id: 'downloads-pikpak', label: t('settings:pikpakAccount.title'),
         content: <PikPakAccount state={state} settle={setState} receipt={receipt} username={username} setUsername={setUsername} /> },
+      hasCloud && { id: 'downloads-cloud', label: t('settings:cloudDownload.title'),
+        content: <DownloadForm state={state} settle={setState} receipt={receipt} pikpakAccount={pikpakAccount} active={active} /> },
       { id: 'downloads-local', label: t('settings:localDownload.title'), content: <LocalDownloadSettings state={state} settle={setState} receipt={receipt} /> },
       { id: 'downloads-browser', label: t('settings:javBrowser.title'), content: <JavBrowserSettings receipt={receipt} refreshKey={JSON.stringify([
         state.media_sources, state.config, state.token_set, state.pikpak.logged_in,

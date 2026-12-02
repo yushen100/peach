@@ -746,11 +746,11 @@ it('订阅源频率：一小时以内按分钟，两天以内按小时，再长�
   expect(feedIntervalText(525600)).toBe('每 365 天');
 });
 
-it('一条来源都没有时说清这里会显示什么', async () => {
+it('没有关注来源时提示可添加的来源类型', async () => {
   const { host } = await open({ data: follow({ sources: [] }) });
   expect(host.querySelectorAll('[data-empty-state]')).toHaveLength(1);
   expect(host.textContent).toContain('还没有关注来源');
-  expect(host.textContent).toContain('添加创作者来源或 JAV 订阅，在这里管理更新。');
+  expect(host.textContent).toContain('添加创作者来源或订阅 JAV 新作。');
 });
 
 it('关注列表空状态直接切换添加页签并保留页面宿主', async () => {

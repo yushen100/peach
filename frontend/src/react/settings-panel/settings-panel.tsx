@@ -871,6 +871,10 @@ function PlaybackRows({ host: current, epoch }: Omit<GroupProps, 'tab'>) {
       <SettingsCard title={t('settings:preferencesPanel.playbackHeading')}>
         <ToggleRow id="detailAutoplaySetting" title={t('settings:preferencesPanel.detailAutoplay')} checked={settings.detailAutoplay}
           onToggle={(on) => { settings.detailAutoplay = on; save() }} />
+        <ToggleRow id="playbackLoudnessSetting" copyKey="settings.preferencesPanel.playbackLoudness"
+          title={t('settings:preferencesPanel.playbackLoudness')}
+          description={t('settings:preferencesPanel.playbackLoudnessHelp')}
+          checked={settings.playbackLoudness} onToggle={(on) => { settings.playbackLoudness = on; save() }} />
         <ToggleRow id="autoChineseSubtitlesSetting" title={t('settings:preferencesPanel.autoChineseSubtitles')}
           description={t('settings:preferencesPanel.autoChineseSubtitlesHelp')}
           checked={settings.autoChineseSubtitles} onToggle={(on) => { settings.autoChineseSubtitles = on; save() }} />

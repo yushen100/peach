@@ -84,6 +84,7 @@ export interface AppSettings extends BrowsePreferences {
   theme: string;
   groupCollapse: boolean;
   detailAutoplay: boolean;
+  playbackLoudness: boolean;
   /** 没手动选过字幕的影片，打开时自动选同目录的中文字幕；默认关。 */
   autoChineseSubtitles: boolean;
   afterPlayback: AfterPlayback;
@@ -179,6 +180,7 @@ export function normalizeAppSettings(raw: unknown): { settings: AppSettings; mig
   settings.theaterMode = settings.theaterMode === true;
   settings.groupCollapse = settings.groupCollapse !== false;
   settings.detailAutoplay = settings.detailAutoplay !== false;
+  settings.playbackLoudness = settings.playbackLoudness === true;
   settings.autoChineseSubtitles = settings.autoChineseSubtitles === true;
   settings.afterPlayback = allowedSetting(settings.afterPlayback, AFTER_PLAYBACK_CHOICES, 'next');
   settings.resumeRestartPercent = boundedPreference(+(settings.resumeRestartPercent as number), 0, 20, 5);

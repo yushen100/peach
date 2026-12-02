@@ -36,6 +36,27 @@ describe('配置表单与行间距', () => {
       await row.getByText('已配置', { exact: true }).waitFor();
     } finally { await opened.close() }
   });
+  it('窄屏滚动时本页目录从吸顶配置分区下方经过', async () => {
+    const opened = await visit(browser, '/settings/downloads', { name: 'compact', width: 1050, height: 770, mobile: false });
+    const { page } = opened;
+    try {
+      const toc = page.getByRole('button', { name: '本页目录', exact: true });
+      const nav = page.locator('.ui-configpage > [data-section-nav]');
+      await toc.waitFor();
+      const bounds = await toc.boundingBox();
+      assert.ok(bounds);
+      const point = await nav.evaluate((node, center) => {
+        const inset = Number.parseFloat(getComputedStyle(node).top);
+        const y = inset + node.getBoundingClientRect().height / 2;
+        window.scrollTo({ top: window.scrollY + center - y, behavior: 'instant' });
+        return y;
+      }, bounds.y + bounds.height / 2);
+      const scrolled = await toc.boundingBox();
+      assert.ok(scrolled && scrolled.y < point && point < scrolled.y + scrolled.height);
+      assert.ok(await nav.evaluate((node, { x, y }) =>
+        node.contains(document.elementFromPoint(x, y)), { x: bounds.x + bounds.width / 2, y: point }));
+    } finally { await opened.close() }
+  });
   for (const viewport of VIEWPORTS) {
     it(`${viewport.name}：配置分区显示页头并可用本页目录定位正文`, async () => {
       const opened = await visit(browser, '/settings/library', viewport);

@@ -17,6 +17,7 @@ import shutil
 import sqlite3
 import stat
 import tempfile
+from threading import Lock
 import time
 from pathlib import Path
 
@@ -112,13 +113,27 @@ def is_current(root: Path, asset_id: int, interval: int) -> bool:
 
 
 def build(ffmpeg: str, source: str, duration: float, root: Path, asset_id: int,
-          interval: int, *, active=lambda: True) -> dict:
+          interval: int, *, active=lambda: True, keep_current: bool = False) -> dict:
     """给一部片子生成整套时间轴图，返回写进 `meta.json` 的那份。
 
     `active` 每帧问一次：一部三小时的片子有上千帧，中途按停就该停在这里，而不是
     等这一部跑完。半路停下不写 meta——没有 meta 就是没做过，下一趟从头来，不会
     留下一份「说有 700 帧、实际只有 300 帧」的索引。
     """
+    with _build_lock:
+        if not active():
+            return {}
+        if keep_current:
+            meta = read_meta(root, asset_id)
+            if meta and meta.get("interval") and is_current(root, asset_id, meta["interval"]):
+                return meta
+        return _build(ffmpeg, source, duration, root, asset_id, interval, active=active)
+
+
+_build_lock = Lock()
+
+
+def _build(ffmpeg, source, duration, root, asset_id, interval, *, active):
     total = frame_count(duration, interval)
     if total < 2:
         return {}

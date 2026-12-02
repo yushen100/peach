@@ -33,11 +33,87 @@ describe('Video.js 10 播放链', () => {
     execFileSync(requiredEnv('PEACH_E2E_FFMPEG'), ['-hide_banner', '-loglevel', 'error', '-f', 'lavfi',
       '-i', 'testsrc2=size=160x90:rate=15', '-t', '3', '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p',
       '-f', 'dash', 'video.mpd'], { cwd: fixture });
+    execFileSync(requiredEnv('PEACH_E2E_FFMPEG'), ['-hide_banner', '-loglevel', 'error',
+      '-f', 'lavfi', '-i', 'testsrc2=size=160x90:rate=15',
+      '-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=48000',
+      '-t', '8', '-c:v', 'libx264', '-g', '30', '-c:a', 'aac', 'loudness.mp4'], { cwd: fixture });
+    execFileSync(requiredEnv('PEACH_E2E_FFMPEG'), ['-hide_banner', '-loglevel', 'error', '-i', 'loudness.mp4',
+      '-c', 'copy', '-f', 'hls', '-hls_time', '2', '-hls_list_size', '0', 'loudness.m3u8'], { cwd: fixture });
     files = new Map(readdirSync(fixture).map(name => [name, readFileSync(join(fixture, name))]));
     assert.ok(files.has('init-stream0.m4s'), [...files.keys()].join(', '));
     browser = await launch();
   });
   after(async () => { await browser?.close(); if (fixture) rmSync(fixture, { recursive: true, force: true }) });
+
+  for (const protocol of ['range', 'hls'] as const) {
+    it(`${protocol} 应用响度补偿且保留手动音量和静音`, { timeout: 60_000 }, async () => {
+      const opened = await openPlayback(VIEWPORTS[0]!);
+      const { page } = opened;
+      try {
+        await page.addInitScript(() => {
+          localStorage.setItem('peach.settings.v1', JSON.stringify({ detailAutoplay: false, playbackLoudness: true }));
+          localStorage.setItem('peach.player-volume.v1', '0.5');
+          const create = AudioContext.prototype.createMediaElementSource;
+          AudioContext.prototype.createMediaElementSource = function (video) {
+            const source = create.call(this, video);
+            const connect = source.connect.bind(source);
+            Object.defineProperty(source, 'connect', { value: (gain: GainNode) => {
+              const meter = this.createAnalyser();
+              gain.connect(meter);
+              Reflect.set(window, 'peachLoudnessFixture', { gain, meter });
+              return connect(gain);
+            } });
+            return source;
+          };
+        });
+        const mime = protocol === 'hls' ? 'application/vnd.apple.mpegurl' : 'video/mp4';
+        const asset = requiredEnv('PEACH_E2E_ITEM');
+        const src = protocol === 'hls' ? `/stream/hls/${asset}/index.m3u8` : `/stream?id=${asset}&session=loudness-test`;
+        await page.route(url => url.pathname === '/api/stream-plan', route =>
+          route.fulfill({ json: { protocol, mime_type: mime, src } }));
+        let analysisStarted = false;
+        let checks = 0;
+        await page.route(url => url.pathname === '/api/playback-loudness', route => {
+          if (protocol === 'hls') return route.fulfill({ json: { gain_db: -6, status: 'ready' } });
+          if (route.request().method() === 'POST') {
+            analysisStarted = true;
+          } else if (!analysisStarted) {
+            return route.fulfill({ json: { gain_db: null, status: 'unmeasured' } });
+          } else if (++checks >= 2) {
+            return route.fulfill({ json: { gain_db: -6, status: 'ready' } });
+          }
+          return route.fulfill({ json: { gain_db: null, status: 'measuring' } });
+        });
+        await page.route(url => url.pathname === '/stream' || url.pathname.startsWith('/stream/hls/'), route => {
+          const path = new URL(route.request().url()).pathname;
+          const name = path === '/stream' ? 'loudness.mp4' : path.endsWith('/index.m3u8') ? 'loudness.m3u8' : basename(path);
+          return route.fulfill({ body: files.get(name)!, contentType: name.endsWith('.ts') ? 'video/mp2t' : mime });
+        });
+        const planned = page.waitForResponse(response => new URL(response.url()).pathname === '/api/playback-loudness');
+        await page.reload();
+        assert.equal(new URL((await planned).url()).searchParams.get('id'), asset);
+        assert.equal(analysisStarted, false);
+        await page.locator('#stage media-play-button').click();
+        await page.waitForFunction(() => {
+          const state = Reflect.get(window, 'peachLoudnessFixture') as { gain: GainNode; meter: AnalyserNode } | undefined;
+          if (!state || Math.abs(state.gain.gain.value - 10 ** (-6 / 20)) > 0.001) return false;
+          const samples = new Float32Array(state.meter.fftSize);
+          state.meter.getFloatTimeDomainData(samples);
+          return samples.some(sample => Math.abs(sample) > 0.001);
+        }, undefined, { timeout: 15_000 });
+        if (protocol === 'range') assert.ok(analysisStarted && checks >= 2);
+        const video = page.locator('#stage video.vjs-tech');
+        assert.equal(await video.evaluate((element: HTMLVideoElement) => element.volume), 0.5);
+        await video.evaluate((element: HTMLVideoElement) => { element.muted = true });
+        await page.waitForFunction(() => {
+          const { meter } = Reflect.get(window, 'peachLoudnessFixture') as { meter: AnalyserNode };
+          const samples = new Float32Array(meter.fftSize);
+          meter.getFloatTimeDomainData(samples);
+          return samples.every(sample => Math.abs(sample) < 0.0001);
+        });
+      } finally { await opened.close() }
+    });
+  }
 
   it('详情自动播放请求读取 MP4 并解码', { timeout: 60_000 }, async () => {
     const opened = await openPlayback(VIEWPORTS[0]!);

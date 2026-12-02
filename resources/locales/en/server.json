@@ -583,7 +583,7 @@
       "database": {
         "description": "Videos, people, tags, and watch history",
         "label": "Database",
-        "note": "All of Peach is here. Deleting it empties the collection"
+        "note": "Deleting the database clears all collection data"
       },
       "downloads": {
         "description": "Covers, avatars, label logos, and page caches from metadata sites",
@@ -601,7 +601,7 @@
         "note": "Only archived logs and crash reports are removed; logs in use are kept"
       },
       "other": {
-        "description": "Files in the data directory that don't fit the categories above",
+        "description": "Uncategorized files in the data directory",
         "label": "Other",
         "note": "Peach can't tell what they're for. Check them and handle them yourself"
       },
@@ -613,7 +613,7 @@
       "previews": {
         "description": "Contact sheets, posters, and scrubber previews made from video frames",
         "label": "Previews",
-        "note": "Rebuilding reads each whole video again and downloads cloud drive videos again, so they aren't cleaned here"
+        "note": "Rebuilding previews reads each entire video and downloads cloud drive videos again"
       },
       "project_archives": {
         "description": "Locally archived project files such as builds, verification artifacts, and operations backups",
@@ -1591,7 +1591,7 @@
     },
     "desktopUninstall": {
       "deleteDataChoiceRequired": "Choose whether to delete Peach data",
-      "sourceInstall": "For a source install, quit the tray first, then remove the project manually. Data directories are listed below.",
+      "sourceInstall": "For a source install, quit the tray and remove the project directory manually",
       "programDirectoryUnsuitable": "This program directory is not suitable for automatic uninstall",
       "programDataOverlap": "Program and data directories overlap. Uninstall manually.",
       "externalDataDirectories": "Data uses external or nested directories. Keep data when uninstalling, then clean up manually using the directory list.",
@@ -1847,7 +1847,9 @@
       "qualityRequired": "Quality limit only accepts {{choices}}"
     },
     "backgroundWork": {
-      "invalidPrecompute": "Background computation must be on or off."
+      "invalidPrecompute": "Background computation must be on or off.",
+      "invalidLoudness": "Idle tasks must be on or off.",
+      "invalidWindow": "Choose different start and end times."
     },
     "retentionSettings": {
       "choiceInvalid": "{{key}} only accepts {{choices}}.",
@@ -1864,7 +1866,7 @@
       "siteMissing": "Settings for {{site}} are missing",
       "hostNotText": "The address for {{site}} must be text",
       "hostTooLong": "Keep the address for {{site}} within {{limit}} characters",
-      "hostShape": "For {{site}}, enter only the domain name, like {{example}}"
+      "hostShape": "Enter only the domain name for {{site}}, for example {{example}}"
     },
     "gpuLinux": {
       "clientIdMissing": "The GPU driver did not provide a DRM client ID for deduplication",
@@ -2544,7 +2546,7 @@
       "yesNo": "Enter y or n.",
       "tooManyAttempts": "No valid answer for \"{{prompt}}\" after {{attempts}} attempts.",
       "inputEnded": "Input ended.",
-      "mediaDirDuplicate": "Duplicates {{other}} above",
+      "mediaDirDuplicate": "Duplicates {{other}}",
       "mediaDirNested": "Already inside {{other}}; no need to add it"
     },
     "pushDiscovery": {
@@ -2633,7 +2635,7 @@
       "noCacheDirectory": "CloudDrive didn't return a cache directory. Enter it manually."
     },
     "downloadsPikpakBrowser": {
-      "browserMissing": "Chrome or Edge wasn't found on this device, so browser sign-in isn't available. Expand the section below to sign in with an account and password.",
+      "browserMissing": "Chrome or Edge was not found. Sign in with your account and password",
       "proxyWithCredentials": "Browser sign-in does not support proxy addresses with credentials. Choose the system proxy or a proxy on this device that needs no authentication"
     },
     "taskResources": {
@@ -3304,7 +3306,7 @@
         "lan": "Devices on the same LAN"
       },
       "prompt": {
-        "dataRoot": "Data directory (holds the Peach database, cache and settings file)",
+        "dataRoot": "Data directory (Peach database, cache, and settings file)",
         "mediaDir": "Media directory (must already exist; can be on an external drive)",
         "moreMediaDir": "Add another media directory (press Enter to skip)",
         "host": "Who can connect: 1 = {{thisDevice}}, 2 = {{lan}}",
@@ -3340,7 +3342,7 @@
       "ffmpegToolsMissing": "{{first}} and {{second}} not found. Transcoding, media info and thumbnails need the FFmpeg tools."
     },
     "configuration": {
-      "fileManagedNotice": "This deployment's service is managed by its settings file. Edit the settings file below on this device.",
+      "fileManagedNotice": "Edit the service configuration file on the device running Peach.",
       "sectionUnavailable": "{{section}}: not found",
       "sectionRetry": "Reload. If it keeps failing, export a diagnostics report.",
       "tunnelStoppedUnsaved": "The temporary remote link stopped, but the settings file couldn't be written. Check the settings file on this device.",
@@ -4260,7 +4262,7 @@
       "cleanedThenFailed": "Cleaned {{labels}}, freed {{size}}; {{error}}",
       "cleanedInUseThenFailed": "Cleaned {{labels}}, freed {{size}}; {{failed}} files are in use and weren't deleted; {{error}}",
       "relocation": {
-        "docker": "The container's data directory is a volume on the host, placed by the mounts in compose.yaml, and can't be changed from inside the container. Moving it inside the container takes it off the volume and loses it when the container is recreated. Follow these steps on the host instead",
+        "docker": "The mount in compose.yaml sets the data location. Migrate it on the host. Files moved outside the volume are lost when the container is recreated",
         "unmanaged": "Moving needs the tray or the headless service (python -m peach.server) to stop and restart Peach, but this server was started directly. Start it one of those ways and try again, or quit Peach, move the data directory yourself, and set PEACH_DATA_ROOT to the new location",
         "outsideRoot": "Some data is set outside the data directory. Quit Peach and move it by hand",
         "linked": "Some data uses directory links. Quit Peach and move it by hand"
@@ -5140,8 +5142,8 @@
         "mdnsName": {
           "label": "LAN address",
           "help": "After you choose \"Devices on the same LAN\", other devices can open Peach by entering this address in a browser.",
-          "standaloneHelp": "Other devices need to add the port above when opening this address, for example http://peach.local:8900.",
-          "standaloneWindowsHelp": "Other devices need to add the port above when opening this address, for example http://peach.local:8900. If Windows Firewall prompts you, allow Peach on private networks."
+          "standaloneHelp": "Include the Peach service port when connecting from another device, for example http://peach.local:8900.",
+          "standaloneWindowsHelp": "Include the Peach service port when connecting from another device, for example http://peach.local:8900. If Windows Firewall prompts you, allow Peach on private networks."
         }
       },
       "posixMediaNote": "Enter the directory this device actually reads media from. For Docker deployments, enter the directory inside the container, for example /media.",

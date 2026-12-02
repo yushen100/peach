@@ -80,7 +80,7 @@ describe('CloudDrive 代理设置', () => {
     const { page } = opened;
     try {
       const section = page.getByRole('region', { name: 'CloudDrive 代理', exact: true });
-      await section.getByText('填写 CloudDrive2 地址和 API 令牌后，在这里设置各网盘账号的代理。').waitFor();
+      await section.getByText('配置网盘账号代理前，需先填写 CloudDrive2 地址和 API 令牌。').waitFor();
       assert.equal(await section.getByRole('link', { name: '下载设置', exact: true }).getAttribute('href'), '/settings/downloads');
       assert.equal(await section.getByText('没有读取配置').count(), 0);
       assert.equal(await section.getByText('还没有使用 CloudDrive 的媒体库。').count(), 0);

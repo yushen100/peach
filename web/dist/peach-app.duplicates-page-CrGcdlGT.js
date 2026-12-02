@@ -1,7 +1,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "831f5b05-d22b-4f5a-9330-ffdf3ba49996", e._sentryDebugIdIdentifier = "sentry-dbid-831f5b05-d22b-4f5a-9330-ffdf3ba49996");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "31944400-f67f-41e5-9fb1-68bf814a96a7", e._sentryDebugIdIdentifier = "sentry-dbid-31944400-f67f-41e5-9fb1-68bf814a96a7");
 	} catch {}
 })();
 import { Button as e, Checkbox as t, DUPLICATES_KEY as n, EmptyState as r, FilterActionButton as i, FilterGlassRows as a, FilterSearch as o, Gg as ee, H7 as te, ImageWithFallback as s, JZ as c, KEEP_LABELS as l, KEPT_DUPLICATES_KEY as u, LOC as d, M6 as ne, MEDIA_SOURCES_KEY as f, MEDIA_SOURCE_ICONS as p, Note as m, QueryErrorNote as h, SelectAllButton as g, SelectionDock as re, SortKeys as ie, SourceLabel as ae, SourceMark as _, TRASH_KEY as v, __toESM as oe, batchOperate as y, bulkCloudPreferences as se, busyProps as ce, cardClass as b, cloudLocations as le, confirmModal as ue, coverUrl as de, duplicateVictims as x, duplicatesSkeleton as fe, enterPageSelection as S, errorMessage as pe, exitPageSelection as me, fetchDuplicates as he, fetchKeptDuplicates as ge, fetchMediaSources as _e, fmtDur as ve, fmtSize as C, groupKey as w, keepGroup as ye, keepGroups as T, mixedCloudPreferences as be, queryClient as xe, qx as Se, require_jsx_runtime as E, require_react as D, runBulkAction as Ce, spriteGlyph as O, t as k, useMutation as we, usePageSelection as Te, useQuery as A, useQueueSort as Ee, useRectangleSelection as De, useWorkContextMenu as Oe, victimBytes as j } from "./peach-app.js";
@@ -681,8 +681,7 @@ function U({ openItem: ee, toast: s, failure: p }) {
 				children: null
 			}) : W ? /* @__PURE__ */ (0, P.jsx)(r, {
 				icon: ke,
-				title: k("cleanup:duplicates.keptEmptyTitle"),
-				children: k("cleanup:duplicates.keptEmptyBody")
+				title: k("cleanup:duplicates.keptEmptyTitle")
 			}) : /* @__PURE__ */ (0, P.jsx)(r, {
 				icon: ke,
 				title: k("cleanup:duplicates.emptyTitle"),
@@ -700,4 +699,4 @@ function U({ openItem: ee, toast: s, failure: p }) {
 }
 export { U as DuplicatesPage };
 
-//# debugId=831f5b05-d22b-4f5a-9330-ffdf3ba49996
+//# debugId=31944400-f67f-41e5-9fb1-68bf814a96a7

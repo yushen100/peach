@@ -62,7 +62,7 @@
     "forceHint": "Add --force to regenerate it; that overwrites this file and leaves your data alone.",
     "forceHintInteractive": "Run `peach init --force` to regenerate it; that overwrites this file and leaves your data alone.",
     "brokenNote": "Note: {{error}}",
-    "brokenRebuilt": "The file below was rebuilt from built-in defaults plus environment variables and does **not** keep values from the old file.",
+    "brokenRebuilt": "The new settings file uses built-in defaults and environment variables. Custom values from the old file were not retained.",
     "brokenRepeat": "Pass any coordinates you customized in the old file again with the matching options in this command.",
     "settingsFile": "Settings file: {{path}}",
     "interviewIntro": "First-run questions: press Enter to accept the default in brackets.",
@@ -106,7 +106,7 @@
     "stopping": "Stopping the temporary link…"
   },
   "blanks": {
-    "header": "These coordinates are empty (not an error; single-machine setups leave them empty):",
+    "header": "Unconfigured settings (optional for a single-device deployment):",
     "row": "  {{field}} is empty → {{effect}}; to set it, rerun with {{flag}}",
     "writerOriginFlag": "--writer-origin https://<writer address>",
     "writerOriginEffect": "the reader does not mirror reviews",
@@ -117,7 +117,7 @@
   },
   "next": {
     "header": "\nNext steps:",
-    "existing1": "  1. Open the file above and check it, especially [media.mounts] and [replication].",
+    "existing1": "  1. Review the settings file, especially [media.mounts] and [replication].",
     "existing2": "  2. Restart the service to apply it. Until then nothing changes.",
     "existing3": "  3. Get the token with `peach token`: services bound to a LAN address won't start without it, and devices already in use must sign in again.",
     "open": "  2. Open http://127.0.0.1:{{port}}/ in a browser to confirm the page works.",

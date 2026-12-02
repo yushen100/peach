@@ -83,7 +83,7 @@ describe('codedText 与字段错误', () => {
         port: { code: 'errors.onboarding.portInvalid', params: {} } },
     };
     expect(bodyFieldErrors(body)).toEqual({
-      media_dirs: ['', 'Duplicates /a above', '没有 code 的原句'], port: enServer.errors.onboarding.portInvalid,
+      media_dirs: ['', 'Duplicates /a', '没有 code 的原句'], port: enServer.errors.onboarding.portInvalid,
     });
     expect(bodyFieldErrors({ errors: { target: '旧服务端只给原句' } })).toEqual({ target: '旧服务端只给原句' });
     expect(bodyFieldErrors({ error: '没有字段错误' })).toBeUndefined();

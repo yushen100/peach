@@ -33,7 +33,7 @@
       "timeline": "Timeline · {{analyzed}} distinct frames analyzed · {{sent}} sent from {{usable}} usable previews ({{available}} indexed).",
       "snapshot": "Contact sheet fallback · {{analyzed}} distinct frames analyzed. Timecodes require a timeline.",
       "official": "Official stills · {{analyzed}} analyzed. These images have no video timecodes.",
-      "partial": "One batch failed. Suggestions below are from the completed batches."
+      "partial": "One batch failed. Suggestions come from completed batches only."
     },
     "poseObservations": "Posture and camera observations",
     "jumpEvidence": "Seek to {{time}}",
@@ -334,7 +334,7 @@
     "librarySearchFailed": "Collection search failed",
     "externalSearchFailed": "Outside library search failed",
     "openLibrary": "Open in Collection",
-    "outsideHelp": "Outside-collection search sends the selected keywords to JavDB and filters out videos already in your collection.",
+    "outsideHelp": "Outside-collection search sends only your selected keywords to JavDB and excludes videos already in your collection.",
     "empty": "No matching videos in this scope.",
     "presets": "Search presets"
   },
@@ -759,7 +759,7 @@
     "noMatches": "No updates match the current filters",
     "noMatchesHint": "Try different filters.",
     "noUpdates": "No updates yet",
-    "noUpdatesHint": "New posts from this creator appear here after you check for updates."
+    "noUpdatesHint": "Check the source for new updates."
   },
   "entityPage": {
     "browseCollection": "Browse collection",
@@ -774,7 +774,6 @@
     "noMatchingVideos": "No matching videos",
     "noMatchingVideosHint": "Clear filters to see all videos credited to this name.",
     "noVideos": "No videos yet",
-    "noVideosHint": "Videos credited to this name appear here after they're imported.",
     "onlineUpdates_one": "Online · {{count, number}} update",
     "onlineUpdates_other": "Online · {{count, number}} updates",
     "pageView": "Page view",
@@ -949,7 +948,7 @@
     "coversFetched_other": "Fetched {{count, number}} covers",
     "coversPartial_one": "Fetched {{got}} of {{count, number}} cover. The card shows why it failed.",
     "coversPartial_other": "Fetched {{got}} of {{count, number}} covers. Cards show why the rest failed.",
-    "emptyHint": "Subscribe to actresses or labels to see their new releases that aren't in your collection.",
+    "emptyHint": "Subscribe to performers or studios to find releases missing from your collection.",
     "emptyTitle": "No new releases outside your collection",
     "facetCount_one": "{{name}} · {{count, number}} video",
     "facetCount_other": "{{name}} · {{count, number}} videos",
@@ -1091,7 +1090,7 @@
     },
     "title": "Edit profile",
     "name": "Primary name",
-    "nameHint": "Choose an existing name. Add an alias below to use a new spelling.",
+    "nameHint": "Choose an existing name or add the new name as an alias first.",
     "aliases": "Manually added aliases",
     "aliasesHint": "Separate aliases with commas or line breaks.",
     "sourcedAliases": "Aliases from sources",
@@ -1156,8 +1155,8 @@
     "columnCount": "Uses",
     "columnDetails": "Profile summary",
     "companyType": "Category",
-    "emptyLocalHint": "Details appear here after you add videos and fill in their metadata.",
-    "emptyOnlineHint": "After you follow sources and fetch content, {{label}} from them appear here.",
+    "emptyLocalHint": "Add videos and fill in their metadata.",
+    "emptyOnlineHint": "Follow a source and fetch its content to see its {{label}}.",
     "emptyTitle": "No {{label}} yet",
     "filterTitle": "Filter {{title}}",
     "footerPageUnit": "items",
@@ -1345,7 +1344,7 @@
     "deleted": "Playlist deleted",
     "description": "Save a Mix to keep playing it in your own order.",
     "editName": "Edit name",
-    "emptyHint": "Saved Mixes and new playlists appear here.",
+    "emptyHint": "Create a playlist or save a Mix as one.",
     "emptyTitle": "No playlists yet",
     "enterName": "Enter a name",
     "loadFailed": "Couldn't load playlists",

@@ -33,7 +33,7 @@
       "timeline": "时间轴 · {{available}} 张索引图，{{usable}} 张可用，发送 {{sent}} 张次，已分析 {{analyzed}} 张不同帧。",
       "snapshot": "使用九宫格 · 已分析 {{analyzed}} 张不同帧。时间点需要时间轴索引。",
       "official": "官方样张 · 已分析 {{analyzed}} 张。样张没有正片时间点。",
-      "partial": "有一组分析未完成。下方显示已完成组的候选。"
+      "partial": "一组分析未完成，仅列出已完成组的候选。"
     },
     "poseObservations": "姿势与镜头观察",
     "jumpEvidence": "跳到 {{time}}",
@@ -330,7 +330,7 @@
     "librarySearchFailed": "馆藏查询失败",
     "externalSearchFailed": "库外查询失败",
     "openLibrary": "在馆藏中打开",
-    "outsideHelp": "库外搜索只将这里的关键词发给 JavDB，结果排除已入库的作品。",
+    "outsideHelp": "库外搜索仅向 JavDB 发送搜索词，并排除已入库的作品。",
     "empty": "这个范围没有符合条件的作品。",
     "presets": "查询预设"
   },
@@ -734,7 +734,7 @@
     "noMatches": "当前筛选下没有更新",
     "noMatchesHint": "换个筛选条件再试。",
     "noUpdates": "还没有抓到更新",
-    "noUpdatesHint": "检查来源更新后，这位创作者的新内容会出现在这里。"
+    "noUpdatesHint": "检查来源更新以获取新内容。"
   },
   "entityPage": {
     "browseCollection": "浏览馆藏",
@@ -749,7 +749,6 @@
     "noMatchingVideos": "没有符合条件的视频",
     "noMatchingVideosHint": "清除筛选后查看名下全部视频。",
     "noVideos": "还没有视频",
-    "noVideosHint": "署上这个名字的视频入库后会显示在这里。",
     "onlineUpdates": "在线 · {{count, number}} 项更新",
     "pageView": "页面视图",
     "primaryNameChanged": "已把统一名称更改为 {{name}}",
@@ -909,7 +908,7 @@
     "coverQueueScope": "本页",
     "coversFetched": "已取到 {{count, number}} 部封面",
     "coversPartial": "已取到 {{got}} / {{count, number}} 部封面，失败原因见卡片",
-    "emptyHint": "订阅女优或厂牌后，还没入库的新作会出现在这里。",
+    "emptyHint": "订阅女优或厂牌以发现尚未入库的新作。",
     "emptyTitle": "暂无未入库的新作",
     "facetCount": "{{name}} · {{count, number}} 部",
     "failed": "新作列表加载失败",
@@ -1045,7 +1044,7 @@
     },
     "title": "编辑资料",
     "name": "统一名称",
-    "nameHint": "可以从已有名称中选择。要使用新的写法，先在下方加为别名。",
+    "nameHint": "选择已有名称，或先将新名称添加为别名。",
     "aliases": "手动添加的别名",
     "aliasesHint": "多个别名用逗号或换行分隔。",
     "sourcedAliases": "来源记录中的别名",
@@ -1109,8 +1108,8 @@
     "columnCount": "使用次数",
     "columnDetails": "档案概况",
     "companyType": "资料类型",
-    "emptyLocalHint": "添加内容并补充资料后，这里会显示对应信息。",
-    "emptyOnlineHint": "添加关注并采集内容后，这里会显示来源上的{{label}}。",
+    "emptyLocalHint": "添加视频并补全作品资料。",
+    "emptyOnlineHint": "关注来源并获取内容以查看{{label}}。",
     "emptyTitle": "还没有{{label}}",
     "filterTitle": "过滤{{title}}",
     "footerPageUnit": "个",
@@ -1291,7 +1290,7 @@
     "deleted": "已删除播放列表",
     "description": "保存 Mix，按自己的顺序继续播放。",
     "editName": "编辑名称",
-    "emptyHint": "保存的 Mix 和新建的列表会显示在这里。",
+    "emptyHint": "创建播放列表，或将 Mix 保存为列表。",
     "emptyTitle": "还没有播放列表",
     "enterName": "输入名称",
     "loadFailed": "播放列表读取失败",
