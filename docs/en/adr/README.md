@@ -1,4 +1,4 @@
-<!-- translated-from: docs/adr/README.md sha256:345739cf2050 -->
+<!-- translated-from: docs/adr/README.md sha256:7c1d2078a74d -->
 
 # Architecture decision records (ADR)
 
@@ -328,7 +328,8 @@ Each ADR belongs to exactly one group. The "Relations" column only lists superse
 | No. | Title | Status | Conclusion | Relations |
 | --- | --- | --- | --- | --- |
 | [0003](../../adr/0003-ai-provider-boundaries.md) | Pluggable AI providers and credential boundaries | Accepted | AI has two kinds of interfaces, inference and agents; credentials don't go into the ledger, sign-in tokens aren't extracted, and AI output is only a candidate. | Revised by 0180 |
-| [0180](../../adr/0180-ai-library-tasks-and-official-connections.md) | Collection AI tasks and official model connections | Accepted | Collection AI tasks run through an API key, a ChatGPT subscription, or a custom provider connection, and the results still need confirmation. | Revises 0003 |
+| [0180](../../adr/0180-ai-library-tasks-and-official-connections.md) | Collection AI tasks and official model connections | Accepted | Collection AI tasks run through an API key, a ChatGPT subscription, or a custom provider connection, and the results still need confirmation. | Revises 0003; revised by 0184 |
+| [0184](../../adr/0184-self-hosted-chatgpt-authorization.md) | Dedicated ChatGPT authorization on a NAS | Accepted | The desktop transfers a dedicated authorization to the NAS over SSH. The NAS refreshes the credentials, and the administrator can approve one browser for temporary management. | Revises 0180 |
 
 ### Diagnostics and community contributions
 

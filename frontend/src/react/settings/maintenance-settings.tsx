@@ -49,11 +49,11 @@ export function MaintenanceSettings(
     <SectionToc inline label={t('settings:configurationPage.contents')} entries={entries}>
       <MaintenanceGroup entry={updates}>
         {data.updates ? <ReleaseUpdates initial={data.updates} initialJob={data.update_job} /> : null}
-        {data.automatic_updates ? <AutomaticUpdates initial={data.automatic_updates} receipt={receipt} /> : null}
+        {data.automatic_updates?.available ? <AutomaticUpdates initial={data.automatic_updates} receipt={receipt} /> : null}
         <UpgradeRepairs lastCapacityCheckPassed={data.storage?.budget?.last_check?.paused === false} />
       </MaintenanceGroup>
       <MaintenanceGroup entry={runtime}>
-        <StartupSettingsSection active={active} initial={data.startup} receipt={receipt} />
+        {(data.startup_supported ?? data.startup?.available) ? <StartupSettingsSection active={active} initial={data.startup} receipt={receipt} /> : null}
         {data.storage ? <BackgroundWorkSettings receipt={receipt} /> : null}
         {data.storage ? <StorageSettings initial={data.storage} receipt={receipt} active={active} /> : null}
         <Facts facts={data.facts} receipt={receipt} />
@@ -113,11 +113,11 @@ export function AutomaticUpdates({ initial, receipt }: { initial: AutomaticUpdat
             {INTERVALS.map(([key, name]) => <SelectItem key={key} id={key}>{name}</SelectItem>)}
           </Select>
         </SettingsRow>
-        <SettingsRow label={t('settings:autoUpdate.autoDownload')} description={t('settings:autoUpdate.autoDownloadHelp')}>
+        {initial.download_available ? <SettingsRow label={t('settings:autoUpdate.autoDownload')} description={t('settings:autoUpdate.autoDownloadHelp')}>
           <Switch aria-label={t('settings:autoUpdate.autoDownload')} isSelected={mode === 'download'}
             isDisabled={!initial.available || !initial.download_available || mode === 'off'}
             onChange={(on) => setMode(on ? 'download' : 'check')} />
-        </SettingsRow>
+        </SettingsRow> : null}
       </Rows>
       {action.error ? <Stack divided><ErrorText>{action.error}</ErrorText></Stack> : null}
       <Footer>
@@ -163,7 +163,8 @@ function Facts({ facts: loaded, receipt }: { facts: ConfigurationFact[]; receipt
 export function UninstallSettings(
   { uninstall, receipt }: { uninstall: UninstallState; receipt(message: string): void },
 ) {
-  const [removeData, setRemoveData] = useState(false);
+  const [fullSelected, setRemoveData] = useState(false);
+  const removeData = uninstall.full_available && fullSelected;
   const [accepted, setAccepted] = useState('');
   const remove = () => void confirmModal({
     title: t('settings:uninstall.title'),
@@ -181,15 +182,18 @@ export function UninstallSettings(
   // 底栏左边一句说这颗按钮此刻意味着什么：拦住卸载的理由（源码安装、更新还在跑）和按下去
   // 之后的回执都在答「这颗现在能不能按」，摆在正文末尾就得先读完整段说明才找得到。
   const status = accepted || codedText(uninstall, 'message');
+  if (!uninstall.available) return <Section id="uninstallPeach" guide="uninstall" title={t('settings:uninstall.title')}>
+    <Stack><Help>{status}</Help></Stack>
+  </Section>;
   const paths = [...new Set([uninstall.data_root, ...uninstall.directories])];
   return (
     <Section id="uninstallPeach" guide="uninstall" title={t('settings:uninstall.title')}>
-      {uninstall.available ? <Stack><Help>{t('settings:uninstall.help')}</Help></Stack> : null}
-      <Rows>
+      <Stack><Help>{t('settings:uninstall.help')}</Help></Stack>
+      {uninstall.full_available ? <Rows>
         <SettingsRow label={t('settings:uninstall.full')} description={t('settings:uninstall.fullHelp')}>
-          <Switch aria-label={t('settings:uninstall.full')} isSelected={removeData} isDisabled={!uninstall.full_available || Boolean(accepted)} onChange={setRemoveData} />
+          <Switch aria-label={t('settings:uninstall.full')} isSelected={removeData} isDisabled={Boolean(accepted)} onChange={setRemoveData} />
         </SettingsRow>
-      </Rows>
+      </Rows> : null}
       <Stack divided>
         <Disclosure summary={t('settings:shared.dataDirectory')}>
           {paths.map((path) => (
@@ -198,7 +202,7 @@ export function UninstallSettings(
         </Disclosure>
       </Stack>
       <Footer status={status ? <p role={accepted ? 'status' : undefined}>{status}</p> : null}>
-        <Button variant="secondary" disabled={!uninstall.available || Boolean(accepted)} onClick={remove}>{t('settings:uninstall.title')}</Button>
+        <Button variant="secondary" disabled={Boolean(accepted)} onClick={remove}>{t('settings:uninstall.title')}</Button>
       </Footer>
     </Section>
   );

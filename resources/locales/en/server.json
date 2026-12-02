@@ -950,7 +950,7 @@
       "invalidPrompt": "Choose a valid prompt scope or shorten the prompt before saving.",
       "credentialTransport": "Submit API keys over HTTPS or through the local loopback address.",
       "privateAccess": "Saved AI services are unavailable over public or proxied connections. Open AI Connections on the computer running Peach.",
-      "lanSignIn": "Change AI settings on the computer running Peach. To use AI on this device, set an access password under Network and access on that computer, then open Peach here and enter the password.",
+      "lanSignIn": "Sign in to Peach to use saved AI connections. In open access mode, the administrator can enable LAN access for the ChatGPT subscription.",
       "searchUnsupported": "No supported filters were found. Add a keyword, performer, year, or tag.",
       "invalidHelpQuestion": "Enter a help question between 1 and 500 characters.",
       "invalidHelpImage": "Use one still PNG, JPEG, or WebP image up to 4 MB.",
@@ -978,6 +978,10 @@
       "permission_required": "Allow plan usage on the ChatGPT authorization page.",
       "oauthAuth": "Peach could not read or update the saved ChatGPT authorization. Check access to the Peach data directory and try again.",
       "oauthCallbackUnavailable": "Peach could not start the local authorization listener. Try connecting your ChatGPT plan again.",
+      "destination": "Check the SSH host or alias, container name and pairing code.",
+      "nasBusy": "Another NAS subscription operation is in progress. Wait for it to finish.",
+      "nasPairExpired": "This pairing code expired or belongs to another NAS. Generate a new code on the target NAS.",
+      "nasConnectionFailed": "The NAS did not complete the operation. Check SSH host trust, key access, container permissions and that both Peach installations are up to date.",
       "expired": "The connection or candidate expired. Generate it again or reconnect.",
       "unavailable": "This model or plan cannot complete the request.",
       "alreadySaved": "This source text already has a translation in that language.",
@@ -1793,7 +1797,7 @@
     "dockerUpdate": {
       "watchtowerMissing": "Watchtower was not detected; start it with the compose watchtower profile",
       "unreachable": "Cannot reach Watchtower ({{error}}); try again later",
-      "tokenMismatch": "The token Watchtower read does not match Peach; run docker compose restart watchtower in the directory that contains compose.yaml, then try again",
+      "tokenMismatch": "The token Watchtower read does not match Peach; run {{command}} in the directory that contains compose.yaml, then try again",
       "busy": "Watchtower is running another update; try again later",
       "httpStatus": "Watchtower returned HTTP {{status}}"
     },
@@ -1925,6 +1929,7 @@
       "noCodeSearch": "Indexer doesn't declare code search support"
     },
     "scrapingAccess": {
+      "browserUnavailable": "This deployment has no supported scraping browser. Configure credentials for supported sources in Sources and credentials.",
       "unknownSource": "Unknown fetch source",
       "cookieFileFormat": "Cookie file must be in Netscape text format",
       "cookieOneLine": "Paste a single-line Cookie header",
@@ -2113,7 +2118,7 @@
       "malformedPathReason": "Unrecognized video path ({{reason}}): {{path}}"
     },
     "tunnel": {
-      "standalonePortInvalid": "The standalone package's Tunnel HTTP port is invalid: {{port}}",
+      "standalonePortInvalid": "The tunnel's local HTTP port is invalid: {{port}}",
       "lanAddressUnknown": "Can't determine the LAN address of the source-checkout server",
       "lanAddressNotIp": "The source-checkout Tunnel's LAN address isn't an IP: {{address}}",
       "mdnsMissing": "The source-checkout server has no mDNS name configured",
@@ -4262,7 +4267,7 @@
       "cleanedThenFailed": "Cleaned {{labels}}, freed {{size}}; {{error}}",
       "cleanedInUseThenFailed": "Cleaned {{labels}}, freed {{size}}; {{failed}} files are in use and weren't deleted; {{error}}",
       "relocation": {
-        "docker": "The mount in compose.yaml sets the data location. Migrate it on the host. Files moved outside the volume are lost when the container is recreated",
+        "docker": "Docker stores Peach data in the volume mounted at /data. To move it to another disk, change the mount on the host.",
         "unmanaged": "Moving needs the tray or the headless service (python -m peach.server) to stop and restart Peach, but this server was started directly. Start it one of those ways and try again, or quit Peach, move the data directory yourself, and set PEACH_DATA_ROOT to the new location",
         "outsideRoot": "Some data is set outside the data directory. Quit Peach and move it by hand",
         "linked": "Some data uses directory links. Quit Peach and move it by hand"
@@ -5179,7 +5184,7 @@
       "excerpt": "Under Settings → Network → Peach proxy, choose the system proxy, a direct connection, or a custom proxy. Check access from the device running Peach. A source can override the proxy with a direct connection. Check its connection and sign-in under Feeds. If the source rate-limits requests, let it cool down before retrying unfinished items."
     },
     "install": {
-      "excerpt": "Create an .env file alongside compose.yaml and set PEACH_MEDIA_ROOT to your host media directory. For LAN access, set PEACH_BIND to the host LAN IP. Run docker compose up -d and open the host address on port 8900. Keep the persistent /data volume and mount videos separately at /media."
+      "excerpt": "Import the Peach compose.yaml into your NAS container manager, set PEACH_MEDIA_ROOT to the media directory and PEACH_BIND to the NAS LAN address, then start the project. Open port 8900 on the NAS in a browser to finish setup. Keep the /data volume separate from the /media mount."
     },
     "install_overview": {
       "excerpt": "- **Windows**: Choose the x64 installer or portable ZIP from Releases.\n- **macOS**: Choose the Apple Silicon or Intel DMG for your Mac.\n- **NAS and VPS**: Use Docker Compose."

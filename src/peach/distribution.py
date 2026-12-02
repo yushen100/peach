@@ -16,6 +16,10 @@ def docker() -> bool:
     return os.environ.get("PEACH_DISTRIBUTION") == "docker"
 
 
+def desktop_host() -> bool:
+    return sys.platform in {"win32", "darwin"} and not docker() and os.environ.get("PEACH_HEADLESS_MANAGED") != "1"
+
+
 def in_app_update() -> bool:
     """应用内下载并替换安装只有 Windows 独立包有；macOS 独立包下载 DMG 手动替换。"""
     return sys.platform == "win32" and standalone()

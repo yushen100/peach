@@ -3,6 +3,7 @@
  * 外框取 BoardUI 设置弹层的 `SettingsSectionLabel` + `SettingsCard`，开关行直接用 `SettingsRow`。
  * 注册表里没有折叠，它用 BoardUI token 组合，差异登记在 `boardui/ORIGIN.md`。
  * 提示与进度条另有页面共用的一份，在 `../components/`。 */
+import { CommandBlock } from '../components/code-block';
 import { Fragment, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ComponentType, FormEvent, MouseEvent, ReactNode } from 'react';
 import { RiArrowRightLine, RiArrowRightSLine, RiExternalLinkLine } from '@remixicon/react';
@@ -104,9 +105,7 @@ export function CommandSteps({ label, steps }: { label: string; steps: { text: s
       {steps.map((step) => (
         <li key={step.command}>
           {step.text}
-          <code className="mt-1 block rounded-md bg-background-tertiary-default px-2 py-1 text-caption-1-regular break-all text-text-primary">
-            {step.command}
-          </code>
+          <div className="mt-1"><CommandBlock command={step.command} /></div>
         </li>
       ))}
     </ol>

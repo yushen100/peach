@@ -325,6 +325,7 @@ def snapshot(config, reachability=None, *, include_startup: bool = True) -> dict
         "library_count": 0,
         "windows": os.name == "nt",
         "port": config.server.port,
+        "startup_supported": distribution.desktop_host(),
         "port_editable": distribution.standalone(),
         "facts": [],
     }
@@ -347,7 +348,9 @@ def snapshot(config, reachability=None, *, include_startup: bool = True) -> dict
         ("facts", lambda: runtime_fact_entries(config)),
     )
     for key, reader in readers:
-        if key == "startup" and not include_startup:
+        if key == "startup" and not (include_startup and result["startup_supported"]):
+            continue
+        if key == "uninstall" and not (result["startup_supported"] and distribution.standalone()):
             continue
         _read_section(result, key, reader)
     return result

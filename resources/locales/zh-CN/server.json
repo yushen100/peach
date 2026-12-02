@@ -950,7 +950,7 @@
       "invalidPrompt": "请选择有效的提示词范围，或缩短提示词后再保存。",
       "credentialTransport": "请通过本机回环地址或 HTTPS 提交 API Key。",
       "privateAccess": "通过公网或代理访问时，无法使用 Peach 保存的 AI 服务。请在运行 Peach 的电脑上打开「AI 接入」。",
-      "lanSignIn": "请在运行 Peach 的电脑上修改 AI 配置。要在这台设备上使用 AI，请先在那台电脑的「网络与访问」中设置访问密码，再打开 Peach 并输入密码。",
+      "lanSignIn": "请登录 Peach 以使用已保存的 AI 连接。免登录模式下，管理员可以为 ChatGPT 订阅开启局域网共享。",
       "searchUnsupported": "缺少可用的查询条件，请补充关键词、艺人、年份或标签。",
       "invalidHelpQuestion": "请输入 1 至 500 个字符的帮助问题。",
       "invalidHelpImage": "请使用不超过 4 MB 的 PNG、JPEG 或 WebP 静态图片。",
@@ -978,6 +978,10 @@
       "permission_required": "请在 ChatGPT 授权页允许使用订阅额度。",
       "oauthAuth": "Peach 无法读取或更新已保存的 ChatGPT 授权。请检查 Peach 数据目录的访问权限后重试。",
       "oauthCallbackUnavailable": "Peach 无法启动本机授权监听，请重试连接 ChatGPT 订阅。",
+      "destination": "请填写有效的 SSH 地址或别名和实际容器名，并核对配对码。",
+      "nasBusy": "另一个 NAS 订阅操作正在运行，请等它结束。",
+      "nasPairExpired": "配对码已过期或属于另一台 NAS。请在目标 NAS 上重新生成配对码。",
+      "nasConnectionFailed": "NAS 未完成操作。请确认电脑已信任 SSH 主机并能用密钥登录、该用户有容器操作权限，且两端 Peach 均已更新。",
       "expired": "连接或候选已过期，请重新生成或授权。",
       "unavailable": "此模型或订阅暂时无法完成请求。",
       "alreadySaved": "这份原文已有该语言的译文。",
@@ -1793,7 +1797,7 @@
     "dockerUpdate": {
       "watchtowerMissing": "没有检测到 Watchtower，请用 compose 的 watchtower profile 启动",
       "unreachable": "连不上 Watchtower（{{error}}），请稍后重试",
-      "tokenMismatch": "Watchtower 读到的令牌与 Peach 不一致；在 compose.yaml 所在目录运行 docker compose restart watchtower 后重试",
+      "tokenMismatch": "Watchtower 读到的令牌与 Peach 不一致；在 compose.yaml 所在目录运行 {{command}} 后重试",
       "busy": "Watchtower 正在执行另一次更新，请稍后再试",
       "httpStatus": "Watchtower 返回 HTTP {{status}}"
     },
@@ -1925,6 +1929,7 @@
       "noCodeSearch": "索引器没有声明番号搜索能力"
     },
     "scrapingAccess": {
+      "browserUnavailable": "当前部署没有可用的采集浏览器。可在「来源和凭证」为支持的来源配置凭证。",
       "unknownSource": "未知采集来源",
       "cookieFileFormat": "Cookie 文件须为 Netscape 文本格式",
       "cookieOneLine": "请粘贴一行 Cookie 请求头",
@@ -2113,7 +2118,7 @@
       "malformedPathReason": "影片路径写法无法识别（{{reason}}）：{{path}}"
     },
     "tunnel": {
-      "standalonePortInvalid": "独立包 Tunnel 的 HTTP 端口无效：{{port}}",
+      "standalonePortInvalid": "Tunnel 的本机 HTTP 端口无效：{{port}}",
       "lanAddressUnknown": "无法确定源码服务的局域网地址",
       "lanAddressNotIp": "源码 Tunnel 的局域网地址不是 IP：{{address}}",
       "mdnsMissing": "源码服务没有配置 mDNS 名称",
@@ -4262,7 +4267,7 @@
       "cleanedThenFailed": "已清理{{labels}}，释放 {{size}}；{{error}}",
       "cleanedInUseThenFailed": "已清理{{labels}}，释放 {{size}}；{{failed}} 个文件正在使用，未能删除；{{error}}",
       "relocation": {
-        "docker": "数据目录由 compose.yaml 的挂载配置决定。请在宿主机上迁移。移出数据卷的文件会在重建容器时丢失",
+        "docker": "Docker 将 Peach 数据保存在挂到 /data 的数据卷中。迁到另一块磁盘时，需要在宿主机更改挂载位置。",
         "unmanaged": "迁移要由托盘或无桌面服务（python -m peach.server）停止并重新启动 Peach，当前服务是直接启动的。请改用其中一种方式启动后再迁移；也可以退出 Peach，手动移动数据目录，再将 PEACH_DATA_ROOT 设为新位置",
         "outsideRoot": "部分数据设置在数据目录之外，请退出 Peach 后手动迁移",
         "linked": "部分数据使用了目录链接，请退出 Peach 后手动迁移"
@@ -5179,7 +5184,7 @@
       "excerpt": "在「Peach 配置 → 网络与访问 → Peach 代理」选择跟随系统、直接连接或自定义代理，并从运行 Peach 的设备检查连接。来源可单独设为直连，在「来源与订阅」检查该来源的连接方式和登录状态。自定义代理地址必须能从运行 Peach 的设备访问。遇到来源限流，等待冷却后再重试未完成项。"
     },
     "install": {
-      "excerpt": "在 compose.yaml 同目录配置 .env。把 PEACH_MEDIA_ROOT 指向宿主机的媒体目录。如果要从同一局域网的其它设备访问，把 PEACH_BIND 设为 NAS 的局域网 IP。运行 docker compose up -d，再用浏览器打开宿主机地址的 8900 端口。Peach 默认使用持久卷保存 /data，媒体单独挂到 /media。"
+      "excerpt": "在 NAS 的容器管理器中导入 Peach 的 compose.yaml，设置 PEACH_MEDIA_ROOT 为宿主机的媒体目录，设置 PEACH_BIND 为 NAS 的局域网 IP，然后启动项目。用浏览器打开 NAS 地址的 8900 端口完成设置。/data 数据卷与 /media 媒体挂载分别保留。"
     },
     "install_overview": {
       "excerpt": "- **Windows**：从发布页选择 x64 安装包或免安装 ZIP。\n- **macOS**：按芯片选择 Apple Silicon 或 Intel 版 DMG。\n- **NAS 和 VPS**：使用 Docker Compose。"

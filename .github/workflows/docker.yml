@@ -4,10 +4,10 @@ name: Docker
 # edge 与 latest 始终指向最新发布的版本（ADR-0121）。
 on:
   pull_request:
-    paths: [Dockerfile, .dockerignore, compose.yaml, 'src/**', 'migrations/**', 'web/**', 'resources/**', pyproject.toml, uv.lock, setup.py, MANIFEST.in, scripts/smoke_docker.py, .github/workflows/docker.yml]
+    paths: [Dockerfile, .dockerignore, compose.yaml, 'src/**', 'migrations/**', 'web/**', 'resources/**', pyproject.toml, uv.lock, setup.py, MANIFEST.in, scripts/smoke_docker.py, scripts/build_untrunc_linux.sh, scripts/untrunc-sources.json, scripts/fetch_untrunc_sources.py, scripts/fetch_ffmpeg_sources.py, .github/workflows/docker.yml]
   push:
     branches: [master]
-    paths: [Dockerfile, .dockerignore, compose.yaml, 'src/**', 'migrations/**', 'web/**', 'resources/**', pyproject.toml, uv.lock, setup.py, MANIFEST.in, scripts/smoke_docker.py, .github/workflows/docker.yml]
+    paths: [Dockerfile, .dockerignore, compose.yaml, 'src/**', 'migrations/**', 'web/**', 'resources/**', pyproject.toml, uv.lock, setup.py, MANIFEST.in, scripts/smoke_docker.py, scripts/build_untrunc_linux.sh, scripts/untrunc-sources.json, scripts/fetch_untrunc_sources.py, scripts/fetch_ffmpeg_sources.py, .github/workflows/docker.yml]
   workflow_dispatch:
 
 permissions:

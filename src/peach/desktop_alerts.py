@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-import sys
 import time
 
 from . import distribution
@@ -13,7 +12,7 @@ FAULT_DELAY = 45.0
 
 
 def available() -> bool:
-    return sys.platform in ("win32", "darwin") and not distribution.docker()
+    return distribution.desktop_host()
 
 
 def enabled(state_root) -> bool:

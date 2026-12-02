@@ -43,7 +43,14 @@ export function maintenanceShape(data: ConfigurationData): MaintenanceShape {
   const releaseNotes = (updates?.package_kind ? 1 : 0)
     + (quiet ? 0 : (updates?.checked_at ? 1 : 0) + (updates?.state === 'unchecked' ? 0 : 1) + (job !== 'idle' ? 1 : 0));
   const storage = data.storage;
+  const automatic = data.automatic_updates;
   return {
+    automatic: Boolean(automatic?.available),
+    autoDownload: Boolean(automatic?.download_available),
+    startup: Boolean(data.startup?.available),
+    desktopShortcut: Boolean(data.startup?.available && data.windows),
+    relocate: Boolean(storage?.relocation.available),
+    uninstallFull: Boolean(data.uninstall?.full_available),
     releaseFacts: updates?.package_kind ? 5 : 4,
     releaseNotes,
     startupNote: Boolean(data.startup?.message),

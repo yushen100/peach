@@ -37,7 +37,7 @@ class AILibraryTests(unittest.TestCase):
         )
         self.addCleanup(self.contract.stop_background_jobs)
         self.state = SimpleNamespace(
-            settings=SimpleNamespace(secrets_root=self.root / "secrets"),
+            settings=SimpleNamespace(secrets_root=self.root / "secrets", access_path=self.root / "secrets" / "access.json", token="test-token"),
             web_contract=self.contract, http_transport=SimpleNamespace(client=object()),
         )
         with self.contract.write_transaction() as conn:
@@ -892,6 +892,115 @@ class AILibraryTests(unittest.TestCase):
         with self.assertRaises(HTTPException) as cross_site:
             routes_api.ai_connections(request(host_address, site="cross-site"), Response())
         self.assertEqual(cross_site.exception.detail["message_code"], "api.auth.submitFromSettings")
+
+    def test_shared_subscription_is_scoped_to_private_devices_and_cannot_manage_the_account(self):
+        from fastapi import HTTPException, Request, Response
+        from peach import access, routes_api
+
+        from ipaddress import IPv4Address
+        access.save(self.state.settings.access_path, "")
+        host, peer = (str(IPv4Address(bytes((192, 168, 1, tail)))) for tail in (10, 11))
+        request = Request({"type": "http", "method": "GET", "scheme": "http", "path": "/",
+                           "headers": [(b"host", host.encode()), (b"sec-fetch-site", b"same-origin")],
+                           "client": (peer, 1234), "server": (host, 8080),
+                           "app": SimpleNamespace(state=self.state)})
+        for docker in (True, False):
+            with self.subTest(docker=docker), patch.object(routes_api.distribution, "docker", return_value=docker), \
+                    patch.object(routes_api.ai_openai_oauth, "status") as status:
+                status.return_value = dict(configured=True, status="connected", model="sample", email="private@example.test")
+                with self.assertRaises(HTTPException):
+                    routes_api._ai_access(request, subscription=True)
+                status.return_value["share_with_lan"] = True
+                self.assertTrue(routes_api._ai_access(request, subscription=True))
+                connections = routes_api.ai_connections(request, Response())
+                self.assertFalse(connections["settings_editable"])
+                self.assertEqual([row["id"] for row in connections["providers"]], ["openai-oauth"])
+                subscription, = connections["providers"]
+                self.assertTrue(subscription["configured"])
+                self.assertFalse(subscription["manage"])
+                self.assertNotIn("email", subscription)
+                for body in ({"disconnect": True}, {"set_sharing": True}, {"set_model": True}, {}):
+                    with self.assertRaises(HTTPException):
+                        routes_api.ai_openai_sign_in(request, body)
+                with self.assertRaises(HTTPException):
+                    routes_api.ai_search_models(request, "deepseek")
+                with self.assertRaises(UserValueError):
+                    web_ai_library.task_request(self.state, "translate", provider="deepseek", allow_oauth=True, oauth_only=True)
+                provider, _ = web_ai_library.task_request(self.state, "translate", allow_oauth=True, oauth_only=True)
+                self.assertEqual(provider, "openai-oauth")
+
+    def test_nas_desktop_management_requires_a_desktop_session_with_ssh(self):
+        from peach import chatgpt_transfer, distribution
+
+        cases = (("win32", "", "", "ssh", True), ("darwin", "", "", "ssh", True),
+                 ("darwin", "", "", None, False), ("win32", "", "1", "ssh", False),
+                 ("win32", "docker", "", "ssh", False), ("linux", "", "", "ssh", False))
+        for platform, package, headless, ssh, expected in cases:
+            with (self.subTest(platform=platform, package=package, headless=headless, ssh=ssh),
+                  patch.object(distribution.sys, "platform", platform),
+                  patch.dict(os.environ, PEACH_DISTRIBUTION=package, PEACH_HEADLESS_MANAGED=headless),
+                  patch.object(chatgpt_transfer.shutil, "which", return_value=ssh)):
+                self.assertEqual(chatgpt_transfer.desktop_available(), expected)
+
+    def test_nas_pairing_request_requires_separate_owner_approval_for_account_changes(self):
+        from http.cookies import SimpleCookie
+        from fastapi import HTTPException, Request, Response
+        from peach import access, chatgpt_transfer, routes_api
+        from peach.ai_credentials import store_for
+
+        access.save(self.state.settings.access_path, "")
+        def request(cookie="", scheme="https", extra=()):
+            return Request({"type": "http", "method": "POST", "scheme": scheme, "path": "/",
+                            "headers": [(b"host", b"localhost"), (b"sec-fetch-site", b"same-origin"),
+                                        (b"cookie", cookie.encode()), *extra],
+                            "client": ("127.0.0.1", 1234), "server": ("127.0.0.1", 443),
+                            "app": SimpleNamespace(state=self.state)})
+
+        with patch.object(routes_api.distribution, "docker", return_value=True):
+            response = Response()
+            code = routes_api.ai_pair_browser(request(), response)["challenge"]
+            jar = SimpleCookie()
+            jar.load(response.headers["set-cookie"])
+            morsel = jar[chatgpt_transfer.OWNER_COOKIE]
+            self.assertTrue(morsel["httponly"] and morsel["secure"])
+            cookie = f"{morsel.key}={morsel.value}"
+            with self.assertRaises(HTTPException):
+                routes_api.ai_openai_sign_in(request(cookie), {"disconnect": True})
+            chatgpt_transfer.approve_browser(store_for(self.state), code)
+            with patch.object(routes_api.ai_openai_oauth, "disconnect", return_value={"revoked": True}) as disconnect:
+                self.assertTrue(routes_api.ai_openai_sign_in(request(cookie), {"disconnect": True})["revoked"])
+                disconnect.assert_called_once_with(self.state, transfer_only=True)
+            for body in ({}, {"set_model": True}):
+                with self.assertRaises(HTTPException):
+                    routes_api.ai_openai_sign_in(request(cookie), body)
+            with self.assertRaises(HTTPException):
+                routes_api.ai_openai_sign_in(request(cookie, extra=[(b"forwarded", b"proto=https")]), {"disconnect": True})
+            with self.assertRaises(HTTPException):
+                routes_api.ai_manage_nas(request(cookie), {"action": "status"})
+
+    def test_nas_password_access_uses_browser_login_and_a_transferred_grant(self):
+        from fastapi import Request
+        from peach import access, routes_api
+
+        self.state.settings.access_path = self.root / "secrets" / "access.json"
+        policy = access.save(self.state.settings.access_path, "sample-admin-password")
+        sessions = access.Sessions(access.sessions_path(self.state.settings.access_path))
+
+        def request(cookie, extra=()):
+            return Request({"type": "http", "method": "GET", "scheme": "https", "path": "/",
+                            "headers": [(b"host", b"localhost"), (b"cookie", f"{access.COOKIE}={cookie}".encode()), *extra],
+                            "client": ("127.0.0.1", 1234), "server": ("127.0.0.1", 443),
+                            "app": SimpleNamespace(state=self.state)})
+
+        password_cookie, _ = access.issue(policy, 0, sessions, password_login=True)
+        api_cookie, _ = access.issue(policy, 0, sessions)
+        with patch.object(routes_api.distribution, "docker", return_value=True):
+            self.assertFalse(routes_api._oauth_client(request(password_cookie)))
+            with patch.object(routes_api.ai_openai_oauth, "migrated", return_value=True):
+                self.assertTrue(routes_api._oauth_client(request(password_cookie)))
+                self.assertFalse(routes_api._oauth_client(request(api_cookie)))
+                self.assertFalse(routes_api._oauth_client(request("")))
+                self.assertFalse(routes_api._oauth_client(request(password_cookie, [(b"forwarded", b"proto=https")])))
 
     def test_public_routes_cannot_use_saved_connections_with_a_valid_session(self):
         from fastapi import HTTPException, Request, Response

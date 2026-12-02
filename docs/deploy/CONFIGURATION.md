@@ -48,7 +48,7 @@ Docker 的设置文件在容器内 `/data/config.toml`，见 [Docker 部署](DOC
 | `[replication]` | `enabled`、`shared_root`、`smb_host`、`smb_share`、`smb_user` | 两台电脑之间的数据库复制，见[两台电脑之间的复制](#两台电脑之间的复制) |
 | `[tunnel]` | `enabled` | Cloudflare 公网入口开关，默认关闭；必须先设访问密码 |
 | | `binary` | cloudflared 的位置，留空时按[工具查找顺序](#工具查找顺序)找 |
-| | `mode` | `quick` 是随机地址的临时链接；`named` 是自建命名隧道，只在源码部署可用 |
+| | `mode` | `quick` 是随机地址的临时链接；`named` 是自建命名隧道，在源码与 Docker 部署中可用 |
 | | `hostname`、`token` | 命名隧道的公开主机名和隧道令牌。令牌是凭据，这个文件是它唯一的存放处，不要复制到别处或提交进 Git |
 
 设置文件里的值只有字符串、布尔、整数和字符串表。类型写错（例如端口写成 `true`）时，设置文件会被拒绝并报出键名。

@@ -13,8 +13,13 @@ import { t } from '../../i18n';
 const MODES: BrowserMode[] = ['window', 'headless'];
 const modeLabel = (mode: BrowserMode) => mode === 'headless' ? t('settings:scrapingBrowser.headless') : t('settings:scrapingBrowser.window');
 
-export function ScrapingBrowserSettings({ receipt }: { receipt(message: string): void }) {
-  const sources = useQuery({ queryKey: SCRAPING_KEY, queryFn: ({ signal }) => fetchSources(signal), refetchOnMount: 'always' });
+export function useScrapingBrowser(active: boolean) {
+  return useQuery({ queryKey: SCRAPING_KEY, queryFn: ({ signal }) => fetchSources(signal), enabled: active, refetchOnMount: 'always' });
+}
+
+export function ScrapingBrowserSettings({ sources, receipt }: {
+  sources: ReturnType<typeof useScrapingBrowser>; receipt(message: string): void;
+}) {
   const save = useMutation({
     mutationFn: (mode: BrowserMode) => apiSend<{ browser_mode: BrowserMode }>(SCRAPING_SETTINGS_URL, { browser_mode: mode }),
     onSuccess: (result) => {
@@ -23,19 +28,20 @@ export function ScrapingBrowserSettings({ receipt }: { receipt(message: string):
     },
   }, queryClient);
   const error = save.error || sources.error;
+  if (!sources.data?.browser_available && !error) return null;
   return (
     <Section title={t('settings:scrapingBrowser.title')}>
-      <Rows>
+      {sources.data?.browser_available ? <Rows>
         <SettingsRow label={t('settings:scrapingBrowser.mode')} description={t('settings:scrapingBrowser.modeHelp')}>
           <div id="scrapingBrowserModeSetting" className="shrink-0">
             <Select aria-label={t('settings:scrapingBrowser.mode')} selectedKey={sources.data?.browser_mode ?? 'window'}
-              isDisabled={!sources.data || save.isPending}
+              isDisabled={save.isPending}
               onSelectionChange={(key) => { if (key !== null) save.mutate(String(key) as BrowserMode) }}>
               {MODES.map((mode) => <SelectItem key={mode} id={mode}>{modeLabel(mode)}</SelectItem>)}
             </Select>
           </div>
         </SettingsRow>
-      </Rows>
+      </Rows> : null}
       {error ? <Stack divided><ErrorText>{errorMessage(error)}</ErrorText></Stack> : null}
     </Section>
   );

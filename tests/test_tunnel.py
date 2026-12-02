@@ -156,7 +156,7 @@ class TunnelPlanTests(unittest.TestCase):
         ca.parent.mkdir(parents=True)
         ca.write_bytes(b"ca")
         origin = tunnel.origin_for_config(
-            self.config, standalone_mode=False, lan_address="192.0.2.162",
+            self.config, loopback_http=False, lan_address="192.0.2.162",
             https_port=8443,
         )
         self.assertEqual(origin.url, "https://192.0.2.162:8443")
@@ -166,7 +166,7 @@ class TunnelPlanTests(unittest.TestCase):
         ca.parent.mkdir(parents=True)
         ca.write_bytes(b"ca")
         origin = tunnel.origin_for_config(
-            self.config, standalone_mode=False, lan_address="2001:db8::5",
+            self.config, loopback_http=False, lan_address="2001:db8::5",
         )
         self.assertEqual(origin.url, "https://[2001:db8::5]:443")
 
@@ -743,6 +743,30 @@ class NamedTunnelRouteTests(unittest.TestCase):
         self.assertEqual(result["hostname"], "peach.example.com")
         self.assertTrue(result["token_set"])
         self.assertTrue(result["named_available"])
+
+    def test_docker_configuration_and_restart_use_the_container_listener(self):
+        binary = self.root / "cloudflared"
+        binary.touch()
+        access.save(self.settings.access_path, "a-strong-test-password")
+        self.settings.tls_enabled = False
+        self.settings.tunnel_origin_port = 18902
+        self.settings.tunnel_lan_address = None
+        self.settings.tunnel_binary = str(binary)
+        self.settings.tunnel_ca_path = self.root / "missing-ca.crt"
+        self.settings.mdns_name = ""
+        with mock.patch.dict(os.environ, PEACH_DISTRIBUTION="docker", PEACH_CLOUDFLARED=str(binary)):
+            _result, _written, manager, _planner = self.save(
+                {"enabled": True, "mode": "quick"}, plan_for_config=tunnel.plan_for_config)
+            quick = manager.start.call_args.args[0]
+            restarted = tunnel.plan_for_settings(self.settings)
+            named_result, _, named_manager, _ = self.save(
+                {"enabled": True, "mode": "named", "hostname": "peach.example.com", "token": FAKE_TOKEN},
+                plan_for_config=tunnel.plan_for_config)
+        self.assertEqual(quick.command, restarted.command)
+        self.assertEqual(quick.origin.url, "http://127.0.0.1:18902")
+        self.assertNotIn("--origin-ca-pool", quick.command)
+        self.assertTrue(named_result["named_available"])
+        self.assertEqual(named_manager.start.call_args.args[0].mode, tunnel.NAMED_MODE)
 
     def test_the_response_never_carries_the_token_itself(self):
         result, _written, _manager, _planner = self.save({

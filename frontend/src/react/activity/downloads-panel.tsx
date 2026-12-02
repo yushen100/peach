@@ -7,6 +7,7 @@
  *
  * 一条任务都没有时整段不画。失败的任务给中文原因；失败、取消与停滞的可以重新提交，被判
  * 违规的不给（服务端也会拒）。每张卡都能复制磁力：接口失效时退回手动添加。 */
+import { writeClipboardText } from '../../ui-kit/clipboard';
 import { useId, useState, type CSSProperties } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { IndexSearch } from '../index/index-search';
@@ -161,7 +162,7 @@ function TaskCard({ task, writable }: { task: DownloadTask; writable: boolean })
     void action.run('resubmit', (signal) => apiSend(DOWNLOADS_URL, body, 'POST', signal), refresh);
   };
   const copy = () => {
-    void navigator.clipboard.writeText(task.source_uri).then(
+    void writeClipboardText(task.source_uri).then(
       () => showToast(`download-copy-${task.id}`, { html: t('manage:downloadsPanel.magnetCopied'), alert: false, timeout: 4000, action: null }),
       () => showToast(`download-copy-${task.id}`, { html: t('manage:downloadsPanel.copyFailed'), alert: true, timeout: 6000, action: null }));
   };

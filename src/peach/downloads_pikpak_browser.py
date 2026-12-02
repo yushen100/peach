@@ -31,7 +31,7 @@ from typing import Callable
 
 from .attended_browser_login import AttendedBrowserLogin, WAIT_SECONDS
 from .attended_browser_login import CANCELLED as CANCELLED, DONE as DONE, FAILED as FAILED, IDLE as IDLE, TIMEOUT as TIMEOUT, WAITING as WAITING
-from .browser_transport import BrowserLaunchFailed, _Browser, find_browser
+from .browser_transport import BrowserLaunchFailed, _Browser, interactive_browser
 from .downloads_pikpak import SESSION_LOCK, new_device_id
 
 LOGGER = logging.getLogger(__name__)
@@ -121,7 +121,7 @@ class BrowserLogin(AttendedBrowserLogin):
     logger = LOGGER
 
     def __init__(self, profile: Path, persist: Callable[[dict], None], *,
-                 find: Callable[[], str | None] = find_browser,
+                 find: Callable[[], str | None] = interactive_browser,
                  browser: Callable[[str, Path], _Browser] = _attended_browser,
                  clock: Callable[[], float] = time.monotonic, sleep: Callable[[float], None] = time.sleep,
                  wait_seconds: float = WAIT_SECONDS, on_done: Callable[[], None] | None = None):

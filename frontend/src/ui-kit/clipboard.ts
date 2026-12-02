@@ -1,3 +1,10 @@
+import { t } from '../i18n';
+
+/** 供统一按 Promise 成败展示回执的操作使用。 */
+export async function writeClipboardText(text: string): Promise<void> {
+  if (!await copyTextToClipboard(text)) throw new Error(t('shell:codeBlock.copyFailed'));
+}
+
 export async function copyTextToClipboard(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
@@ -9,7 +16,8 @@ export async function copyTextToClipboard(text: string): Promise<boolean> {
     area.readOnly = true;
     area.style.position = 'fixed';
     area.style.opacity = '0';
-    document.body.append(area);
+    const container = focus?.closest('dialog[open]') ?? document.body;
+    container.append(area);
     try {
       area.select();
       return document.execCommand('copy');

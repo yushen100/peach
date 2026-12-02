@@ -25,6 +25,7 @@ import tempfile
 import threading
 from pathlib import Path
 
+from . import distribution
 from .appid import BUNDLE_PREFIX
 from .user_messages import UserFacingError
 
@@ -291,7 +292,7 @@ def _pick_macos(initial: str | None, application: bool, errors: str, run) -> str
 
 def _pick(initial: str | None, platform: str, run, *, application: bool) -> str | None:
     errors = "errors.applicationPicker" if application else "errors.folderPicker"
-    if os.environ.get('PEACH_HEADLESS_MANAGED') == '1':
+    if distribution.docker() or os.environ.get('PEACH_HEADLESS_MANAGED') == '1':
         raise PickerUnsupported(f"{errors}.headless")
     if not _LOCK.acquire(blocking=False):
         raise PickerBusy(f"{errors}.busy")

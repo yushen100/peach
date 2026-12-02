@@ -226,7 +226,7 @@ function MediaFrame({ item, gate, helpers, actions, autoplay, onEnded }: {
           <div role="status" data-item-gate="disc">
             <b>{t('catalog:detailGate.isoDisc')}</b>
             <span>{t('catalog:detailGate.isoHint')}</span>
-            <ExternalPlayback key={item.id} id={item.id} onOpened={() => actions.toast(t('catalog:detailGate.externalPlayerRequested'))} />
+            <ExternalPlayback key={item.id} id={item.id} networkOnly={item.network_playback_only} onOpened={() => actions.toast(t('catalog:detailGate.externalPlayerRequested'))} />
           </div>
         ) : gate === 'online' ? (
           <div id="onlineGate" role="status" data-item-gate="online">
@@ -469,7 +469,7 @@ function Side({ item, queue, write, helpers, actions }: {
           ) : null}
         </div>
         {(item.medium || 'video') === 'video' && !online && !String(item.name || '').toLowerCase().endsWith('.iso')
-          ? <ExternalPlayback key={item.id} id={item.id} onOpened={() => actions.toast(t('catalog:detailGate.externalPlayerRequested'))} /> : null}
+          ? <ExternalPlayback key={item.id} id={item.id} networkOnly={item.network_playback_only} onOpened={() => actions.toast(t('catalog:detailGate.externalPlayerRequested'))} /> : null}
         <Identity item={item} helpers={helpers} actions={actions} />
         <Tags item={item} helpers={helpers} actions={actions} />
         <LibraryCompletionPrompt assetIds={missingPreviewIds([item], helpers.javImage())}

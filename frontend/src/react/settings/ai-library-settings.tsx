@@ -5,11 +5,13 @@ import { Tab, TabPanel, Tabs, VisuallyHidden } from 'react-aria-components';
 import { Button, ButtonLink } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
 import { Textarea } from '@/components/base/textarea/textarea';
+import { Switch } from '@/components/base/switch/switch';
 import { Select, SelectItem } from '@/components/base/select/select';
 import { ApiError, apiGet, apiSend, errorMessage } from '../../api';
 import { aiConnectionsSkeleton } from '../../configuration-skeleton';
 import { t } from '../../i18n';
 import { AIProviderLabel, AIProviderLogo } from '../components/ai-provider-logo';
+import { desktopClient, NASBrowser, NASDesktop } from './nas-subscription';
 import { Note } from '../components/note';
 import { SectionToc } from '../components/section-toc';
 import { SEGMENT, SEGMENTED_TRACK, SegmentedTabList } from '../components/segmented';
@@ -37,6 +39,13 @@ export interface AIConnection extends ModelChoices {
   default_base_url?: string;
   key_url?: string;
   status?: OAuthStatus;
+  transfer_only?: boolean;
+  manage?: boolean;
+  manage_nas?: boolean;
+  pairable?: boolean;
+  open_mode?: boolean;
+  share_with_lan?: boolean;
+  sharing_off?: boolean;
   error?: string;
   email?: string;
   custom?: boolean;
@@ -97,6 +106,11 @@ export function AILibrarySettings({ active, receipt }: { active: boolean; receip
   const requestError = query.error instanceof ApiError ? query.error : null;
   const accessRestricted = requestError?.status === 401 || requestError?.status === 403;
   const errorCode = (requestError?.body as { message_code?: string } | null)?.message_code;
+  if (data && oauth && providers.length === 1) {
+    return <Section title={aiConnectionLabel(oauth)} icon={<AIProviderLogo provider="openai-oauth" className="size-5" />}>
+      <OAuthForm value={oauth} active={active} saved={saved} refresh={refresh} />
+    </Section>;
+  }
   return <div className="@container flex min-w-0 flex-col gap-5">
     {query.error ? <Note tone={accessRestricted ? 'warning' : 'error'} action={accessRestricted ? null
       : <Button size="small" type="button" variant="secondary" onClick={refresh} disabled={query.isFetching}>
@@ -379,8 +393,9 @@ function OpenAIMethods({ api, oauth, readOnly, active, saved, refresh }: {
 }) {
   const [method, setMethod] = useState(() => {
     const direct = new URLSearchParams(window.location.search).get('connection') === 'chatgpt';
-    return direct || (oauth && !api.configured && oauth.status !== 'disconnected') ? 'oauth' : 'key';
+    return oauth && (direct || (!api.configured && oauth.status !== 'disconnected')) ? 'oauth' : 'key';
   });
+  if (!oauth) return <ProviderForm value={api} active={active} saved={saved} readOnly={readOnly} />;
   return <Tabs selectedKey={method} onSelectionChange={key => setMethod(String(key))}>
     <SegmentedTabList aria-label={t('settings:aiLibrary.connectionMethod')} className={SEGMENTED_TRACK + ' mt-3'}>
       <Tab id="key" className={SEGMENT}>API Key</Tab>
@@ -392,10 +407,7 @@ function OpenAIMethods({ api, oauth, readOnly, active, saved, refresh }: {
       <ProviderForm value={api} active={active && method === 'key'} saved={saved} readOnly={readOnly} />
     </TabPanel>
     <TabPanel id="oauth" shouldForceMount className="data-inert:hidden">
-      {oauth ? <OAuthForm value={oauth} active={active && method === 'oauth'} saved={saved} refresh={refresh} />
-        : <Stack><Note tone="warning">
-          <span data-copy-key="settings.aiLibrary.oauthHostRequired">{t('settings:aiLibrary.oauthHostRequired')}</span>
-        </Note></Stack>}
+      <OAuthForm value={oauth} active={active && method === 'oauth'} saved={saved} refresh={refresh} />
     </TabPanel>
   </Tabs>;
 }
@@ -448,16 +460,18 @@ function OAuthForm({ value, active, saved, refresh }: {
   const [model, setModel] = useState<string | null>(null);
   const [url, setUrl] = useState('');
   const [revocationUnconfirmed, setRevocationUnconfirmed] = useState(false);
+  const [share, setShare] = useState(false);
   const action = useAction();
   const status = value.status || 'disconnected';
   const pending = status === 'pending';
   const issue = status === 'error' || status === 'permission_required' ? chatgptAuthorizationIssue(value.error ?? status) : null;
-  const enabled = active && value.configured;
+  const canManage = value.manage !== false;
+  const enabled = active && value.configured && canManage && !value.transfer_only;
   const catalog = useAIModels(OAUTH_URL + '/models', value.id, '', enabled);
   const selected = pickModel(catalog, model ?? value.model);
   const busy = Boolean(action.busy);
   const command = (disconnect: boolean) => {
-    const data = disconnect ? { disconnect } : { model: value.model };
+    const data = disconnect ? { disconnect } : { model: value.model, share_with_lan: value.open_mode && share };
     const wasConfigured = value.configured || status === 'permission_required';
     void action.run(disconnect ? 'remove' : 'start', signal => apiSend<{ authorization_url?: string; revoked?: boolean }>(
       OAUTH_URL, data, 'POST', signal,
@@ -474,23 +488,36 @@ function OAuthForm({ value, active, saved, refresh }: {
       saved();
     });
   };
+  const showSharing = value.open_mode && canManage && (!value.transfer_only || value.configured);
+  const sharing = value.configured ? Boolean(value.share_with_lan) : share;
+  const updateSharing = (next: boolean) => {
+    if (!value.configured) { setShare(next); return; }
+    void action.run('share', signal => apiSend(OAUTH_URL, { set_sharing: next }, 'POST', signal), saved);
+  };
   return <>
     <Stack>
-      <div><StatusLabel tone={OAUTH_TONES[status]}>{t('settings:aiLibrary.oauthStatus.' + status)}</StatusLabel></div>
-      <Help><span className="select-text" data-copy-key="settings.aiLibrary.oauthHelp">{t('settings:aiLibrary.oauthHelp')}</span></Help>
+      <div><StatusLabel tone={OAUTH_TONES[status]}>{t(value.sharing_off ? 'settings:aiLibrary.oauthSharingOff' : 'settings:aiLibrary.oauthStatus.' + status)}</StatusLabel></div>
+      {value.configured && !canManage ? <Help>{t('settings:aiLibrary.oauthDeviceUse')}</Help>
+        : !value.transfer_only && canManage ? <Help><span className="select-text" data-copy-key="settings.aiLibrary.oauthHelp">{t('settings:aiLibrary.oauthHelp')}</span></Help> : null}
+      {showSharing ? <Switch isSelected={sharing} isDisabled={busy || pending} onChange={updateSharing}>
+        <span data-copy-key="settings.aiLibrary.oauthLanSharing">{t('settings:aiLibrary.oauthLanSharing')}</span>
+      </Switch> : null}
+      {value.transfer_only ? <NASBrowser pairable={Boolean(value.pairable)} owner={canManage} /> : null}
+      {value.manage_nas && desktopClient() && new URLSearchParams(location.search).get('nas') === '1' ? <NASDesktop /> : null}
       {value.email ? <Help>{value.email}</Help> : null}
-      <ModelPicker catalog={catalog} selected={selected} onChange={setModel} enabled={enabled}
-        disabled={busy || pending} hint={t('settings:aiLibrary.modelsAfterAuth')} savedModel={value.configured ? value.model : undefined} />
+      {canManage && !value.transfer_only ? <ModelPicker catalog={catalog} selected={selected} onChange={setModel} enabled={enabled}
+        disabled={busy || pending} hint={t('settings:aiLibrary.modelsAfterAuth')} savedModel={value.configured ? value.model : undefined} /> : null}
       {action.error ? <ErrorText>{action.error}</ErrorText> : null}
       {issue ? <ErrorText><span data-copy-key={issue.copyKey}>{issue.message}</span></ErrorText> : null}
       {revocationUnconfirmed ? <Help role="status">{t('settings:aiLibrary.oauthRevocationUnconfirmed')}</Help> : null}
     </Stack>
-    <Footer>
-      {value.configured ? <AIModelVisibilityButton connection={{ ...value, label: aiConnectionLabel(value) }} disabled={busy} /> : null}
+    {canManage ? <Footer>
+      {value.configured && !value.transfer_only ? <AIModelVisibilityButton connection={{ ...value, label: aiConnectionLabel(value) }} disabled={busy} /> : null}
       {status !== 'disconnected' ? <Button size="small" variant="secondary" disabled={busy}
         onClick={() => command(true)} {...busyProps(action.busy === 'remove')}>{t('settings:aiLibrary.oauthDisconnect')}</Button> : null}
-      {value.configured ? <Button size="small" disabled={busy || !selected || selected === value.model}
+      {value.configured && !value.transfer_only ? <Button size="small" disabled={busy || !selected || selected === value.model}
         onClick={saveModel} {...busyProps(action.busy === 'model')}>{t('settings:shared.saveSettings')}</Button>
+        : value.transfer_only ? <Button size="small" variant="secondary" onClick={refresh}>{t('settings:aiLibrary.oauthRefreshTransfer')}</Button>
         : pending && url ? <ButtonLink data-button-link="" size="small" href={url} target="_blank" rel="noopener noreferrer">
           <span data-copy-key="settings.aiLibrary.oauthContinue">{t('settings:aiLibrary.oauthContinue')}</span>
         </ButtonLink> : <Button size="small" disabled={busy}
@@ -499,7 +526,8 @@ function OAuthForm({ value, active, saved, refresh }: {
             {t(pending ? 'settings:aiLibrary.oauthResume' : 'settings:aiLibrary.oauthPrepare')}
           </span>
         </Button>}
-    </Footer>
+    </Footer> : value.transfer_only ? <Footer><Button size="small" variant="secondary" onClick={refresh}>
+      {t('settings:aiLibrary.oauthRefreshTransfer')}</Button></Footer> : null}
   </>;
 }
 

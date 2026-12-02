@@ -142,7 +142,7 @@ def trigger(*, transport: httpx.BaseTransport | None = None) -> dict:
     if response.status_code == 202:
         return {"state": "updating", **message_fields("labels.dockerUpdate.updating")}
     if response.status_code == 401:
-        raise UserValueError("errors.dockerUpdate.tokenMismatch")
+        raise UserValueError("errors.dockerUpdate.tokenMismatch", {"command": "docker compose restart watchtower"})
     if response.status_code == 429:
         raise UserValueError("errors.dockerUpdate.busy")
     raise UserOSError("errors.dockerUpdate.httpStatus", {"status": response.status_code})

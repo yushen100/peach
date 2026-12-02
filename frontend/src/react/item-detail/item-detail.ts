@@ -47,6 +47,7 @@ export interface DetailItem extends Omit<CardFields, 'tags'> {
   error?: string;
   /** 刚入库还在补资料：扫描与采集或云下载后处理还没走完。 */
   pending_work?: PendingWorkItem[];
+  network_playback_only?: boolean;
   title?: string;
   width?: number | null;
   height?: number | null;

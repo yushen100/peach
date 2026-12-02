@@ -255,7 +255,9 @@ R2 只留最近三个版本，GitHub Release 与 GitGud 保留全部版本。
 
 ## Docker 镜像发布
 
-镜像内容由 [Dockerfile](../../Dockerfile) 决定：Python 基础镜像和 uv 版本在其中固定；应用与 amane 独立环境分别使用各自的 `uv.lock`；应用以非 editable 包安装，包含 Web 与迁移资源；镜像默认以 UID/GID 1000 运行，内置 FFmpeg、FFprobe、OpenSSL 和 amane 独立环境；uv 与 Git 只用于构建阶段。构建上下文只允许代码与资源，不包含工作树、媒体、真实数据库或凭据。
+镜像内容由 [Dockerfile](../../Dockerfile) 决定：Python 基础镜像和 uv 版本在其中固定；应用与 amane 独立环境分别使用各自的 `uv.lock`；应用以非 editable 包安装，包含 Web 与迁移资源；镜像默认以 UID/GID 1000 运行，两个架构均内置 FFmpeg、FFprobe、OpenSSL、amane 独立环境、cloudflared 和 untrunc；uv 与 Git 只用于构建阶段。构建上下文只允许代码与资源，不包含工作树、媒体、真实数据库或凭据。
+
+untrunc（GPL-2.0-or-later）静态链接用于修复的 FFmpeg 库（LGPL-2.1-or-later）。镜像的 `/usr/local/share/doc/untrunc` 包含两份许可证、原始源码归档、固定哈希、构建脚本和编译配置。要离线重建，可将该目录复制到同架构的 Debian 构建环境，准备与镜像一致的 Python、build-essential、NASM 和 pkg-config。从复制出的目录建立 `rebuilt/sources`，把 `sources/` 内两份归档复制进去，执行 `bash scripts/build_untrunc_linux.sh "$PWD/rebuilt"`。生成的程序位于 `rebuilt/untrunc`。[源码锁](../../scripts/untrunc-sources.json)
 
 - 演练中的 `docker` 作业在 amd64 与 arm64 原生 runner 上构建候选镜像，不经 QEMU 模拟，验收后保存镜像与 image ID 记录。
 - 标签上的 `docker-publish` 排在 GitHub Release 成功之后：核对两个候选的 image ID，推送 `<版本>-amd64`、`<版本>-arm64`，再合成一个多架构 index，版本号、`edge` 与 `latest` 都指向它，然后回读核对摘要与架构。Docker Hub（`longmeidao/peach`）先推，GHCR（`ghcr.io/peach-mitao/peach`）推同一镜像（[ADR-0147](../adr/0147-image-also-published-to-ghcr.md)）。桌面包没发出去时，Docker 的版本号、`edge` 与 `latest` 都不动。

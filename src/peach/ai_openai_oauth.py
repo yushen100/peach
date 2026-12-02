@@ -77,6 +77,7 @@ class _Attempt:
     redirect_uri: str
     result_url: str
     authorization_url: str
+    share_with_lan: bool = False
     stop: threading.Event = field(default_factory=threading.Event, repr=False)
 
 
@@ -131,11 +132,13 @@ def _credentials_lock(store: CredentialStore) -> FileLock:
     return FileLock(str(store.path_for(_ENTRY).with_suffix(".lock")), timeout=15)
 
 
-def _status(store: CredentialStore) -> dict:
+def _status(store: CredentialStore, *, transfer_only: bool = False) -> dict:
     pending = _PENDING.get(store.root)
     try:
         saved = _session(store)
     except (InferenceError, CredentialError):
+        return {"status": "error", "configured": False, "model": DEFAULT_MODEL, "error": "auth"}
+    if transfer_only and saved and saved.get("transferred") is not True:
         return {"status": "error", "configured": False, "model": DEFAULT_MODEL, "error": "auth"}
     connected = bool(saved.get("access_token") and _USAGE in saved.get("scopes", []))
     error = _ERRORS.get(store.root)
@@ -153,6 +156,8 @@ def _status(store: CredentialStore) -> dict:
         status_name = "disconnected"
     result = {"status": status_name, "configured": connected,
               "model": pending.model if pending else saved.get("model", DEFAULT_MODEL)}
+    if saved.get("share_with_lan") is True:
+        result["share_with_lan"] = True
     if saved.get("email"):
         result["email"] = saved["email"]
     if error:
@@ -160,9 +165,16 @@ def _status(store: CredentialStore) -> dict:
     return result
 
 
-def status(state) -> dict:
+def migrated(state) -> bool:
+    try:
+        return _session(store_for(state)).get("transferred") is True
+    except (CredentialError, InferenceError):
+        return False
+
+
+def status(state, *, transfer_only: bool = False) -> dict:
     with _LOCK:
-        return _status(store_for(state))
+        return _status(store_for(state), transfer_only=transfer_only)
 
 
 def _load_host(store: CredentialStore) -> str:
@@ -226,12 +238,14 @@ def _authorization(attempt: _Attempt, host_id: str, *, retry_consent: bool) -> s
     return _AUTHORIZE + "?" + urlencode(params)
 
 
-def start(state, model: str = DEFAULT_MODEL, *, result_url: str) -> dict:
+def start(state, model: str = DEFAULT_MODEL, *, result_url: str, share_with_lan: bool = False) -> dict:
     """Bind a temporary local callback before returning the provider's authorization URL."""
+    return _start(store_for(state), state.http_transport.client, model, result_url, share_with_lan=share_with_lan)
+
+
+def _start(store, client, model, result_url, *, transfer_nonce=None, share_with_lan=False):
     if not valid_model(model):
         raise InferenceError("provider")
-    store = store_for(state)
-    client = state.http_transport.client
     with _LOCK:
         existing = _PENDING.get(store.root)
         if existing is not None:
@@ -255,10 +269,10 @@ def start(state, model: str = DEFAULT_MODEL, *, result_url: str) -> dict:
         except OSError:
             raise InferenceError("oauthCallbackUnavailable") from None
         attempt = _Attempt(
-            state=secrets.token_urlsafe(32), nonce=secrets.token_urlsafe(32),
+            state=secrets.token_urlsafe(32), nonce=transfer_nonce or secrets.token_urlsafe(32),
             verifier=secrets.token_urlsafe(48), model=model, client_id=saved.get("client_id", _DYNAMIC_CLIENT),
             subject=saved.get("subject", ""), redirect_uri=f"http://127.0.0.1:{server.server_port}{_CALLBACK}",
-            result_url=result_url, authorization_url="",
+            result_url=result_url, authorization_url="", share_with_lan=share_with_lan,
         )
         attempt.authorization_url = _authorization(
             attempt, host_id, retry_consent=bool(saved.get("access_token") and _USAGE not in saved.get("scopes", [])),
@@ -316,7 +330,10 @@ def _callback(handler: BaseHTTPRequestHandler, client: httpx.Client,
                 del _PENDING[store.root]
                 if error is not None:
                     _ERRORS[store.root] = error
-    _return_to_peach(handler, attempt.result_url)
+    if attempt.result_url:
+        _return_to_peach(handler, attempt.result_url)
+    else:
+        _page(handler, 400 if error else 200, "Peach: return to the transfer terminal.")
 
 
 def _request(client: httpx.Client, method: str, url: str, **kwargs) -> httpx.Response:
@@ -424,6 +441,7 @@ def _complete(client: httpx.Client, store: CredentialStore, attempt: _Attempt, q
                     current = _session(store)
                     if (current.get("client_id", _DYNAMIC_CLIENT), current.get("subject", "")) == (
                             attempt.client_id, attempt.subject):
+                        fields["share_with_lan"] = attempt.share_with_lan
                         _protected_store(store, fields)
                         return
     except (InferenceError, CredentialError, OSError, Timeout):
@@ -449,8 +467,11 @@ def _revoke(client: httpx.Client, saved: dict) -> bool:
     return response.status_code == 200
 
 
-def disconnect(state) -> dict:
-    store = store_for(state)
+def disconnect(state, *, transfer_only: bool = False) -> dict:
+    return disconnect_store(store_for(state), state.http_transport.client, transfer_only=transfer_only)
+
+
+def disconnect_store(store, client, *, transfer_only: bool) -> dict:
     with _LOCK:
         attempt = _PENDING.pop(store.root, None)
         if attempt is not None:
@@ -461,7 +482,8 @@ def disconnect(state) -> dict:
                     saved = _session(store)
                 except (InferenceError, CredentialError):
                     saved = {}
-                revoked = _revoke(state.http_transport.client, saved)
+                revoke = not transfer_only or saved.get("transferred") is True
+                revoked = revoke and _revoke(client, saved)
                 store.clear(_ENTRY)
         except (InferenceError, CredentialError, OSError, Timeout):
             raise InferenceError("auth") from None
@@ -475,7 +497,7 @@ def _refresh(client: httpx.Client, store: CredentialStore, saved: dict) -> dict:
         "refresh_token": saved["refresh_token"], "resource": _RESOURCE,
     })
     if not response.is_success and _error_code(response) in _INVALID_REFRESH:
-        registration = {key: saved[key] for key in ("client_id", "subject", "email", "model") if key in saved}
+        registration = {key: saved[key] for key in ("client_id", "subject", "email", "model", "transferred") if key in saved}
         _protected_store(store, registration)
         raise InferenceError("expired")
     data = _read_json(response)
@@ -485,11 +507,24 @@ def _refresh(client: httpx.Client, store: CredentialStore, saved: dict) -> dict:
     return refreshed
 
 
-def _active(state) -> dict:
+def set_lan_sharing(store, enabled: bool) -> None:
+    try:
+        with _credentials_lock(store):
+            saved = _session(store)
+            if not saved.get("access_token"):
+                raise InferenceError("auth")
+            _protected_store(store, {**saved, "share_with_lan": enabled})
+    except (CredentialError, OSError, Timeout):
+        raise InferenceError("auth") from None
+
+
+def _active(state, *, require_shared=False) -> dict:
     store = store_for(state)
     try:
         with _credentials_lock(store):
             saved = _session(store)
+            if require_shared and saved.get("share_with_lan") is not True:
+                raise InferenceError("permission_required")
             if not saved.get("access_token"):
                 raise InferenceError("expired" if saved else "auth")
             if _USAGE not in saved.get("scopes", []):
@@ -506,8 +541,8 @@ def _active(state) -> dict:
         raise InferenceError("auth") from None
 
 
-def models(state) -> dict:
-    return {"models": _account_models(state.http_transport.client, _active(state))}
+def models(state, *, require_shared=False) -> dict:
+    return {"models": _account_models(state.http_transport.client, _active(state, require_shared=require_shared))}
 
 
 def _account_models(client: httpx.Client, saved: dict) -> list[dict[str, str]]:
@@ -602,8 +637,8 @@ def _events(response: httpx.Response, model: str, on_usage: UsageReporter | None
 
 def infer_oauth(state, *, system: str, text: str, image: bytes | None = None,
                 schema: dict | None = None, model: str | None = None, effort: str = "default",
-                on_usage: UsageReporter | None = None, image_media_type: str = "image/jpeg") -> InferenceResult:
-    saved = _active(state)
+                on_usage: UsageReporter | None = None, image_media_type: str = "image/jpeg", require_shared=False) -> InferenceResult:
+    saved = _active(state, require_shared=require_shared)
     model = model or saved["model"]
     reasoning = validated_effort("openai-oauth", model, effort)
     content = [{"type": "input_text", "text": text}]

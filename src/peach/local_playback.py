@@ -9,13 +9,19 @@ import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-from . import playback_tracking as tracking
+from . import distribution, playback_tracking as tracking
 from .media import bounded_normalized_path
 from .user_messages import UserValueError
 
 
+FILE_EXTENSIONS = frozenset({
+    '.mp4', '.m4v', '.mkv', '.webm', '.avi', '.mov', '.wmv', '.flv', '.ts', '.mts', '.m2ts',
+    '.mpg', '.mpeg', '.vob', '.iso', '.mp3', '.m4a', '.flac', '.wav', '.ogg', '.opus',
+})
+
+
 def available() -> bool:
-    return sys.platform in {'win32', 'darwin'} and os.environ.get('PEACH_HEADLESS_MANAGED') != '1'
+    return distribution.desktop_host()
 
 
 def installed() -> dict[str, tuple[str, str]]:
@@ -120,10 +126,8 @@ def _media_path(path: Path) -> Path:
         raise UserValueError("errors.localPlayback.deploymentUnsupported")
     from . import media_io
     path = bounded_normalized_path(path)
-    if not media_io.bounded(media_io.mount_key(path), path.is_file) or path.suffix.lower() not in {
-        '.mp4', '.m4v', '.mkv', '.webm', '.avi', '.mov', '.wmv', '.flv', '.ts', '.mts', '.m2ts',
-        '.mpg', '.mpeg', '.vob', '.iso', '.mp3', '.m4a', '.flac', '.wav', '.ogg', '.opus',
-    }:
+    if (not isinstance(path, Path) or path.suffix.lower() not in FILE_EXTENSIONS
+            or not media_io.bounded(media_io.mount_key(path), path.is_file)):
         raise UserValueError("errors.localPlayback.fileUnsupported")
     return path
 

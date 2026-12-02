@@ -17,7 +17,9 @@ import json
 import logging
 import os
 import re
+import secrets
 import sqlite3
+import subprocess
 import uuid
 from dataclasses import asdict
 from pathlib import Path
@@ -31,7 +33,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 
 from . import web_ai_custom_tasks, web_ai_library, ai_openai_oauth, ai_prompts, web_ai_search, ai_usage, interface_text, push_discovery, web_contract, web_tasks
-from . import web_ai_attachment, web_ai_help
+from . import chatgpt_transfer, distribution, web_ai_attachment, web_ai_help
 from .field_owners import RevisionConflict
 from .folder_rules import FolderRuleConflict
 from .interaction import reveal_path
@@ -39,7 +41,7 @@ from .jobs import TaskRunConflict
 from .update_tasks import UpdateBusy
 from .platform import is_unmapped, translate_ledger_path
 from .providers import ProviderUnavailable
-from .routes_auth import authenticated_client, require_auth
+from .routes_auth import authenticated_client, open_access, password_session, require_auth
 from .system_language import interface_language
 from .web_local_access import host_ai_client, local_client, loopback_client, private_ai_client
 from .task_runs import task_label
@@ -57,20 +59,39 @@ def provider_health(request: Request, args: dict[str, str] = Depends(require_aut
     return request.app.state.providers.health()
 
 
-def _ai_access(request: Request):
+def _ai_access(request: Request, *, subscription=False, discovery=False) -> bool:
+    """Return True when access is limited to the shared ChatGPT subscription."""
     site = request.headers.get("sec-fetch-site", "").lower()
     if site and site != "same-origin":
         raise HTTPException(403, message_fields("api.auth.submitFromSettings"))
     if not private_ai_client(request):
         raise HTTPException(403, message_fields("api.aiLibrary.privateAccess"))
-    if not (site == "same-origin" and host_ai_client(request)) and not authenticated_client(request):
-        raise HTTPException(403, message_fields("api.aiLibrary.lanSignIn"))
+    if (site == "same-origin" and host_ai_client(request)) or authenticated_client(request):
+        return False
+    if subscription and open_access(request) and (
+            (discovery and distribution.docker()) or _oauth_client(request)):
+        return True
+    raise HTTPException(403, message_fields("api.aiLibrary.lanSignIn"))
 
 
 def _ai_admin(request: Request):
     _ai_access(request)
     if not local_client(request):
         raise HTTPException(403, message_fields("api.configuration.openOnHost"))
+
+
+def _oauth_client(request: Request) -> bool:
+    if not private_ai_client(request):
+        return False
+    docker = distribution.docker()
+    if not docker and host_ai_client(request):
+        return True
+    if password_session(request):
+        return not docker or ai_openai_oauth.migrated(request.app.state)
+    if not open_access(request):
+        return False
+    status = ai_openai_oauth.status(request.app.state, transfer_only=docker)
+    return status["configured"] and status.get("share_with_lan") is True
 
 
 def _ai_payload(body):
@@ -94,12 +115,23 @@ def _ai_language(request: Request, preferred=None) -> str:
 
 @router.get("/api/ai-library/connections")
 def ai_connections(request: Request, response: Response, _args=Depends(require_auth)):
-    _ai_access(request)
+    shared_only = _ai_access(request, subscription=True, discovery=True)
     response.headers["Cache-Control"] = "no-store"
-    result = web_ai_library.connections(request.app.state)
-    result["settings_editable"] = local_client(request)
-    if host_ai_client(request):
-        oauth = ai_openai_oauth.status(request.app.state)
+    docker = distribution.docker()
+    pairable = docker and (request.url.scheme == "https" or loopback_client(request))
+    admin = _nas_owner(request) if docker else host_ai_client(request)
+    open_mode = open_access(request)
+    result = {"providers": [], "task_profiles": {}} if shared_only else web_ai_library.connections(request.app.state)
+    result["settings_editable"] = not shared_only and local_client(request)
+    if admin or _oauth_client(request) or (docker and (open_mode or password_session(request))):
+        oauth = ai_openai_oauth.status(request.app.state, transfer_only=docker)
+        if not admin:
+            visible = _oauth_client(request) and oauth["configured"]
+            sharing_off = open_mode and oauth["configured"] and not visible
+            oauth = {"configured": visible, "sharing_off": sharing_off, "status": "connected" if visible else "disconnected",
+                     "model": oauth["model"] if visible else ai_openai_oauth.DEFAULT_MODEL}
+        oauth.update(manage=admin, manage_nas=admin and not docker and chatgpt_transfer.desktop_available(), pairable=pairable,
+                    open_mode=open_mode, transfer_only=docker)
         providers = result["providers"]
         first_custom = next((index for index, provider in enumerate(providers) if provider.get("custom")), len(providers))
         providers.insert(first_custom, {"id": "openai-oauth", "label": "ChatGPT", **oauth,
@@ -134,16 +166,19 @@ def ai_fixed_tasks(request: Request, response: Response, edit: bool = False, _ar
     if edit:
         _ai_admin(request)
     else:
-        _ai_access(request)
+        shared_only = _ai_access(request, subscription=True)
     response.headers["Cache-Control"] = "no-store"
-    return web_ai_custom_tasks.list_tasks(request.app.state, edit=edit, allow_oauth=host_ai_client(request))
+    result = web_ai_custom_tasks.list_tasks(request.app.state, edit=edit, allow_oauth=_oauth_client(request))
+    if not edit and shared_only:
+        result["tasks"] = [task for task in result["tasks"] if task["provider"] in (None, "openai-oauth")]
+    return result
 
 
 @router.post("/api/ai-library/custom-tasks")
 def ai_configure_fixed_task(request: Request, response: Response, body: Any = Body(...), _args=Depends(require_auth)):
     _ai_admin(request)
     response.headers["Cache-Control"] = "no-store"
-    return web_ai_custom_tasks.configure(request.app.state, _ai_payload(body), allow_oauth=host_ai_client(request))
+    return web_ai_custom_tasks.configure(request.app.state, _ai_payload(body), allow_oauth=_oauth_client(request))
 
 
 _AI_PRIVATE_HEADERS = {"Cache-Control": "no-store"}
@@ -165,7 +200,7 @@ async def _read_ai_attachment_payload(request: Request) -> dict:
 
 
 async def _run_ai_attachment_task(request: Request, task, *, assistant_usage=False):
-    _ai_access(request)
+    shared_only = _ai_access(request, subscription=True)
     usage = None
     totals = {"requests": 0, "measured": 0, "input_tokens": 0, "output_tokens": 0}
     aggregate = False
@@ -186,7 +221,8 @@ async def _run_ai_attachment_task(request: Request, task, *, assistant_usage=Fal
         payload = await _read_ai_attachment_payload(request)
         aggregate = assistant_usage and payload.get("assistant") is True
         result = await run_in_threadpool(
-            task, request.app.state, payload, allow_oauth=host_ai_client(request), on_usage=receive_usage,
+            task, request.app.state, payload, allow_oauth=_oauth_client(request), on_usage=receive_usage,
+            **({"oauth_only": True} if shared_only else {}),
             prompt_language=_ai_language(request, payload.get("prompt_language")),
         )
         return JSONResponse({**result, "usage": usage}, headers=_AI_PRIVATE_HEADERS)
@@ -202,9 +238,9 @@ async def ai_run_fixed_task(request: Request, _args=Depends(require_auth)):
 
 @router.get("/api/ai-library/usage")
 def ai_usage_summary(request: Request, days: int = Query(30, ge=1, le=90), _args=Depends(require_auth)):
-    _ai_access(request)
+    shared_only = _ai_access(request, subscription=True)
     try:
-        return ai_usage.summary(request.app.state.web_contract.follow_state_root, include_oauth=host_ai_client(request), days=days)
+        return ai_usage.summary(request.app.state.web_contract.follow_state_root, include_oauth=_oauth_client(request), days=days, oauth_only=shared_only)
     except (OSError, sqlite3.Error):
         LOGGER.exception("Could not read library AI usage")
         raise HTTPException(503, message_fields("api.aiLibrary.usageUnavailable")) from None
@@ -213,7 +249,7 @@ def ai_usage_summary(request: Request, days: int = Query(30, ge=1, le=90), _args
 @router.get("/api/ai-library/account-usage")
 def ai_account_usage(request: Request, provider: str,
                      days: int = Query(30, ge=1, le=90), _args=Depends(require_auth)):
-    _ai_access(request)
+    _ai_access(request, subscription=provider == "openai-oauth")
     return ai_usage.account_usage(request.app.state, provider, days)
 
 
@@ -224,7 +260,7 @@ async def ai_search_plan(request: Request, _args=Depends(require_auth)):
 
 @router.post("/api/ai-library/help-search")
 async def ai_help_search(request: Request, _args=Depends(require_auth)):
-    _ai_access(request)
+    shared_only = _ai_access(request, subscription=True)
     usage = {"requests": 0, "measured": 0, "input_tokens": 0, "output_tokens": 0}
 
     def receive_usage(tokens):
@@ -238,7 +274,8 @@ async def ai_help_search(request: Request, _args=Depends(require_auth)):
         payload = await _read_ai_attachment_payload(request)
         result = await run_in_threadpool(
             web_ai_help.search,
-            request.app.state, payload, allow_oauth=host_ai_client(request), on_usage=receive_usage,
+            request.app.state, payload, allow_oauth=_oauth_client(request), on_usage=receive_usage,
+            **({"oauth_only": True} if shared_only else {}),
             prompt_language=_ai_language(request, payload.get("prompt_language")),
             public_topic_only=payload.get("public_topic_only") is True,
         )
@@ -249,7 +286,7 @@ async def ai_help_search(request: Request, _args=Depends(require_auth)):
 
 @router.get("/api/ai-library/external-search")
 def ai_external_search(request: Request, q: str, _args=Depends(require_auth)):
-    _ai_access(request)
+    _ai_access(request, subscription=True)
     try:
         return web_ai_search.external(request.app.state.web_contract, q)
     except UserFacingError as exc:
@@ -258,13 +295,13 @@ def ai_external_search(request: Request, q: str, _args=Depends(require_auth)):
 
 @router.get("/api/ai-library/search-models")
 def ai_search_models(request: Request, provider: str, _args=Depends(require_auth)):
-    _ai_access(request)
+    shared_only = _ai_access(request, subscription=provider == "openai-oauth")
     try:
         if provider != "openai-oauth":
             return web_ai_library.connection_models(request.app.state, {"provider": provider})
-        if not host_ai_client(request):
+        if not _oauth_client(request):
             raise HTTPException(403, message_fields("api.configuration.openOnHost"))
-        return web_ai_library.oauth_model_catalog(request.app.state)
+        return web_ai_library.oauth_model_catalog(request.app.state, require_shared=shared_only)
     except UserFacingError as exc:
         return JSONResponse(error_fields(exc), status_code=response_status(exc))
     except web_ai_library.InferenceError as exc:
@@ -284,7 +321,7 @@ def ai_verify_connection(request: Request, body: Any = Body(...), _args=Depends(
 def ai_task_profile(request: Request, body: dict = Body(...), _args=Depends(require_auth)):
     _ai_admin(request)
     try:
-        return web_ai_library.configure_task(request.app.state, body, allow_oauth=host_ai_client(request))
+        return web_ai_library.configure_task(request.app.state, body, allow_oauth=_oauth_client(request))
     except UserFacingError as exc:
         return JSONResponse(error_fields(exc), status_code=response_status(exc))
 
@@ -298,51 +335,95 @@ def ai_connection_models(request: Request, body: Any = Body(...), _args=Depends(
         return JSONResponse(error_fields(exc), status_code=response_status(exc))
 
 
+def _nas_owner(request):
+    return (distribution.docker() and (request.url.scheme == "https" or loopback_client(request))
+            and chatgpt_transfer.browser_owner(request.app.state, request.cookies.get(chatgpt_transfer.OWNER_COOKIE)))
+
+
+@router.post("/api/ai-library/openai/oauth/browser")
+def ai_pair_browser(request: Request, response: Response, _args=Depends(require_auth)):
+    _ai_access(request, subscription=True, discovery=True)
+    if not distribution.docker() or (request.url.scheme != "https" and not loopback_client(request)):
+        raise HTTPException(403, message_fields("api.aiLibrary.credentialTransport"))
+    proof = secrets.token_urlsafe(32)
+    response.set_cookie(chatgpt_transfer.OWNER_COOKIE, proof, max_age=chatgpt_transfer.OWNER_SECONDS,
+                        path="/api/ai-library", httponly=True, secure=request.url.scheme == "https", samesite="strict")
+    response.headers["Cache-Control"] = "no-store"
+    return {"challenge": chatgpt_transfer.browser_challenge(request.app.state, proof)}
+
+
 @router.post("/api/ai-library/openai/oauth")
 def ai_openai_sign_in(request: Request, body: dict = Body(...), _args=Depends(require_auth)):
-    _ai_access(request)
-    if not host_ai_client(request):
+    docker = distribution.docker()
+    _ai_access(request, subscription=docker, discovery=docker)
+    if not (_nas_owner(request) if docker else host_ai_client(request)):
         raise HTTPException(403, message_fields("api.configuration.openOnHost"))
     try:
         if body.get("disconnect") is True:
-            return ai_openai_oauth.disconnect(request.app.state)
+            return ai_openai_oauth.disconnect(request.app.state, transfer_only=docker)
+        if "set_sharing" in body:
+            if (type(body["set_sharing"]) is not bool or not open_access(request)
+                    or (docker and not ai_openai_oauth.migrated(request.app.state))):
+                raise web_ai_library.InferenceError("provider")
+            ai_openai_oauth.set_lan_sharing(ai_openai_oauth.store_for(request.app.state), body["set_sharing"])
+            return ai_openai_oauth.status(request.app.state, transfer_only=docker)
+        if docker:
+            raise HTTPException(403, message_fields("api.configuration.openOnHost"))
         model = body.get("model", ai_openai_oauth.DEFAULT_MODEL)
         if not isinstance(model, str):
             raise web_ai_library.InferenceError("provider")
         if body.get("set_model") is True:
             return ai_openai_oauth.set_model(request.app.state, model)
         result_url = str(request.base_url.replace(path=ai_openai_oauth.RESULT_PATH))
-        return ai_openai_oauth.start(request.app.state, model, result_url=result_url)
+        return ai_openai_oauth.start(request.app.state, model, result_url=result_url,
+                                    share_with_lan=body.get("share_with_lan") is True and open_access(request))
     except web_ai_library.InferenceError as exc:
         code = "oauthAuth" if exc.code == "auth" else exc.code
         return JSONResponse(message_fields("api.aiLibrary." + code, key="error"), status_code=400)
 
 
-@router.post("/api/ai-library/openai/oauth/models")
-def ai_openai_models(request: Request, _args=Depends(require_auth)):
+@router.post("/api/ai-library/openai/oauth/nas")
+def ai_manage_nas(request: Request, body: dict = Body(...), _args=Depends(require_auth)):
     _ai_access(request)
-    if not host_ai_client(request):
+    same_page = (request.headers.get("sec-fetch-site") == "same-origin"
+                 or request.headers.get("origin") == str(request.base_url).rstrip("/"))
+    if not host_ai_client(request) or not same_page or not chatgpt_transfer.desktop_available():
         raise HTTPException(403, message_fields("api.configuration.openOnHost"))
     try:
-        return web_ai_library.oauth_model_catalog(request.app.state)
+        return chatgpt_transfer.desktop_action(request.app.state.http_transport.client, body)
+    except web_ai_library.InferenceError as exc:
+        code = exc.code if exc.code in {"destination", "nasBusy", "nasPairExpired", "expired", "permission_required",
+                                        "oauthCallbackUnavailable"} else "nasConnectionFailed"
+    except (OSError, ValueError, subprocess.SubprocessError):
+        code = "nasConnectionFailed"
+    return JSONResponse(message_fields("api.aiLibrary." + code, key="error"), status_code=400)
+
+
+@router.post("/api/ai-library/openai/oauth/models")
+def ai_openai_models(request: Request, _args=Depends(require_auth)):
+    shared_only = _ai_access(request, subscription=True)
+    if not _oauth_client(request):
+        raise HTTPException(403, message_fields("api.configuration.openOnHost"))
+    try:
+        return web_ai_library.oauth_model_catalog(request.app.state, require_shared=shared_only)
     except web_ai_library.InferenceError as exc:
         return JSONResponse(message_fields("api.aiLibrary." + exc.code, key="error"), status_code=502)
 
 
 @router.get("/api/ai-library/assets/{asset_id}")
 def ai_asset_detail(request: Request, asset_id: int, _args=Depends(require_auth)):
-    _ai_access(request)
+    _ai_access(request, subscription=True)
     return web_ai_library.detail(request.app.state.web_contract, asset_id)
 
 
 @router.post("/api/ai-library/assets/{asset_id}")
 def ai_asset_suggest(request: Request, asset_id: int, body: dict = Body(...), _args=Depends(require_auth)):
-    _ai_access(request)
-    allow_oauth = host_ai_client(request)
+    shared_only = _ai_access(request, subscription=True)
+    allow_oauth = _oauth_client(request)
     if body.get("provider") == "openai-oauth" and not allow_oauth:
         raise HTTPException(403, message_fields("api.configuration.openOnHost"))
     try:
-        return web_ai_library.suggest(request.app.state, asset_id, body, allow_oauth=allow_oauth,
+        return web_ai_library.suggest(request.app.state, asset_id, body, allow_oauth=allow_oauth, oauth_only=shared_only,
                                   prompt_language=_ai_language(request, body.get("prompt_language")))
     except UserFacingError as exc:
         return JSONResponse(error_fields(exc), status_code=response_status(exc))

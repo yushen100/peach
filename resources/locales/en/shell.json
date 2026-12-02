@@ -218,6 +218,8 @@
     "viewUpdate": "View update"
   },
   "codeBlock": {
+    "command": "Terminal command",
+    "copyCommand": "Copy command",
     "label": "Code block",
     "copyAll": "Copy full content",
     "copyCode": "Copy code",
@@ -537,8 +539,11 @@
     "accessToken": "Access token",
     "signIn": "Sign in",
     "staySignedIn": "Stay signed in",
-    "tokenHintDocker": "Run {{command}} on the host to view it.",
-    "tokenHintLocal": "Run {{command}} where Peach is running to view it.",
+    "tokenHintDocker": "Enter your access token or select the auth-token file from the secrets folder on your Peach data volume.",
+    "tokenHintLocal": "Enter your access token or select the auth-token file in your Peach data directory’s secrets folder.",
+    "chooseTokenFile": "Choose token file",
+    "invalidTokenFile": "Choose the auth-token file from Peach or enter the token manually.",
+    "terminalHelp": "Find the token in a terminal",
     "wrongPassword": "Incorrect access password",
     "wrongToken": "Incorrect access token"
   },

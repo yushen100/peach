@@ -27,7 +27,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, TextIO
 
-from . import access, interface_text
+from . import access, distribution, interface_text
 from .process_job import assign_to_job, close_job, create_kill_on_close_job
 from .user_messages import UserFacingError
 
@@ -160,16 +160,11 @@ def resolve_binary(
 
 
 def build_origin(
-    *, standalone_mode: bool, port: int | None, mdns_name: str = "",
+    *, loopback_http: bool, port: int | None, mdns_name: str = "",
     lan_address: str | None = None, ca_path: Path | None = None,
 ) -> TunnelOrigin:
-    """为源码托盘和独立包分别构造 origin。
-
-    源码服务的 80 端口只是跳转口，不能拿来做 Tunnel origin；独立包则没有本机 TLS
-    入口，使用回环 HTTP。Cloudflare edge 到浏览器仍然是 HTTPS。源码未显式传端口时
-    取标准 HTTPS 端口。
-    """
-    if standalone_mode:
+    """独立包和标准容器使用实际监听的回环 HTTP，源码 HTTPS 使用项目 CA。"""
+    if loopback_http:
         if type(port) is not int or not 1 <= port <= 65535:
             raise TunnelError("errors.tunnel.standalonePortInvalid", {"port": port})
         return TunnelOrigin(f"http://127.0.0.1:{port}")
@@ -197,13 +192,13 @@ def build_origin(
 
 
 def origin_for_config(
-    config, *, standalone_mode: bool, lan_address: str | None = None,
+    config, *, loopback_http: bool, lan_address: str | None = None,
     https_port: int | None = None,
 ) -> TunnelOrigin:
     """从设置文件取端口、mDNS 名和项目 CA，其余交给 `build_origin`。"""
-    port = config.server.port if standalone_mode and https_port is None else https_port
+    port = config.server.port if loopback_http and https_port is None else https_port
     return build_origin(
-        standalone_mode=standalone_mode, port=port,
+        loopback_http=loopback_http, port=port,
         mdns_name=getattr(config.server, "mdns_name", ""),
         lan_address=lan_address,
         ca_path=config.directory("secrets") / "tls" / "peach-local-ca.crt",
@@ -290,7 +285,7 @@ def build_named_command(binary: Path, token: str) -> tuple[str, ...]:
 def named_plan(
     binary: Path, *, token: str, hostname: str, standalone_mode: bool,
 ) -> TunnelPlan:
-    """命名隧道只在源码开发环境可用，且必须同时有令牌和公开主机名。"""
+    """命名隧道需要管理方配置的令牌和公开主机名。"""
     if standalone_mode:
         raise TunnelError("errors.tunnel.standaloneQuickOnly")
     secret = (token or "").strip()
@@ -301,6 +296,12 @@ def named_plan(
         binary=binary, origin=TunnelOrigin(url), command=build_named_command(binary, secret),
         mode=NAMED_MODE, url=url, secret=secret,
     )
+
+
+def _loopback_http(standalone_mode: bool, tls_enabled: bool) -> bool:
+    if not standalone_mode and not tls_enabled and not distribution.docker():
+        raise TunnelError("errors.tunnel.httpsRequired")
+    return standalone_mode or not tls_enabled
 
 
 def plan_for_config(
@@ -318,8 +319,7 @@ def plan_for_config(
 ) -> TunnelPlan:
     """校验安全前置并返回可审阅的启动计划。"""
     validate_access(access_path, token)
-    if not standalone_mode and not tls_enabled:
-        raise TunnelError("errors.tunnel.httpsRequired")
+    loopback_http = _loopback_http(standalone_mode, tls_enabled)
     tunnel_settings = getattr(config, "tunnel", None)
     binary = _require_binary(
         getattr(tunnel_settings, "binary", ""),
@@ -333,7 +333,7 @@ def plan_for_config(
             standalone_mode=standalone_mode,
         )
     origin = origin_for_config(
-        config, standalone_mode=standalone_mode, lan_address=lan_address,
+        config, loopback_http=loopback_http, lan_address=lan_address,
         https_port=https_port,
     )
     return TunnelPlan(binary=binary, origin=origin, command=build_command(binary, origin))
@@ -367,8 +367,7 @@ def plan_for_settings(
     监听的形态一致，而设置文件可以在服务运行期间被改成别的样子。
     """
     validate_access(settings.access_path, settings.token)
-    if not settings.tunnel_standalone and not settings.tls_enabled:
-        raise TunnelError("errors.tunnel.httpsRequired")
+    loopback_http = _loopback_http(settings.tunnel_standalone, settings.tls_enabled)
     binary = _require_binary(
         settings.tunnel_binary, executable=executable, environ=environ, which=which,
     )
@@ -380,7 +379,7 @@ def plan_for_settings(
             standalone_mode=settings.tunnel_standalone,
         )
     origin = build_origin(
-        standalone_mode=settings.tunnel_standalone,
+        loopback_http=loopback_http,
         port=settings.tunnel_origin_port,
         mdns_name=settings.mdns_name,
         lan_address=settings.tunnel_lan_address,

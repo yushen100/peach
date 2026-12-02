@@ -1,4 +1,4 @@
-<!-- translated-from: docs/guide/EXTERNAL_PLAYERS.md sha256:366033b84cdc -->
+<!-- translated-from: docs/guide/EXTERNAL_PLAYERS.md sha256:6b0ef221406c -->
 
 # External players and VR
 
@@ -16,7 +16,7 @@ On the Windows or macOS computer running Peach, open a video's details. At the t
 - The menu lists only programs that the current deployment supports and that are detected as installed, plus the system default player. Your choice is saved in the current browser.
 - Opening locally works only when you access the web page directly on the computer running Peach. It is rejected through a reverse proxy or from another device. Docker and headless deployments don't launch apps on the host or in the container.
 - Peach opens only this video's files in the library. The web page can't specify an arbitrary program or file path.
-- For STRM files, use the stream URL or M3U.
+- STRM items and videos on SMB shares connected directly to Peach use network playback, even on the computer running Peach. You can use a client player link, an M3U playlist, or the stream URL. If a saved local player has a corresponding link scheme, Peach selects it automatically.
 
 The same selector also offers the stream URL and an M3U playlist for Docker and remote access; see [Network playback](#network-playback). On Windows, after you download the M3U, you can open it with the system default player or choose a player with the system's "Open with". The player must support the media format, network URLs, and the Peach certificate.
 

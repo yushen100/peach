@@ -4,6 +4,8 @@ import { RiArrowRightSLine, RiBookmarkLine, RiCompass3Line, RiFolderLine, RiSear
 import { Button } from '@/components/base/buttons/button';
 import { InputBase, TextField } from '@/components/base/input/input';
 import { cx } from '@/utils/cx';
+import type { ConfigurationData } from '../bundle';
+import { CLOUD_LOCATIONS } from '../../core/media-sources';
 import { GUIDE_CHAPTERS, GUIDE_PROBLEMS, GUIDE_TOPICS, type GuideChapter } from '../../onboarding/guide-catalog';
 import { guideChapterComplete, type GuideProgress } from '../../onboarding/guide-state';
 import { RiCheckboxCircleLine } from '@remixicon/react';
@@ -59,18 +61,40 @@ function CompletedLabel() {
   return <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-notification-success-background px-2 py-1 text-caption-1-medium text-notification-success-foreground"><RiCheckboxCircleLine aria-hidden className="size-4" /><span data-copy-key="guide.chapter.completed">{t('onboarding:shared.completed')}</span></span>;
 }
 
-export function GuideDirectory({ kind, query, setQuery, context, progress, loading, start }: {
-  kind: GuideChapter['kind']; query: string; setQuery(value: string): void; context: GuideChapter; progress: GuideProgress; loading: boolean;
+export function needsGuideConfiguration(chapter: GuideChapter): boolean {
+  return ['app-maintenance', 'library', 'downloads'].includes(chapter.id);
+}
+
+export function guideForConfiguration(chapter: GuideChapter, config?: ConfigurationData): GuideChapter {
+  if (!needsGuideConfiguration(chapter)) return chapter;
+  const sources = config?.downloads?.media_sources ?? [];
+  const enabled: Record<string, boolean> = {
+    startup: Boolean(config?.startup_supported), uninstall: Boolean(config?.uninstall?.available),
+    'automatic-updates': Boolean(config?.automatic_updates?.available),
+    download: sources.some(source => CLOUD_LOCATIONS.includes(source)), pikpak: sources.includes('pikpak'),
+    'cloud-proxy': Boolean(config?.media_sources?.some(row => CLOUD_LOCATIONS.includes(row.location))),
+  };
+  const hiddenDetails = new Set([
+    !config?.windows && t('onboarding:guideAppMaintenance.desktopShortcutTitle'),
+    !config?.automatic_updates?.download_available && t('onboarding:guideAppMaintenance.autoDownloadTitle'),
+    !config?.storage?.relocation.available && t('onboarding:guideAppMaintenance.moveDataTitle'),
+  ]);
+  return { ...chapter, steps: chapter.steps.filter(step => enabled[step.id] !== false)
+    .map(step => ({ ...step, details: step.details?.filter(([label]) => !hiddenDetails.has(label)) })) };
+}
+
+export function GuideDirectory({ chapters = GUIDE_CHAPTERS, kind, query, setQuery, context, progress, loading, start }: {
+  chapters?: GuideChapter[]; kind: GuideChapter['kind']; query: string; setQuery(value: string): void; context: GuideChapter; progress: GuideProgress; loading: boolean;
   start(chapter: GuideChapter, resume: boolean, stepPosition?: number): void;
 }) {
   const [expanded, setExpanded] = useState<string | null>(null);
-  const quick = GUIDE_CHAPTERS.find(item => item.id === (kind === 'interface' ? 'basics' : 'appearance'))!;
+  const quick = chapters.find(item => item.id === (kind === 'interface' ? 'basics' : 'appearance'))!;
   const completed = guideChapterComplete(progress, quick);
   const resume = !completed && Boolean(progress.chapters[quick.id]);
   const search = query.trim().toLowerCase();
   const problems = kind === 'interface' ? GUIDE_PROBLEMS.filter(({ key }) =>
     t('onboarding:guideDirectory.' + key).toLowerCase().includes(search)) : [];
-  const matches = GUIDE_CHAPTERS.filter(item => item.kind === kind && `${item.title} ${item.summary} ${item.steps.map(step => `${step.title} ${step.body} ${(step.details || []).flat().join(' ')}`).join(' ')}`.toLowerCase().includes(search));
+  const matches = chapters.filter(item => item.kind === kind && `${item.title} ${item.summary} ${item.steps.map(step => `${step.title} ${step.body} ${(step.details || []).flat().join(' ')}`).join(' ')}`.toLowerCase().includes(search));
   return <div className="flex flex-col gap-4">
     <GuideBanner completed={completed} icon={kind === 'interface' ? RiCompass3Line : RiSettings3Line} title={kind === 'interface' ? t('onboarding:guideDirectory.interfaceTitle') : t('onboarding:guideDirectory.settingsTitle')} description={kind === 'interface' ? t('onboarding:guideDirectory.interfaceSummary', { count: quick.steps.length }) : t('onboarding:guideDirectory.settingsSummary')}>
       <Button variant={completed ? 'secondary' : 'primary'} disabled={loading} onClick={() => start(quick, resume)}><span data-copy-key={`guide.${kind}.${loading ? 'loading' : completed ? 'replay' : resume ? 'resume' : 'start'}`}>{loading ? t('onboarding:guideDirectory.preparing') : completed ? t('onboarding:guideDirectory.replay') : kind === 'interface' ? resume ? t('onboarding:guideDirectory.resumeQuickTour') : t('onboarding:guideDirectory.startQuickTour') : resume ? t('onboarding:guideDirectory.resumeSettingsTour') : t('onboarding:guideDirectory.learnSettings')}</span></Button>
@@ -93,7 +117,7 @@ export function GuideDirectory({ kind, query, setQuery, context, progress, loadi
         const Icon = ICONS[topic.id];
         return <div key={topic.id} data-guide-topic={topic.id} className="peach-guide-topic">
           <Disclosure trailing isOpen={expanded === topic.id} onOpenChange={open => setExpanded(open ? topic.id : null)} summary={<span className="flex min-w-0 items-center gap-3"><span className="peach-guide-topic-icon"><Icon aria-hidden className="size-5" /></span><span className="flex min-w-0 flex-col gap-1"><span className="text-body-medium text-text-primary">{topic.title}</span><span className="text-body-2-regular text-text-secondary">{topic.summary}</span></span></span>}>
-            <div className="peach-guide-topic-chapters">{topic.chapters.map(id => <ChapterRow key={id} chapter={GUIDE_CHAPTERS.find(item => item.id === id)!} progress={progress} loading={loading} start={start} />)}</div>
+            <div className="peach-guide-topic-chapters">{topic.chapters.map(id => <ChapterRow key={id} chapter={chapters.find(item => item.id === id)!} progress={progress} loading={loading} start={start} />)}</div>
           </Disclosure>
         </div>;
       })}</div>

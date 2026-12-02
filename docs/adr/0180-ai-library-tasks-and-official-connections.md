@@ -3,6 +3,7 @@
 - 状态：已采纳
 - 日期：2026-11-26
 - 修订：[ADR-0003](0003-ai-provider-boundaries.md)（第一阶段「不发送真实模型请求」已不适用：馆藏 AI 任务经 API Key、ChatGPT 订阅与自定义服务商连接发送真实推理请求）
+- 被修订：[ADR-0184](0184-self-hosted-chatgpt-authorization.md)（增加 NAS 专用订阅授权与直连私网设备的受控共享）
 
 ## 背景
 

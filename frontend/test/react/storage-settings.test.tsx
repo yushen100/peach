@@ -136,8 +136,11 @@ it('容器部署不给更改位置，列出在宿主机上迁移的几步', asyn
     },
   };
   const host = await mount(<StorageSettings initial={docker} receipt={vi.fn()} />);
-  expect(buttonNamed('更改位置', host)!.disabled).toBe(true);
-  const steps = host.querySelector('ol[aria-label="在宿主机上迁移"]')!;
+  expect(buttonNamed('更改位置', host)).toBeNull();
+  const details = host.querySelector('ol')?.closest('details');
+  expect(details?.open).toBe(false);
+  await click(details?.querySelector('summary'));
+  const steps = details!.querySelector('ol')!;
   expect([...steps.querySelectorAll('code')].map((node) => node.textContent))
     .toEqual(['docker compose down', 'docker compose up -d']);
 });

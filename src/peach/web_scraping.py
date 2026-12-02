@@ -9,7 +9,7 @@ from PIL import Image
 from .scraping_access import SOURCES, SourcePaused, SourceTransport, describe, save
 from .source_browser_login import cancel_source_browser_login
 
-from . import interface_text
+from . import browser_transport, interface_text
 from .coded_text import coded
 from .source_checks import check_javdb_session, check_source
 from .user_messages import UserValueError, failure_fields
@@ -197,6 +197,7 @@ def q_scraping(contract, _args):
     return {"sources": [describe(contract.follow_secrets_root, source) for source in SOURCES
                         if source != "instagram"],
             "browser_mode": browser_mode(contract.follow_secrets_root),
+            "browser_available": browser_transport.interactive_browser() is not None,
             "instagram_status": interface_text.text(f"server:{INSTAGRAM_STATUS_CODE}"),
             "instagram_status_code": INSTAGRAM_STATUS_CODE}
 
@@ -209,6 +210,8 @@ def w_scraping_settings(contract, body):
     """一个来源的连接方式与 Cookie；只带 `browser_mode` 时改后台采集浏览器的模式（窗口／无窗口）。"""
     if "browser_mode" in body and "source" not in body:
         from .scraping_access import save_browser_mode
+        if browser_transport.interactive_browser() is None:
+            raise UserValueError("errors.scrapingAccess.browserUnavailable")
         return {"ok": True, "browser_mode": save_browser_mode(contract.follow_secrets_root,
                                                               str(body.get("browser_mode") or ""))}
     source = str(body.get("source", ""))

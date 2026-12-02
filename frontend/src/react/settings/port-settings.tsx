@@ -1,4 +1,5 @@
 /* 本机端口与已保存媒体配置使用同一份修订号。 */
+import { writeClipboardText } from '../../ui-kit/clipboard';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
@@ -108,7 +109,7 @@ function Address({ label, value, receipt }: { label: string; value: string; rece
   return <div className="flex min-w-0 flex-col gap-2">
     <div className="flex min-w-0 flex-wrap items-end gap-2">
       <Input className="min-w-0 flex-1" label={label} value={value} isReadOnly autoComplete="off" />
-      <Button variant="secondary" aria-label={t('settings:accessAddress.copyLabel', { label })} onClick={() => void action.run('copy', () => navigator.clipboard.writeText(value),
+      <Button variant="secondary" aria-label={t('settings:accessAddress.copyLabel', { label })} onClick={() => void action.run('copy', () => writeClipboardText(value),
         () => receipt(t('settings:accessAddress.copied')))}>{t('settings:accessAddress.copyUrl')}</Button>
     </div>
     {action.error ? <Help role="status">{t('settings:accessAddress.copyFailed')}</Help> : null}

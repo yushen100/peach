@@ -104,7 +104,7 @@ class PeachSettings:
     #: 从设置文件读出后注入，`create_app()` 自己构造的设置一律是关闭加空路径。
     tunnel_enabled: bool = False
     tunnel_binary: str = ""
-    #: 公网入口的形态。`named` 走用户自建的命名隧道，只在源码开发环境成立；
+    #: 公网入口的形态。`named` 走用户自建的命名隧道，可用于源码与 Docker 部署；
     #: 令牌从设置文件注入，进程内只用于拼启动参数，不写日志也不回给页面。
     tunnel_mode: str = "quick"
     tunnel_token: str = ""
