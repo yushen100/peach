@@ -1,6 +1,6 @@
 {
-  "manual_roots": {"zh-CN": "", "en": "en/"},
-  "unreleased_revisions": {"0.64.0": "625cc4ed4ff10fafa0a227e160fd22ea2182d36e"},
+  "manual_roots": {"zh-CN": "zh-CN/", "en": ""},
+  "unreleased_revisions": {"0.64.0": "3061d3b70bacd90945c3c67292144b7ceb7ce562"},
   "manuals": {
     "zh-CN": {
       "install": "deploy/DOCKER.md#nas-快速开始",
