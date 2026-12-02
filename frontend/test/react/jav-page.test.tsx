@@ -268,7 +268,8 @@ it('新作分区切到列表：作品、艺人、厂牌各占一列，表头点�
     await settle();
     const asked = new URL(String(fetcher.mock.calls.at(-1)?.[0]), location.origin).searchParams;
     expect(asked.get('sort')).toBe('duration');
-    await click(row.querySelector('[data-list-name]'));
+    // 排序结果回来前表体换成骨架行，回来后重新挂载，要点的是新排出来的那一行。
+    await click(host.querySelector('[data-release-row] [data-list-name]'));
     expect(navigate).toHaveBeenLastCalledWith('/works/ABC-001');
   } finally {
     setCatalogView(view);

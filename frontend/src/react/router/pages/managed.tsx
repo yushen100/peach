@@ -1,9 +1,8 @@
 /* 管理区十一页与 `/resource-sync` 的页面元素：页面组按匹配挂上它们，挂上就打开那一页（ADR-0031「管理区页面由
  * 路由树按匹配打开」）。
  *
- * 一次打开：等壳开始路由（`@peach/shell` 的 `pageOpens` 大于 0），经 `surfaceChanged` 让壳收起别的面、铺开管理区，铺这一页的
- * 骨架（与壳冷启动铺的是同一张，键相同就不重画），按需问一次 `/healthz`，再走 `openManagedRoute` 取齐首屏、
- * 在同一个任务里换成整页。首帧 props 由元素自己从地址、偏好与壳的状态算。
+ * 初次进入时铺目标页骨架。目标首屏在下一帧前就绪时直接展示，仍在取数时展示目标页骨架。
+ * 首帧 props 从地址、偏好与壳的状态算，由 `openManagedRoute` 取齐首屏并提交。
  *
  * 按页面打开序号挂 key：没人认领的历史变化一次就是打开一次，同一路径再打开就重挂重取；认领的写地址（复核页换分类、
  * 关注管理换页签）代次不变，不重开。详情压在上面时页面组还匹配这一页：key 停在压上来之前那一次，页面不拆；经背景
@@ -21,6 +20,7 @@ import {
   configurationSection, isSettingsSectionPath, sectionTitle, updateManagedRoute,
 } from '@peach/history';
 import { api, isAbort } from '@peach/legacy/core';
+import { noteHtml } from '@peach/legacy/ui';
 import {
   cameFromSetup, configurationRequestedSection, pageOpens, state, subscribeShell, writeShell,
 } from '@peach/shell';
@@ -133,12 +133,18 @@ async function openPage(path: ManagedPath, actions: ShellActions, run: Run): Pro
   }
   const stats = document.getElementById('stats');
   if (!stats) return;
-  actions.surfaceChanged('management', path);
-  paintManagementPlaceholder(stats, managementSkeletonHtml(path, {
-    followLayout: followLayout(), followSort: search().get('sort') || '', followDir: search().get('dir') || '',
-    followTab: search().get('tab') || '',
-  }));
-  void pageNavigationReady(isCurrent, stats, { pending: true });
+  const claim = () => actions.surfaceChanged('management', path);
+  const showPending = (container: HTMLElement) => {
+    paintManagementPlaceholder(container, managementSkeletonHtml(path, {
+      followLayout: followLayout(), followSort: search().get('sort') || '', followDir: search().get('dir') || '',
+      followTab: search().get('tab') || '',
+    }));
+    void pageNavigationReady(isCurrent, container, { pending: true });
+  };
+  claim();
+  const frame = requestAnimationFrame(() => {
+    if (isCurrent()) showPending(stats);
+  });
   if (path === '/taste') {
     writeShell({
       state: {
@@ -148,9 +154,22 @@ async function openPage(path: ManagedPath, actions: ShellActions, run: Run): Pro
     });
     actions.clearSearch();
   }
-  const props = await openProps(path, run);
-  if (!props) return;
-  const opened = await openManagedRoute(path, props, { container: stats, isCurrent });
+  let opened: boolean;
+  try {
+    const props = await openProps(path, run);
+    if (!props || !isCurrent()) return;
+    opened = await openManagedRoute(path, props, { container: stats, isCurrent });
+  } catch (error) {
+    if (!isCurrent()) return;
+    stats.innerHTML = noteHtml(error, { variant: 'error', actionLabel: t('catalog:shared.retryNow') });
+    stats.querySelector('button')?.addEventListener('click', () => {
+      if (isCurrent()) void openPage(path, actions, run);
+    }, { once: true });
+    void pageNavigationReady(isCurrent);
+    return;
+  } finally {
+    cancelAnimationFrame(frame);
+  }
   if (opened) run.revision = managedEntry(stats)?.revision ?? 0;
   /* 配置页选中的页签只交给画上的那一次：没画上（取数途中走开了）就留给下一次打开。 */
   if (isSettingsSectionPath(path) && opened) writeShell({ configurationRequestedSection: '' });

@@ -18,6 +18,8 @@ Entries are written for users to scan: one sentence each, saying where something
 
 ### Changed / 变更
 
+- **Interface**: Sorting menus mark the selected direction and separate adjacent options. / **界面**：排序菜单用勾标出当前方向，选项之间留出间距。
+- **Interface**: Open cached work details directly from the cover and show a skeleton while new details load. / **界面**：点封面时，已缓存的详情直接打开；首次读取详情时显示骨架。
 - **Interface**: Select another poster while wall details are open, with an enlarged cover and a disc that fits its dimensions (#967). / **界面**：海报墙展开详情时可点选另一张海报，放大封面随之切换，光盘直径随封面宽高调整（#967）。
 - **Library**: Preview the cover crop while adjusting its frame (#967). / **馆藏**：调整封面取景时可实时预览裁切结果（#967）。
 - **Playback**: Preview subtitle styling with a sample in the player (#967). / **播放**：调整字幕样式时可在播放器里查看样例（#967）。
@@ -29,6 +31,7 @@ Entries are written for users to scan: one sentence each, saying where something
 
 ### Fixed / 修复
 
+- **Interface**: AI help opens the matching Chinese or English manual section for the running version, including offline help references. / **界面**：AI 帮助按运行版本打开对应的中英文手册章节，离线说明也可查看对应来源。
 - **Desktop**: Open Peach from the macOS menu bar in your default browser (#896). / **桌面**：从 macOS 菜单栏在系统默认浏览器中打开 Peach（#896）。
 - **Interface**: Label the userscript’s page codes button and keep it aligned as Add to wanted loads (peach-mitao/peach-userscript#51). / **界面**：用户脚本使用「查看本页番号」文字按钮，「加入想要」加载时保持对齐（peach-mitao/peach-userscript#51）。
 ### Added / 新增

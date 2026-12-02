@@ -1,4 +1,4 @@
-"""Read public Peach manuals and implementation at the installed release tag."""
+"""Read Peach manuals and implementation for the running revision."""
 from __future__ import annotations
 
 import json
@@ -8,8 +8,9 @@ from urllib.parse import quote, unquote, urlencode
 import httpx
 from bs4 import BeautifulSoup
 
-from . import __version__, peach_proxy
-from .help_guide import GUIDES, HELP_ROUTING, limit_excerpt
+from . import peach_proxy
+from .help_guide import (GUIDES, HELP_ROUTING, MANUALS, limit_excerpt, manual as manual_path,
+                         manual_language, manual_location, repository_ref)
 from .http import USER_AGENT, HttpRequest, HttpxTransport, response_text
 from .user_messages import UserValueError
 
@@ -17,10 +18,10 @@ REPO = "peach-mitao/peach"
 SITE_REPO = "peach-mitao/peach-site"
 _RAW = "https://raw.githubusercontent.com"
 _API = "https://api.github.com"
-_DOCS = {key: path for key, path in GUIDES.items() if not path.startswith("https://")}
 TOPICS = tuple(GUIDES)
-_RELATED_DOCS = {**HELP_ROUTING["additional_manuals"],
-                 "install_overview": (GUIDES["install_macos"], GUIDES["install"])}
+_RELATED_DOCS = {language: {**HELP_ROUTING["additional_manuals"][language],
+                            "install_overview": (MANUALS[language]["install_macos"], MANUALS[language]["install"])}
+                 for language in MANUALS}
 _CODE = {
     "app_home": ("src/peach/routes_pages.py", "index"),
     "library_home": ("src/peach/routes_pages.py", "index"),
@@ -114,21 +115,21 @@ def _community(fetch, repository: str, phrase: str, terms: tuple[str, ...]) -> l
     return results
 
 
-def sources(root, topic: str) -> list[dict[str, str]]:
+def sources(root, topic: str, language: str = "zh-CN") -> list[dict[str, str]]:
     if topic not in TOPICS:
         return []
     if topic == "site_home":
         repository, ref, document = SITE_REPO, "main", ""
     else:
-        repository, ref, document = REPO, "v" + quote(__version__, safe=""), "docs/" + _DOCS[topic]
+        repository, ref, document = REPO, repository_ref(), "docs/" + manual_path(topic, language)
     result = []
     try:
         with peach_proxy.http_client(root=root, headers={"User-Agent": USER_AGENT}) as client:
             fetch = HttpxTransport(client, follow_redirects=False)
             if document and (manual := _manual(fetch, repository, ref, document)):
                 result.append(manual)
-            for location in _RELATED_DOCS.get(topic, ()):
-                if related := _manual(fetch, repository, ref, "docs/" + location):
+            for location in _RELATED_DOCS[manual_language(language)].get(topic, ()):
+                if related := _manual(fetch, repository, ref, "docs/" + manual_location(location, language)):
                     result.append(related)
             if topic in _CODE and (code := _implementation(fetch, repository, ref, *_CODE[topic])):
                 result.append(code)
