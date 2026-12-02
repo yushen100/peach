@@ -1,123 +1,127 @@
-# 遥测与反馈后台
+<!-- translated-from: docs/zh-CN/maintain/TELEMETRY_BACKEND.md sha256:6d6297820a39 -->
 
-这份文档写给维护 Peach 接收端的维护者，以及想给自托管部署接上反馈接收的部署者：Sentry 与 PostHog 项目怎么配置、怎么查询、群体研究附件怎么归档、反馈接收需要哪些环境变量。客户端发送什么、怎么筛选见[诊断实现](../dev/DIAGNOSTICS_INTERNALS.md)；用户看到的开关见[诊断与数据分享](../guide/DIAGNOSTICS.md)。项目术语见[术语表](../dev/GLOSSARY.md)。
+# Telemetry and feedback backend
 
-| 通道 | 接收端 | 配置 |
+**English** · [简体中文](../zh-CN/maintain/TELEMETRY_BACKEND.md)
+
+This document is for maintainers of Peach's receiving end, and for deployers who want to connect feedback receiving to a self-hosted deployment: how to configure and query the Sentry and PostHog projects, how to archive group research attachments, and which environment variables feedback receiving needs. For what the client sends and how it's filtered, see [Diagnostics implementation](../dev/DIAGNOSTICS_INTERNALS.md); for the switches users see, see [Diagnostics and data sharing](../guide/DIAGNOSTICS.md). For project terms, see the [Glossary](../dev/GLOSSARY.md).
+
+| Channel | Receiving end | Configuration |
 | --- | --- | --- |
-| 版本统计与错误诊断 | Sentry 错误项目 | `PEACH_SENTRY_DSN` |
-| 馆藏与偏好研究、公开资料贡献、研究参与状态 | Sentry 研究项目，必须与错误项目不同 | `PEACH_LIBRARY_SENTRY_DSN` |
-| 功能使用统计 | PostHog 项目 | `POSTHOG_PROJECT_TOKEN`、`POSTHOG_HOST` |
-| 应用内反馈 | Sentry 用户反馈；明确拒收时写入私有 Cloudflare R2；可选代发 GitHub Issue | `PEACH_FEEDBACK_*` |
-| 浏览器 source maps 上传 | Sentry 错误项目 | `SENTRY_AUTH_TOKEN`、`SENTRY_ORG`、`SENTRY_PROJECT` |
+| Version statistics and error diagnostics | Sentry error project | `PEACH_SENTRY_DSN` |
+| Library and preference research, public data contributions, research participation status | Sentry research project, which must differ from the error project | `PEACH_LIBRARY_SENTRY_DSN` |
+| Feature usage statistics | PostHog project | `POSTHOG_PROJECT_TOKEN`, `POSTHOG_HOST` |
+| In-app feedback | Sentry user feedback; written to a private Cloudflare R2 bucket when explicitly refused; optionally posted as a GitHub issue | `PEACH_FEEDBACK_*` |
+| Browser source map upload | Sentry error project | `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` |
 
-## 配置接收端
+## Configuring the receiving end
 
-客户端从下列位置读取接收配置，进程环境变量优先：
+The client reads its receiving configuration from the locations below, with process environment variables taking precedence:
 
-| 运行方式 | 来源 |
+| How Peach runs | Source |
 | --- | --- |
-| 源码运行 | 环境变量 `PEACH_SENTRY_DSN`、`PEACH_LIBRARY_SENTRY_DSN`、`POSTHOG_PROJECT_TOKEN`、`POSTHOG_HOST`，或检出根目录的 `sentry.json` |
-| Windows、macOS 安装包 | 构建时 `scripts/write_reporting_config.py` 从同名环境变量写入包根 `sentry.json` |
-| Docker 镜像 | 同一脚本从同名构建参数写入 wheel 的 `peach/_resources/sentry.json`；容器运行时设置的同名环境变量优先 |
+| From source | The environment variables `PEACH_SENTRY_DSN`, `PEACH_LIBRARY_SENTRY_DSN`, `POSTHOG_PROJECT_TOKEN`, and `POSTHOG_HOST`, or `sentry.json` at the root of the checkout |
+| Windows and macOS installers | At build time, `scripts/write_reporting_config.py` writes `sentry.json` at the package root from the environment variables of the same names |
+| Docker image | The same script writes the wheel's `peach/_resources/sentry.json` from build arguments of the same names; environment variables of the same names set when the container runs take precedence |
 
-- DSN 只接受 Sentry 的公开 HTTPS DSN（含 US、DE 区域），不需要 API token。没有 DSN 时客户端不创建 SDK，设置页显示上传服务未配置。
-- 研究 DSN 指向的项目必须与错误诊断项目不同，同一项目视为未配置。
-- `POSTHOG_HOST` 必须是同一项目所在区域的 `https://us.i.posthog.com` 或 `https://eu.i.posthog.com`；`POSTHOG_PROJECT_TOKEN` 是项目的写入令牌。缺失时设置页显示未配置。
+- DSNs accept only Sentry's public HTTPS DSNs (including the US and DE regions); no API token is needed. Without a DSN, the client doesn't create the SDK, and the settings page shows that the upload service isn't configured.
+- The project the research DSN points to must differ from the error diagnostics project; the same project counts as not configured.
+- `POSTHOG_HOST` must be `https://us.i.posthog.com` or `https://eu.i.posthog.com`, matching the region of the project; `POSTHOG_PROJECT_TOKEN` is the project's write token. When either is missing, the settings page shows it as not configured.
 
-### 发行构建
+### Release builds
 
-GitHub 发行工作流 `.github/workflows/release.yml` 在顶层 `env` 从仓库变量 `vars.PEACH_SENTRY_DSN`、`vars.PEACH_LIBRARY_SENTRY_DSN`、`vars.POSTHOG_PROJECT_TOKEN`、`vars.POSTHOG_HOST` 读取，Windows、macOS 构建和 Docker 构建参数都用这几项。
+The GitHub release workflow `.github/workflows/release.yml` reads the repository variables `vars.PEACH_SENTRY_DSN`, `vars.PEACH_LIBRARY_SENTRY_DSN`, `vars.POSTHOG_PROJECT_TOKEN`, and `vars.POSTHOG_HOST` in the top-level `env`, and the Windows, macOS, and Docker builds all use them as build arguments.
 
-`write_reporting_config.py --require` 在变量缺失、格式不合法或两个 DSN 指向同一项目时让构建失败。`release.yml` 的 Windows、macOS 与 Docker 作业都打开这项检查（`build_windows.ps1` 的 `-RequireReporting`、`build_macos_standalone.py` 的 `--require-reporting`、Docker 的 `PEACH_REQUIRE_REPORTING`），两个 DSN 有问题时发行构建失败。本地构建不打开时写入空值，安装包照常产出、装好后不上报。
+`write_reporting_config.py --require` fails the build when a variable is missing, malformed, or the two DSNs point to the same project. The Windows, macOS, and Docker jobs in `release.yml` all turn on this check (`-RequireReporting` for `build_windows.ps1`, `--require-reporting` for `build_macos_standalone.py`, `PEACH_REQUIRE_REPORTING` for Docker), so release builds fail when either DSN has a problem. Local builds without it write empty values; the installer is still produced, and once installed it doesn't report.
 
-## 上传浏览器 source maps
+## Uploading browser source maps
 
-1. 在项目根运行 `npm --prefix frontend run build`，生成本次构建的 JavaScript、source maps 与 Debug ID（位于 `build/sentry/browser/`）。
-2. 设置 `SENTRY_AUTH_TOKEN`、`SENTRY_ORG` 和 `SENTRY_PROJECT` 后运行 `npm --prefix frontend run sentry:upload`。只有显式配置这三项才会上传。
+1. Run `npm --prefix frontend run build` at the project root to generate this build's JavaScript, source maps, and Debug IDs (in `build/sentry/browser/`).
+2. Set `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, and `SENTRY_PROJECT`, then run `npm --prefix frontend run sentry:upload`. The upload happens only when all three are explicitly configured.
 
-- 上传前脚本核对私有 JS 与分发 JS 逐字节一致、map 与 Debug ID 对应。映射包含应用及依赖的构建源码，不包含运行日志、馆藏或本机绝对路径。
-- `release.yml` 的 Windows 与 macOS 作业在各自构建后执行同一上传入口：`SENTRY_AUTH_TOKEN` 取自仓库 secret，`SENTRY_ORG`、`SENTRY_PROJECT` 取自仓库变量；任一缺失时跳过上传。
-- 构建成功不等于线上符号化成功。映射是否可用，以接收端收到的新事件能否定位到源码为准。
+- Before uploading, the script checks that the private JS and the distributed JS match byte for byte and that maps correspond to Debug IDs. The maps contain the build source of the app and its dependencies, not runtime logs, the library, or local absolute paths.
+- The Windows and macOS jobs in `release.yml` run the same upload entry point after their respective builds: `SENTRY_AUTH_TOKEN` comes from a repository secret, and `SENTRY_ORG` and `SENTRY_PROJECT` from repository variables; when any of them is missing, the upload is skipped.
+- A successful build doesn't mean symbolication works online. Whether the maps work is determined by whether new events received by the backend resolve to source code.
 
-## 在 Sentry 查询
+## Querying in Sentry
 
-| 要看什么 | 查询 |
+| What to look at | Query |
 | --- | --- |
-| 故障 | `level:error purpose:technical-diagnostics`；只看生产再加 `environment:production` |
-| 版本统计 | 在日志中查询 `purpose:version-statistics`；各版本占比也显示在 Releases 页 |
-| 故障次数 | 在日志中查询正文 `Peach diagnostic count`，按 `diagnostic_key`、`occurrence_day` 或 `sentry.release` 分组，对 `occurrence_count` 求和；查询与仪表盘里写作 `sum(tags[occurrence_count,number])` |
+| Failures | `level:error purpose:technical-diagnostics`; add `environment:production` to see only production |
+| Version statistics | Query `purpose:version-statistics` in logs; the share of each version is also shown on the Releases page |
+| Failure counts | Query the message `Peach diagnostic count` in logs, group by `diagnostic_key`, `occurrence_day`, or `sentry.release`, and sum `occurrence_count`; in queries and dashboards, write it as `sum(tags[occurrence_count,number])` |
 
-- 定位事件用于查看异常链与代码位置；频率统计对同一版本的计数日志求和，不按事件条数。
-- 早于 [ADR-0132](../adr/0132-diagnostics-counts-via-logs-and-sessions.md) 的客户端以 info 事件 `Peach started` 报版本统计，故障视图与告警条件要排除这类事件。没有 `purpose` 标签的事件单独审阅，不按缺失字段推断来源。
-- 版本统计以已联系实例与实例日作分母。服务主机环境与浏览器客户端类别分别解释。
-- HTTP 2xx 只表示接收端响应，不证明事件已留存。
+- Locating events is for viewing exception chains and code locations; frequency statistics sum the count logs for the same version rather than counting events.
+- Clients older than [ADR-0132](../adr/0132-diagnostics-counts-via-logs-and-sessions.md) report version statistics with the info event `Peach started`, so failure views and alert conditions must exclude these events. Events without a `purpose` tag are reviewed separately, and their source isn't inferred from missing fields.
+- Version statistics use contacted instances and instance-days as denominators. The service host environment and the browser client category are interpreted separately.
+- HTTP 2xx only means the receiving end responded; it doesn't prove the event was retained.
 
-接收端设置：
+Receiving-end settings:
 
-- 错误项目与研究项目都配置数据清理规则 `[Remove] [Anything] from [$user.geo]`，去掉事件的地理信息。
-- 客户端不清除已有事件，也不控制邮件；邮件摘要与即时通知在接收端分别设置。
-- 研究快照、错误事件与附件共用组织的事件和附件额度，版本统计与计数日志按日志字节计量。账号套餐和总量以 [Sentry 订阅页](https://sentry.io/settings/)为准。研究附件的大小限制见 [Sentry 附件说明](https://docs.sentry.io/platforms/python/enriching-events/attachments/)。
+- Both the error project and the research project are configured with the data scrubbing rule `[Remove] [Anything] from [$user.geo]`, which removes geographic information from events.
+- The client doesn't clear existing events and doesn't control email; email digests and instant notifications are set separately on the receiving end.
+- Research snapshots, error events, and attachments share the organization's event and attachment quotas, and version statistics and count logs are metered by log bytes. The account plan and totals are governed by the [Sentry subscription page](https://sentry.io/settings/). For size limits on research attachments, see [Sentry's attachment documentation](https://docs.sentry.io/platforms/python/enriching-events/attachments/).
 
 ## PostHog
 
-在 **Product Analytics → Trends** 中选择事件 `peach_feature_usage`，用 `environment=production` 筛选，按 `feature` 分组，对 `attempts`、`successes`、`failures` 数值属性求和。
+In **Product Analytics → Trends**, select the event `peach_feature_usage`, filter with `environment=production`, group by `feature`, and sum the numeric properties `attempts`, `successes`, and `failures`.
 
-- 平均频次 = 尝试总数 ÷ 使用该功能的去重安装数；成功率 = 成功总数 ÷ 尝试总数。
-- 结果只覆盖自愿开启并实际送达的安装。网页播放和外部播放的请求结果不能证明解码成功。
+- Average frequency = total attempts ÷ distinct installs using the feature; success rate = total successes ÷ total attempts.
+- Results cover only installs that voluntarily turned this on and whose data actually arrived. Request results for web playback and external playback don't prove that decoding succeeded.
 
-## 群体研究：归档与分析
+## Group research: archiving and analysis
 
-研究快照作为 Sentry 研究项目的附件 `peach-library-taste.json.gz` 接收，每次也产生一条事件。维护者在接收服务的留存期内下载附件并导入私有归档；下载的源副本另行管理，汇总和归档都按私有研究资料保管。
+Research snapshots are received as the attachment `peach-library-taste.json.gz` in the Sentry research project, and each one also produces an event. Within the receiving service's retention period, the maintainer downloads the attachments and imports them into a private archive; the downloaded source copies are managed separately, and both summaries and the archive are kept as private research material.
 
-`scripts/research_archive.py --archive <私有目录>` 操作归档目录里的 `archive.sqlite3`：
+`scripts/research_archive.py --archive <private directory>` operates on `archive.sqlite3` in the archive directory:
 
-| 子命令 | 作用 |
+| Subcommand | Effect |
 | --- | --- |
-| `import <附件> --received-at <接收时间> --research-instance <事件标签>` | 校验并导入原始 gzip。接收时间须带时区，研究实例取自对应事件的标签；没有实例的附件按内容摘要独立计样本。每个实例每周保留最新接收的一份，重复导入幂等 |
-| `summary` | 把每个实例最新一周的作品持有、评分分布、偏好分组与覆盖分母写入归档目录的 `summary.json`；无实例样本独立汇总；程序版本取自 `payload.peach`。导入、更新或删除后旧汇总失效，需重新导出 |
-| `delete-instance <研究实例>` | 预演删除该实例全部周快照，加 `--apply` 执行 |
-| `prune --retention-days <天数>` | 预演按接收时间清理到期快照（默认 30 天），加 `--apply` 执行 |
+| `import <attachment> --received-at <receive time> --research-instance <event tag>` | Validates and imports the original gzip. The receive time must include a time zone, and the research instance comes from the corresponding event's tag; attachments without an instance count as independent samples by content digest. For each instance, only the most recently received copy per week is kept, and repeated imports are idempotent |
+| `summary` | Writes each instance's latest week of work ownership, rating distribution, preference groups, and coverage denominators to `summary.json` in the archive directory; samples without an instance are summarized separately; the program version comes from `payload.peach`. After imports, updates, or deletions, the old summary is stale and needs to be exported again |
+| `delete-instance <research instance>` | Dry-runs deleting all weekly snapshots of the instance; add `--apply` to execute |
+| `prune --retention-days <days>` | Dry-runs cleaning up expired snapshots by receive time (30 days by default); add `--apply` to execute |
 
-分析口径：
+Analysis rules:
 
-- 按 `period` 分开汇总作品持有率、评分分布、人物及系列偏好和手动标签。每份快照每部作品只贡献一次持有。
-- 实体的 `favorite` 表示主动收藏，`collected` 表示持有相关作品，两者不能混用。
-- 评分以有效评分人数或数量作分母，不能把未评分当作 0 分，也不能把文件数当用户数。
-- 每周快照是累计状态，不能跨周累加成新增收藏或播放。
-- 可以按随机研究标识关联同一授权期的快照和联系日志，但实例数不是人数，也不覆盖未同意或长期未联系的安装。
-- 只有明确收到关闭状态才计为已关闭；离线、卸载、网络失败与未取得回执都不能推断关闭。展示最近联系时间和未知状态，不能用收到的事件数冒充当前开启的用户数。
-- 空快照不进入样本；结果只代表自愿参与的样本，发布时须说明这一筛选口径、安装覆盖与选择偏差。
+- Summarize work ownership rates, rating distributions, person and series preferences, and manual tags separately by `period`. Each snapshot contributes ownership of each work only once.
+- An entity's `favorite` means an active favorite, while `collected` means owning related works; the two must not be mixed.
+- Ratings use the number of valid raters or ratings as the denominator; unrated items must not be treated as 0, and file counts must not be treated as user counts.
+- Weekly snapshots are cumulative states and can't be added up across weeks as new favorites or plays.
+- Snapshots and contact logs from the same authorization period can be linked by the random research identifier, but instance counts aren't people counts, and they don't cover installs that didn't consent or haven't made contact for a long time.
+- Only an explicitly received off state counts as turned off; being offline, uninstalled, a network failure, or a receipt that wasn't obtained can't be taken to mean it's turned off. Show the most recent contact time and unknown states, and don't pass off the number of received events as the number of users who currently have it on.
+- Empty snapshots don't enter the sample; results represent only the voluntarily participating sample, and publications must state this filtering rule, install coverage, and selection bias.
 
-公开资料贡献附件 `peach-seed-contributions.json.gz` 的收件与复核见[资料包发布](SEED_RELEASE.md)。
+For receiving and reviewing the public data contribution attachment `peach-seed-contributions.json.gz`, see [Releasing data packs](SEED_RELEASE.md).
 
-## 反馈接收
+## Receiving feedback
 
-应用内反馈优先发到 Sentry 用户反馈，使用错误项目的 DSN。部署方可以为运行 Peach 的进程另外配置下面两组环境变量。
+In-app feedback goes to Sentry user feedback first, using the error project's DSN. Deployers can additionally configure the two groups of environment variables below for the process that runs Peach.
 
-### Cloudflare R2 备份
+### Cloudflare R2 backup
 
-| 变量 | 用途 |
+| Variable | Purpose |
 | --- | --- |
-| `PEACH_FEEDBACK_R2_ENDPOINT` | Cloudflare R2 的 S3 API HTTPS 地址 |
-| `PEACH_FEEDBACK_R2_BUCKET` | 私有反馈桶的名称 |
-| `PEACH_FEEDBACK_R2_ACCESS_KEY_ID` | 专用 R2 API Access Key ID |
-| `PEACH_FEEDBACK_R2_SECRET_ACCESS_KEY` | 对应的 Secret Access Key |
+| `PEACH_FEEDBACK_R2_ENDPOINT` | The HTTPS address of Cloudflare R2's S3 API |
+| `PEACH_FEEDBACK_R2_BUCKET` | The name of the private feedback bucket |
+| `PEACH_FEEDBACK_R2_ACCESS_KEY_ID` | A dedicated R2 API Access Key ID |
+| `PEACH_FEEDBACK_R2_SECRET_ACCESS_KEY` | The corresponding Secret Access Key |
 
-- 使用只能读写反馈桶的 [R2 对象读写凭据](https://developers.cloudflare.com/r2/api/tokens/)，由部署方在服务端注入。
-- 四项齐全时，Sentry 未配置或明确拒收的反馈以 `feedback/<反馈编号>.zip` 保存在桶里，包括 `feedback.json` 和图片，可从 Cloudflare 控制台下载。
-- 接收结果未知时，Peach 返回未确认状态，不会自动向两个目的地重复投递。
+- Use [R2 object read/write credentials](https://developers.cloudflare.com/r2/api/tokens/) that can only read and write the feedback bucket, injected on the server side by the deployer.
+- When all four are set, feedback that Sentry isn't configured for or explicitly refuses is saved in the bucket as `feedback/<feedback number>.zip`, including `feedback.json` and images, and can be downloaded from the Cloudflare dashboard.
+- When the receiving result is unknown, Peach returns an unconfirmed status and doesn't automatically deliver to both destinations again.
 
-### 代发 GitHub Issue
+### Posting GitHub issues on behalf of users
 
-1. 把 GitHub App 安装到 `peach-mitao/peach`，授予 Issues 写入权限；要同步图片，再授予 Contents 写入权限。
-2. 在服务端配置：
+1. Install the GitHub App on `peach-mitao/peach` and grant it Issues write permission; to sync images, also grant Contents write permission.
+2. Configure on the server side:
 
-| 变量 | 用途 |
+| Variable | Purpose |
 | --- | --- |
-| `PEACH_FEEDBACK_GITHUB_APP_ID` | GitHub App 的数字 ID |
-| `PEACH_FEEDBACK_GITHUB_INSTALLATION_ID` | 此仓库对应的 App 安装 ID |
-| `PEACH_FEEDBACK_GITHUB_PRIVATE_KEY_FILE` | 服务端可读的 PEM 私钥文件路径 |
+| `PEACH_FEEDBACK_GITHUB_APP_ID` | The GitHub App's numeric ID |
+| `PEACH_FEEDBACK_GITHUB_INSTALLATION_ID` | The App installation ID for this repository |
+| `PEACH_FEEDBACK_GITHUB_PRIVATE_KEY_FILE` | Path to a PEM private key file readable by the server |
 
-- Peach 用私钥换取只限目标仓库的短期安装令牌，以 App 自己的身份创建 Issue，用户无需登录 GitHub。也可以改用 `PEACH_FEEDBACK_GITHUB_TOKEN`，需要同样的仓库权限。
-- 用户单独勾选公开的图片写入独立的 `peach-feedback-screenshots` 分支（首次上传时创建），再以 Issue 评论里的图片显示。源代码、构建和部署工作流只应接收指定的代码分支。公开图片会进入 Git 历史。
-- 未配置代发或发布失败时，回执显示未同步。Issue 已创建但图片同步未确认时，回执保留 Issue 链接和图片下载入口。
+- Peach exchanges the private key for a short-lived installation token limited to the target repository and creates the issue under the App's own identity, so users don't need to sign in to GitHub. You can also use `PEACH_FEEDBACK_GITHUB_TOKEN` instead, which needs the same repository permissions.
+- Images the user separately chooses to make public are written to a dedicated `peach-feedback-screenshots` branch (created on the first upload) and then shown as images in an issue comment. Source code, build, and deployment workflows should accept only the designated code branches. Public images enter Git history.
+- When posting isn't configured or publishing fails, the receipt shows that it wasn't synced. When the issue was created but the image sync isn't confirmed, the receipt keeps the issue link and the image download entry.

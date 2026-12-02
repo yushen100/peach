@@ -1,168 +1,113 @@
-# ADR-0019：站点追更连接器与变体分组
+<!-- translated-from: docs/zh-CN/adr/0019-site-follow-connectors-and-variant-grouping.md sha256:8d334a40a08e -->
 
-- 状态：已采纳
-- 日期：2026-08-25
-- 取代：[ADR-0007](0007-online-follow-feed-adapter.md)（站点连接器取代 `FeedAdapter` 的实现选择；只在显式调用时联网、条件请求、候选带出处等边界原则由连接器继承）
-- 被修订：[ADR-0096](0096-follow-authors-as-creators.md)（作者别名一节：关注作者落成创作者实体）
-- 被修订：[ADR-0046](0046-follow-booru-bursts-fold-into-one-work.md)（放宽「booru 条目只靠 `group_hint` 合并」）
+# ADR-0019: Site follow connectors and variant grouping
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0019-site-follow-connectors-and-variant-grouping.md)
 
-ADR-0007 定下第一类追更连接器复用 RSS/Atom，并把「只发现候选、不写真相」立成边界。
-真正要追的七个来源里，**没有一个提供可用的 RSS/Atom**：f95zone 的
-`/threads/{id}/index.rss` 实测返回 `The requested page cannot be represented in this
-format.`，其余站点根本没有 feed 入口。继续等 feed 等于这条能力永远不落地。
+- Status: Accepted
+- Date: 2026-08-25
+- Supersedes: [ADR-0007](0007-online-follow-feed-adapter.md) (site connectors replace the implementation choice of `FeedAdapter`; boundary principles such as going online only on explicit calls, conditional requests, and candidates carrying their provenance are inherited by the connectors)
+- Revised by: [ADR-0096](0096-follow-authors-as-creators.md) (the author aliases section: followed authors land as creator entities)
+- Revised by: [ADR-0046](0046-follow-booru-bursts-fold-into-one-work.md) (relaxes "booru entries merge only through `group_hint`")
 
-同时，只把抓到的条目按时间平铺是不够的：实测 rule34video 上 LazyProcrastinator 的
-24 条记录里，`Fiona - Paizuri` 与 `Fiona - Paizuri (Nude)` 是同一个作品的两个版本，
-f95 线程的 9 条回复是同一个作品的历次动态，同一作品还会同时出现在 rule34video 和
-rule34.xxx 上。不区分这三种关系，界面就只是一堆重复条目。
+## Context
 
-## 决策
+ADR-0007 decided that the first kind of follow connector would reuse RSS/Atom, and set "only discover candidates, never write truth" as a boundary. Of the seven sources we actually want to follow, **not one provides a usable RSS/Atom feed**: f95zone's `/threads/{id}/index.rss` returned `The requested page cannot be represented in this
+format.` in testing, and the other sites have no feed entry point at all. Continuing to wait for feeds would mean this capability never lands.
 
-### 来源接入
+At the same time, just laying out the scraped entries by time isn't enough: in testing, among LazyProcrastinator's 24 entries on rule34video, `Fiona - Paizuri` and `Fiona - Paizuri (Nude)` are two versions of the same work, the 9 replies in an f95 thread are successive updates of the same work, and the same work also appears on both rule34video and rule34.xxx. Without distinguishing these three relationships, the interface is just a pile of duplicate entries.
 
-- 每个站点一个连接器，共用 `FollowCandidate` DTO 与 `_BaseConnector` 的超时、有界读取、
-  条件请求和状态判定。站点专用选择器留在各自的连接器里，**不塞进通用 feed adapter**
-  （ADR-0007 已否决那条路）。
-- 联网只在显式调用时发生：CLI 的 `peach follow check` 和 Web 的
-  `POST /api/follow/check`。服务启动、健康检查、普通浏览和首页「换一批」都不联网。
-- **不求解任何机器人质询。** rule34.xxx 网页版挂着 Cloudflare Turnstile，因此只走官方
-  dapi 并要求账号自己的 API key；simpcity.cr 前面是 DDoS-Guard，2026-09-08 实测它对标准
-  桌面 UA 不出质询，帖子页 403 是站点「游客不可读帖」的规则，所以连接器要求用户自己的
-  登录 cookie，cookie 失效就原样报 403，不换指纹、不解质询。FANBOX 公开 `post.info`
-  是一个有证据的窄例外：
-  普通 HTTPX 与地址栏会返回 403 或 `general_error`，而同一公开请求携带用户自己的可选
-  Cookie 并保留 Firefox TLS/HTTP2 特征可得到原始 JSON。它不执行浏览器脚本、不解质询、
-  不登录，也仍只收 `feeRequired=0`、`isRestricted=false` 的免费帖子。
-- 凭据从 `peach-data/secrets/follow/<provider>.json` 读，只进请求头或查询参数，
-  **绝不进快照、日志、`request_url` 或 ledger**。dapi 只接受查询参数，因此记录下来的是
-  脱敏副本。
-- 官方免费渠道是一等来源：FANBOX 走公开 `post.listCreator` 且只收 `feeRequired=0`、
-  `isRestricted=false` 的帖子；SubscribeStar 与 Patreon 只读官网公开创作者页，不登录、
-  不穿过付费墙。Patreon 的正式 posts API 需要创作者 OAuth scope，因此不能拿它读取任意
-  外部作者，公开页解析是有意的边界。
-- `follow_source.enabled` 由来源行左侧的渠道复选框维护；「检查全部」只读取启用来源。
-  关闭渠道不删除来源或既有条目。
+## Decision
 
-### 作者别名
+### Source integration
 
-- 官方主页抓取结果只有一个明确作者名时，将该显示名与主页账号作为有出处的别名自动写入；
-  不覆盖已有映射，尤其不覆盖人工作决定。没有这条官方身份链时，平台账号名仍只做保守检测：
-  规范化名称存在包含关系时产生建议，用户确认后才写入 `follow_author_alias`。
-  自动与人工别名只改变关注页作者归组；作者落成 `creator` 实体的规则见 ADR-0096。
-- 用户可删除别名，来源立即恢复为独立作者组。全局实体已经绑定时仍以实体 id 优先。
+- One connector per site, sharing the `FollowCandidate` DTO and `_BaseConnector`'s timeout, bounded reads, conditional requests, and status decisions. Site-specific selectors stay in their own connectors and **aren't stuffed into the generic feed adapter** (ADR-0007 already rejected that path).
+- Going online only happens on explicit calls: the CLI's `peach follow check` and the web's `POST /api/follow/check`. Service startup, health checks, ordinary browsing, and the home page's "Shuffle" never go online.
+- **No bot challenges are solved.** The rule34.xxx website sits behind Cloudflare Turnstile, so only the official dapi is used, and it requires the account's own API key. simpcity.cr is fronted by DDoS-Guard; testing on 2026-09-08 showed that it issues no challenge to a standard desktop UA, and the 403 on thread pages is the site's "guests can't read threads" rule, so the connector requires the user's own sign-in cookie, and when the cookie expires it reports the 403 as is, without changing fingerprints or solving challenges. FANBOX's public `post.info` is a narrow exception backed by evidence: plain HTTPX and the address bar get 403 or `general_error`, while the same public request carrying the user's own optional cookie and keeping Firefox's TLS/HTTP2 characteristics gets the raw JSON. It doesn't run browser scripts, solve challenges, or sign in, and it still only collects free posts with `feeRequired=0` and `isRestricted=false`.
+- Credentials are read from `peach-data/secrets/follow/<provider>.json` and only go into request headers or query parameters; **they never go into snapshots, logs, `request_url`, or the ledger**. dapi only accepts query parameters, so what gets recorded is a redacted copy.
+- Official free channels are first-class sources: FANBOX uses the public `post.listCreator` and only collects posts with `feeRequired=0` and `isRestricted=false`; SubscribeStar and Patreon only read the public creator pages on their official sites, without signing in or getting past the paywall. Patreon's official posts API requires a creator OAuth scope, so it can't be used to read arbitrary external authors; parsing the public page is a deliberate boundary.
+- `follow_source.enabled` is maintained by the channel checkbox on the left of the source row; "Check all" only reads enabled sources. Turning off a channel doesn't delete the source or existing entries.
 
-### 变体分组
+### Author aliases
 
-条目之间只有三种关系，判据各不相同：
+- When the official home page scraping result has exactly one clear author name, that display name and the home page account are written automatically as aliases with provenance; existing mappings aren't overwritten, especially not manual decisions. Without this official identity chain, platform account names still only get conservative detection: when normalized names contain one another, a suggestion is produced, and it's written to `follow_author_alias` only after the user confirms. Automatic and manual aliases only change author grouping on the follow page; for the rules on authors landing as `creator` entities, see ADR-0096.
+- The user can delete an alias, and the source immediately goes back to being its own author group. When a global entity is already bound, the entity id still takes priority.
 
-| 关系 | 判据 | 例子 |
+### Variant grouping
+
+There are only three kinds of relationships between entries, each with its own criterion:
+
+| Relationship | Criterion | Example |
 | --- | --- | --- |
-| 同作品的另一版本（alt/WIP） | 标题里的变体标记 | `Fiona - Paizuri (Nude)` |
-| 同作品的另一次动态 | 来源语义为 `release` | f95 线程的 9 条回复 |
-| 跨站的同一作品 | 归一化标题相同、来源不同 | rule34video ↔ rule34.xxx |
+| Another version of the same work (alt/WIP) | A variant marker in the title | `Fiona - Paizuri (Nude)` |
+| Another update of the same work | The source's semantics is `release` | The 9 replies in an f95 thread |
+| The same work across sites | Same normalized title, different sources | rule34video ↔ rule34.xxx |
 
-- `semantics` 区分两类来源：`work`（rule34、kemono：每条是独立作品，`v2` 判为 alt）
-  与 `release`（f95、simpcity：每条是同一作品的一次发布，版本从标题摘出并排除在分组键外）。
-- 来源自己声明的关系优先于标题判据。`group_hint` 是一个**全局字符串**，同一个值的条目
-  归为一组，**跨站点成立**：rule34.xxx 从 `source` 归一出的 `fanbox:12304831`，与 kemono
-  上同一帖子的键完全相同，同一个作品在两个站上因此精确合并，不必靠标题去猜。booru 的
-  父子帖也走这条：父帖用自己的 id、子帖用 `parent_id`，拼出来是同一个键。
-- **booru 没有标题，标签拼出来的标签不是名字。** 这类候选带 `title_is_name=False`，
-  `release_key` 附上 `external_id` 使其各自成组，只允许 `group_hint` 合并，否则同一作者
-  标签相似的两个作品会被并掉。没有出处的连发帖按角色、时间与标签重合度归组，见 ADR-0046。
-- 判据保守，宁可少合并：括号只在命中已知标记、创作者别名或版本模式时才剥离；标题末尾的
-  裸数字算作品序号而不是版本；`work` 语义下同一来源出现两个都没有变体标记的 main 就整组
-  按 `external_id` 拆开。
+- `semantics` distinguishes two kinds of sources: `work` (rule34, kemono: each entry is a separate work, and `v2` is judged alt) and `release` (f95, simpcity: each entry is one release of the same work; the version is extracted from the title and excluded from the grouping key).
+- Relationships declared by the source itself take priority over title criteria. `group_hint` is a **global string**; entries with the same value form one group, and **this holds across sites**: the `fanbox:12304831` that rule34.xxx normalizes from `source` is exactly the same key as the one for the same post on kemono, so the same work on the two sites merges precisely without guessing from titles. booru parent and child posts also go this way: the parent post uses its own id and the child posts use `parent_id`, which produces the same key.
+- **booru has no titles, and a label assembled from tags isn't a name.** These candidates carry `title_is_name=False`, and `release_key` has the `external_id` appended so that each forms its own group and only `group_hint` can merge them; otherwise two works by the same author with similar tags would be merged. Bursts of posts without provenance are grouped by character, time, and tag overlap; see ADR-0046.
+- The criteria are conservative and prefer merging too little: brackets are stripped only when they match a known marker, a creator alias, or a version pattern; a bare number at the end of a title counts as the work's sequence number, not a version; under `work` semantics, if the same source has two mains that both lack variant markers, the whole group is split apart by `external_id`.
 
-### 精度与凭据要照实说
+### Report precision and credentials truthfully
 
-- rule34video 列表页只给「1 周前」。换算值写成 `published_precision='approximate'`，
-  界面显示为「约 …」，**不冒充站点给出的精确发布时间**。
-- f95zone 的发现不需要 cookies（实测 `/threads/{id}/latest` 无凭据完整返回回复正文与
-  外链），但取媒体需要：附件和 `masked` 跳转都要会话，正文里就写着
-  `You must be registered to see the links`。候选因此带 `media_needs_credential`，
-  下载动作必须先看这个标志，不能拿 403 的附件冒充「已保存」。
+- The rule34video list page only gives "1 week ago". The converted value is written as `published_precision='approximate'` and shown in the interface as "About …"; it **doesn't pose as an exact publication time given by the site**.
+- f95zone discovery doesn't need cookies (in testing, `/threads/{id}/latest` returned the full reply text and external links without credentials), but fetching media does: attachments and `masked` redirects both require a session, and the post body says `You must be registered to see the links`. Candidates therefore carry `media_needs_credential`; the download action must check this flag first and can't pass off a 403 attachment as "Saved".
 
-### 写入边界
+### Write boundary
 
-`follow_item` 的 `status` 停在 `new`/`seen` 时不影响任何 asset。只有
-`save_asset(confirm=True)` 写真相，且只 INSERT 一条 `location='online'` 的新 asset 并
-回填 `asset_id`，不改写既有真相字段，也不下载媒体。重复抓到不覆盖用户已经做过的判断。
+While a `follow_item`'s `status` stays at `new`/`seen`, it doesn't affect any asset. Only `save_asset(confirm=True)` writes truth, and it only INSERTs one new asset with `location='online'` and back-fills `asset_id`; it doesn't rewrite existing source-of-truth fields or download media. Scraping the same thing again doesn't overwrite judgments the user has already made.
 
-## 站点实测证据（2026-08-25）
+## Site test evidence (2026-08-25)
 
-按 `peach-reference-evidence` 登记。全部为当日实测的一次性抓取结论，站点改版后需重新取证。
+Registered following `peach-reference-evidence`. All of these are one-off scraping conclusions tested that day; evidence must be gathered again after a site redesign.
 
-| 来源 | 入口 | 凭据 | 结论 |
+| Source | Entry point | Credentials | Conclusion |
 | --- | --- | --- | --- |
-| kemono.cr / coomer.st / pawchive.pw | `/api/v1/{service}/user/{id}/posts` | 无 | 默认 `Accept` 回 403，响应体写明抓取应带 `Accept: text/css`；kemono 回 `{"posts": […]}`，pawchive 回裸列表 |
-| rule34video.com | `/models/{slug}/` | 无 | KVS 引擎无公开 API；`.time` 是时长、`.added` 是相对提交时间、`[data-preview]` 是预览片 |
-| rule34.xxx | `https://api.rule34.xxx/index.php?page=dapi&s=post&q=index` | user_id + api_key | 网页版挂 Turnstile；无 key 时 API 返回 `Missing authentication`。**2026-08-26 用真实 key 复核**（见下） |
-| f95zone.to | `/threads/{id}/latest` + `latest_alpha/latest_data.php` | 发现不需要，取媒体需要 | 主贴版本号滞后于回复；`index.rss` 返回「无法以该格式呈现」；`h1.p-title-value` 去掉 `.label` 才是线程标题 |
-| simpcity.cr | `/threads/{id}/` 取分页导航，再读 `page-N` | 必需登录 cookie | 2026-09-08 实测：无 cookie 时首页、版块、登录页 200，帖子页 403「You don't have access to this page」；带 cookie 帖子页 200 且 `data-logged-in="true"`。`/latest` 与纯数字线程地址都会 30x 到带 slug 的规范地址，HTTPX 跟随重定向会丢显式 `Cookie` 头，所以传输层自己跟同源重定向。图片是 `img.bbImage`（`data-url` 原图、`src` 缩略图），分页在 `.pageNav-page a[href]` |
-| fanbox.cc | `api.fanbox.cc/post.listCreator` + `post.info` | 详情可选用户 Cookie | 2026-08-27 实测列表 JSON 给出 `feeRequired`、`isRestricted`、标题、时间和封面；2026-08-28 复核详情需要 Firefox 传输特征，InitialA 的 10 条列表样本均为免费公开 |
-| subscribestar.adult | `/{creator}` | 无 | 2026-08-27 实测公开 HTML 含 `div.post[data-id]`、帖子链接、标题和时间；InitialA 页面明确声明内容公开免费 |
-| patreon.com | `/cw/{creator}` | 无 | 2026-08-27 实测公开页服务端渲染最新帖子卡片；官方 posts API 需 `campaigns.posts` OAuth scope |
+| kemono.cr / coomer.st / pawchive.pw | `/api/v1/{service}/user/{id}/posts` | None | The default `Accept` returns 403, and the response body states that scraping should send `Accept: text/css`; kemono returns `{"posts": […]}`, pawchive returns a bare list |
+| rule34video.com | `/models/{slug}/` | None | The KVS engine has no public API; `.time` is the duration, `.added` is the relative submission time, and `[data-preview]` is the preview clip |
+| rule34.xxx | `https://api.rule34.xxx/index.php?page=dapi&s=post&q=index` | user_id + api_key | The website is behind Turnstile; without a key the API returns `Missing authentication`. **Re-checked with a real key on 2026-08-26** (see below) |
+| f95zone.to | `/threads/{id}/latest` + `latest_alpha/latest_data.php` | Not needed for discovery, needed for media | The version number in the opening post lags behind the replies; `index.rss` returns "cannot be represented in this format"; the thread title is `h1.p-title-value` with `.label` removed |
+| simpcity.cr | `/threads/{id}/` for the page navigation, then read `page-N` | Sign-in cookie required | Tested on 2026-09-08: without a cookie, the home page, forums, and sign-in page return 200, and thread pages return 403 "You don't have access to this page"; with a cookie, thread pages return 200 with `data-logged-in="true"`. Both `/latest` and purely numeric thread URLs 30x-redirect to the canonical URL with a slug, and HTTPX drops the explicit `Cookie` header when following redirects, so the transport layer follows same-origin redirects itself. Images are `img.bbImage` (`data-url` for the original, `src` for the thumbnail), and pagination is in `.pageNav-page a[href]` |
+| fanbox.cc | `api.fanbox.cc/post.listCreator` + `post.info` | Optional user cookie for details | Tested on 2026-08-27: the list JSON gives `feeRequired`, `isRestricted`, title, time, and cover; re-checked on 2026-08-28 that details need Firefox transport characteristics; all 10 list samples from InitialA were free and public |
+| subscribestar.adult | `/{creator}` | None | Tested on 2026-08-27: the public HTML contains `div.post[data-id]`, post links, titles, and times; InitialA's page explicitly states that the content is public and free |
+| patreon.com | `/cw/{creator}` | None | Tested on 2026-08-27: the public page server-renders the latest post cards; the official posts API needs the `campaigns.posts` OAuth scope |
 
-### rule34.xxx 的真实响应（2026-08-26，用账号 API key 实测）
+### Real rule34.xxx responses (2026-08-26, tested with the account's API key)
 
-这一段推翻了先前按公开文档写下的两个判断。文档只列了参数，没列响应，当时标为**未取得**，
-拿到 key 之后逐条核对，字段名全部对上（顶层是裸列表，不是 `{"post": […]}`），但内容不是
-文档能看出来的：
+This section overturns two judgments previously written from the public documentation. The documentation only listed the parameters, not the responses, so they were marked **not obtained** at the time. After getting a key, every item was checked: the field names all matched (the top level is a bare list, not `{"post": […]}`), but the content wasn't what the documentation suggested:
 
-| 实测 | 原实现的错误 |
+| Observed | What the original implementation got wrong |
 | --- | --- |
-| `image` **15/15 都是 32 位十六进制哈希** | 拿文件名当标题 → 标题是乱码，且每条 `release_key` 唯一，永远分不了组 |
-| `parent_id` **15/15 都是 0** | 指望它承担变体分组 → 这个创作者下拿不到任何信号 |
-| `source` **13/15 有值**，其中 6 条指向同一个 fanbox 帖 | 只存进 `extra` 没有使用 |
+| `image` **is a 32-character hexadecimal hash in 15/15** | Used the file name as the title → the titles were garbage, and every `release_key` was unique, so nothing could ever be grouped |
+| `parent_id` **is 0 in 15/15** | Relied on it for variant grouping → no signal at all for this creator |
+| `source` **has a value in 13/15**, 6 of which point to the same fanbox post | Only stored in `extra` and never used |
 
-因此改为：哈希文件名退回用标签拼可读标签并声明 `title_is_name=False`；分组键优先取
-`source` 归一后的跨站键，取不到才退回站内父帖链。同一个 fanbox 帖在 `source` 里有两种
-写法（`lazyprocrast.fanbox.cc/posts/12304831` 与 `www.fanbox.cc/@lazyprocrast/posts/12304831`），
-必须归一到同一个键；而那串数字正是 kemono 上同一帖子的 post id，两侧因此落在同一个
-命名空间里。实测 12 条候选中 6 条收敛成 `fanbox:12304831`：一个 fanbox 帖在 rule34.xxx
-上被切成了 6 段。
+So the implementation changed: hash file names fall back to a readable label assembled from tags and declare `title_is_name=False`; the grouping key first takes the cross-site key normalized from `source`, and only falls back to the on-site parent post chain when that isn't available. The same fanbox post is written two ways in `source` (`lazyprocrast.fanbox.cc/posts/12304831` and `www.fanbox.cc/@lazyprocrast/posts/12304831`), and both must normalize to the same key; that number is exactly the post id of the same post on kemono, so both sides land in the same namespace. In testing, 6 of 12 candidates converged on `fanbox:12304831`: one fanbox post had been cut into 6 parts on rule34.xxx.
 
-lazyp 的跨站身份链已核实：ledger `entity` 6405 `LazyProcrast` ← pixiv 用户 30917150
-← kemono `fanbox/30917150` `LazyProcrastinator`；rule34video `/models/lazyprocrastinator/`；
-f95zone 线程 50685，`creator` 字段写作 `LazyProcrastinator/LazyProcrast`。
-同一个人在 rule34video 上就有 `[Lazyprocrastinator]`、`(Lazyprocastinator)`、
-`[LazyProcrast]` 三种拼法，所以别名剥离必须模糊匹配。
+lazyp's cross-site identity chain has been verified: ledger `entity` 6405 `LazyProcrast` ← pixiv user 30917150 ← kemono `fanbox/30917150` `LazyProcrastinator`; rule34video `/models/lazyprocrastinator/`; f95zone thread 50685, with the `creator` field written as `LazyProcrastinator/LazyProcrast`. The same person has three spellings on rule34video alone: `[Lazyprocrastinator]`, `(Lazyprocastinator)`, and `[LazyProcrast]`, so alias stripping must use fuzzy matching.
 
-### 站点表补记（2026-08-29）
+### Site table addendum (2026-08-29)
 
-上表为 2026-08-25 的初始实测；其后接入的内容按当前 [docs/REUSE.md](../dev/FOLLOWS.md#从哪些来源读更新)「已定型的产品行为」补齐，
-连接器细节以 `follow_sources.py`／`follow_providers.py` 登记为准：
+The table above is the initial testing from 2026-08-25; content integrated afterwards is filled in according to "Settled product behavior" in the current [docs/REUSE.md](../dev/FOLLOWS.md#where-updates-come-from), and connector details follow the registrations in `follow_sources.py`/`follow_providers.py`:
 
-| 来源 | 入口 | 凭据 | 结论 |
+| Source | Entry point | Credentials | Conclusion |
 | --- | --- | --- | --- |
-| rule34.paheal.net | `/post/list/{tag}/{page}` 标签页，详情 `/post/view/{id}` | 无 | 标签页解析缩略图网格，详情页补齐原始出处用于精确跨站去重；ref 是单个标签，深链形如 `/post/view/7428820#search=InitialA`。视频封面按需抽帧生成，不预先探测（0.7.9） |
+| rule34.paheal.net | Tag pages `/post/list/{tag}/{page}`, details `/post/view/{id}` | None | Tag pages are parsed as a thumbnail grid, and the detail page fills in the original source for exact cross-site deduplication; the ref is a single tag, and deep links look like `/post/view/7428820#search=InitialA`. Video covers are generated by frame sampling on demand, without probing in advance (0.7.9) |
 
-Gofile 不是追更来源而是媒体来源（`follow_providers` 中 `source_url=None`，只出现在界面）：
-FANBOX 与 f95zone 正文里的 `gofile.io` 文件夹链接，用用户自己的 GoFile Premium API token
-（`secrets/follow/gofile.json`）经 `api.gofile.io/contents/{id}` 展开成媒体项；token 只进
-Bearer 头，不进 URL、候选或快照。
+Gofile isn't a follow source but a media source (`source_url=None` in `follow_providers`; it only appears in the interface): `gofile.io` folder links in FANBOX and f95zone post bodies are expanded into media items through `api.gofile.io/contents/{id}` using the user's own GoFile Premium API token (`secrets/follow/gofile.json`); the token only goes into the Bearer header, never into URLs, candidates, or snapshots.
 
-## 拒绝方案
+## Rejected alternatives
 
-- 求解 Turnstile / DDoS-Guard 质询，或用无头浏览器执行验证脚本。
-- 把站点专用 HTML 规则塞进 `FeedAdapter`。
-- 抓取结果直接写 ledger 真相字段或自动升级为 `approved`。
-- 靠标题相似度做跨站合并的模糊匹配：两个作品并成一张卡片比多出一张卡片糟糕得多，
-  所以只在归一化标题**完全相同**时才判为同一作品。同一作者名下的受限放宽见 ADR-0028。
-- 用相对时间换算值冒充精确发布时间。
+- Solving Turnstile / DDoS-Guard challenges, or running verification scripts in a headless browser.
+- Stuffing site-specific HTML rules into `FeedAdapter`.
+- Writing scraping results directly into ledger source-of-truth fields or automatically promoting them to `approved`.
+- Fuzzy matching on title similarity for cross-site merging: two works merged into one card is much worse than one extra card, so two entries are judged the same work only when their normalized titles are **exactly the same**. For the limited relaxation under the same author, see ADR-0028.
+- Passing off values converted from relative times as exact publication times.
 
-## 后果
+## Consequences
 
-七个来源里五个可用、一个需要用户的 API key、一个被机器人验证挡住并如实标记。追更从
-「有 adapter 但没有源」变成可以逐日使用的界面。代价是每个站点的 HTML/JSON 结构成了
-Peach 的维护面：连接器解析不出任何条目时一律报错而不是报「本次没有更新」，站点改版
-因此会立刻暴露，而不是静默变成一个永远没有新内容的追更页。
+Of the seven sources, five are usable, one needs the user's API key, and one is blocked by bot verification and marked as such. Follow updates go from "there's an adapter but no sources" to an interface that can be used day to day. The cost is that each site's HTML/JSON structure becomes part of Peach's maintenance surface: when a connector can't parse any entries it always reports an error rather than "no updates this time", so a site redesign is exposed immediately instead of silently turning into a follow page that never has anything new.
 
-## 修订：命令行入口退役（2026-09-08）
+## Revision: the command-line entry point is retired (2026-09-08)
 
-`peach follow` 子命令删除。Web 的 `/follow-manage` 与 `POST /api/follow/check` 已覆盖
-登记、检查、复核与保存的全部动作，用户确认终端里不再使用；CLI 的 `--semantics`
-还能写出与连接器矛盾的行。「联网只在显式调用时发生」的边界不变，只是入口只剩 Web。
+The `peach follow` subcommand is deleted. The web's `/follow-manage` and `POST /api/follow/check` already cover all the actions of registering, checking, reviewing, and saving, and the user confirmed they no longer use it from the terminal; the CLI's `--semantics` could also write rows that contradicted the connectors. The boundary "going online only happens on explicit calls" is unchanged; only the web entry point remains.

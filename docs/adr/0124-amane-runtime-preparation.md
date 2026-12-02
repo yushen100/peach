@@ -1,23 +1,27 @@
-# ADR-0124：amane 独立运行环境与自动准备
+<!-- translated-from: docs/zh-CN/adr/0124-amane-runtime-preparation.md sha256:3f9f8ff1bdde -->
 
-- 状态：已采纳
-- 日期：2026-10-23
+# ADR-0124: Separate amane runtime environment with automatic preparation
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0124-amane-runtime-preparation.md)
 
-amane 提供默认来源链中的片商官网、MGStage 等解析能力。全新部署必须取得这一能力，采集任务才能按完整来源链工作。独立运行环境的准备属于 Peach 初始化职责。桌面用户不应额外安装 Python、uv 或 Git。
+- Status: Accepted
+- Date: 2026-10-23
 
-## 决策
+## Context
 
-沿用 ADR-0043 的子进程、固定 revision、独立依赖锁和 Peach 来源结算边界。以下分发与准备方式作为运行环境契约：
+amane provides parsing for maker official sites, MGStage, and others in the default source chain. A fresh deployment must get this capability for collection tasks to work with the complete source chain. Preparing the separate runtime environment is part of Peach's initialization responsibilities. Desktop users shouldn't have to install Python, uv, or Git separately.
 
-1. Windows 与 macOS 制品按桥锁创建独立构建环境，用项目既有 PyInstaller 构建独立桥程序。Docker 在镜像构建阶段预装独立 venv。清单包含完整 revision、amane 版本、程序类型与目录内相对路径，运行时只采用与 Peach 清单匹配的环境。
-2. 源码与 wheel 在首次实际需要 amane 时按锁自动安装，安装目录位于数据目录的工具区。FileLock 串行化并发安装，锁内复查安装结果。完整环境按固定 revision 复用，半安装环境保持未就绪。
-3. 安装下载使用 Peach 代理。直接连接清除子进程环境代理，并显式覆盖 Git 本次调用的代理配置；自定义代理传给 uv 与 Git；跟随环境保留进程设置。错误回执脱敏，不更改用户机器的 Git 配置。
-4. 馆藏采集在逐片联网前准备本趟需要的工具，准备时间独立于单片来源查询预算。准备失败集中记录一次问题，保留依赖该工具的资产范围，其他项目继续处理；用户修复后可重试。仅扫描、本地处理和不包含 amane 的来源链不触发安装。
-5. 首次设置页提供 Peach 代理，保存先于首次扫描和采集。设置页继续允许重新安装固定版本；上游版本只供检查，不自动追随。
-6. 随包保留 GPL 许可证、对应 revision 的完整来源与构建入口。新增制品必须在无网络自检中载入桥运行时和开放站点的解析器；镜像验收使用空数据卷。
+## Decision
 
-## 验证边界
+Keep the subprocess, pinned revision, separate dependency lock, and Peach source settlement boundary of ADR-0043. The following distribution and preparation methods are the runtime environment contract:
 
-临时目录与临时账本覆盖代理继承、并发安装、失败回执、待处理范围及重试。桌面桥构建后执行无网络自检。跨平台制品及 NAS 实机行为分别报告；本机单元测试不能替代目标系统的发行验收。
+1. Windows and macOS artifacts create a separate build environment from the bridge lock and build a standalone bridge program with the project's existing PyInstaller. Docker preinstalls a separate venv during the image build stage. The manifest contains the full revision, the amane version, the program type, and the relative path within the directory, and the runtime only uses an environment that matches the Peach manifest.
+2. Source and wheel installs install automatically from the lock the first time amane is actually needed, into the tools area of the data directory. FileLock serializes concurrent installs, and the install result is rechecked inside the lock. A complete environment is reused by pinned revision, and a half-installed environment stays not ready.
+3. Install downloads use the Peach proxy. A direct connection clears the subprocess's environment proxy and explicitly overrides the proxy configuration for this Git call; a custom proxy is passed to uv and Git; following the environment keeps the process settings. Error receipts are redacted, and the Git configuration on the user's machine isn't changed.
+4. Collection prepares the tools needed for this run before going online for each video, and preparation time is separate from the per-video source query budget. A preparation failure records one consolidated issue and keeps the scope of assets that depend on the tool, while other items continue; after the user fixes it, it can be retried. Scanning only, local processing, and source chains that don't include amane don't trigger installation.
+5. The first-run setup page provides the Peach proxy setting, saved before the first scan and collection. The settings page still allows reinstalling the pinned version; the upstream version is only for checking and isn't followed automatically.
+6. The package keeps the GPL license, the complete source for the corresponding revision, and the build entry point. New artifacts must load the bridge runtime and the open-site parsers in an offline self-test; image acceptance uses an empty data volume.
+
+## Verification boundaries
+
+Temporary directories and temporary ledgers cover proxy inheritance, concurrent installs, failure receipts, the pending scope, and retries. The desktop bridge runs an offline self-test after it's built. Cross-platform artifacts and real NAS behavior are reported separately; local unit tests can't replace release acceptance on the target system.

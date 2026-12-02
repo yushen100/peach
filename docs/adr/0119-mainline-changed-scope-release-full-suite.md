@@ -1,52 +1,56 @@
-# ADR-0119：主线推送按改动选测，版本标签跑三平台全量
+<!-- translated-from: docs/zh-CN/adr/0119-mainline-changed-scope-release-full-suite.md sha256:c38da69438fd -->
 
-- 状态：已采纳
-- 日期：2026-10-24
-- 被修订：[ADR-0121](0121-release-rehearsal-and-atomic-publication.md)（第四条「版本标签流水线：三平台全量是发布门槛」：三平台全量移到版本提交的发布演练里跑，标签流水线只构建和发布）
-- 关系：补充 [ADR-0012](0012-version-and-update-boundary.md)「版本号跟发布走」修订里「Test 没绿绝不打标签」一句：主线 Test 绿表示改动域与平台敏感用例通过，三平台全量改由标签流水线把关，其余照旧
-- 被修订：[ADR-0183](0183-github-only-release-pipeline.md)（GitGud 主线流水线与平台敏感用例清单已删除，基线判定继续供 GitHub 的 Test 使用）
+# ADR-0119: Mainline pushes select tests by change, and version tags run the full suite on three platforms
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0119-mainline-changed-scope-release-full-suite.md)
 
-GitGud 主线每次推送都在 Linux、Windows、macOS 上各跑一遍全量回归。Linux 平台 runner 约 13–20 分钟；Windows 与 macOS 跑在自建的常驻 runner 上，Windows 那台同时是开发机，和本机会话的全量测试抢 CPU 与磁盘，0.48.0 的主线流水线在 Windows 上跑满 1 小时被作业时限杀掉。一天几十次推送，每次都等三份全量，发版要排在这些全量后面。
+- Status: Accepted
+- Date: 2026-10-24
+- Revised by: [ADR-0121](0121-release-rehearsal-and-atomic-publication.md) (point 4, "Version tag pipeline: the full suite on three platforms is the release gate": the full suite on three platforms moves into the release rehearsal of the version commit, and the tag pipeline only builds and publishes)
+- Relations: Supplements the sentence "never tag unless Test is green" in the "the version number follows the release" revision of [ADR-0012](0012-version-and-update-boundary.md): a green mainline Test means the changed domains and platform-sensitive cases passed, while the full suite on three platforms is guarded by the tag pipeline instead; everything else stays the same
+- Revised by: [ADR-0183](0183-github-only-release-pipeline.md) (the GitGud mainline pipeline and the list of platform-sensitive cases have been deleted; the baseline decision continues to serve GitHub's Test)
 
-本机早已按改动选测：`scripts/test_runner.py` 的 `auto` 把改动文件映射到功能域，映射不到任何域、或改到共享测试设施与依赖清单时退回全量。全量证明在本机由集成前的 `auto` 与记录复用承担，CI 再全量重跑一遍，大部分时间花在与本次改动无关的测试上。
+## Context
 
-## 决策
+Every push to the GitGud mainline ran the full regression suite once each on Linux, Windows, and macOS. The Linux platform runner takes about 13–20 minutes; Windows and macOS run on self-hosted resident runners, and the Windows one is also the development machine, competing for CPU and disk with full test runs from local sessions. The 0.48.0 mainline pipeline on Windows ran for the full hour and was killed by the job time limit. With dozens of pushes a day, each waiting for three full runs, releases had to queue behind them.
 
-**一、分支与合并请求流水线：改动域加平台敏感集合。** `verify-linux`、`verify-windows`、`verify-macos` 三个平台用同一口径：先用正式测试入口跑 `auto --base <基线>`，范围是相对上一次已验证主线的改动域，选域与退回全量的规则就是本机 `auto` 的规则；再用 `-Focus` 跑本平台的平台敏感用例。预判会退回全量时只跑一次全量，不再追加平台集合。
+Locally, tests had long been selected by change: `auto` in `scripts/test_runner.py` maps changed files to functional domains and falls back to the full suite when nothing maps to a domain, or when shared test infrastructure or dependency manifests change. Locally, the proof of a full run comes from `auto` before integration plus record reuse; CI then reran the full suite, and most of the time went to tests unrelated to the change.
 
-**二、基线取最近一条成功的主线流水线里、作为本提交祖先的那个提交。** `scripts/ci_scope.py` 匿名读本项目主线的成功流水线（项目公开，作业不带凭据），从新到旧取第一个不是本提交、且 `git merge-base --is-ancestor` 成立的提交。差异用三点号 `base...HEAD`，一次推送多个提交时整段都算进来。上一轮流水线红了，那个提交不会被当成基线，下一次推送会把它的改动一起补测。取不到基线的情形一律退回全量：首次推送、接口不可达、强推后旧提交不再是祖先、克隆里没有那个提交。
+## Decision
 
-**三、平台敏感集合按测试的实际依赖判定。** 只收代码路径按平台分叉、或调用平台专属程序与系统接口的测试；只是在某个平台下拼路径的不收。集合写在 `scripts/ci_scope.py` 的 `PLATFORM_TESTS`：
+**1. Branch and merge request pipelines: changed domains plus the platform-sensitive set.** The three platforms `verify-linux`, `verify-windows`, and `verify-macos` use the same scope: first the official test entry point runs `auto --base <baseline>`, covering the domains changed relative to the last verified mainline, with the same domain selection and full-suite fallback rules as local `auto`; then `-Focus` runs this platform's platform-sensitive cases. When it's predicted to fall back to the full suite, the full suite runs only once, with no extra platform set.
 
-| 平台 | 用例 | 理由 |
+**2. The baseline is the commit in the most recent successful mainline pipeline that is an ancestor of this commit.** `scripts/ci_scope.py` reads the project's successful mainline pipelines anonymously (the project is public, and the job carries no credentials), and takes, from newest to oldest, the first commit that isn't this commit and for which `git merge-base --is-ancestor` holds. The diff uses the three-dot `base...HEAD`, so when one push carries several commits, the whole range counts. If the previous pipeline was red, that commit isn't treated as the baseline, and the next push retests its changes too. Whenever no baseline can be obtained, it falls back to the full suite: the first push, an unreachable API, an old commit that's no longer an ancestor after a force push, or a clone without that commit.
+
+**3. The platform-sensitive set is decided by tests' actual dependencies.** It only includes tests whose code paths fork by platform, or that call platform-specific programs and system APIs; tests that merely build paths on some platform aren't included. The set is written in `PLATFORM_TESTS` in `scripts/ci_scope.py`:
+
+| Platform | Cases | Reason |
 | --- | --- | --- |
-| 三个平台 | `test_platform`、`test_fsutil`、`test_folder_picker`、`test_certs`、`test_auth`、`test_onboarding` | 账本路径换算、文件系统与文件夹选择、证书与 OpenSSL、数据目录权限、首次设置拉起服务 |
-| 三个平台 | `test_media`、`test_media_probe`、`test_frame_capture` | 调用本机 ffmpeg、ffprobe 的进程与参数 |
-| 三个平台 | 浏览器 `setup`、`playback-resume`、`player-v10`、`http-configuration` | 本平台浏览器里的首次设置、播放链、续播与普通 HTTP 来源 |
-| Windows | `test_tray` 与 `test_tray_detached`、`test_tray_diagnostics`、`test_tray_lifecycle`、`test_restart_windows_tray`、`test_process_job` | 托盘、监视器、Job 对象与重启 |
-| Windows | `test_windows_update`、`test_standalone_update`、`test_desktop_installer`、`test_desktop_settings`、`test_data_storage` | 安装、更新、快捷方式 COM 与数据目录迁移 |
-| Windows | `test_interaction`、`test_jobs`、`test_scan`、`test_media_tool_import`，浏览器 `external-playback` | Shell API、盘符路径、PowerShell 导入工具、外部播放器 |
-| macOS | `test_tray`、`test_mount`、`test_netwatch`、`test_mdns`、`test_macos_standalone`、`test_macos_media`，浏览器 `external-playback` | 菜单栏、SMB 挂载与钥匙串、网络变化、Bonjour、独立应用与媒体工具、外部播放器 |
-| Linux | `test_mdns` | 非 macOS 的 mDNS 发布实现 |
+| All three platforms | `test_platform`, `test_fsutil`, `test_folder_picker`, `test_certs`, `test_auth`, `test_onboarding` | Ledger path conversion, the file system and folder picker, certificates and OpenSSL, data directory permissions, first-run setup launching the service |
+| All three platforms | `test_media`, `test_media_probe`, `test_frame_capture` | Processes and arguments that call the local ffmpeg and ffprobe |
+| All three platforms | Browser `setup`, `playback-resume`, `player-v10`, `http-configuration` | First-run setup, the playback chain, resume, and plain HTTP sources in this platform's browser |
+| Windows | `test_tray` with `test_tray_detached`, `test_tray_diagnostics`, `test_tray_lifecycle`, `test_restart_windows_tray`, `test_process_job` | Tray, watchers, Job objects, and restarts |
+| Windows | `test_windows_update`, `test_standalone_update`, `test_desktop_installer`, `test_desktop_settings`, `test_data_storage` | Installation, updates, shortcut COM, and data directory migration |
+| Windows | `test_interaction`, `test_jobs`, `test_scan`, `test_media_tool_import`, browser `external-playback` | Shell API, drive letter paths, PowerShell import tools, external players |
+| macOS | `test_tray`, `test_mount`, `test_netwatch`, `test_mdns`, `test_macos_standalone`, `test_macos_media`, browser `external-playback` | Menu bar, SMB mounts and Keychain, network changes, Bonjour, the standalone app and media tools, external players |
+| Linux | `test_mdns` | The non-macOS mDNS publishing implementation |
 
-Docker 镜像在标签流水线的 `publish-docker` 里构建并冒烟，wheel 由 `wheel-smoke` 单独安装验证，都不进 Linux 的平台集合。新增按平台分叉的测试时同步登记到对应集合；`tests/test_scripts.py` 核对每个平台的选择器都能被定向入口解析。
+The Docker image is built and smoke-tested in `publish-docker` in the tag pipeline, and the wheel is installed and verified separately by `wheel-smoke`; neither goes into the Linux platform set. When a test that forks by platform is added, register it in the matching set at the same time; `tests/test_scripts.py` checks that every platform's selectors can be resolved by the targeted entry point.
 
-**四、版本标签流水线：三平台全量是发布门槛。** `release-verify-linux`、`release-verify-windows`、`release-verify-macos` 在标签上各跑一次全量。`build-windows`、`build-macos`、`publish-docker` 与 `publish-release` 依赖对应的全量作业，任何一个平台红了都不出制品。`release_tag.py --ship` 仍等主线流水线的 `verify-linux`、`verify-windows`、`verify-macos` 与 `wheel-smoke` 全部成功才打标签，作业名不变。
+**4. Version tag pipeline: the full suite on three platforms is the release gate.** `release-verify-linux`, `release-verify-windows`, and `release-verify-macos` each run the full suite once on the tag. `build-windows`, `build-macos`, `publish-docker`, and `publish-release` depend on the corresponding full-suite jobs, and if any platform is red, no artifacts are produced. `release_tag.py --ship` still waits for the mainline pipeline's `verify-linux`, `verify-windows`, `verify-macos`, and `wheel-smoke` to all succeed before tagging, and the job names don't change.
 
-**五、时限按全量定。** 主线作业随时可能退回全量，所以与标签上的全量作业用同一时限：Linux 45 分钟，Windows 1 小时 30 分钟，macOS 45 分钟。
+**5. Time limits are set for the full suite.** Mainline jobs can fall back to the full suite at any time, so they use the same time limits as the full-suite jobs on tags: 45 minutes on Linux, 1 hour 30 minutes on Windows, and 45 minutes on macOS.
 
-## 已拒绝方案
+## Rejected alternatives
 
-- **用推送前的提交（`CI_COMMIT_BEFORE_SHA`）当基线**：上一轮红了、这一轮只改了无关文件时，红的那部分不会被重测；首次推送和强推还会给出全零或已不存在的提交。
-- **Linux 跑得快就继续全量**：三个平台用不同口径，主线绿的含义就要按平台分别解释；Linux 同样有自己的平台面。
-- **平台集合按功能域划**：`sync`、`packaging`、`core` 等域混着大量与平台无关的测试，按域取等于在 Windows 上跑掉大半全量。
-- **改 `test_runner.py` 让一次调用同时收域和选择器**：测试设施另有负责人；现有入口分两次调用已经能表达。
+- **Use the commit before the push (`CI_COMMIT_BEFORE_SHA`) as the baseline**: when the previous round was red and this round only changed unrelated files, the red part isn't retested; the first push and force pushes also give an all-zero or no-longer-existing commit.
+- **Keep the full suite on Linux because it's fast**: if the three platforms use different scopes, what a green mainline means has to be explained per platform; Linux also has its own platform surface.
+- **Divide the platform set by functional domain**: domains such as `sync`, `packaging`, and `core` mix in many platform-independent tests, so selecting by domain would run most of the full suite on Windows.
+- **Change `test_runner.py` so one call takes both domains and selectors**: the test infrastructure has a separate owner, and the existing entry point can already express this with two calls.
 
-## 后果
+## Consequences
 
-- 主线 Test 绿不再证明三平台全量通过，发布前的全量证明落在标签流水线上。标签流水线因此多出三份全量的时间，Windows 那份与构建、冒烟、Docker 发布共用一台 runner，依次排队。
-- 平台集合用 `-Focus` 定向运行，单进程串行、不签发记录；Windows 集合 529 个用例，本机满载时实测约 5 分钟。若要与改动域合成一次并行运行，需要测试入口支持在同一次调用里同时给出域与选择器。
-- `src/peach/` 下还有不少模块映射不到任何域，改到它们的推送仍会退回全量；补齐域登记后主线才会真正按改动选测。
-- 基线接口匿名读取依赖项目保持公开；项目转为私有时接口取不到，三平台都退回全量，不会误判为无需测试。
+- A green mainline Test no longer proves the full suite passed on three platforms; the pre-release full-suite proof now rests on the tag pipeline. The tag pipeline therefore takes three more full runs of time, and the Windows one shares a runner with building, smoke testing, and Docker publishing, queuing in turn.
+- The platform set runs targeted with `-Focus`, in a single serial process, and doesn't issue a record; the Windows set has 529 cases and takes about 5 minutes when the local machine is fully loaded. Merging it with the changed domains into one parallel run would require the test entry point to accept both domains and selectors in the same call.
+- Quite a few modules under `src/peach/` still don't map to any domain, so pushes that change them still fall back to the full suite; the mainline only truly selects tests by change once domain registration is complete.
+- Anonymous reads of the baseline API depend on the project staying public; if the project becomes private, the API can't be reached and all three platforms fall back to the full suite, so it won't be misjudged as needing no tests.

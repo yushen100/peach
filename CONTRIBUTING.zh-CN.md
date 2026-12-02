@@ -1,13 +1,13 @@
 # 参与 Peach
 
-这份指南写给想报告问题、提出建议或提交改动的人：怎么开 issue，提 PR 前要准备什么，评审看哪些内容。准备开发环境、跑起来、测试和提交的具体步骤见 [开发上手](docs/dev/DEVELOPING.md)；维护者怎么处理 issue 和 PR 见 [分诊与标签](docs/maintain/TRIAGE.md)。英文版见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+这份指南写给想报告问题、提出建议或提交改动的人：怎么开 issue，提 PR 前要准备什么，评审看哪些内容。准备开发环境、跑起来、测试和提交的具体步骤见 [开发上手](docs/zh-CN/dev/DEVELOPING.md)；维护者怎么处理 issue 和 PR 见 [分诊与标签](docs/zh-CN/maintain/TRIAGE.md)。英文版见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 欢迎与许可
 
 Peach 是单人自托管应用，由一个人维护。欢迎提 issue 和 PR。维护者自己的改动也走同一套流程，通过 PR 保留审阅与验证记录。
 
 - 小修（修缺陷、改文案、补文档、补测试）可以直接提 PR。
-- 复杂缺陷和大改动（新功能、新页面、新连接器、默认行为、接口约定或数据层、涉及 [ADR](docs/adr/) 的方向）先开 issue 讨论；已有相关 issue 时在原 issue 里继续，不重复新建。
+- 复杂缺陷和大改动（新功能、新页面、新连接器、默认行为、接口约定或数据层、涉及 [ADR](docs/zh-CN/adr/) 的方向）先开 issue 讨论；已有相关 issue 时在原 issue 里继续，不重复新建。
 
 提交贡献即表示同意以 AGPL-3.0-or-later 授权。
 
@@ -39,7 +39,7 @@ gh issue create --repo peach-mitao/peach --title "<标题>" --type Bug --label a
 
 ### 提需求
 
-写清问题和使用场景。开放的需求见 [公开路线图](https://github.com/orgs/peach-mitao/projects/7)，设计边界见 [总体架构](docs/dev/ARCHITECTURE.md#明确不做)。涉及多用户、云托管、微服务或 PostgreSQL 的提案，先讨论是否需要新增 ADR。
+写清问题和使用场景。开放的需求见 [公开路线图](https://github.com/orgs/peach-mitao/projects/7)，设计边界见 [总体架构](docs/zh-CN/dev/ARCHITECTURE.md#明确不做)。涉及多用户、云托管、微服务或 PostgreSQL 的提案，先讨论是否需要新增 ADR。
 
 ### 安全问题
 
@@ -51,11 +51,11 @@ gh issue create --repo peach-mitao/peach --title "<标题>" --type Bug --label a
 - 不要上传影片、封面原图或数据库。
 - 贴日志或诊断报告前，先遮盖本机路径、网络地址、账号及凭据。
 
-公开内容与素材许可的完整要求见 [文档与界面文案](docs/dev/WRITING.md#公开与私有记录)。
+公开内容与素材许可的完整要求见 [文档与界面文案](docs/zh-CN/dev/WRITING.md#公开与私有记录)。
 
 ## 提 PR 之前
 
-先读 [开发上手](docs/dev/DEVELOPING.md)：从装依赖到提交，一步步走一遍。最容易踩到的三条：
+先读 [开发上手](docs/zh-CN/dev/DEVELOPING.md)：从装依赖到提交，一步步走一遍。最容易踩到的三条：
 
 1. 只暂存这次改动的文件。不用 `git add .`、`git add -A`、目录路径或通配符。
 2. 实现和它的测试放在同一个提交里。
@@ -86,7 +86,7 @@ PR 模板的「性质与行为边界」一节按实际变更填写：
 
 ## AI 参与与提交责任
 
-允许用 AI 辅助方案、代码、测试、文档和 PR 文字。使用时在 PR 的「AI 参与」一节简短说明参与范围，以及你实际检查了哪些内容；不需要提供提示词或模型名称。直接用 Git 提交时不需要加 AI 署名。用 AI 智能体按项目工作树流程开发时另有署名要求，见 [用 AI 智能体开发](docs/dev/DEVELOPING.md#用-ai-智能体开发)。
+允许用 AI 辅助方案、代码、测试、文档和 PR 文字。使用时在 PR 的「AI 参与」一节简短说明参与范围，以及你实际检查了哪些内容；不需要提供提示词或模型名称。直接用 Git 提交时不需要加 AI 署名。用 AI 智能体按项目工作树流程开发时另有署名要求，见 [用 AI 智能体开发](docs/zh-CN/dev/DEVELOPING.md#用-ai-智能体开发)。
 
 提交一律用你自己的 Git 身份（`user.name`、`user.email`），不要照仓库历史配成维护者。来自 fork 的 PR 里出现以维护者为作者的提交，CI 会拒收并给出重写命令。
 
@@ -106,11 +106,11 @@ PR 模板的「性质与行为边界」一节按实际变更填写：
 ./scripts/test.sh               # macOS / Linux
 ```
 
-不带参数时按改动的文件自动选测试范围，判断不了就跑全量。跨多个范围、改数据库迁移、改共享测试设施、改依赖或大面积改动时用 `full` 跑全量。入口自己找虚拟环境，不要手动拼 venv 路径；Python 测试框架是标准库 `unittest`。测试范围清单、退出码和定向调试见 [测试](docs/dev/TESTING.md)。
+不带参数时按改动的文件自动选测试范围，判断不了就跑全量。跨多个范围、改数据库迁移、改共享测试设施、改依赖或大面积改动时用 `full` 跑全量。入口自己找虚拟环境，不要手动拼 venv 路径；Python 测试框架是标准库 `unittest`。测试范围清单、退出码和定向调试见 [测试](docs/zh-CN/dev/TESTING.md)。
 
 ## 前端
 
-`frontend/` 需要 Node 24 或更高版本；运行 Peach 本身不需要 Node。改了 `frontend/src` 后，在同一个提交里运行 `npm --prefix frontend run build` 并提交 `web/dist/`，CI 会检查构建结果和源码是否一致。开发循环见 [开发上手](docs/dev/DEVELOPING.md#改前端)，目录与挂载方式见 [前端](docs/dev/FRONTEND.md)。
+`frontend/` 需要 Node 24 或更高版本；运行 Peach 本身不需要 Node。改了 `frontend/src` 后，在同一个提交里运行 `npm --prefix frontend run build` 并提交 `web/dist/`，CI 会检查构建结果和源码是否一致。开发循环见 [开发上手](docs/zh-CN/dev/DEVELOPING.md#改前端)，目录与挂载方式见 [前端](docs/zh-CN/dev/FRONTEND.md)。
 
 ## 提交说明与变更日志
 
@@ -127,10 +127,11 @@ PR 模板的「性质与行为边界」一节按实际变更填写：
 
 ## 文案
 
-- 文档职责、事实放在哪里、界面提示怎么写，遵循 [文档与界面文案](docs/dev/WRITING.md)。
+- 文档职责、事实放在哪里、界面提示怎么写，遵循 [文档与界面文案](docs/zh-CN/dev/WRITING.md)。
 - 文档、注释、界面文字和测试名用中文；代码标识、命令、协议名和库名保留英文。
+- `docs/` 的文档先写 `docs/zh-CN/` 下的中文，同一个 PR 里更新 `docs/` 原位的英文版。`AGENTS.md` 和智能体技能只有中文，智能体读中文没有障碍。
 - 只写现在的状态，不写「改动前后」的对比，也不保留被否掉的做法。测试会检查这一条；确实需要记录的事故原文，逐行加 `copy-lint-disable-line` 放行。
-- 界面上新增的文字写进 `resources/locales/<语言>/<命名空间>.json`，代码用 `t()` 取，同一个 PR 里写中文和英文；`frontend/src` 里写死中文会被测试拦下。完整做法见 [界面文字与翻译](docs/dev/I18N.md)。
+- 界面上新增的文字写进 `resources/locales/<语言>/<命名空间>.json`，代码用 `t()` 取，同一个 PR 里写中文和英文；`frontend/src` 里写死中文会被测试拦下。完整做法见 [界面文字与翻译](docs/zh-CN/dev/I18N.md)。
 - `scripts/` 下开发工具的新输出用 `t()`（`from peach.interface_text import dev as t`），文字写进 `scripts/locales/zh-CN/dev.json` 和 `scripts/locales/en/dev.json`，中英两份在同一个 PR 里写；写进日志文件的那一行用同一个键经 `dev_log` 渲染成英文。测试会检查两份是否对得上。
 - 不要提交媒体、数据库、凭据、日志、构建缓存和个人信息（局域网地址、主机名、账号名、个人目录）。
 

@@ -1,64 +1,68 @@
-# ADR-0046：关注页把 booru 上同一作品的连发帖归成一组
+<!-- translated-from: docs/zh-CN/adr/0046-follow-booru-bursts-fold-into-one-work.md sha256:9da34110f06b -->
 
-- 状态：已采纳
-- 日期：2026-09-23
-- 修订：[ADR-0019](0019-site-follow-connectors-and-variant-grouping.md)（放宽「booru 条目只靠 `group_hint` 合并」）
-- 被修订：[ADR-0058](0058-follow-bursts-anchor-on-declared-origins.md)（决策「只处理无出处条目、身份只看作品与角色标签」）
-- 关系：与 [ADR-0028](0028-follow-groups-fold-within-an-author.md) 同为读时计算
+# ADR-0046: The follow page folds burst posts of the same work on a booru into one group
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0046-follow-booru-bursts-fold-into-one-work.md)
 
-booru 帖子没有标题，卡片上的「标题」是标签拼出来的。ADR-0019 因此规定这类条目
-（`title_is_name=False`）各自成组，只有来源声明的 `group_hint` 能把它们连起来：帖子的
-`source` 指向同一个 fanbox 帖，或者站内父帖相同。
+- Status: Accepted
+- Date: 2026-09-23
+- Revises: [ADR-0019](0019-site-follow-connectors-and-variant-grouping.md) (relaxes "booru entries are merged only by `group_hint`")
+- Revised by: [ADR-0058](0058-follow-bursts-anchor-on-declared-origins.md) (the decision's "only handle entries without an origin, with identity judged only by work and character tags")
+- Relations: like [ADR-0028](0028-follow-groups-fold-within-an-author.md), computed at read time
 
-实测这两条信号经常都没有。rule34.xxx 上 LazyProcrastinator 的 Angel (KOF) 动画按横屏、
-竖屏和几个机位拆成 6 帖，Code Vein 2 的一段拆成 4 帖，都在几分钟内连着上传，`source`
-为空、`parent_id` 为 0。关注页上它们是 6 张和 4 张几乎一样的卡片。2026-09-23 的真实
-ledger 里，rule34.xxx 的 4541 条中有 1829 条没有 `source`。
+## Context
 
-## 决策
+Booru posts have no title; the "title" on the card is assembled from tags. So ADR-0019 specifies that such entries
+(`title_is_name=False`) each form their own group, and only a `group_hint` declared by the source can link them: the posts'
+`source` points to the same fanbox post, or they share the same on-site parent post.
 
-没有出处的 booru 条目，四个条件同时成立就归到同一组：
+In practice, often neither signal is present. On rule34.xxx, LazyProcrastinator's Angel (KOF) animation is split into 6 posts by landscape,
+portrait, and several camera angles, and a Code Vein 2 piece is split into 4 posts, each uploaded back to back within a few minutes, with an empty `source`
+and a `parent_id` of 0. On the follow page they're 6 and 4 nearly identical cards. In the real
+ledger on 2026-09-23, 1829 of rule34.xxx's 4541 entries had no `source`.
 
-1. 同一个来源。
-2. 作品与角色标签（`tag_types` 里的 `copyright`、`character`）集合完全相同。POV 视角里的
-   观众 `you` 不算身份，它几乎每条都有。
-3. 按发布时间排开，相邻两条相隔不超过 3 小时。
-4. 一般标签与组内某一条的 Jaccard 重合度不低于 0.5。
+## Decision
 
-只处理标签拼标题（`title_from='tags'`）、没有 `source`、也没和别的条目共用 `group_hint`
-的条目。来源自己给出的出处和父帖关系比推断可靠，不拿推断去改它。标签分类要等详情页补齐，
-还没有 `tag_types` 的条目暂不参与。
+Booru entries without an origin are put into the same group when all four conditions hold:
 
-实现是 `follow_store._align_tag_bursts`，在读时计算，不改写 ledger。
+1. The same source.
+2. Exactly the same set of work and character tags (`copyright` and `character` in `tag_types`). The viewer `you` in POV
+   doesn't count as an identity; nearly every entry has it.
+3. Ordered by publish time, adjacent entries are no more than 3 hours apart.
+4. The Jaccard overlap of general tags with some entry in the group is at least 0.5.
 
-## 依据
+Only entries whose titles are assembled from tags (`title_from='tags'`), have no `source`, and don't share a `group_hint` with other entries
+are handled. Origins and parent-post relationships given by the source itself are more reliable than inference, and inference isn't used to change them. Tag categories have to wait for the details page to fill them in,
+so entries without `tag_types` yet don't take part for now.
 
-2026-09-23 在真实 ledger 上只读试算，16321 条可见条目：
+The implementation is `follow_store._align_tag_bursts`, computed at read time without rewriting the ledger.
 
-| 判据 | 归并出的组 | 减少的卡片 |
+## Evidence
+
+A read-only trial calculation on the real ledger on 2026-09-23, with 16321 visible entries:
+
+| Criterion | Groups merged | Cards removed |
 | --- | --- | --- |
-| 窗口 1 小时，重合度 0.7 | 101 | 172 |
-| 窗口 3 小时，重合度 0.7 | 101 | 174 |
-| **窗口 3 小时，重合度 0.5（采用）** | 147 | 328 |
-| 窗口 24 小时，重合度 0.5 | 150 | 337 |
+| 1-hour window, overlap 0.7 | 101 | 172 |
+| 3-hour window, overlap 0.7 | 101 | 174 |
+| **3-hour window, overlap 0.5 (adopted)** | 147 | 328 |
+| 24-hour window, overlap 0.5 | 150 | 337 |
 
-窗口从 1 小时放到 24 小时，结果几乎不变，说明连发帖确实集中在几分钟内。3 小时能盖住
-Angel (KOF) 那组：6 帖里有一帖的时间戳晚了 2.7 小时（dapi 给的是 `change`，帖子改过标签就会
-后移）。整体分组数从 12243 降到 11914。
+Widening the window from 1 hour to 24 hours barely changes the result, which shows that burst posts really are concentrated within a few minutes. 3 hours covers
+the Angel (KOF) group: one of its 6 posts has a timestamp 2.7 hours later (dapi gives `change`, which moves later whenever the post's tags
+are edited). The overall group count drops from 12243 to 11914.
 
-重合度取 0.5 时，约三分之一的组内标签差异较大，例如同一角色 6 分钟内连发 5 条、动作
-各不相同。这和 ADR-0019 记下的「一个 fanbox 帖在 rule34.xxx 上被切成 6 段」是同一种情况，
-归成一张卡、角标写「N 个视频」，是用户确认过的效果。
+With overlap at 0.5, about a third of the groups have fairly different tags within the group, for example 5 posts of the same character within 6 minutes, each with
+a different action. This is the same situation ADR-0019 recorded, "one fanbox post is cut into 6 segments on rule34.xxx";
+merging them into one card with the badge reading "N videos" is the result the user confirmed.
 
-## 拒绝方案
+## Rejected alternatives
 
-- 只按标题相似归组。标签拼出来的标签不是名字，ADR-0019 的理由不变。
-- 跨来源、跨作者按连发归组。不同作者会在同一天画同一个角色。
-- 按帖子 id 连号判连发。id 只说明先后，不说明隔了多久。
+- Group only by title similarity. Titles assembled from tags aren't names, and ADR-0019's reasoning still holds.
+- Group bursts across sources and authors. Different authors draw the same character on the same day.
+- Judge bursts by consecutive post ids. Ids only show order, not how much time passed in between.
 
-## 后果
+## Consequences
 
-同一作品的连发帖合成一张卡。误并的代价是同一作者在同一天、同一角色下的两部作品落在
-一张卡里，由「角色集合完全相同」和标签重合度收住；发现误并时收紧重合度，不回到逐帖成卡。
+Burst posts of the same work are combined into one card. The cost of a wrong merge is that two works by the same author on the same day, under the same character, end up in
+one card; this is contained by "exactly the same character set" and the tag overlap. When a wrong merge is found, tighten the overlap rather than going back to one card per post.

@@ -1,23 +1,27 @@
-# ADR-0104：头像图库独立互证
+<!-- translated-from: docs/zh-CN/adr/0104-independent-gallery-avatar-evidence.md sha256:4e07f130325c -->
 
-- 状态：已采纳
-- 日期：2026-10-11
-- 修订：[ADR-0062](0062-gallery-pictures-vouch-for-each-other-without-a-cover.md)（图库互证的适用范围）
+# ADR-0104: Independent corroboration in avatar galleries
 
-## 依据
+**English** · [简体中文](../zh-CN/adr/0104-independent-gallery-avatar-evidence.md)
 
-`浅野こころ` 的 Moodyz 原图为 600×783，S1 原图为 564×720，均满足标准头像尺寸。两张照片与 `SNOS-301` 封面裁片的 SFace 余弦分别为 0.326、0.304，未达到 0.363；两张图库照片彼此为 0.4587，满足不同来源、不同照片的同人判据。自动封面裁片的身份未核实，不能作为否决独立图库证据的唯一依据。本机只读复现记录位于数据根 `review/asano-avatar-audit.json`。
+- Status: Accepted
+- Date: 2026-10-11
+- Revises: [ADR-0062](0062-gallery-pictures-vouch-for-each-other-without-a-cover.md) (the scope where gallery corroboration applies)
 
-## 决策
+## Basis
 
-图库先按封面参照和三方互证认人；未取得匹配结果时，继续按图库自身的独立证据认人。图库互证必须来自两个不同目录、两张不同照片，余弦达到官方阈值且低于近重复阈值，并在全部可提取人脸的候选中占多数。尺寸门槛、来源顺序和人工选择保护保持成立，模型不可用时不产生独立互证结论。
+The Moodyz original image of `浅野こころ` is 600×783 and the S1 original is 564×720; both meet the standard avatar size. The SFace cosines of the two photos against the `SNOS-301` cover crop are 0.326 and 0.304, below 0.363; the two gallery photos score 0.4587 against each other, which meets the same-person criterion for different sources and different photos. The identity of an automatic cover crop is unverified, so it can't be the only reason to reject independent gallery evidence. The local read-only reproduction record is in the data root at `review/asano-avatar-audit.json`.
 
-图库独立互证的来源记录使用空 `covers` 与 `required=0`，同时通过 `unmatched_covers` 保存未匹配的封面编号、资产 ID 和每张图库候选的分数。它们不构成匹配证据。`MATCH_RULE=8` 纳入实体指纹，使自动封面兜底可按当前规则复核。已装着的人工头像保留。
+## Decision
 
-## 影响面与验收
+The gallery first identifies a person by cover reference and three-way corroboration; when no match is obtained, it goes on to identify the person by the gallery's own independent evidence. Gallery corroboration must come from two different directories and two different photos, with a cosine that reaches the official threshold and stays below the near-duplicate threshold, and it must be the majority among all candidates with extractable faces. The size threshold, source order, and manual choice protection still hold, and no independent corroboration conclusion is produced when the model is unavailable.
 
-- 数据与契约：无 schema 或 ledger 真相字段修改；来源边车增加可选取证字段，公开 API 字段不变。
-- 页面与视口：页面结构、换头像操作和响应式布局不变；后台选图共用头像安装入口。
-- 反向状态：人工换图与候选历史保留，自动封面可被满足身份判据的图库人像替换。
-- 回归：封面未匹配时的图库多数互证、档案小图、少数候选拒收、近重复拒收、模型不可用及人工头像保护。
-- 复用：沿用 OpenCV SFace、`match_gallery` 与 `_gallery_agrees`；无新增依赖，不调整识别阈值。
+The source record for independent gallery corroboration uses an empty `covers` and `required=0`, and also saves, through `unmatched_covers`, the unmatched cover codes, asset IDs, and the score of each gallery candidate. These don't count as match evidence. `MATCH_RULE=8` is included in the entity fingerprint so that automatic cover fallbacks can be rechecked under the current rules. Installed manual avatars are kept.
+
+## Affected surfaces and acceptance
+
+- Data and contracts: No schema or ledger source-of-truth field changes; the source sidecar gains optional evidence fields, and public API fields don't change.
+- Pages and viewports: Page structure, the change-avatar action, and the responsive layout don't change; background image selection shares the avatar install entry point.
+- Reverse states: Manual image changes and candidate history are kept, and an automatic cover can be replaced by a gallery portrait that meets the identity criteria.
+- Regression: Gallery majority corroboration when the cover doesn't match, profile images, rejecting minority candidates, rejecting near duplicates, model unavailability, and manual avatar protection.
+- Reuse: Keeps OpenCV SFace, `match_gallery`, and `_gallery_agrees`; no new dependencies and no changes to recognition thresholds.

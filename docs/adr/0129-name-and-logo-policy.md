@@ -1,25 +1,29 @@
-# ADR-0129：名称与标识单独成文，不改源码许可证
+<!-- translated-from: docs/zh-CN/adr/0129-name-and-logo-policy.md sha256:d444bf6975ad -->
 
-- 状态：已采纳
-- 日期：2026-10-28
-- 关系：补充 ADR-0023 第 4 阶段的许可证决定；许可证本身不变
+# ADR-0129: The name and logo policy is a separate document, and the source license doesn't change
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0129-name-and-logo-policy.md)
 
-ADR-0023 只定了源码许可证。AGPL 约束代码的版权，不规定名称和图标怎么用，也不限制衍生版本在说明里放推广返利链接。Peach 此前没有写过名称与图标的使用条件，图标文件是否随 AGPL 授权也没有说明。
+- Status: Accepted
+- Date: 2026-10-28
+- Relations: Supplements the license decision in phase 4 of ADR-0023; the license itself doesn't change
 
-仓库已有外部贡献者，代码版权不归单一持有人。往 `LICENSE` 追加 AGPL 第 7 条附加条款，会牵涉这些贡献者的代码；「Peach」也是常见词，目前未注册商标。
+## Context
 
-## 决策
+ADR-0023 only settled the source license. The AGPL governs copyright in the code; it doesn't say how the name and icon may be used, and it doesn't stop derived versions from putting affiliate referral links in their descriptions. Peach had never written down conditions for using the name and icon, and it hadn't said whether the icon files are licensed under the AGPL.
 
-1. 名称与图标的使用条件写在 `docs/TRADEMARKS.md`，`LICENSE` 全文不改，也不作为 AGPL 附加条款。政策明确不影响任何人依 AGPL 取得的代码权利。
-2. 原样分发、只做平台打包、在文章中指称以及衍生版本说明来源，都无需许可。修改后对外分发或作为网络服务提供时，须使用自己的名称和图标，并不暗示官方认可。
-3. Peach 的名称、图标、官方仓库和官网不用于广告、推广返利链接或付费推荐。改名后的衍生版本在自己名下推广，不在政策约束之内。
-4. 标识由 GitHub 组织 Peach（账号 `peach-mitao`）的所有者管理，并由所有者代表项目解释政策。政策按 GitHub 的组织所有者角色认定，不写个人姓名，增减所有者无需修改政策；仓库协作者与代码贡献者不因权限或贡献取得标识权利。文档与界面不使用 ™、® 符号。
-5. `docs/TRADEMARKS.md` 加入 `ReleaseFilesTests` 的必备治理文件清单，README 双语许可证节链接到它。
+The repository already has outside contributors, so the code copyright doesn't belong to a single holder. Adding an AGPL section 7 additional term to `LICENSE` would involve these contributors' code; "Peach" is also a common word and isn't a registered trademark at present.
 
-## 后果
+## Decision
 
-政策能约束的是沿用 Peach 名称或图标的版本，依靠公开声明和社区规范。GitHub 的商标投诉一般要求提供注册号，未注册的「Peach」不能借此让平台处理冒用版本；需要平台出面时，须先注册商标。改名后的衍生版本照样可以在自己的 README 里放推广，这是 AGPL 允许的。
+1. The conditions for using the name and icon are written in `docs/TRADEMARKS.md`; the full text of `LICENSE` doesn't change, and the policy isn't an AGPL additional term. The policy states clearly that it doesn't affect anyone's rights to the code under the AGPL.
+2. Distributing unmodified copies, platform packaging only, referring to Peach in articles, and derived versions stating where they come from all need no permission. When a modified version is distributed or provided as a network service, it must use its own name and icon and must not imply official endorsement.
+3. Peach's name, icon, official repository, and official website aren't used for advertising, affiliate referral links, or paid recommendations. Renamed derived versions promote themselves under their own names and are outside the policy's scope.
+4. The marks are managed by the owners of the GitHub organization Peach (account `peach-mitao`), who interpret the policy on behalf of the project. The policy identifies them by the GitHub organization owner role and doesn't name individuals, so adding or removing owners doesn't require changing the policy; repository collaborators and code contributors don't gain rights to the marks through their permissions or contributions. Documentation and the interface don't use the ™ or ® symbols.
+5. `docs/TRADEMARKS.md` is added to the required governance file list in `ReleaseFilesTests`, and the license sections of the bilingual README link to it.
 
-政策只对发布之后的使用生效，已经分发的代码权利不变。之后若注册商标，或把标识转给 GitHub 组织以外的主体，另行新增 ADR 并同步 `docs/TRADEMARKS.md`。
+## Consequences
+
+What the policy can govern is versions that keep using Peach's name or icon, relying on public statements and community norms. GitHub trademark complaints usually require a registration number, so the unregistered "Peach" can't be used to get the platform to act on impersonating versions; if the platform's involvement is needed, the trademark has to be registered first. Renamed derived versions can still put promotions in their own README, which the AGPL allows.
+
+The policy only applies to use after it's published, and rights to code already distributed don't change. If the trademark is registered later, or the marks are transferred to an entity outside the GitHub organization, add a new ADR and update `docs/TRADEMARKS.md` accordingly.

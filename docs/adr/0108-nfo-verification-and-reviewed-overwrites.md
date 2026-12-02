@@ -1,20 +1,24 @@
-# ADR-0108：本地 NFO 核查与覆盖复核
+<!-- translated-from: docs/zh-CN/adr/0108-nfo-verification-and-reviewed-overwrites.md sha256:7a59acc92f5a -->
 
-- 状态：已采纳
-- 日期：2026-10-17
-- 被修订：[ADR-0139](0139-verification-differences-settle-by-rule.md)（「覆盖已有值必须复核」：核查差异按确定判据结算，只有判据给不出结论的、以及 NFO 与链首来源说法不一的仍交人）
-- 依据：用户要求先读取本地 NFO，扫描刮削时仍查询来源；补漏无需复核，覆盖已有值必须复核。
+# ADR-0108: Local NFO verification and overwrite review
 
-## 决策
+**English** · [简体中文](../zh-CN/adr/0108-nfo-verification-and-reviewed-overwrites.md)
 
-NFO 是本地资料来源，存在文件不代表资料完整、正确或符合 Peach 字段格式。处理任务先读取并规范化本地字段，再按现有来源链核查在线资料。来源成功缓存与缺失缓存继续有效，过期后重新查询。
+- Status: Accepted
+- Date: 2026-10-17
+- Revised by: [ADR-0139](0139-verification-differences-settle-by-rule.md) ("overwriting existing values requires review": verification differences settle by deterministic criteria, and only what the criteria can't decide, plus cases where the NFO and the head-of-chain source disagree, still go to a person)
+- Basis: The user asked to read local NFOs first while still querying sources during scan scraping; filling gaps needs no review, and overwriting existing values requires review.
 
-有效本地字段优先补空；NFO 缺失或无效的字段由在线来源按现有身份与规范化规则补全。XML 无法解析、根元素不支持或内容番号冲突时记录问题，整份 NFO 不作为该视频的字段证据；已能确认视频番号时继续在线查询。无效日期由现有日期规范化入口忽略。
+## Decision
 
-NFO 核查中，与已有值相同的结果不占复核队列。不同值保留来源、原文快照及覆盖复核标记，官方来源和本地 NFO 均不能绕过复核直接覆盖。首次处理时，本地字段可补空，在线差异同时保留为待复核项。人工选择一个来源时记录该组已展示的候选身份；相同候选不重复要求判断，来源值改变则按现有候选过期机制重新复核。
+An NFO is a local metadata source; the file existing doesn't mean the metadata is complete, correct, or in Peach's field format. Processing tasks first read and normalize the local fields, then verify the online metadata through the existing source chain. Source success caches and missing caches stay in effect and are queried again after they expire.
 
-该决定修订 ADR-0029 的“NFO 字段不收在线候选”，以及 ADR-0038 在 NFO 核查范围内的链首自动覆盖规则。不涉及没有本地 NFO 的既有来源政策，不改变作品身份校验、人工归属保护或真实账本写入授权。
+Valid local fields fill empty fields first; fields that are missing or invalid in the NFO are filled from online sources by the existing identity and normalization rules. When the XML can't be parsed, the root element isn't supported, or the content's code conflicts, the problem is recorded and the whole NFO isn't used as field evidence for that video; when the video's code can still be confirmed, the online query continues. Invalid dates are ignored by the existing date normalization entry point.
 
-## 验证
+In NFO verification, results identical to existing values don't take up the review queue. Different values keep their source, original text snapshot, and an overwrite review marker; neither official sources nor local NFOs can bypass review to overwrite directly. On first processing, local fields can fill empty fields, and online differences are kept as items pending review at the same time. When a person picks a source, the candidate identities shown in that group are recorded; the same candidates don't require judgment again, and if a source value changes, it's reviewed again through the existing candidate expiry mechanism.
 
-临时视频、NFO、来源桩与迁移生成的隔离账本覆盖完整资料、分卷共享、缺字段、无效日期、损坏 XML、异格式及番号冲突；核对自动补空、覆盖待复核、批准写入、缓存复用和真实 revision 冲突。真实反馈的 NFO 样本未取得。
+This decision revises "NFO fields don't take online candidates" in ADR-0029, and the head-of-chain automatic overwrite rule of ADR-0038 within the scope of NFO verification. It doesn't affect the existing source policy for videos without a local NFO, and doesn't change video identity checks, manual ownership protection, or authorization for real ledger writes.
+
+## Verification
+
+Isolated ledgers generated from temporary videos, NFOs, source stubs, and migrations cover complete metadata, shared multi-part files, missing fields, invalid dates, damaged XML, different formats, and code conflicts; they check automatic gap filling, overwrites pending review, approved writes, cache reuse, and real revision conflicts. NFO samples from real feedback were not obtained.

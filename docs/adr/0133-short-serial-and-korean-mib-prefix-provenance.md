@@ -1,43 +1,47 @@
-# ADR-0133：登记短号与补零号并存的字母段，按来源核对 MIB 前缀
+<!-- translated-from: docs/zh-CN/adr/0133-short-serial-and-korean-mib-prefix-provenance.md sha256:4733cd8639e8 -->
 
-- 状态：已采纳
-- 日期：2026-11-03
-- 关系：修订 `catalog_rules.normalise_code_key` 与 `same_release_code` 的补零规则；补充 [ADR-0027](0027-content-region-dimension.md) 依赖的 `KOREAN_MIB_PREFIXES`
+# ADR-0133: Register letter prefixes where short and zero-padded numbers coexist, and check MIB prefixes by source
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0133-short-serial-and-korean-mib-prefix-provenance.md)
 
-番号撞号有两种，都会让一部片的资料、封面被另一部顶掉。
+- Status: Accepted
+- Date: 2026-11-03
+- Relations: Revises the zero-padding rule of `catalog_rules.normalise_code_key` and `same_release_code`; supplements `KOREAN_MIB_PREFIXES`, which [ADR-0027](0027-content-region-dimension.md) depends on
 
-**短号补零撞号。** [#296](https://github.com/peach-mitao/peach/issues/296) 报告 `MCDV-24` 和 `MCDV-024` 是两部片。2026-11-03 在 JavDB 核实：前者是メルシーボークー的无码片（2015-06-25，110 分钟），后者是クリスタル映像的有码片（2004-12-10，130 分钟）。`normalise_code_key` 把数字段一律补零到三位，`release_identity` 又按整数比较数字段，所以两部片在缓存键、身份核对、DMM 封面校验里都是同一部。JavDB 搜索会同时返回两部，来源因此报「同番号对应多个作品」。
+## Context
 
-**前缀表混入日本系列。** `KOREAN_MIB_PREFIXES` 前两批取自本机 MIB 目录的文件名。与官网全站快照（2026-09-10，368 部）对照，`AR`、`JA`、`MH`、`SIA`、`SY`、`WX`、`YUJ` 七个前缀在官网上一部都没有。逐个核对账本后，其中只有 `YUJ` 是错的：
+There are two kinds of code collisions, and both let one video's metadata and cover be overwritten by another's.
 
-- `YUJ-101`、`YUJ-102` 的片名与片长和官网 `AIN-101`「HOT Big Tits」（41:01）、`AIN-102`「SM PLAY Tattoo Slave」（27:44）逐一对上，是错名文件；`YUJ-103` 在官网未取得。
-- `YUJ` 是 Attackers 的系列：r18.dev 上有 `YUJ-001`～`YUJ-080`，账本里的 `YUJ-072`（164 分钟，不在 MIB 目录）被这张表判成 MIB，一家来源都不问。
-- 另外六个前缀下共 21 部片，全在 MIB 目录、片长 20～62 分钟、片名带 MIB 演员名，是官网换了写法（`SY-101` 的 Soyeong 在官网是 `SOY-101`）或没有收录的真 MIB 片。
+**Collisions from zero-padding short numbers.** [#296](https://github.com/peach-mitao/peach/issues/296) reported that `MCDV-24` and `MCDV-024` are two different videos. Verified on JavDB on 2026-11-03: the former is an uncensored video from メルシーボークー (Merci Beaucoup) (2015-06-25, 110 minutes), and the latter is a censored video from クリスタル映像 (Crystal Eizou) (2004-12-10, 130 minutes). `normalise_code_key` zero-padded the number part to three digits across the board, and `release_identity` compared the number part as an integer, so the two videos were the same video in the cache key, identity check, and DMM cover verification. JavDB search returns both, so the source reported "the same code matches multiple videos".
 
-## 决策
+**Japanese series mixed into the prefix table.** The first two batches of `KOREAN_MIB_PREFIXES` were taken from file names in the local MIB directory. Compared against a full snapshot of the official site (2026-09-10, 368 videos), seven prefixes, `AR`, `JA`, `MH`, `SIA`, `SY`, `WX`, and `YUJ`, have no videos at all on the official site. After checking the ledger one by one, only `YUJ` is wrong:
 
-1. **短号按字母段登记。** `SHORT_SERIAL_PREFIXES` 收录短号与补零号已核实是两部片的字母段，目前只有 `MCDV`。登记过的字母段写成不足三位时，`code_serial` 按原写保留，`code_serial_pattern` 只认原写；归一化、身份比对、文件名匹配、`metadata.identifies_code` 与 DMM 封面校验都用这两个函数。三位以上的前导零仍然收掉，DMM 的 `mcdv00024` 是 `MCDV-024`。未登记的字母段保持原行为：短号是补零号的省略写法。
-2. **`YUJ` 移出 `KOREAN_MIB_PREFIXES`。** 另外六个前缀保留，注释按来源分批写明哪些取自本机目录、哪些取自官网。
-3. **升级补修。** `upgrade_rules.CATALOG` 升到 `catalog-v3`，重跑已有的番号补修：由扫描写入（`scan:filename`）的番号按新规则从文件名重新推导，身份不同时改正，并排进重新处理；人工填写的番号不动。
+- The titles and durations of `YUJ-101` and `YUJ-102` match the official site's `AIN-101` "HOT Big Tits" (41:01) and `AIN-102` "SM PLAY Tattoo Slave" (27:44) one to one, so they're misnamed files; `YUJ-103` was not obtained on the official site.
+- `YUJ` is an Attackers series: r18.dev has `YUJ-001` to `YUJ-080`, and `YUJ-072` in the ledger (164 minutes, not in the MIB directory) was judged to be MIB by this table, so no source was asked at all.
+- The other six prefixes cover 21 videos in total, all in the MIB directory, 20 to 62 minutes long, with MIB performer names in their titles; they're real MIB videos that the official site either writes differently (Soyeong's `SY-101` is `SOY-101` on the official site) or doesn't list.
 
-## 理由
+## Decision
 
-- 先试过通用规则「短号一律按原写保留」，被三条已有的真实证据推翻：文件名把 `LAF-041` 写成 `LAF-41`，来源把 `MESU-088` 返回成 `MESU-88`，封面编号写成 `278gyan17`。短号绝大多数是省略写法，两部并存是例外，只能逐个登记。
-- 这个判断要在扫描时做，那时还没问过任何来源，所以没法按来源返回的片长或搜索结果当场判别。登记表与 `MAKER_NUMBER_PREFIX`、`_RELEASE_PREFIX_ALIASES` 同类，每条都附核实来源。
-- 登记字母段的代价不对称：随手写成 `MCDV-24` 的有码片会被认成无码那部。有码那部在 JavDB 上写三位，按原写保留比一律补零少错一部。
-- 六个官网查不到的前缀不能仅凭「官网没有」移出。移出后这 21 部片的产地推断会从「韩国」变成「未判定」，刮削、封面与目录整理都会按 JAV 处理（`asset.region` 为空时按番号实时推断）。
+1. **Short numbers are registered by letter prefix.** `SHORT_SERIAL_PREFIXES` lists letter prefixes where the short number and the zero-padded number have been verified to be two different videos; currently there's only `MCDV`. When a registered letter prefix is written with fewer than three digits, `code_serial` keeps it as written and `code_serial_pattern` only recognizes the original spelling; normalization, identity comparison, file name matching, `metadata.identifies_code`, and DMM cover verification all use these two functions. Leading zeros beyond three digits are still dropped, so DMM's `mcdv00024` is `MCDV-024`. Unregistered letter prefixes keep the original behavior: a short number is an abbreviated spelling of the zero-padded number.
+2. **`YUJ` is removed from `KOREAN_MIB_PREFIXES`.** The other six prefixes stay, and the comments state by source batch which ones came from the local directory and which from the official site.
+3. **Upgrade repair.** `upgrade_rules.CATALOG` goes up to `catalog-v3`, rerunning the existing code repair: codes written by scans (`scan:filename`) are derived again from file names under the new rules, corrected when the identity differs, and queued for reprocessing; manually entered codes aren't touched.
 
-## 被否决的方案
+## Rationale
 
-- **前缀表改由官网快照生成。** 会删掉上述六个前缀，21 部真 MIB 片随之误判。官网快照用于核对，不作为唯一来源。
-- **按片长阈值区分韩国片与日本片。** 官网作品片长 8.7～95.6 分钟，与日本片有重叠，阈值无论定在哪里都会误判，而且每出一部长片就要改。
-- **撞号时按来源片长挑选。** 扫描时还没有来源数据，缓存键已经定下；来源阶段再挑，撞掉的封面与资料已经写进同一个键。
-- **为 `SY` 这类前缀加片长核对，让同号的日本片也能刮削。** 本机没有 Plum 的 `SY` 片，代价是改动刮削路由并为每次查询多取一次时长。等真实出现再做。
+- A general rule, "always keep short numbers as written", was tried first and overturned by three pieces of existing real evidence: a file name wrote `LAF-041` as `LAF-41`, a source returned `MESU-088` as `MESU-88`, and a cover number was written as `278gyan17`. The vast majority of short numbers are abbreviations, and two coexisting videos are the exception, so they can only be registered one by one.
+- This judgment has to be made at scan time, before any source has been asked, so it can't be decided on the spot by durations or search results returned by sources. The registration table is of the same kind as `MAKER_NUMBER_PREFIX` and `_RELEASE_PREFIX_ALIASES`, with a verification source attached to each entry.
+- The cost of registering a letter prefix is asymmetric: a censored video casually written as `MCDV-24` will be recognized as the uncensored one. The censored one is written with three digits on JavDB, so keeping the original spelling gets one fewer video wrong than always zero-padding.
+- The six prefixes the official site doesn't have can't be removed just because "the official site doesn't have them". Removing them would change the region inference of these 21 videos from "Korea" to "undetermined", and scraping, covers, and directory organizing would all treat them as JAV (when `asset.region` is empty, it's inferred live from the code).
 
-## 后果
+## Rejected alternatives
 
-- `YUJ-072` 按有码链刮削。`YUJ-101`～`YUJ-103` 的产地推断变为未判定，番号改正（`AIN-101`、`AIN-102`）属于真实账本写入，单独授权。
-- 已用旧规则补零的 `MCDV` 扫描番号在升级后改回原写并重新处理；同一次补修会重跑 `_catalog_plan` 的全部收集项与时长重探，并先写一份账本备份。
-- 以后核实到新的撞号字母段，往 `SHORT_SERIAL_PREFIXES` 加一条附证据的登记，并再升一次 `CATALOG`。
+- **Generate the prefix table from the official site snapshot.** This would delete the six prefixes above, and the 21 real MIB videos would be misjudged along with them. The official site snapshot is used for checking, not as the only source.
+- **Distinguish Korean and Japanese videos by a duration threshold.** Official site videos run 8.7 to 95.6 minutes, overlapping with Japanese videos, so wherever the threshold is set it would misjudge, and it would need changing every time a long video came out.
+- **Pick by source duration on a collision.** At scan time there's no source data yet, and the cache key is already set; by the time a pick is made at the source stage, the collided cover and metadata have already been written under the same key.
+- **Add a duration check for prefixes like `SY` so Japanese videos with the same number can also be scraped.** The local computer has no Plum `SY` videos, and the cost would be changing scraping routes and fetching the duration once more for every query. This can be done when a real case appears.
+
+## Consequences
+
+- `YUJ-072` is scraped through the censored chain. The region inference of `YUJ-101` to `YUJ-103` becomes undetermined; correcting their codes (`AIN-101`, `AIN-102`) is a real ledger write and is authorized separately.
+- `MCDV` scan codes zero-padded under the old rules change back to the original spelling after the upgrade and are reprocessed; the same repair reruns all collection items of `_catalog_plan` and duration re-probing, and writes a ledger backup first.
+- When a new colliding letter prefix is verified later, add an entry with evidence to `SHORT_SERIAL_PREFIXES` and bump `CATALOG` again.

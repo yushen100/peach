@@ -1,28 +1,32 @@
-# ADR-0151：以受信 CI 测试证明交付相同内容
+<!-- translated-from: docs/zh-CN/adr/0151-trusted-ci-test-proof.md sha256:5e70feda759c -->
 
-- 状态：已采纳
-- 日期：2026-11-07
-- 关系：补充本机正式验证与工作树集成契约，不改变发布制品晋级
+# ADR-0151: Trusted CI test proof for delivering identical content
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0151-trusted-ci-test-proof.md)
 
-本机测试记录绑定源码快照和实际环境，不能直接接受其他平台的 JSON 记录。相同内容已经通过完整 GitHub Test 时，要求本机重复相同验证仍会增加交付等待。CI runner 的临时历史也不能通过删除 Fresh 参数取得。
+- Status: Accepted
+- Date: 2026-11-07
+- Relations: Supplements the local official verification and worktree integration contracts, without changing release artifact promotion
 
-## 决策
+## Context
 
-保留本机记录和跨平台 CI 证明两种来源。Test 计划任务导出实际检出的内容树、提交、基线、范围、矩阵及运行身份。工作树 `ready --ci-run` 通过 GitHub 官方 API 核对运行来源、相同 HEAD、成功状态、有效期、证明制品摘要和全部所选任务。PR 的临时合并提交可以不同，但内容树须与最终工作树一致。
+Local test records are bound to the source snapshot and the actual environment, so JSON records from other platforms can't be accepted directly. When identical content has already passed the full GitHub Test, requiring the same verification to be repeated locally still adds delivery wait time. The temporary history of a CI runner also can't be obtained by dropping the Fresh parameter.
 
-按差异验证的基线必须是当前内容的祖先，以待交付工作树重算的计划须与证明一致，覆盖当前交付范围；全量证明不依赖差异基线。跨根调用显式传递根目录，文件、权重和导入索引不读取调用方主检出的集合，索引缓存按根区分。缺少平台、分片、汇总、制品或摘要时均拒收。只重跑失败作业时，核对该运行每个任务的最新结果，原计划仍绑定相同运行和内容。
+## Decision
 
-证明生成、选测和执行协议须与目标主线一致。修改协议的首个交付仍使用本机完整验证，不能用自己修改的证明协议为自己签发信任。协议集合在 `scripts/ci_test_evidence.py` 维护。2026-11-16 修订：选测登记表拆到纯数据文件 `scripts/scope_registry.toml`，它不属于协议集合；只增登记时按差异选测，可用 CI 证明交付，比较规则见[测试与依赖](../dev/TESTING.md)。
+Two sources are kept: local records and cross-platform CI proof. The Test plan job exports the content tree actually checked out, the commit, the baseline, the scope, the matrix, and the run identity. The worktree's `ready --ci-run` checks, through the official GitHub API, the run's origin, the same HEAD, success status, validity period, the digest of the proof artifact, and all selected jobs. A PR's temporary merge commit may differ, but its content tree must match the final worktree.
 
-回执仅记录定位与核验摘要，集成时重新查询远端状态，不转换成本机环境证明。明确要求的本机桌面、特殊硬件、真实数据和生产验收仍单独取得。API 不可达时不能凭缓存的绿灯通过；有效本机记录仍适用。
+The baseline for diff-based verification must be an ancestor of the current content, and the plan recomputed from the worktree to be delivered must match the proof and cover the current delivery scope; full-suite proof doesn't depend on a diff baseline. Cross-root calls pass the root directory explicitly, file, weight, and import indexes don't read the set from the caller's main checkout, and index caches are separated by root. A missing platform, shard, summary, artifact, or digest is rejected. When only failed jobs are rerun, the latest result of each job in that run is checked, and the original plan stays bound to the same run and content.
 
-## 验证
+Proof generation, test selection, and the execution protocol must match the target mainline. The first delivery that changes the protocol still uses full local verification; it can't use a proof protocol it modified itself to grant itself trust. The protocol set is maintained in `scripts/ci_test_evidence.py`. Revised 2026-11-16: the test selection registry was split into the plain data file `scripts/scope_registry.toml`, which isn't part of the protocol set; when only registrations are added, tests are selected by diff and delivery can use CI proof; for the comparison rules, see [Testing and dependencies](../dev/TESTING.md).
 
-覆盖相同内容、不同提交和内容树、fork、协议改动、过期、缺失及跳过平台、失败和取消任务、作业重跑、制品摘要与回执再核验。以实际不同临时根验证主检出到工作树的计划、文件阈值与消费者选域，不仅在当前目录调用验证函数。首次协议交付执行本机完整回归与真实 PR CI，再核对真实证明可读取。
+The receipt only records location and verification digests; at integration, the remote state is queried again and isn't converted into proof of the local environment. Explicitly required local desktop, special hardware, real data, and production acceptance are still obtained separately. When the API can't be reached, a cached green light can't pass; valid local records still apply.
 
-## 参考
+## Verification
 
-- [GitHub Actions 产物 API](https://docs.github.com/en/rest/actions/artifacts)
-- [GitHub Actions 作业 API](https://docs.github.com/en/rest/actions/workflow-jobs)
+Covers identical content, different commits and content trees, forks, protocol changes, expiry, missing and skipped platforms, failed and cancelled jobs, job reruns, artifact digests, and rechecking receipts. Plans from the main checkout to the worktree, file thresholds, and consumer domain selection are verified with genuinely different temporary roots, not just by calling the verification function in the current directory. The first protocol delivery runs a full local regression and real PR CI, then checks that the real proof can be read.
+
+## References
+
+- [GitHub Actions artifacts API](https://docs.github.com/en/rest/actions/artifacts)
+- [GitHub Actions jobs API](https://docs.github.com/en/rest/actions/workflow-jobs)

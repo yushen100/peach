@@ -1,71 +1,52 @@
-# ADR-0025：取值一致的补空候选免复核落库
+<!-- translated-from: docs/zh-CN/adr/0025-agreed-values-land-without-review.md sha256:ba4c18464e39 -->
 
-- 状态：已采纳
-- 日期：2026-09-06
-- 修订：[ADR-0018](0018-narrow-auto-apply-for-empty-scraped-fields.md)（`AUTO_APPLY_FIELDS` 从 `release_date` 一个字段扩到六个 P0 字段，白名单以代码为准）
+# ADR-0025: Fill-in candidates with agreeing values land without review
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0025-agreed-values-land-without-review.md)
 
-ADR-0018 开了一条窄例外：补空 + 只有一个候选 + 番号在文件名里，三条同时成立就免复核
-直接落库。它把适用字段交给 `AUTO_APPLY_FIELDS` 白名单控制，当时只放了 `release_date`。
+- Status: Accepted
+- Date: 2026-09-06
+- Revises: [ADR-0018](0018-narrow-auto-apply-for-empty-scraped-fields.md) (`AUTO_APPLY_FIELDS` expands from the single field `release_date` to six P0 fields; the code is authoritative for the allowlist)
 
-多来源给出同一取值时，按候选条数判定分歧会制造重复复核。元数据批次按番号分批运行，只读取最新 CSV 还会使旧批次未复核的行不可见。
+## Context
 
-出演者字段另有一个具体障碍：素人系官方页把年龄和职业写进出演者栏
-（`本庄美奈子 30歳 元カフェ店員`、`アミ 26歳 社会人（研究職）`），照抄会把整句变成实体名。
-92 条需要处理的取值里，70 条是标准的「艺名 年齢 職業」三段式，剪到年龄标记为止就得到艺名；
-22 条是企划文案（`りほちゃん 22歳 歯科衛生士`、`超バドミントン部あかりちゃん 23歳 潮吹き部長`），
-剪完仍不是艺名。
+ADR-0018 opened a narrow exception: when empty field + only one candidate + code in the file name all hold at the same time, the value lands directly without review. It put the applicable fields under the control of the `AUTO_APPLY_FIELDS` allowlist, which at the time contained only `release_date`.
 
-## 决策
+When multiple sources give the same value, judging disagreement by the number of candidates creates duplicate reviews. Metadata batches run in batches by code, and reading only the latest CSV also makes unreviewed rows from older batches invisible.
 
-在 ADR-0018 的三条件上做三处修订，其余不变。
+The performer field has a specific obstacle of its own: the official pages of amateur (素人) labels put age and occupation into the performer column (`本庄美奈子 30歳 元カフェ店員`, `アミ 26歳 社会人（研究職）`), so copying them verbatim would turn the whole phrase into an entity name. Of the 92 values that needed handling, 70 were the standard three-part form "stage name, age (年齢), occupation (職業)", and cutting at the age marker gives the stage name; 22 were promotional copy (`りほちゃん 22歳 歯科衛生士`, `超バドミントン部あかりちゃん 23歳 潮吹き部長`), which still aren't stage names after cutting.
 
-**一、第 2 条从「只有一个候选」改成「候选取值去重后只剩一个」。** 有第二个取值才存在
-取舍。未登记来源（不在 `REGISTERED_SOURCES`）的候选先剔除再比对：它不构成证据，留着
-只会把「一个有效取值」算成分歧。落库署名给 `FIELD_SOURCE_ORDER` 里最靠前的那家。
+## Decision
 
-**二、白名单扩到 P0 全字段**：`title`、`original_title`、`performers`、`studio`、
-`series`、`release_date`。`tags` 不在其中，它是多值集合，「取值一致」对它没有意义，
-来源之间的分类粒度分歧也确实需要判断。
+Make three revisions to ADR-0018's three conditions; everything else stays the same.
 
-**三、出演者加一道形态门槛。** 艺名到年龄标记（`30歳`、`(22歳)`）或斜杠分段为止；剪完
-仍带空白、分隔符或以 `ちゃん`／`さん` 结尾的，交回人工，因为剪到哪儿才对，本身就是个判断。
-落库写剪过的艺名，原文记在 `review_decision.note` 的 `raw_value` 里。
+**1. Condition 2 changes from "only one candidate" to "only one candidate value left after deduplication".** A choice exists only when there's a second value. Candidates from unregistered sources (not in `REGISTERED_SOURCES`) are removed before comparing: they don't count as evidence, and keeping them would only turn "one valid value" into a disagreement. The landing is attributed to whichever source ranks first in `FIELD_SOURCE_ORDER`.
 
-配套修掉队列丢批：`metadata_fields` 读全部批次并按 `item_key` 去重，新批次优先。其他
-类别维持只读最新一份，因为它们每批重跑同一批对象，旧批次是过时快照，读进来只会把已经作废
-的证据摆回台面。区别落在 `MULTI_BATCH_CATEGORIES`。
+**2. The allowlist expands to all P0 fields**: `title`, `original_title`, `performers`, `studio`, `series`, `release_date`. `tags` isn't among them: it's a multi-valued set, "values agree" is meaningless for it, and disagreements between sources over classification granularity really do need judgment.
 
-`note.rule` 分出两类：单来源仍记 `adr-0018-empty-field-single-<kind>-source`，多来源
-一致记 `adr-0025-empty-field-<n>-agreed-<kind>-sources`。两者证据强度不同，日后要分开
-回溯时 note 是唯一留着这个区别的地方。
+**3. Performers get a shape gate.** The stage name runs up to the age marker (`30歳`, `(22歳)`) or a slash segment; if what's left after cutting still contains whitespace or separators, or ends with `ちゃん`/`さん`, it goes back to manual review, because where to cut is itself a judgment. The landing writes the cut stage name, and the original text is recorded in `raw_value` in `review_decision.note`.
 
-## 理由
+Alongside this, the queue dropping batches is fixed: `metadata_fields` reads all batches and deduplicates by `item_key`, with newer batches taking priority. Other categories keep reading only the latest one, because each of their batches reruns the same set of objects, so older batches are stale snapshots, and reading them in would only put already-invalidated evidence back on the table. The distinction lives in `MULTI_BATCH_CATEGORIES`.
 
-- ADR-0018 要防的是「外部来源在无人知情时改掉账本已有的判断」。补空不覆盖任何东西，
-  这一条修订没有碰那个风险面。
-- 多来源一致比单来源证据更强，却比单来源更难落库，这是判据的形状问题，不是取舍问题。
-- 出演者当初被排除，理由是「来源给日文名、账本规范名多已本地化为中文，自动采信会把规范名
-  倒退成别名」。这批实测不成立：剪出的 70 个艺名在账本里一个同名实体都没有，全是新建，
-  没有可被倒退的规范名；其中 5 个名字跨多部作品重复出现，交叉印证了剪的位置。
-- 形态门槛只认形状，不猜语义。认不出艺名边界就交回人工，不试图从企划文案里提取人名。
+`note.rule` separates two kinds: single-source still records `adr-0018-empty-field-single-<kind>-source`, and multi-source agreement records `adr-0025-empty-field-<n>-agreed-<kind>-sources`. The two have different evidence strength, and when they need to be traced back separately later, the note is the only place that keeps this distinction.
 
-## 被否决的方案
+## Rationale
 
-- **把取值归一化后再比对**（大小写、全半角、空白）。那会让「差一个字」的两个取值被算成
-  一致，而差异恰恰是要人看的东西。只做 `strip`。
-- **取值分歧时按来源优先级自动选一个。** 优先级管的是署名，不是取舍；分歧的 35 条正是
-  复核唯一真正有对象可判的部分。
-- **所有类别都读全部批次。** 封面日志、创作者标签那些每批重跑同一批对象，旧批次是过时
-  快照。
-- **清洗规则认不出出演者时另写退路**（如取第一个 CJK 姓名片段）。那是从文案里猜人名，
-  猜错会把企划标题写成实体。
+- What ADR-0018 guards against is "external sources changing judgments already in the ledger without anyone knowing". Filling an empty field doesn't overwrite anything, and this revision doesn't touch that risk surface.
+- Agreement among multiple sources is stronger evidence than a single source, yet was harder to land than a single source; that's a problem with the shape of the criterion, not a trade-off.
+- Performers were originally excluded on the grounds that "sources give Japanese names, while most canonical names in the ledger have been localized into Chinese, so automatically accepting them would turn canonical names back into aliases". In this batch, that doesn't hold: none of the 70 cut stage names had an entity with the same name in the ledger; all were newly created, so there were no canonical names to turn back. Five of the names appeared repeatedly across multiple works, which cross-checks where the cuts were made.
+- The shape gate only recognizes shapes and doesn't guess at semantics. If the boundary of a stage name can't be recognized, the value goes back to manual review; no attempt is made to extract a person's name from promotional copy.
 
-## 后果
+## Rejected alternatives
 
-- 630 条补空候选不再入队，复核队列只留真正有对象可判的行：取值分歧 35 条、出演者形态
-  门槛 22 条，以及字段非空的覆盖类冲突。
-- `review_decision` 中出现 `rule` 以 `adr-0025-` 开头的行；出演者被剪过的行带 `raw_value`。
-- 旧批次的未复核行重新可见，`metadata_fields` 队列一次性纳入历史全部批次。
-- 放宽白名单或去掉任何一项条件仍需新的 ADR。
+- **Normalizing values before comparing** (case, full-width/half-width, whitespace). That would count two values that "differ by one character" as agreeing, when the difference is exactly what a person needs to look at. Only `strip` is applied.
+- **Automatically picking one by source priority when values disagree.** Priority governs attribution, not choice; the 35 disagreements are exactly the only part of review that really has something to judge.
+- **Reading all batches for every category.** Cover logs, creator tags, and the like rerun the same set of objects in each batch, so older batches are stale snapshots.
+- **Writing a separate fallback when the cleaning rules can't recognize a performer** (such as taking the first CJK name fragment). That would be guessing a person's name from copy, and a wrong guess would write a promotional title as an entity.
+
+## Consequences
+
+- 630 fill-in candidates no longer enter the queue, and the review queue keeps only rows that really have something to judge: 35 value disagreements, 22 caught by the performer shape gate, and overwrite conflicts where the field isn't empty.
+- `review_decision` contains rows whose `rule` starts with `adr-0025-`; rows whose performers were cut carry `raw_value`.
+- Unreviewed rows from older batches become visible again, and the `metadata_fields` queue takes in all historical batches at once.
+- Relaxing the allowlist or removing any of the conditions still requires a new ADR.

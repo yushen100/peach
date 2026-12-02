@@ -1,120 +1,124 @@
-# ADR-0044：刮削栈收敛：官方站自写、社区站 amane、Javinizer-Go 退场
+<!-- translated-from: docs/zh-CN/adr/0044-scraping-stack-converges-to-two.md sha256:b9b2bf9db4bc -->
 
-- 状态：已采纳
-- 日期：2026-09-23
-- 修订：[ADR-0024](0024-mark-manifest-not-bundled-bytes.md)（复用表「番号元数据」一行与实施顺序第 2 条：Javinizer-Go 不再是正式基础）
-- 修订：[ADR-0006](0006-external-metadata-batch-boundary.md)（「默认查询适配器」与 `REGISTERED_SOURCES` 登记位：登记改到 `SOURCE_SPECS`，链的成员由 `metadata_routes.ROUTES` 决定）
-- 被修订：[ADR-0048](0048-each-site-has-one-owner-amane-makers-in-official-stage.md)（归属判据：已有自写解析器的站只问自写那一份，没有的站可以经 amane 桥，不论官方站还是社区站）
+# ADR-0044: The scraping stack converges: self-written for official sites, amane for community sites, Javinizer-Go retired
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0044-scraping-stack-converges-to-two.md)
 
-到 2026-09-22 为止，番号资料一共有三套取法并存：Peach 自写的解析器（r18.dev、一本道、FC2 与
-两处存档站、AVBase、JavBus、javdb、Seesaa）；amane 桥子进程（fc2club、freejavbt、airav、avsox，
-ADR-0043）；Javinizer-Go v1.5.x 单来源 JSON CLI（`scripts/scrape_codes.py` 的 `--profile` 组合，
-问 dmm、libredmm、mgstage、javlibrary、jav321、tokyohot、aventertainment、caribbeancom、dlgetchu、
-javstash）。三套各有自己的凭据、限流、冷却与错误分档，同一个番号在采集任务和批量脚本里走的不是
-同一条链：采集任务按 `metadata_routes` 分档短路，批量脚本按 Javinizer 的 scraper 组合逐家问到底。
-Javinizer-Go 那一路还要求本机装一份特定大版本的二进制并单独维护 YAML 配置，账本里最后一批经它
-写入的 provenance 停在 2026-09 上旬。
+- Status: Accepted
+- Date: 2026-09-23
+- Revises: [ADR-0024](0024-mark-manifest-not-bundled-bytes.md) (the "code metadata" row of the reuse table and item 2 of the implementation order: Javinizer-Go is no longer the official foundation)
+- Revises: [ADR-0006](0006-external-metadata-batch-boundary.md) (the "default query adapter" and the `REGISTERED_SOURCES` registration slot: registration moves to `SOURCE_SPECS`, and chain membership is decided by `metadata_routes.ROUTES`)
+- Revised by: [ADR-0048](0048-each-site-has-one-owner-amane-makers-in-official-stage.md) (ownership criterion: sites that already have a self-written parser are only queried through it, and sites without one can go through the amane bridge, whether official or community)
 
-用户 2026-09-23 决定收敛到两套：官方与半官方站由 Peach 自己解析；社区站经 amane 桥；Javinizer-Go 退场。
+## Context
 
-## 决策
+As of 2026-09-22, three ways of fetching code metadata coexisted: Peach's self-written parsers (r18.dev, 一本道 (1pondo), FC2 and
+two archive sites, AVBase, JavBus, javdb, Seesaa); the amane bridge subprocess (fc2club, freejavbt, airav, avsox,
+ADR-0043); and the Javinizer-Go v1.5.x single-source JSON CLI (the `--profile` combinations in `scripts/scrape_codes.py`,
+querying dmm, libredmm, mgstage, javlibrary, jav321, tokyohot, aventertainment, caribbeancom, dlgetchu, and
+javstash). Each had its own credentials, rate limiting, cooldown, and error levels, and the same code didn't go through the same chain
+in the scraping task and in the batch script: the scraping task short-circuits by tier per `metadata_routes`, while the batch script queries every source in a Javinizer scraper combination to the end.
+The Javinizer-Go path also required a binary of a specific major version installed on this computer and a separately maintained YAML configuration, and the last batch of provenance
+written through it in the ledger stopped in early 2026-09.
 
-- **归属判据**：来源是发行方或发行方目录的镜像（r18.dev、一本道、FC2 商品页、fc2cmadb、JavArchive
-  这类只对一个发行面负责的站）由 Peach 自写解析器持有，因为它们的字段就是账本真相字段的直接证据，
-  形状变了要当天知道。转载、索引与聚合站（fc2club、freejavbt、airav、avsox 及其后继）经 amane 桥，
-  Peach 只持有站名到 `SOURCE_SPECS` 的映射与字段翻译，不再为社区站写第二份 HTML 解析器。
-- **一条链**：一个番号问谁、什么顺序、何时停只由 `metadata_routes` 决定；采集任务与
-  `scripts/scrape_codes.py` 用同一份 `LibraryMetadataProvider`、同一套凭据、限流与冷却，
-  `scrape_codes` 只保留批量、快照落盘、健康统计与字段候选排序。`--sources` 点名的来源限于链上能问的
-  成员，点名即每家都问、不短路。
-- **Javinizer-Go 退场**：删除子进程适配器、版本判定、二进制查找、`--binary`／`--config` 与所有以其
-  scraper 组合命名的 profile。它曾问过的十个来源名留在 `metadata_policy.HISTORICAL_SOURCES` 与
-  `SOURCE_SPECS`，只为结算（`chain_rank`）与复核页仍认得账本里 `javinizer:<站>:<字段>` 那一万多行
-  provenance 的级别；当前链不向它们发请求。`javinizer:` 前缀是整条刮削链的 provenance 写法，不改写。
-- **自写社区解析器逐站退场的验收条件**：AVBase、JavBus、javdb 三家的自写解析器暂留，任何一家改经
-  amane 桥前必须在同一批番号上取到三条证据：桥给出的字段集合覆盖自写解析器当前给出的字段；命中率
-  不低于自写（按 `metadata-source-health-*.csv` 的 `succeeded`／`attempted`）；被限流或封禁时的
-  表现不差于自写（冷却写回同一份 `scraping_access` 记录、鉴权墙仍分到 `auth` 一档）。三条齐了写进
-  [docs/SOURCING.md](../dev/PARSER_CONTRACT.md#已登记的站) 再删代码；缺一条写「未取得」，解析器留着。
-- **封面层独立于资料来源**：`jav_cover_fetch`、`best_cover`、`verified_cover` 与它们的图源汇总不随
-  资料链变化；`sources/metadata/javinizer-go/**` 下的旧快照只作离线证据继续被读取（`cover_url`、
-  `content_id`、厂牌），不再有任何一条路往里写 Javinizer 形状的新快照——`scrape_codes` 写进同一目录
-  的新快照 `provider` 记解析器名、`provider_version` 记 Peach 版本，`result` 形状不变。
-- **不删磁盘**：旧快照与 `peach-data/tools/javinizer/**` 下的二进制不删，历史由 Git 与磁盘各自保存。
+On 2026-09-23 the user decided to converge to two: official and semi-official sites are parsed by Peach itself; community sites go through the amane bridge; Javinizer-Go is retired.
 
-## 被否决的方案
+## Decision
 
-- 保留 Javinizer-Go 作「官方站的第三份兜底」：它问的十个来源里，dmm 与 libredmm 已由 r18.dev 覆盖，
-  mgstage 与 caribbeancom 尚无 Peach 解析器——但「尚无」的代价是再维护一份二进制、一份 YAML 与一套
-  错误分档，而它最近一年在这些站上的命中都是靠登录态；需要时按本 ADR 的归属判据自写，不靠它续命。
-- 把自写的 AVBase、JavBus、javdb 解析器与 Javinizer-Go 一起删掉：三家现在是有码与素人链的社区那一档，
-  amane 桥对这三站的字段与命中率尚未按上面的验收条件量过，删了就是拿猜测顶替证据。
-- 让 `scrape_codes` 保留自己的一套来源组合（profile）与采集任务并行：同一个番号两条链两种答案，
-  复核页上无法解释「为什么批量给的和任务给的不同」。
+- **Ownership criterion**: sources that are the publisher or a mirror of the publisher's catalog (r18.dev, 一本道, FC2 product pages, fc2cmadb, JavArchive,
+  and other sites responsible for only one release surface) are owned by Peach's self-written parsers, because their fields are direct evidence for the ledger's source-of-truth fields,
+  and a change in their shape needs to be known the same day. Reposting, index, and aggregation sites (fc2club, freejavbt, airav, avsox, and their successors) go through the amane bridge;
+  Peach only owns the mapping from site names to `SOURCE_SPECS` and the field translation, and no longer writes a second HTML parser for community sites.
+- **One chain**: whom a code is asked, in what order, and when to stop are decided only by `metadata_routes`; the scraping task and
+  `scripts/scrape_codes.py` use the same `LibraryMetadataProvider` and the same credentials, rate limiting, and cooldown;
+  `scrape_codes` only keeps batching, writing snapshots to disk, health statistics, and field candidate ordering. Sources named with `--sources` are limited to members
+  that can be queried on the chain, and naming them means every one is asked, without short-circuiting.
+- **Javinizer-Go is retired**: delete the subprocess adapter, version detection, binary lookup, `--binary` / `--config`, and all profiles named after its
+  scraper combinations. The ten source names it used to query stay in `metadata_policy.HISTORICAL_SOURCES` and
+  `SOURCE_SPECS`, only so that settlement (`chain_rank`) and the review page still recognize the level of the more than ten thousand `javinizer:<site>:<field>` provenance rows
+  in the ledger; the current chain sends them no requests. The `javinizer:` prefix is the provenance notation for the whole scraping chain and isn't rewritten.
+- **Acceptance conditions for retiring self-written community parsers site by site**: the self-written parsers for AVBase, JavBus, and javdb stay for now; before any of them switches to
+  the amane bridge, three pieces of evidence must be obtained on the same batch of codes: the set of fields the bridge gives covers the fields the self-written parser currently gives; the hit rate
+  is no lower than the self-written one's (by `succeeded` / `attempted` in `metadata-source-health-*.csv`); and behavior when rate-limited or blocked
+  is no worse than the self-written one's (cooldown is written back to the same `scraping_access` record, and authentication walls still fall into the `auth` level). Once all three are in place, write them into
+  [docs/SOURCING.md](../dev/PARSER_CONTRACT.md#registered-sites) and then delete the code; if any is missing, write "not obtained" and keep the parser.
+- **The cover layer is independent of metadata sources**: `jav_cover_fetch`, `best_cover`, `verified_cover`, and their image source summaries don't change with
+  the metadata chain; old snapshots under `sources/metadata/javinizer-go/**` continue to be read only as offline evidence (`cover_url`,
+  `content_id`, label), and no path writes new Javinizer-shaped snapshots there anymore—new snapshots `scrape_codes` writes into the same directory
+  record the parser name in `provider` and the Peach version in `provider_version`, and the `result` shape is unchanged.
+- **Nothing is deleted from disk**: old snapshots and the binaries under `peach-data/tools/javinizer/**` aren't deleted; history is kept by Git and the disk respectively.
 
-## 后果
+## Rejected alternatives
 
-- 影响面：`src/peach/metadata.py`、`metadata_policy.py`、`metadata_routes.py`、`metadata_seesaa.py`、
-  `scripts/scrape_codes.py`、对应测试与 [docs/REUSE.md](../dev/DEPENDENCY_POLICY.md)、[docs/SOURCING.md](../dev/SCRAPING_INTERNALS.md)。设置页没有 Javinizer-Go
-  的卡片或 API，前端无改动。
-- ADR-0006 把 Javinizer-Go 定为默认查询适配器、把 `REGISTERED_SOURCES` 定为登记位，ADR-0024 的复用表
-  把它列为番号元数据的正式基础；两处由本 ADR 取代，登记位改为 `SOURCE_SPECS`，链的成员由
-  `metadata_routes.ROUTES` 决定。
-- `scrape_codes` 默认按番号内容类型走链并逐档短路，与采集任务同一判据；官方一档取齐必填标量后
-  不再向社区站发请求，批量的社区站请求数因此下降，代价是官方答全的番号不再有社区候选并排比对——
-  需要比对时用 `--sources` 点名。
+- Keep Javinizer-Go as "a third fallback for official sites": of the ten sources it queries, dmm and libredmm are already covered by r18.dev,
+  and mgstage and caribbeancom don't yet have Peach parsers—but the cost of "not yet" is maintaining another binary, another YAML, and another set of
+  error levels, and its hits on these sites over the past year all depended on a logged-in state; when needed, write a parser by this ADR's ownership criterion rather than keeping it on life support.
+- Delete the self-written AVBase, JavBus, and javdb parsers along with Javinizer-Go: these three are now the community tier of the censored and amateur chains,
+  and the amane bridge's fields and hit rates for these three sites haven't been measured against the acceptance conditions above; deleting them would replace evidence with guesses.
+- Let `scrape_codes` keep its own set of source combinations (profiles) running in parallel with the scraping task: the same code would get two answers from two chains,
+  and the review page couldn't explain "why the batch gave something different from the task".
 
-## 实施：解析器契约
+## Consequences
 
-用户 2026-09-23 决定自写解析器改用统一形状，amane 桥的站套同一形状：一个站一个类，取页与解析分开，
-按站配置进数据，一种返回模型，一张失败原因表。契约在 `src/peach/sources/base.py`：
+- Affected surfaces: `src/peach/metadata.py`, `metadata_policy.py`, `metadata_routes.py`, `metadata_seesaa.py`,
+  `scripts/scrape_codes.py`, the corresponding tests, and [docs/REUSE.md](../dev/DEPENDENCY_POLICY.md) and [docs/SOURCING.md](../dev/SCRAPING_INTERNALS.md). The settings page has no Javinizer-Go
+  card or API, so there are no frontend changes.
+- ADR-0006 made Javinizer-Go the default query adapter and `REGISTERED_SOURCES` the registration slot, and ADR-0024's reuse table
+  listed it as the official foundation for code metadata; both are superseded by this ADR: the registration slot becomes `SOURCE_SPECS`, and chain membership is decided by
+  `metadata_routes.ROUTES`.
+- By default, `scrape_codes` follows the chain by the code's content type and short-circuits tier by tier, using the same criterion as the scraping task; once the official tier has all required scalars,
+  no more requests go to community sites, so the batch's community site request count drops, at the cost that codes fully answered by official sources no longer get community candidates for side-by-side comparison—
+  when comparison is needed, name the sources with `--sources`.
 
-- `SiteSource`：`fetch(code, *, session) -> Page` 与 `parse(page, code) -> SiteRecord` 分开，`query()` 串起来并把
-  `_fetch` 的 HTTP 分档翻成 `SourceFailure`；配置经构造函数注入，测试只喂 `parse` 一张页面就能覆盖解析。
-- `SiteConfig`：站名、界面名、解析器名（provenance）、主域与图床、请求间隔、是否带 Cookie、页面上限、档位。
-  它与 `SOURCE_SPECS`、`SOURCE_LABELS`、`PROVIDER_NAMES`、`scraping_access.SOURCES`、`SOURCE_INTERVALS` 里同一站
-  的那几行逐项一致，由测试守住；这几张表仍是各自消费者的真相，契约不替代它们。
-- `SiteRecord`：`source`、`provenance`、`code`、`source_url`、`title`、`performers`、`studio`、`label`、`series`、
-  `director`、`release_date`、`runtime`、`tags`、`cover_urls`、`confidence`、`extra`；`payload()` 投影成来源快照那份
-  dict（`id`、`maker`、`actresses[].japanese_name`、`genres`……），候选、来源链结算、封面层与账本读到的东西不变。
-- `FailureReason`：从 amane 的十六档里取 Peach 用得上的十二档（`cloudflare_challenge`、`ip_banned`、`geo_restricted`、
-  `auth_required`、`not_found`、`gone`、`parse_error`、`no_usable_metadata`、`rate_limited`、`timeout`、`server_error`、
-  `network`）。`REASON_KINDS` 映到 `MetadataProviderError` 现有的三档，`COOLDOWN_ACTIONS` 定哪几档把整站写进
-  `scraping_access` 的冷却记录，`PERMANENT_REASONS` 定哪几档不重试。传输层自己的信号（`SourcePaused`、
-  `DeadlineExceeded`、`httpx.TransportError`）不经这张表，`query()` 原样放过，冷却行为由传输层一处决定。
+## Implementation: parser contract
 
-第一步迁了 JavBus 与 javdb（`sources/javbus.py`、`sources/javdb.py`），`community_catalog.javbus_work` /
-`javdb_work` 只剩投影与异常翻译，`COMMUNITY_SOURCES` 的形状不变，AVBase 暂留原处与之共存；amane 桥的站
-经 `metadata_amane.to_record` 套进 `SiteRecord`，十六档 reason 经 `AMANE_REASONS` 一对一翻成契约细档，
-上游原样的 reason 仍留在 `detail` 里。对外零变化：provenance 串、候选形状、来源链与结算、封面层、账本一律不动；
-唯一多出的键是桥 payload 的 `cover_urls`（amane 的整列 `thumb_urls`），`cover_url` 仍是第一张。
-第二步迁了 AVBase 与 r18.dev（`sources/avbase.py`、`sources/r18dev.py`）：`SITE_SOURCES` 成为四站唯一的取站入口，
-`LibraryMetadataProvider.site` 与 `scrape_codes` 都经它问站，`COMMUNITY_SOURCES` 只剩来源名的顺序，
-`community_catalog` 里的取数函数与 `SourceFailure.legacy()` 这层翻译随之删除；`not_found` 一档由
-`library_processing.is_missing` 与传输层的 `NotFound` 一并认，别档措辞经 `describe_failure` 原样交出。
-payload 的差别只有契约统一带的键：AVBase 多一个留空的 `runtime`，r18.dev 多一列 `cover_urls`，站上没给的
-标量留空串而不是 `None`——候选那一路对两种写法同样处理。
-第三步迁了一本道与 FC2 三站（`sources/onepondo.py`、`sources/fc2.py`、`sources/fc2cmadb.py`、`sources/javarchive.py`），
-`metadata_1pondo` 与 `metadata_fc2` 两个模块删除，`ONE_PONDO_LIMIT`、`FC2_PAGE_LIMIT` 进了各站的 `SiteConfig.page_limit`。
-多站接力那一档要的东西补进契约：`SiteSource.records()` 交出一站对一个番号的全部记录，默认就是 `query()` 那一条，
-JavArchive 把搜索命中的每一条转存各交一份；`Session.get` 可以为一次请求指定 `referer` 与额外请求头，fc2cmadb 点名
-`actresses` 的那一跳靠它；`SiteRecord.runtime` 按分钟记、允许两位小数。先后问、资料取齐即停、封面问到底的流程仍在
-`LibraryMetadataProvider.fc2`，按 `metadata_routes.FC2_STAGE` 逐站调 `records()`。评论区的演员、等价与合集解析在
-`sources/fc2cmadb.py`，`scripts/fetch_fc2_metadata.py` 从那里取。payload 的差别：FC2 三站多出契约统一带的
-`series`、`director` 空串键，一本道多出 `label`、`director`；fc2cmadb 的女优写成 `{japanese_name}`，与别站同形，候选那一路
-据此读出演员；一本道回的不是 JSON 归 `parse_error`。
-第四步迁了 Seesaa 作品表（`sources/seesaa.py`），`metadata_seesaa` 模块删除，没有调用方的 `RoutedMetadataProvider` 随之删除，
-契约迁移至此完成：自写的九站全部登记在 `SITE_SOURCES`，经桥的四站在 `metadata_amane`。这一站的形状与别站不同：一页作品表
-几十上百行，`rows()` 把每一行各读成一份记录，实例记着读过的表，后面的番号先在那里找，找不到才走站内搜索、人物页与厂牌页；
-`fetch` 交出载有这一行的那一页，`parse` 从页上取这一行，几张表对同一个番号说法不一报 `ambiguous`。取页层 `WikiPages` 是它的
-`Session.transport`：页缓存键、本批请求限额与撞墙停网都在这一层，不经 `SourceTransport`，所以它不在 `scraping_access.SOURCES`，
-采集设置页也没有它的卡片。失败沿用原有的 `budget`、`blocked`、`size_limit`、`redirect`、`ambiguous`、`incomplete_search` 等分档，
-不折成 `FailureReason` 的三档：这些分档落进 `scrape_codes` 的错误表与健康表，`budget` 与 403/429 还决定本批停网；搜索范围内
-没找到是可重试的 `incomplete_search`，按 `not_found` 冻成定论就违背「未取得不冻结」。provenance 仍是 `sougouwiki`，
-`SOURCE_LABELS`、`PROVIDER_NAMES` 补上这一行。payload 的差别只有契约统一带的 `maker`、`label`、`series`、`director` 空串键、
-`runtime` 空值与 `cover_urls`，没给标题或日期列的表按空串交出；冲突判定比较标题、出演与日期时，表上没有那一列与那一格为空同样按空串比。
-迁移状态表在 [docs/SOURCING.md](../dev/PARSER_CONTRACT.md#已登记的站)「站点解析器契约」。
+On 2026-09-23 the user decided that self-written parsers switch to a uniform shape, and amane bridge sites fit the same shape: one class per site, fetching separated from parsing,
+per-site configuration as data, one return model, and one table of failure reasons. The contract lives in `src/peach/sources/base.py`:
 
-归属判据由 ADR-0048 修订。 <!-- copy-lint-disable-line -->
+- `SiteSource`: `fetch(code, *, session) -> Page` and `parse(page, code) -> SiteRecord` are separate, and `query()` chains them and translates
+  `_fetch`'s HTTP levels into `SourceFailure`; configuration is injected through the constructor, and tests can cover parsing by feeding `parse` a single page.
+- `SiteConfig`: site name, interface name, parser name (provenance), main domain and image hosts, request interval, whether it carries a cookie, page limit, and tier.
+  It matches, item by item, the rows for the same site in `SOURCE_SPECS`, `SOURCE_LABELS`, `PROVIDER_NAMES`, `scraping_access.SOURCES`, and `SOURCE_INTERVALS`,
+  guarded by tests; these tables are still the truth for their respective consumers, and the contract doesn't replace them.
+- `SiteRecord`: `source`, `provenance`, `code`, `source_url`, `title`, `performers`, `studio`, `label`, `series`,
+  `director`, `release_date`, `runtime`, `tags`, `cover_urls`, `confidence`, `extra`; `payload()` projects it into the source snapshot
+  dict (`id`, `maker`, `actresses[].japanese_name`, `genres`…), so what candidates, source chain settlement, the cover layer, and the ledger read is unchanged.
+- `FailureReason`: of amane's sixteen levels, takes the twelve Peach can use (`cloudflare_challenge`, `ip_banned`, `geo_restricted`,
+  `auth_required`, `not_found`, `gone`, `parse_error`, `no_usable_metadata`, `rate_limited`, `timeout`, `server_error`,
+  `network`). `REASON_KINDS` maps them to the three existing levels of `MetadataProviderError`, `COOLDOWN_ACTIONS` decides which levels write the whole site into
+  `scraping_access`'s cooldown record, and `PERMANENT_REASONS` decides which levels aren't retried. The transport layer's own signals (`SourcePaused`,
+  `DeadlineExceeded`, `httpx.TransportError`) don't go through this table; `query()` passes them through as is, and cooldown behavior is decided in one place by the transport layer.
+
+The first step migrated JavBus and javdb (`sources/javbus.py`, `sources/javdb.py`); `community_catalog.javbus_work` /
+`javdb_work` were left with only projection and exception translation, the shape of `COMMUNITY_SOURCES` was unchanged, and AVBase stayed where it was for now, coexisting with them; amane bridge sites
+were fitted into `SiteRecord` through `metadata_amane.to_record`, the sixteen reason levels were translated one to one into the contract's fine levels through `AMANE_REASONS`,
+and upstream's original reason was still kept in `detail`. Zero external change: provenance strings, candidate shape, the source chain and settlement, the cover layer, and the ledger were all untouched;
+the only added key was `cover_urls` in the bridge payload (amane's whole `thumb_urls` column), with `cover_url` still the first image.
+The second step migrated AVBase and r18.dev (`sources/avbase.py`, `sources/r18dev.py`): `SITE_SOURCES` became the only entry point for fetching these four sites,
+`LibraryMetadataProvider.site` and `scrape_codes` both query sites through it, `COMMUNITY_SOURCES` was left with only the order of source names,
+and the fetching functions in `community_catalog` and the `SourceFailure.legacy()` translation layer were deleted along with it; the `not_found` level is recognized by both
+`library_processing.is_missing` and the transport layer's `NotFound`, and the wording of other levels is handed over as is through `describe_failure`.
+The only payload differences are the keys the contract adds uniformly: AVBase gains an empty `runtime`, r18.dev gains a `cover_urls` column, and scalars the site doesn't give
+are empty strings instead of `None`—the candidate path treats both forms the same way.
+The third step migrated 一本道 and the three FC2 sites (`sources/onepondo.py`, `sources/fc2.py`, `sources/fc2cmadb.py`, `sources/javarchive.py`);
+the `metadata_1pondo` and `metadata_fc2` modules were deleted, and `ONE_PONDO_LIMIT` and `FC2_PAGE_LIMIT` moved into each site's `SiteConfig.page_limit`.
+What the multi-site relay tier needs was added to the contract: `SiteSource.records()` hands over all of a site's records for one code, defaulting to the single one from `query()`,
+and JavArchive hands over one for each archived copy its search hits; `Session.get` can specify a `referer` and extra request headers for a single request, which the hop where fc2cmadb names
+`actresses` relies on; `SiteRecord.runtime` is recorded in minutes, allowing two decimal places. The flow of asking in order, stopping once metadata is complete, and querying covers to the end still lives in
+`LibraryMetadataProvider.fc2`, which calls `records()` site by site following `metadata_routes.FC2_STAGE`. Parsing of performers, equivalents, and compilations in the comment section lives in
+`sources/fc2cmadb.py`, and `scripts/fetch_fc2_metadata.py` takes it from there. Payload differences: the three FC2 sites gain the empty-string
+`series` and `director` keys the contract adds uniformly, and 一本道 gains `label` and `director`; fc2cmadb writes actresses as `{japanese_name}`, the same shape as other sites, so the candidate path
+reads performers from it; a non-JSON response from 一本道 falls under `parse_error`.
+The fourth step migrated the Seesaa video tables (`sources/seesaa.py`); the `metadata_seesaa` module was deleted, and `RoutedMetadataProvider`, which had no callers, was deleted with it,
+completing the contract migration: all nine self-written sites are registered in `SITE_SOURCES`, and the four bridge sites are in `metadata_amane`. This site's shape differs from the others: one video table page
+has dozens to over a hundred rows, `rows()` reads each row into its own record, and the instance remembers the tables it has read; later codes are looked up there first, and only if not found does it go to on-site search, person pages, and label pages;
+`fetch` hands over the page that contains the row, `parse` takes that row from the page, and when several tables disagree about the same code it reports `ambiguous`. The page-fetching layer `WikiPages` is its
+`Session.transport`: page cache keys, the per-batch request limit, and stopping network access when hitting a wall are all in this layer, not going through `SourceTransport`, so it isn't in `scraping_access.SOURCES`,
+and the fetch settings page has no card for it. Failures keep the existing levels such as `budget`, `blocked`, `size_limit`, `redirect`, `ambiguous`, and `incomplete_search`,
+rather than being folded into the three levels of `FailureReason`: these levels land in `scrape_codes`'s error and health tables, and `budget` and 403/429 also decide whether this batch stops network access; not found within
+the search scope is the retryable `incomplete_search`, and freezing it into a final verdict as `not_found` would violate "not obtained doesn't freeze". The provenance is still `sougouwiki`,
+and `SOURCE_LABELS` and `PROVIDER_NAMES` gain this row. The only payload differences are the empty-string `maker`, `label`, `series`, and `director` keys,
+the empty `runtime`, and `cover_urls` the contract adds uniformly, and tables without a title or date column hand those over as empty strings; when conflict detection compares titles, performers, and dates, a table lacking a column is compared as an empty string, the same as an empty cell.
+The migration status table is in [docs/SOURCING.md](../dev/PARSER_CONTRACT.md#registered-sites), "Site parser contract".
+
+The ownership criterion is revised by ADR-0048. <!-- copy-lint-disable-line -->

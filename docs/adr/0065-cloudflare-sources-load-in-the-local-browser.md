@@ -1,116 +1,120 @@
-# ADR-0065：Cloudflare 后面的来源由本机浏览器打开，验证由浏览器自己过
+<!-- translated-from: docs/zh-CN/adr/0065-cloudflare-sources-load-in-the-local-browser.md sha256:970580d13ed6 -->
 
-- 状态：已采纳
-- 日期：2026-09-25
-- 修订：[ADR-0060](0060-fc2-archives-behind-cloudflare-take-the-browser-cookie.md)（第五条「UA 走整站、Cookie 由用户贴」与「后果」第二条「自动过验证不做」）
-- 被修订：[ADR-0171](0171-scraping-browser-window-or-headless.md)（第二条的上屏与「不用无头模式」、「后果」第三条：窗口不再自己上屏，另有无窗口模式可选）
-- 依据：ADR-0060 的实测（两站只认浏览器过完验证发下的 `cf_clearance`）、`peach-reuse-first`（OpenAver 的做法作参照）
-- 关系：修订 [开发约定](../../AGENTS.md) 「被 Cloudflare 拦的站一律放弃」那一条
+# ADR-0065: Sources behind Cloudflare are opened in the local browser, which passes the challenge itself
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0065-cloudflare-sources-load-in-the-local-browser.md)
 
-ADR-0060 让 FC2PPV-DB 与 JAVten 收用户从浏览器里贴过来的 Cookie。上线一天的账：`cf_clearance` 在这两站
-只活 30 分钟（2026-09-24 实测，站方设置，不是 Peach 的问题），一轮处理里两站各在第一条请求 403 后整站
-冷却，那一轮 FC2 番号的女优栏与日文标题几乎全写「来源正在冷却」。要它们真的出资料，用户得每半小时
-去浏览器里复制一次 Cookie，这不是「无感落库」（ADR-0052 的目标）。
+- Status: Accepted
+- Date: 2026-09-25
+- Revises: [ADR-0060](0060-fc2-archives-behind-cloudflare-take-the-browser-cookie.md) (point 5, "the UA applies to the whole site, and the user pastes the cookie", and the second point under "Consequences", "passing the challenge automatically isn't done")
+- Revised by: [ADR-0171](0171-scraping-browser-window-or-headless.md) (bringing the window on screen and "no headless mode" in point 2, and the third point under "Consequences": the window no longer comes on screen by itself, and a windowless mode is available)
+- Basis: the measurements in ADR-0060 (both sites only accept the `cf_clearance` issued after a browser passes the challenge), `peach-reuse-first` (OpenAver's approach as a reference)
+- Relations: revises the rule "sites blocked by Cloudflare are always given up" in the [development conventions](../../AGENTS.md)
 
-OpenAver 的做法是让一个隐藏的 WebView2 打开站点、由它过 Turnstile，Peach 只拿它的会话。评估过两档：
-嵌一个 WebView2（要 pythonnet 或 pywebview，加 15 MB 依赖，只在 Windows 上有）；驱动用户机器上已装的
-Chrome 或 Edge（Chrome DevTools Protocol，只需要一个 WebSocket 客户端）。选后者。
+## Context
 
-## 实测（2026-09-25，Edge 154 与 Chrome 153，Windows）
+ADR-0060 had FC2PPV-DB and JAVten accept cookies the user pasted from a browser. The tally after one day live: `cf_clearance` on these two sites
+lives only 30 minutes (measured 2026-09-24; set by the sites, not a Peach problem). In one processing round, each site hit a 403 on its first request and the whole site
+went into cooldown, so nearly all actress columns and Japanese titles for FC2 codes that round read "source is cooling down". To get real metadata out of them, the user would have to
+copy the cookie from the browser every half hour, which isn't "seamless landing" (the goal of ADR-0052).
 
-| 项 | 结果 |
+OpenAver's approach is to have a hidden WebView2 open the site and pass Turnstile, with Peach only taking its session. Two levels were evaluated:
+embedding a WebView2 (needs pythonnet or pywebview, adds 15 MB of dependencies, Windows only); or driving the Chrome or Edge already installed on the user's machine
+(Chrome DevTools Protocol, which needs only a WebSocket client). The latter was chosen.
+
+## Measurements (2026-09-25, Edge 154 and Chrome 153, Windows)
+
+| Item | Result |
 | --- | --- |
-| 只开远程调试口 | `navigator.webdriver` 为真，Turnstile 连人工点击都拒绝（fc2ppv-db 点了照样 403） |
-| 加 `--disable-blink-features=AutomationControlled` | `navigator.webdriver` 为假；fc2ppv-db 3.4～11 秒、javten 3～25 秒自动过，干净 profile 没人点 |
-| 窗口放在屏幕外（`--window-position=-32000,-32000`） | 照样自动过；系统把坐标钳到 -16384，仍在屏幕外 |
-| 页面内 `fetch(url, {credentials: 'include'})` | 同源 200；JAVten 搜索一跳的 Location 是 `http://`，`fetch()` 跟过去被按混合内容拦下（`Failed to fetch`），导航则照常走 |
-| `Browser.setWindowBounds` | 一条命令同时带 `windowState` 与坐标只改状态不动位置，要分两步 |
-| Edge 新 profile | 顶上挂「不受支持的命令行标志」警告条（`--test-type` 压掉）；拿 Windows 账号隐式登录并弹「正在同步你的浏览数据」 |
-| fc2ppv-db 第一次进站 | 200 但落 `/ja/age-verify?returnTo=…` 年龄确认页（Next.js 客户端页）；到过这一页之后 profile 里有 `age-verified` Cookie，同一 profile 再取作品页直接到 |
-| 同一出口一小时内几十次撞验证 | Cloudflare 把这个出口升为要人点的 Turnstile 框（「请验证您是真人」，勾选框在闭合 shadow DOM 里，页面脚本查不到 iframe），全新 profile 也一样；正常使用一站半小时一次不会撞到这档 |
-| 发下的 Cookie | `cf_clearance` 30 分钟；javten 另有 `laravel_session`、`XSRF-TOKEN` 2 小时 |
-| 会话级 `Network.setExtraHTTPHeaders` 带 Referer | Turnstile 勾选框那个子框架（`challenges.cloudflare.com/cdn-cgi/challenge-platform/…/turnstile/…`）的导航被 `ERR_BLOCKED_BY_CLIENT`（`blockedReason=other`）拦下，页上只剩转圈、`cf_chl_rc_ni` 每 50 秒涨一，人点不到；同一进程新标签页只挂 Accept-Language 就放行；Referer 经 `Page.navigate` 的 `referrer` 传，主文档照样带 Referer 且 5 秒过（Chrome 153.0.8010.54，生产进程内对照） |
-| 放弃后留在最小化窗口里的验证页 | 每 50 秒自己重载一次，`cf_chl_rc_ni` 涨到 12（2026-09-25 生产进程内观察十分钟）；这些重试对出口评分的影响未测 |
-| 依赖 | venv 里没有 WebSocket 库（只有 h11、anyio）；自写 RFC 6455 客户端 80 行够用 |
+| Remote debugging port only | `navigator.webdriver` is true, and Turnstile rejects even a manual click (fc2ppv-db still returns 403 after the click) |
+| Adding `--disable-blink-features=AutomationControlled` | `navigator.webdriver` is false; fc2ppv-db passes automatically in 3.4–11 seconds and javten in 3–25 seconds, with a clean profile and no one clicking |
+| Window placed off screen (`--window-position=-32000,-32000`) | Still passes automatically; the system clamps the coordinates to -16384, still off screen |
+| In-page `fetch(url, {credentials: 'include'})` | 200 for the same origin; the Location of JAVten's search redirect is `http://`, so `fetch()` following it is blocked as mixed content (`Failed to fetch`), while navigation goes through normally |
+| `Browser.setWindowBounds` | A single command carrying both `windowState` and coordinates only changes the state and not the position; it takes two steps |
+| New Edge profile | A "You are using an unsupported command-line flag" warning bar hangs at the top (suppressed with `--test-type`); it signs in implicitly with the Windows account and pops up "Syncing your browsing data" |
+| First visit to fc2ppv-db | 200, but it lands on the `/ja/age-verify?returnTo=…` age confirmation page (a Next.js client page); after visiting this page the profile has an `age-verified` cookie, and fetching a video page again with the same profile goes straight there |
+| Dozens of challenges from the same exit within an hour | Cloudflare escalates this exit to a Turnstile box that needs a human click ("Verify you are human"; the checkbox is in a closed shadow DOM, and page scripts can't find the iframe), even with a brand-new profile; normal use of once per half hour per site doesn't hit this level |
+| Cookies issued | `cf_clearance` 30 minutes; javten additionally has `laravel_session` and `XSRF-TOKEN`, 2 hours |
+| Session-level `Network.setExtraHTTPHeaders` carrying Referer | Navigation of the Turnstile checkbox subframe (`challenges.cloudflare.com/cdn-cgi/challenge-platform/…/turnstile/…`) is blocked with `ERR_BLOCKED_BY_CLIENT` (`blockedReason=other`); the page shows only a spinner, `cf_chl_rc_ni` goes up by one every 50 seconds, and a person has nothing to click; a new tab in the same process with only Accept-Language attached is let through; with Referer passed through the `referrer` of `Page.navigate`, the main document still carries Referer and passes in 5 seconds (Chrome 153.0.8010.54, compared within the production process) |
+| Challenge page left in a minimized window after giving up | Reloads itself every 50 seconds, and `cf_chl_rc_ni` rose to 12 (observed for ten minutes in the production process on 2026-09-25); the effect of these retries on the exit's score wasn't measured |
+| Dependencies | The venv has no WebSocket library (only h11 and anyio); a hand-written 80-line RFC 6455 client is enough |
 
-## 决策
+## Decision
 
-**一、取页就是让浏览器导航过去，再把文档读回来。** `peach.browser_transport.BrowserTransport` 实现
-`HttpTransport`，只发 GET：拉起本机 Chromium 系浏览器（`--remote-debugging-port=0`，端口从 profile 里的
-`DevToolsActivePort` 读），只开一页，每条请求 `Page.navigate` 到地址，每秒看一次标题、`readyState` 与页头，
-DOM 解析完（`interactive`）且不是验证页就用 `Runtime.evaluate` 读回最终地址、Navigation Timing 的
-`responseStatus` 与序列化后的 `documentElement`，正文按 utf-8 编码、`content-type` 取 `document.contentType`。
-Cookie、User-Agent 与出口三者天然一致，不再要用户贴 Cookie；请求头里只有 Accept-Language 经
-`Network.setExtraHTTPHeaders` 挂在会话上（JAVten 按语言决定回日文原页还是译文页），Referer 经 `Page.navigate`
-的 `referrer` 只落在主文档上——挂在会话上它会跟进 Turnstile 子框架的导航并被浏览器拦下。请求串行，一个进程一个
-浏览器；连接方式不同（直连／带地址的 Peach 代理）各起一个。`Network.setBlockedURLs` 挡掉图片、字体与媒体，
-只下载 HTML。不用页面内 `fetch()`：它只能同源，且跟到 `http://` 跳转会被浏览器按混合内容拦下。
+**1. Fetching a page means having the browser navigate there and reading the document back.** `peach.browser_transport.BrowserTransport` implements
+`HttpTransport` and only sends GET: it launches a local Chromium-based browser (`--remote-debugging-port=0`, with the port read from
+`DevToolsActivePort` in the profile), opens a single page, and for each request runs `Page.navigate` to the address, checking the title, `readyState`, and page header once per second.
+Once the DOM is parsed (`interactive`) and it isn't a challenge page, `Runtime.evaluate` reads back the final address, the Navigation Timing
+`responseStatus`, and the serialized `documentElement`; the body is encoded as utf-8, and `content-type` takes `document.contentType`.
+Cookies, User-Agent, and exit are naturally consistent, so the user no longer has to paste cookies. Of the request headers, only Accept-Language is attached to the session through
+`Network.setExtraHTTPHeaders` (JAVten decides by language whether to return the original Japanese page or a translated page); Referer goes through the `referrer` of `Page.navigate`
+and lands only on the main document — attached to the session, it would follow into the Turnstile subframe's navigation and be blocked by the browser. Requests are serial, one browser
+per process; each connection method (direct / Peach proxy with an address) launches its own. `Network.setBlockedURLs` blocks images, fonts, and media,
+so only HTML is downloaded. In-page `fetch()` isn't used: it's same-origin only, and following an `http://` redirect gets blocked by the browser as mixed content.
 
-**二、验证页三态。** 导航落到验证页（标题 `Just a moment...`／`请稍候…`，页头含 `cf-chl-`、`challenge-platform`）
-时接着等：转了 `RESET_SECONDS`（15 秒）还没过，先只清掉该站的 cookie 重新导航一次——过期或被判无效的
-`cf_clearance` 会让 Cloudflare 把这台浏览器扔进不放行也不给勾选框的重试循环（页上只有转圈，`cf_chl_rc_ni`
-计数涨），等多久、点哪里都没用；2026-09-25 用生产 profile 实测，全新 profile 5 到 7 秒直接过，生产 profile
-30 秒只转圈，删掉 `cf_clearance` 与 `cf_chl_rc_ni` 重载 5 秒就过，启动参数、语言头、资源屏蔽、出口节点都排除。
-重载后 `AUTO_SECONDS`（40 秒）内过了就读文档，窗口不动。没过时的做法现由
-[ADR-0171](0171-scraping-browser-window-or-headless.md) 规定：保留窗口模式登记到 `browser_transport.attention()`
-（`/healthz` 带出去），窗口留在屏幕外、不顶到前面，再等 `CLICK_SECONDS`（120 秒）让人从任务栏点开它点一下，
-只有用户点开后才把窗口放回屏幕内（先 `windowState: normal` 再给坐标，两步）；无窗口模式不等点击。托盘不弹系统通知：
-验证转圈时页上常常没有可点的框，通知只会打扰。还没过就报 `ChallengeUnsolved`，`SourceTransport` 按拒绝访问那一档冷却
-（`FIRST_BLOCKED_PAUSE` 起翻倍到 `blocked_pause`）。同一站等过没人点就记进 `_unsolved`：之后再撞验证到自动时限
-就报，不再等，直到哪次页面正常打开（实测 Cloudflare 升级判定后一次冷却到期撞一次，每次等 120 秒而页上无框可点）。
-过了或放弃都把窗口最小化收起（挪回负坐标会被系统钳住，最小化确定不占屏幕）；放弃时还把页面导航到 `about:blank`，
-因为留在窗口里的验证页每 50 秒自己重载一次、`cf_chl_rc_ni` 跟着涨，在没人看的窗口里一直重试。
-不伪造指纹，不接解题服务：过验证的是一台真的浏览器，人点不点由人决定。
+**2. Three states for challenge pages.** When navigation lands on a challenge page (title `Just a moment...`／`请稍候…`, page header containing `cf-chl-` or `challenge-platform`),
+it keeps waiting. If it still hasn't passed after spinning for `RESET_SECONDS` (15 seconds), it first clears only that site's cookies and navigates again once — an expired or invalidated
+`cf_clearance` makes Cloudflare throw this browser into a retry loop that neither lets it through nor shows a checkbox (the page only spins, and the `cf_chl_rc_ni`
+counter goes up), and no amount of waiting or clicking helps. Measured on 2026-09-25 with the production profile: a brand-new profile passes directly in 5 to 7 seconds, the production profile
+only spins for 30 seconds, and deleting `cf_clearance` and `cf_chl_rc_ni` and reloading passes in 5 seconds; launch arguments, language header, resource blocking, and exit node were all ruled out.
+If it passes within `AUTO_SECONDS` (40 seconds) after the reload, the document is read and the window doesn't move. What happens when it doesn't pass is now defined by
+[ADR-0171](0171-scraping-browser-window-or-headless.md): in kept-window mode, it registers with `browser_transport.attention()`
+(carried out through `/healthz`), the window stays off screen without coming to the front, and it waits another `CLICK_SECONDS` (120 seconds) for someone to open it from the taskbar and click.
+Only after the user opens it is the window put back on screen (first `windowState: normal`, then the coordinates, in two steps); windowless mode doesn't wait for a click. The tray doesn't pop up a system notification:
+while the challenge spins there's often no box to click on the page, so a notification would only be a disturbance. If it still hasn't passed, it reports `ChallengeUnsolved`, and `SourceTransport` applies the access-refused cooldown tier
+(doubling from `FIRST_BLOCKED_PAUSE` up to `blocked_pause`). When a site has been waited on without anyone clicking, it's recorded in `_unsolved`: after that, hitting a challenge again reports
+as soon as the automatic time limit is reached, without waiting, until a page opens normally (measured: after Cloudflare escalates its judgment, each cooldown expiry hits it once, each time waiting 120 seconds with no box on the page to click).
+Whether it passes or gives up, the window is minimized (moving it back to negative coordinates gets clamped by the system; minimizing reliably keeps it off the screen); on giving up, the page also navigates to `about:blank`,
+because a challenge page left in the window reloads itself every 50 seconds, `cf_chl_rc_ni` keeps rising, and it would keep retrying in a window no one is watching.
+No fingerprint is faked and no solving service is used: what passes the challenge is a real browser, and whether to click is up to a person.
 
-时限与调用方的 `timeout`（这一条请求的预算，`SourceTransport` 已按本趟截止时间裁过）这样配合，都从导航那一刻
-起算：一直没见到验证页时，`timeout` 内要解析完，否则报 `PageTimeout`（`BrowserUnavailable` 的子类，按连接失败
-重试，浏览器进程留着）；见到验证页时，清 cookie 那一步在 `min(RESET_SECONDS, 自动时限)` 触发，重载后的
-自动阶段最多等 `min(AUTO_SECONDS, timeout)`；保留窗口模式等人点的那一段固定
-`CLICK_SECONDS`，从开始等起算、不受 `timeout` 约束，因为人点验证的时间不归一部片的预算管。`_unsolved` 保证同一站
-在页面正常打开之前只等一次，所以一个站最多让整趟多等一次 `CLICK_SECONDS`，不会每部片拖一遍。
+The time limits work with the caller's `timeout` (this request's budget, already trimmed by `SourceTransport` to this run's deadline) as follows, all counted from the moment
+of navigation. When no challenge page appears at all, the page must finish parsing within `timeout`, otherwise it reports `PageTimeout` (a subclass of `BrowserUnavailable`, retried as a connection
+failure, with the browser process kept). When a challenge page appears, the cookie-clearing step fires at `min(RESET_SECONDS, automatic time limit)`, and the automatic stage after the reload
+waits at most `min(AUTO_SECONDS, timeout)`. The wait for a click in kept-window mode is a fixed
+`CLICK_SECONDS`, counted from when waiting starts and not bound by `timeout`, because the time a person takes to click the challenge isn't part of one video's budget. `_unsolved` ensures the same site
+is waited on only once before a page opens normally, so a site makes the whole run wait at most one extra `CLICK_SECONDS`, rather than once per video.
 
-冷却记录带 `via`（`http` 或 `browser`），只认同一条路撞出来的账：直连 403 攒下的 `blocks` 与 `until` 在切到浏览器
-传输时作废，浏览器那条路的 `ChallengeUnsolved` 从 `FIRST_BLOCKED_PAUSE` 起数；反过来没有浏览器、退回 httpx 时，
-浏览器写下的冷却同样作废。浏览器路径成功取到页就清掉记录，与 httpx 那条路相同。
+Cooldown records carry `via` (`http` or `browser`) and only count refusals from the same path: `blocks` and `until` accumulated from direct 403s are discarded when switching to the browser
+transport, and `ChallengeUnsolved` on the browser path counts from `FIRST_BLOCKED_PAUSE`; conversely, when there's no browser and it falls back to httpx,
+cooldowns written by the browser are discarded too. When the browser path successfully fetches a page, the record is cleared, the same as on the httpx path.
 
-**三、站点的门由传输替人点。** `SOURCES[<来源>]["browser_gate"] = {"path", "button"}` 登记「点一下就过」的
-页：导航落到那个路径就在页面里点文字匹配 `button` 且没被禁用的第一颗按钮，等地址离开那个路径
-（`GATE_SECONDS` 15 秒）再读文档；没找到按钮或没跳回去就把门页原样交回，解析器自己认。眼下只有
-FC2PPV-DB 的年龄确认页（`/age-verify`）。
+**3. The transport clicks through site gates on the user's behalf.** `SOURCES[<source>]["browser_gate"] = {"path", "button"}` registers a "one click gets you through"
+page: when navigation lands on that path, it clicks the first enabled button in the page whose text matches `button`, waits for the address to leave that path
+(`GATE_SECONDS`, 15 seconds), and then reads the document; if no button is found or it doesn't redirect, the gate page is handed back as is for the parser to recognize. Currently the only one is
+FC2PPV-DB's age confirmation page (`/age-verify`).
 
-**四、进程生命周期与浏览器选择。** 第一条请求拉起，`IDLE_SECONDS`（10 分钟）没有请求就 `Browser.close`；
-进程退出、调试连接断开或页面脚本抛错都按断连处理：关掉、报 `BrowserUnavailable`，`SourceTransport` 把它
-当连接失败（`httpx.TransportError`），取页层的重试会让下一次请求重新拉起。验证没过不算浏览器坏了，进程留着。
-`atexit` 关浏览器，服务退出不留孤儿进程。profile 放在凭据根下 `browser/`：里面是 `cf_clearance` 与站点
-会话，和贴进来的 Cookie 一个性质。Windows 上 Chrome 排在 Edge 前面：Edge 会拿 Windows 账号把新 profile
-隐式登录并开同步，采集用的浏览记录会跟着进用户的微软账号；只有 Edge 的机器用 `--inprivate` 拉起，不登录、
-不同步，代价是 Cookie 只活到进程退出，下次拉起再过一次验证（几秒）。所有浏览器都带 `--disable-sync` 与
-`--test-type`（压掉「不受支持的命令行标志」警告条）。
+**4. Process lifecycle and browser choice.** The first request launches it, and after `IDLE_SECONDS` (10 minutes) with no requests it runs `Browser.close`.
+Process exit, a dropped debugging connection, or a page script error are all handled as a disconnect: it's closed and `BrowserUnavailable` is reported, which `SourceTransport` treats
+as a connection failure (`httpx.TransportError`), and the page-fetching layer's retry makes the next request launch it again. A failed challenge doesn't count as a broken browser, and the process is kept.
+`atexit` closes the browser, so the service leaves no orphan processes when it exits. The profile lives under `browser/` in the credentials root: it holds `cf_clearance` and site
+sessions, the same kind of thing as pasted cookies. On Windows, Chrome comes before Edge: Edge signs a new profile in implicitly with the Windows account
+and turns on sync, so the browsing history used for fetching would go into the user's Microsoft account. On machines with only Edge, it's launched with `--inprivate`, without signing in
+or syncing, at the cost that cookies live only until the process exits, and the next launch passes the challenge again (a few seconds). All browsers get `--disable-sync` and
+`--test-type` (which suppresses the "unsupported command-line flag" warning bar).
 
-**五、来源开关与退路。** `scraping_access.SOURCES` 里登记 `browser: True` 的来源（眼下 fc2ppvdb、javten）
-走这条路；`find_browser` 找不到浏览器（`PEACH_BROWSER` 指定的、Windows 的 Chrome／Edge 安装目录、macOS 的
-`.app`、Linux PATH 上的 `google-chrome`／`chromium`／`microsoft-edge`；Linux 无 `DISPLAY` 视为没有）或 Peach
-代理地址带凭据（Chromium 不收命令行里的代理凭据）时，退回 ADR-0060 那条路：整站 UA、用户贴的 Cookie。
-`describe()` 的 `browser` 字段告诉来源卡这台机器走的是哪条路，走浏览器的卡不再要 Cookie，「撤销 Cookie」
-留着清旧的。macOS 是读者不采集，这条路在它上面不会被走到。
+**5. Source switch and fallback.** Sources registered with `browser: True` in `scraping_access.SOURCES` (currently fc2ppvdb and javten)
+take this path. When `find_browser` can't find a browser (the one specified by `PEACH_BROWSER`, the Chrome / Edge install folders on Windows, the
+`.app` on macOS, `google-chrome` / `chromium` / `microsoft-edge` on the Linux PATH; Linux without `DISPLAY` counts as none), or when the Peach
+proxy address carries credentials (Chromium doesn't accept proxy credentials on the command line), it falls back to the ADR-0060 path: a site-wide UA and the cookie the user pasted.
+The `browser` field of `describe()` tells the source card which path this machine takes; cards on the browser path no longer ask for a cookie, and "Revoke cookie"
+stays to clear old ones. macOS is a reader and doesn't fetch, so this path is never taken on it.
 
-**六、不加依赖。** 与浏览器说话的是 `browser_transport._WebSocket`：本机回环、文本帧、客户端加掩码、不处理
-分片（CDP 回包不分片）。CDP 只用 `Page.enable`、`Page.navigate`、`Page.bringToFront`、`Runtime.evaluate`、
-`Network.enable`、`Network.setBlockedURLs`、`Network.setExtraHTTPHeaders`、`Browser.getWindowForTarget`、
-`Browser.setWindowBounds`、`Browser.close` 十条。
+**6. No added dependencies.** What talks to the browser is `browser_transport._WebSocket`: local loopback, text frames, client-side masking, no handling of
+fragmentation (CDP replies aren't fragmented). CDP uses only ten commands: `Page.enable`, `Page.navigate`, `Page.bringToFront`, `Runtime.evaluate`,
+`Network.enable`, `Network.setBlockedURLs`, `Network.setExtraHTTPHeaders`, `Browser.getWindowForTarget`,
+`Browser.setWindowBounds`, and `Browser.close`.
 
-## 后果
+## Consequences
 
-- 两站在有 Chrome 或 Edge 的写者机器上不再要 Cookie；一轮处理里它们该出的女优栏、日文标题与存储原件地址
-  能出来。`cf_clearance` 半小时过期只表现为多一次自动过验证（几秒），不再整站冷却。
-- 处理任务跑着时屏幕外多一个浏览器进程（约 150 MB 内存），10 分钟不用自己退出。它有自己的 profile，
-  不碰用户日常用的浏览器和它的登录态。
-- 验证真的要人点时，窗口不自己上屏，用户从任务栏点开才出现在屏幕上（ADR-0171）；不点，两分钟后这一站冷却，链照常往下走，同一站之后不再等。
-- 读回的是浏览器解析后再序列化的 DOM，不是服务器发的原始字节：解析器拿到的 HTML 结构相同、字面略有出入
-  （属性引号、自闭合标签、脚本已执行后的插入）。状态码来自 Navigation Timing，读不到时按 200。
-- 导航走的是浏览器的网络栈：代理按来源连接方式换成启动参数，`environment` 模式跟系统代理，
-  与 httpx 读环境变量的口径略有出入；Peach 代理地址带用户名密码的来源退回 httpx 路径。
-- 其他被 Cloudflare 拦的来源（AVBase 等）要走这条路只需登记 `browser: True`，但每个来源的请求都多一层
-  浏览器往返，只给确实过不去的站。
+- On writer machines with Chrome or Edge, the two sites no longer need cookies; in one processing round, the actress columns, Japanese titles, and stored original addresses they should provide
+  come through. The half-hour expiry of `cf_clearance` only shows up as one more automatic challenge pass (a few seconds), not a site-wide cooldown.
+- While processing tasks run, there's one more browser process off screen (about 150 MB of memory), which exits on its own after 10 minutes unused. It has its own profile
+  and doesn't touch the browser the user uses day to day or its sign-ins.
+- When the challenge really needs a human click, the window doesn't come on screen by itself; it appears only when the user opens it from the taskbar (ADR-0171). Without a click, that site goes into cooldown after two minutes, the chain continues as usual, and that site isn't waited on again afterward.
+- What's read back is the DOM after the browser parsed and reserialized it, not the raw bytes the server sent: the HTML the parser gets has the same structure with slight literal differences
+  (attribute quotes, self-closing tags, insertions after scripts run). The status code comes from Navigation Timing and is treated as 200 when it can't be read.
+- Navigation goes through the browser's network stack: the proxy is turned into launch arguments by the source's connection method, and `environment` mode follows the system proxy,
+  which differs slightly from how httpx reads environment variables; sources whose Peach proxy address carries a username and password fall back to the httpx path.
+- Other sources blocked by Cloudflare (AVBase and so on) only need `browser: True` registered to take this path, but every request to such a source adds a browser
+  round trip, so it's only for sites that really can't get through.

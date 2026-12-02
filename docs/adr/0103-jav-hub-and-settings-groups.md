@@ -1,30 +1,34 @@
-# ADR-0103：JAV 工作台与设置分类
+<!-- translated-from: docs/zh-CN/adr/0103-jav-hub-and-settings-groups.md sha256:b3b391a56498 -->
 
-- 状态：已采纳
-- 日期：2026-10-11
-- 修订：[ADR-0050](0050-settings-modal-holds-values-pages-hold-work.md)（设置分类与配置入口）
-- 关系：JAV 订阅身份沿用 ADR-0047、ADR-0083。
+# ADR-0103: JAV hub and settings groups
 
-## 决策
+**English** · [简体中文](../zh-CN/adr/0103-jav-hub-and-settings-groups.md)
 
-JAV 独立入口包含「我的馆藏」「发现」「想要」。馆藏复用现有 JAV 编目与搜索，使用目录的全宽网格、女优／厂牌／标签筛选、排序和版式工具；顶部搜索框负责馆藏搜索。发现从已采集的未入库新作读取真实资料，按口味记录中的出演者信号匹配。没有匹配时显示实际空状态，不生成作品或推荐理由。想要保存待找作品及其入库进度。
+- Status: Accepted
+- Date: 2026-10-11
+- Revises: [ADR-0050](0050-settings-modal-holds-values-pages-hold-work.md) (settings groups and configuration entry points)
+- Relations: JAV subscription identity continues ADR-0047 and ADR-0083.
 
-关注负责创作者和女优订阅、来源更新与新作。作品入库清单属于 JAV；来源凭据和采集参数属于服务配置。已有链接进入对应分区。
+## Decision
 
-「查找资源」支持按番号搜索和粘贴已有磁力，先展示取得的作品资料，再展示资源候选，最终动作是「提交下载」。作品搜索与资源搜索分别操作；没有作品资料时不借用其他作品的封面或元数据。查询不要求先配置下载渠道，下载提交继续受渠道配置与账本写入权限约束。
+The standalone JAV entry contains **Collection**, **Discover**, and **Wanted**. The collection reuses the existing JAV catalog and search, with the directory's full-width grid, actress / label / tag filters, sorting, and layout tools; the search box at the top handles collection search. Discover reads real metadata from new releases that have been collected but aren't in the library, and matches them by performer signals in the taste records. When nothing matches, it shows the actual empty state and doesn't generate videos or recommendation reasons. Wanted keeps videos you're looking for and their import progress.
 
-设置弹窗保留，分为「外观与导航」「浏览与播放」「JAV 与新作」「搜索与推荐」「内容显示」。服务配置是独立导航入口，不属于偏好分类，也不在弹窗中重复挂表单。
+Following handles creator and actress subscriptions, source updates, and new releases. The video import list belongs to JAV; source credentials and collection parameters belong to service configuration. Existing links go to the matching section.
 
-服务配置分为「媒体库与入库」「来源与订阅」「下载渠道」「网络与访问」「应用与维护」。缩略图采集属于媒体库，首次采集范围、检查频率与头像刷新属于来源，资源索引器属于资源搜索。本机访问端口属于网络；媒体文件夹和端口保存使用同一配置修订号，分别提交时保留另一组已保存的值。
+**Search torrents** supports searching by code and pasting an existing magnet. It shows the video metadata it found first, then the torrent candidates, and the final action is **Submit download**. Video search and torrent search are separate operations; when there's no video metadata, it doesn't borrow covers or metadata from other videos. Searching doesn't require a download channel to be configured first; submitting a download is still constrained by channel configuration and ledger write permission.
 
-「来源与订阅」提供采集来源与登录状态入口，进入现有资料采集工作页管理来源连接、Cookie 与登录验证。该页的采集任务和高清封面操作继续在工作页完成。
+The settings modal stays, divided into **Appearance**, **Playback**, **JAV**, **Search**, and **Content**. Service configuration is a separate navigation entry, isn't a preference group, and doesn't repeat its forms in the modal.
 
-## 文案与路径
+Service configuration is divided into **Library**, **Feeds**, **Downloads**, **Network**, and **Maintenance**. Thumbnail collection belongs to the library; the first collection scope, check frequency, and avatar refresh belong to sources; resource indexers belong to resource search. The local access port belongs to the network section; saving media folders and the port uses the same configuration revision number, and submitting either one keeps the other group's saved values.
 
-字段名和按钮应直接说明用途。保留错误、权限限制、重启影响、配额与不可逆后果；连接帮助和凭据文件位置按需展开。页面不常驻内部实现、计算口径和重复解释。
+**Feeds** provides an entry for collection sources and sign-in status, which opens the existing metadata collection work page to manage source connections, cookies, and sign-in verification. That page's collection tasks and HD cover actions are still done on the work page.
 
-脚本默认路径读取项目配置，个人目录偏好由参数明确指定。安装身份、协议端口与演示路径保留各自语义，不作为个人路径删除。
+## Copy and paths
 
-## 边界
+Field names and buttons should state their purpose directly. Keep errors, permission limits, restart effects, quotas, and irreversible consequences; connection help and credential file locations expand on demand. Pages don't permanently show internal implementation, calculation scopes, or repeated explanations.
 
-本次不迁移账本、不新增推荐依赖、不自动下载作品，也不改动账号凭据。页面控件复用 BoardUI、现有设置接口与查询缓存；推荐范围受已采集的新作和已有记录限制。
+Script default paths read the project configuration, and personal directory preferences are specified explicitly by arguments. Installation identity, protocol ports, and demo paths keep their own meanings and aren't deleted as personal paths.
+
+## Boundaries
+
+This change doesn't migrate the ledger, add recommendation dependencies, download videos automatically, or change account credentials. Page controls reuse BoardUI, the existing settings API, and the query cache; the recommendation scope is limited by collected new releases and existing records.

@@ -1,38 +1,36 @@
-# ADR-0010：先复用、再重实现
+<!-- translated-from: docs/zh-CN/adr/0010-reuse-before-reimplementation.md sha256:87e4b103bd04 -->
 
-- 状态：已采纳
-- 日期：2026-08-14
+# ADR-0010: Reuse before reimplementation
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0010-reuse-before-reimplementation.md)
 
-项目结构迁移删除了旧文件名，但多项实现实际以高相似度迁入 `scripts/`。按旧文件名查找导致现有 `scripts/scrape_codes.py` 被误判为缺失，并准备从 Git 恢复旧 scraper。迁移期间也出现过未对照已验证实现而重写 mDNS、重复媒体抽象、重复计费/磁盘闸门等问题。
+- Status: Accepted
+- Date: 2026-08-14
 
-2026-08 的 FANBOX 追更又暴露了同类缺陷：Peach 先围绕 User-Agent、Cookie 与错误状态反复补丁，后来
-用成熟的 `curl_cffi` 传输立即解决站点指纹问题；继续审计时还发现自写正文解析只覆盖 article 的
-段落与图片，而 PixivUtil2 已处理 image、file、article、video、embed 等公开数据形态。这说明「查当前
-仓库」仍不够，外部成熟轮子和参考实现必须进入新增或重写前的强制路径。
+## Context
 
-## 决策
+The project restructuring deleted old file names, but many implementations had actually moved into `scripts/` with high similarity. Searching by old file names led to the existing `scripts/scrape_codes.py` being misjudged as missing, and to preparations for restoring the old scraper from Git. During the migration there were also cases of rewriting mDNS without comparing against the verified implementation, duplicate media abstractions, and duplicate billing/disk gates.
 
-- 新增、恢复或重写实现前，按能力、输入输出和数据副作用搜索当前树，检查 [docs/REUSE.md](../dev/DEPENDENCY_POLICY.md) 和 Git
-  历史，再检索官方 SDK、成熟依赖、维护中的开源实现和系统原生能力。
-- 候选必须用当前任务的真实输入做无写入 POC，并核对许可证、维护状态、固定版本、平台/Python
-  兼容、依赖体积、打包和已知失败。仅凭项目主页或名称相似不得决定采用。
-- Peach 只自研领域差异：实体身份、行为、跨来源绑定、成本/隐私、review/provenance 和任务语义。
-- 协议、解析、媒体编解码、搜索基础设施、播放器、图标和调度优先使用成熟依赖；首个真实消费者、固定版本和隔离测试必须同批落地。
-- 没有可直接安装的成熟依赖时，可以固定 revision 复用成熟实现的数据模型或算法边界；只有外部方案
-  不满足已验证约束时才保留自研，并把拒绝理由与实证写进 [docs/REUSE.md](../dev/DEPENDENCY_POLICY.md#已评估未采用的候选)。
-- 运行时只保留一个正式 abstraction。迁移 facade 若未接入生产，不得算作能力完成。
-- 用户不承担代理间信息同步；公开知识写入产品文档、REUSE 和 ADR，私有运行记录保存在仓库外，见 ADR-0015。
+The FANBOX follow updates in 2026-08 exposed the same kind of defect again: Peach first patched User-Agent, cookies, and error states over and over, and then the mature `curl_cffi` transport solved the site fingerprinting problem immediately. Further auditing also found that the self-written post body parser only covered paragraphs and images in articles, while PixivUtil2 already handles public data forms such as image, file, article, video, and embed. This shows that "check the current repository" is still not enough; mature external libraries and reference implementations must be part of the mandatory path before adding or rewriting anything.
 
-## 被否决的方案
+## Decision
 
-- 因旧文件名消失就从 Git 恢复整份脚本。
-- 为统一表面接口，把 Codex/Claude agent runtime 与普通 inference API 强行等同。
-- 在没有首个消费者时提前堆积依赖。
-- 因外部实现不是现成 Python wheel 就跳过检索，继续用站点补丁试错。
-- 保留两套生产 abstraction，依靠调用者自行选择。
+- Before adding, restoring, or rewriting an implementation, search the current tree by capability, inputs and outputs, and data side effects, check [docs/REUSE.md](../dev/DEPENDENCY_POLICY.md) and the Git history, and then look for official SDKs, mature dependencies, maintained open-source implementations, and native system capabilities.
+- Each candidate must be tried in a write-free POC with the current task's real inputs, and checked for license, maintenance status, pinned version, platform/Python compatibility, dependency size, packaging, and known failures. Adoption must not be decided just from a project's home page or a similar name.
+- Peach only builds its domain-specific differences itself: entity identity, behavior, cross-source binding, cost/privacy, review/provenance, and task semantics.
+- Protocols, parsing, media encoding and decoding, search infrastructure, players, icons, and scheduling use mature dependencies first; the first real consumer, the pinned version, and isolated tests must land in the same batch.
+- When no mature dependency can be installed directly, the data model or algorithm boundary of a mature implementation can be reused at a pinned revision; a self-built implementation is kept only when external options don't meet verified constraints, and the reasons for rejection and the evidence are written into [docs/REUSE.md](../dev/DEPENDENCY_POLICY.md#evaluated-candidates-not-adopted).
+- At runtime only one formal abstraction is kept. A migration facade that isn't wired into production doesn't count as a completed capability.
+- The user doesn't carry information between agents; public knowledge goes into product documentation, REUSE, and ADRs, and private run records are kept outside the repository; see ADR-0015.
 
-## 后果
+## Rejected alternatives
 
-每项能力多一道短审计，但能避免迁移回归、重复维护和不必要的协议实现。[docs/REUSE.md](../dev/DEPENDENCY_POLICY.md) 成为可更新的实现索引，不替代具体 ADR 和测试证据。
+- Restoring a whole script from Git because its old file name disappeared.
+- Forcing the Codex/Claude agent runtimes and ordinary inference APIs to be treated as equivalent for the sake of a uniform surface interface.
+- Piling up dependencies in advance when there is no first consumer.
+- Skipping the search because an external implementation isn't a ready-made Python wheel, and continuing to trial-and-error with site patches.
+- Keeping two production abstractions and relying on callers to choose between them.
+
+## Consequences
+
+Each capability gets one more short audit, but this avoids migration regressions, duplicated maintenance, and unnecessary protocol implementations. [docs/REUSE.md](../dev/DEPENDENCY_POLICY.md) becomes an updatable index of implementations; it doesn't replace specific ADRs and test evidence.

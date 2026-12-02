@@ -1,51 +1,55 @@
-# ADR-0143：用户脚本在女优页订阅新作，只有名字时由 JavDB 确认唯一一人
+<!-- translated-from: docs/zh-CN/adr/0143-userscript-performer-pages-subscribe.md sha256:1a4961157ea3 -->
 
-- 状态：已采纳
-- 日期：2026-11-05
-- 修订：[ADR-0083](0083-feed-subscriptions-by-name-create-performers.md)（放宽「由查找结果直接建，不让用户勾」这一条否决，只限用户脚本的女优页）
-- 关系：订阅源页签照旧由用户勾卡。订阅地址仍由服务端按 JavDB 演员 id 与 DMM 女优编号现拼（ADR-0047、ADR-0135）。
+# ADR-0143: The userscript subscribes to new releases on actress pages, and JavDB confirms a unique person when only a name is available
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0143-userscript-performer-pages-subscribe.md)
 
-用户在 JavDB、DMM、MISSAV 等站浏览女优页时，想直接把她加入 Peach 的新作订阅，不必回到 Peach
-搜名字、勾演员卡。三类页面带的身份不一样：JavDB 演员页地址里有站内 id，DMM 女优片单地址里有
-女优编号，MISSAV 女优页只有名字。
+- Status: Accepted
+- Date: 2026-11-05
+- Revises: [ADR-0083](0083-feed-subscriptions-by-name-create-performers.md) (relaxes the rejection of "create directly from lookup results without letting the user select", only for actress pages in the userscript)
+- Relations: The subscription sources tab still has the user select cards. Subscription addresses are still assembled on the fly by the server from the JavDB actor id and the DMM actress ID (ADR-0047, ADR-0135).
 
-另有反馈说订阅女优「搜不到」。按名字订阅只靠 JavDB 演员搜索，JavDB 冷却、限流或回登入页时
-整条路都走不通，连库里认得出、已有编号的人也订不了。
+## Context
 
-## 决策
+When browsing actress pages on JavDB, DMM, MISSAV, and similar sites, the user wants to add her to Peach's new release subscriptions directly, without going back to Peach
+to search the name and select an actor card. The three kinds of pages carry different identities: the JavDB actor page address has the site's id, the DMM actress video list address has
+the actress ID, and the MISSAV actress page only has the name.
 
-**一、脚本专用端点。** `GET /api/jav-browser/performer?source_url=…&names=…` 认人并回订阅状态，
-`POST /api/jav-browser/performer` 订阅或取消。两者用浏览器添加的专用令牌，不收订阅地址。
+There was also feedback that subscribing to an actress "finds nothing". Subscribing by name relied only on JavDB actor search, so when JavDB was cooling down, rate-limited, or returned the sign-in page,
+the whole path failed, and even people the library recognized and already had IDs for couldn't be subscribed.
 
-**二、按页面编号认人。** JavDB 演员 id 与 DMM 女优编号（`dmm`、`r18dev` 同一套）已在谁名下就是谁；
-没人持有时按页面名字认正名或唯一别名，认不出就新建她，并绑上这个编号。DMM 页没给名字时按编号向
-DMM 问她的名字。这和用户在订阅源页签勾一张卡是同一件事：页面本身就是那个人。
+## Decision
 
-**三、只有名字时由 JavDB 确认唯一一人。** 库里认得出、又已有编号的直接订。否则按名字到 JavDB
-搜演员卡，名字对得上、且 `one_person` 判为同一个人的那几张才登记并订；同名不止一位或搜不到时
-不猜，请用户到她的 JavDB 演员页订。用户 2026-11-05 要求这条路「能确认是一人才添加」。
+**1. Endpoints dedicated to the script.** `GET /api/jav-browser/performer?source_url=…&names=…` identifies the person and returns the subscription state,
+and `POST /api/jav-browser/performer` subscribes or unsubscribes. Both use the dedicated token added by the browser and don't accept subscription addresses.
 
-**四、按名字订阅不被 JavDB 搜索卡住。** 订阅源页签的查找在 JavDB 搜不成时，如果名字认得出库里
-已有编号的她，返回她并说明 JavDB 没搜成的原因，页面给出「订阅库里的她」。
+**2. Identifying the person by the page's ID.** If the JavDB actor id or DMM actress ID (`dmm` and `r18dev` share one set) is already held by someone, that's the person;
+if nobody holds it, the page's name is matched against canonical names or a unique alias, and if that fails, she is created and the ID is bound to her. When a DMM page gives no name, her name is asked from
+DMM by ID. This is the same thing as the user selecting a card in the subscription sources tab: the page itself is that person.
 
-## 理由
+**3. When only a name is available, JavDB confirms a unique person.** If the library recognizes her and already has an ID, she's subscribed directly. Otherwise JavDB is searched by name for actor cards,
+and only the cards whose name matches and that `one_person` judges to be the same person are registered and subscribed; when more than one person shares the name or nothing is found,
+Peach doesn't guess and asks the user to subscribe from her JavDB actor page. On 2026-11-05 the user required that this path "only add when it can be confirmed to be one person".
 
-- ADR-0083 否决自动选卡，是因为输入的名字可能指同名的另一位。女优页的名字来自她本人的页面，
-  再要求 JavDB 上名字对得上的卡只有一个人，挂错人的余地与用户在页签里看卡勾选相当。
-- 编号比名字硬：有编号的页面不经搜索，JavDB 冷却时也能订。
+**4. Subscribing by name isn't blocked by JavDB search.** When the lookup in the subscription sources tab can't search JavDB, if the name matches her in the library
+with an existing ID, she is returned with an explanation of why the JavDB search failed, and the page offers "Subscribe to her from the library".
 
-## 被否决的方案
+## Rationale
 
-- **只有名字时也新建实体、等资料后继补编号。** 订阅要编号才拉得到新作，新建一位订不上的人只会
-  多出一条空订阅。
-- **MISSAV 页搜到多张卡时让脚本列出来勾。** 浮卡放不下卡片列表；同名多位时交给 JavDB 演员页，
-  那里的地址自带 id。
+- ADR-0083 rejected automatic card selection because the name entered might refer to another person with the same name. An actress page's name comes from her own page,
+  and additionally requiring that only one person's card on JavDB matches the name leaves about as much room for attaching the wrong person as the user looking at cards and selecting one in the tab.
+- IDs are firmer than names: pages with an ID skip search, so subscribing works even while JavDB is cooling down.
 
-## 后果
+## Rejected alternatives
 
-- `web_feeds` 公开 `subscribe_performer`、`fetch_new_sources`、`subscribable` 与
-  `create_followed_performer`，人物页开关、订阅源页签与脚本端点共用。
-- 按 DMM 编号新建的女优只有 DMM 片单一个订阅源，JavDB 演员页等资料后继绑上 id 后在下一轮补订。
-- `tests/test_feeds_web.py` 的 `PerformerPageFollowTest` 钉住地址解析、三类认人与拒绝条件。
+- **Creating the entity even when only a name is available and waiting for the profile follow-up to fill in the ID.** A subscription needs an ID to fetch new releases, so creating a person who can't be subscribed only
+  adds an empty subscription.
+- **Having the script list multiple cards for selection when a MISSAV page finds several.** The floating card can't fit a list of cards; when several people share the name, the JavDB actor page takes over,
+  since its address carries the id.
+
+## Consequences
+
+- `web_feeds` exposes `subscribe_performer`, `fetch_new_sources`, `subscribable`, and
+  `create_followed_performer`, shared by the person page toggle, the subscription sources tab, and the script endpoints.
+- An actress created from a DMM ID has only the DMM video list as a subscription source; the JavDB actor page is subscribed in the next round after the profile follow-up binds the id.
+- `PerformerPageFollowTest` in `tests/test_feeds_web.py` pins down address parsing, the three ways of identifying the person, and the rejection conditions.

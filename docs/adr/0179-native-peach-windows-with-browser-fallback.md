@@ -1,22 +1,26 @@
-# ADR-0179：桌面原生主窗口与浏览器回退
+<!-- translated-from: docs/zh-CN/adr/0179-native-peach-windows-with-browser-fallback.md sha256:f60159e6c17a -->
 
-- 状态：已采纳
-- 日期：2026-11-26
-- 被修订：[ADR-0181](0181-windows-tray-opens-default-browser.md)（Windows 托盘和独立启动器改在系统默认浏览器里打开 Peach）
-- 被修订：[ADR-0182](0182-macos-menu-opens-default-browser.md)（macOS 菜单栏和访达改在系统默认浏览器里打开 Peach）
+# ADR-0179: Native desktop main window with browser fallback
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0179-native-peach-windows-with-browser-fallback.md)
 
-反馈截图需要记录用户点击时的页面，包括滚动位置、已打开的弹层和浏览器渲染的玻璃侧栏。普通网页截图需要浏览器确认共享。SnapDOM 可以直接生成当前视口的图片，但浏览器的部分合成效果难以重现。
+- Status: Accepted
+- Date: 2026-11-26
+- Revised by: [ADR-0181](0181-windows-tray-opens-default-browser.md) (the Windows tray and standalone launcher open Peach in the system default browser instead)
+- Revised by: [ADR-0182](0182-macos-menu-opens-default-browser.md) (the macOS menu bar and Finder open Peach in the system default browser instead)
 
-## 决策
+## Context
 
-- Windows 完成首次设置后，从托盘或 `Peach.exe` 打开同一个本机 Peach 窗口。窗口使用系统已有的 Evergreen WebView2 Runtime，按部署数据目录与本机来源复用。托盘启动不预载窗口。
-- Windows 构建携带固定版本的 WebView2 SDK DLL、窗口程序及随附许可。程序按内容写入本机用户缓存，独立于托盘安装目录或临时解包目录。用户配置与浏览器数据分开，WebView2 沿用系统证书验证。
-- 点击反馈时打开表单并准备截图。原生窗口先保留反馈遮罩出现前的可见画面，再生成附件。系统运行时、窗口或截图未取得时沿用原入口，网页截图使用 SnapDOM。首次设置继续在默认浏览器里完成。
-- macOS 菜单栏和访达重新打开应用时复用 AppKit 中的 WKWebView 窗口。窗口关闭时释放 WebView，菜单栏及服务继续运行。截屏由系统 WebKit 处理，桥接绑定随 `macos` 依赖安装。首次设置和加载失败时打开默认浏览器。
-- Docker 只负责提供网页，SnapDOM 在访问者的浏览器里生成截图。浏览器真实截屏需要用户在安全上下文中选择共享来源。容器里的新浏览器会重新加载页面，无法取得访问者当前标签页的渲染状态。
+Feedback screenshots need to record the page at the moment the user clicks, including the scroll position, open popovers, and the glass sidebar rendered by the browser. Ordinary web page screenshots need the browser to confirm sharing. SnapDOM can generate an image of the current viewport directly, but some of the browser's compositing effects are hard to reproduce.
 
-## 影响
+## Decision
 
-首次打开 Windows 窗口会启动独立的 WebView2 进程组。关闭窗口后，托盘和服务照常运行。默认浏览器访问、局域网访问和容器部署不需要安装 WebView2。原生截图附件仍由提交动作统一上传。
+- On Windows, after first-time setup is complete, the tray or `Peach.exe` opens the same local Peach window. The window uses the Evergreen WebView2 Runtime already on the system and is reused per deployment data folder and local origin. Starting from the tray doesn't preload the window.
+- The Windows build carries a pinned version of the WebView2 SDK DLL, the window program, and the accompanying licenses. The program is written by content into the local user cache, independent of the tray installation folder or the temporary extraction folder. User configuration is kept separate from browser data, and WebView2 keeps the system certificate validation.
+- Clicking feedback opens the form and prepares a screenshot. The native window first keeps the visible picture from before the feedback overlay appears, then generates the attachment. When the system runtime, the window, or the screenshot is not obtained, the original entry point is used, and the web screenshot uses SnapDOM. First-time setup is still completed in the default browser.
+- When the macOS menu bar or Finder reopens the app, the WKWebView window in AppKit is reused. Closing the window releases the WebView, while the menu bar and the service keep running. Screen capture is handled by the system WebKit, and the bridge bindings are installed with the `macos` dependencies. First-time setup and load failures open the default browser.
+- Docker only serves the web pages, and SnapDOM generates screenshots in the visitor's browser. A real browser screen capture needs the user to choose a sharing source in a secure context. A new browser in the container would reload the page and can't get the rendering state of the visitor's current tab.
+
+## Impact
+
+Opening the Windows window for the first time starts a separate WebView2 process group. After the window is closed, the tray and the service keep running as usual. Access from the default browser, LAN access, and container deployments don't need WebView2 installed. Native screenshot attachments are still uploaded together by the submit action.

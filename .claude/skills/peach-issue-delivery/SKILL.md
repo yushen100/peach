@@ -35,7 +35,7 @@ description: Peach 收集或汇总用户反馈、代码交付、issue 与 PR、�
 - 默认不自动发表 issue 或 Discussions 评论，也不回复报告者；只有用户明确要求代发时才发送。保留人工已有回复。
 - 起草回复时，缺口若源于早期只按维护者自用环境与偏好设计，如实说明这个起点和现在的补齐方向。只写有代码、提交或维护者过往回复为据的经历，推断的内容标出来交维护者确认。
 - 重复或交叉的 issue、PR 要指定一条继续跟踪，其余在回复里引用它；互相包含或改同一批文件的 PR 先定评审与合入顺序。
-- Claude 与 Codex 创建 issue 或 PR（含 Draft）时，按 [Issue 字段](../../../docs/maintain/TRIAGE.md#右侧字段与标签) 与 [PR 标签](../../../docs/maintain/TRIAGE.md#创建-issue-与-pr-时设标签并回读) 设置现有标签，回读并补齐。存量标签按授权维护。
+- Claude 与 Codex 创建 issue 或 PR（含 Draft）时，按 [Issue 字段](../../../docs/zh-CN/maintain/TRIAGE.md#右侧字段与标签) 与 [PR 标签](../../../docs/zh-CN/maintain/TRIAGE.md#创建-issue-与-pr-时设标签并回读) 设置现有标签，回读并补齐。存量标签按授权维护。
 
 ## 合并责任
 

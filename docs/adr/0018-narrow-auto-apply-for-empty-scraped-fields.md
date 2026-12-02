@@ -1,80 +1,64 @@
-# ADR-0018：补空字段在窄条件下免复核直接落库
+<!-- translated-from: docs/zh-CN/adr/0018-narrow-auto-apply-for-empty-scraped-fields.md sha256:ee9ea27334c5 -->
 
-- 状态：已采纳
-- 日期：2026-08-24
-- 被修订：[ADR-0025](0025-agreed-values-land-without-review.md)（`AUTO_APPLY_FIELDS` 从 `release_date` 一个字段扩到六个 P0 字段，白名单以代码为准）
-- 被修订：[ADR-0079](0079-stale-decisions-rejudge-and-fc2-descriptive-names-auto-reject.md)（过期决定怎样重判）
-- 被修订：[ADR-0082](0082-collected-genres-union-tags-and-narrow-folder-identity.md)（第 3 条加了文件名读不出番号时的目录名窄兜底）
+# ADR-0018: Fill-ins for empty fields land without review under narrow conditions
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0018-narrow-auto-apply-for-empty-scraped-fields.md)
 
-`AGENTS.md` 与 ADR-0005 规定：刮削与 AI 结果只能作为带来源和置信度的候选，不直接改写真相
-字段。这条规则的目的是防止外部来源在无人知情的情况下改掉账本已有的判断。
+- Status: Accepted
+- Date: 2026-08-24
+- Revised by: [ADR-0025](0025-agreed-values-land-without-review.md) (`AUTO_APPLY_FIELDS` expands from the single field `release_date` to six P0 fields; the code is authoritative for the allowlist)
+- Revised by: [ADR-0079](0079-stale-decisions-rejudge-and-fc2-descriptive-names-auto-reject.md) (how stale decisions are judged again)
+- Revised by: [ADR-0082](0082-collected-genres-union-tags-and-narrow-folder-identity.md) (condition 3 gains a narrow directory-name fallback for when no code can be read from the file name)
 
-实测暴露了它的边界。元数据复核队列 43 条里，10 条是发行日期，全部具备同一组特征：
+## Context
 
-- 目标字段当前为空，不存在「改掉已有判断」这回事；
-- 每条只有一个候选（r18dev，现行 policy 归类为 `official_mirror`），没有第二个值可选；
-- 番号逐字出现在文件名里（`PPT-018-1-uncensored.mp4`、`MIDE-925-4K.mp4`、`ABW-220.mp4`）。
+`AGENTS.md` and ADR-0005 state that scraping and AI results can only be candidates with a source and confidence, and must not directly rewrite source-of-truth fields. The purpose of this rule is to prevent external sources from changing judgments already in the ledger without anyone knowing.
 
-界面上摆着「通过 / 跳过 / 拒绝」，但没有可判断的对象：没有备选、没有冲突、没有覆盖风险。
-复核在这里不产生判断，只产生点击。
+Real use exposed its limits. Of the 43 entries in the metadata review queue, 10 were release dates, and all of them shared the same set of traits:
 
-刮削唯一真实的失败模式是番号识别错误：番号错则取值错。但复核界面恰恰帮不上这个忙：
-它并排显示番号与日期，并不告诉你番号和这个文件对不对得上。番号存疑由 `code_creators`
-那一栏单独承担。
+- The target field is currently empty, so there's no "changing an existing judgment";
+- Each has only one candidate (r18dev, classified as `official_mirror` under the current policy), so there's no second value to choose;
+- The code appears verbatim in the file name (`PPT-018-1-uncensored.mp4`, `MIDE-925-4K.mp4`, `ABW-220.mp4`).
 
-## 决策
+The interface shows "Approve / Skip / Reject", but there's nothing to judge: no alternatives, no conflict, no risk of overwriting. Here, review produces no judgment, only clicks.
 
-新增一条**窄例外**，不是废除 ADR-0005。三项条件必须同时成立，缺一项立刻回到人工：
+The only real failure mode of scraping is misidentifying the code: a wrong code means a wrong value. But the review interface can't help with exactly that: it shows the code and the date side by side, and doesn't tell you whether the code matches this file. Doubts about codes are handled separately by the `code_creators` column.
 
-1. 目标字段当前为空：只补空，永不覆盖既有真相字段；
-2. 该字段只有一个候选：出现第二个值就存在取舍，取舍正是复核要做的事；
-3. 番号在该番号名下**每一条**资产的文件名里逐字出现（大小写不敏感）。
+## Decision
 
-来源级别不是条件（用户 2026-09-04 决定）。补空不覆盖任何东西，唯一的风险是「这个值属不
-属于这部片」，那由第 3 条管，与来源可信度无关。把 `official` 立成条件的代价是实测 76 条
-javbus 补空候选全部滞留人工，补的都是账本里空着的发行日期，没有可判断项却要人逐条点过。
+Add a **narrow exception**; this doesn't abolish ADR-0005. Three conditions must all hold, and if any one is missing the item goes back to manual review immediately:
 
-适用字段由 `AUTO_APPLY_FIELDS` 显式白名单控制，当前只有 `release_date`。
+1. The target field is currently empty: only fill empty fields, never overwrite existing source-of-truth fields;
+2. The field has only one candidate: once a second value appears there's a choice to make, and making that choice is exactly what review is for;
+3. The code appears verbatim (case-insensitively) in the file name of **every** asset under that code.
 
-每条自动落库仍写 `review_decision`，`note` 记录 `auto_applied`、判据标识、候选键、来源与
-取值。留痕是 ADR-0005 真正要保住的东西：事后必须答得出「这个值是谁写的、凭什么」。判据
-标识按来源实际级别写成 `...-single-official-source` 或 `...-single-community-source`，
-两类补空日后要分开回溯时，`note` 是唯一留着这个区别的地方。
+The source's level isn't a condition (the user decided this on 2026-09-04). Filling an empty field doesn't overwrite anything; the only risk is "does this value belong to this video", which condition 3 handles and which has nothing to do with source credibility. The cost of making `official` a condition was that, in practice, all 76 javbus fill-in candidates were stuck in manual review; they were all filling release dates that were empty in the ledger, with nothing to judge, yet someone had to click through them one by one.
 
-**已确认的值不被低一级来源挑战。** 现值由 `official` 源写入、而挑战方只有 `community` 源
-的行不进复核队列，账本保留 official 值。没有落库记录的行照常进队列：
-现值来路不明时 community 的异议有意义。现值与记录不符（被别的动作改过）时同样交回人工。
-**只有记下了取值的记录才算数。** 人工批准写的 note 只有 `candidate_key` 与 `source`，
-证明不了账本现在这一个是它写的；拿它当已确认会把 `metadata_decision_is_stale`
-本该重开的字段永久压在队列外面。
+The applicable fields are controlled by the explicit allowlist `AUTO_APPLY_FIELDS`, which currently contains only `release_date`.
 
-判据实现见 `metadata_auto_apply_candidate`；执行入口是处理任务收尾时调用的
-`metadata_auto_apply.auto_apply_metadata`（调用点在 `library_processing._apply_finished_candidates`），
-走正常写事务，因而同样受只读端闸门约束。
+Each automatic landing still writes a `review_decision`, whose `note` records `auto_applied`, the criterion identifier, the candidate key, the source, and the value. The trace is what ADR-0005 really wants to protect: afterwards, it must be possible to answer "who wrote this value, and on what grounds". The criterion identifier is written as `...-single-official-source` or `...-single-community-source` according to the source's actual level; when the two kinds of fill-ins need to be traced back separately later, `note` is the only place that keeps this distinction.
 
-## 理由
+**Confirmed values aren't challenged by lower-level sources.** Rows whose current value was written by an `official` source and whose only challengers are `community` sources don't enter the review queue, and the ledger keeps the official value. Rows without a landing record enter the queue as usual: when the origin of the current value is unknown, a community objection is meaningful. When the current value doesn't match the record (it was changed by some other action), the row also goes back to manual review. **Only records that captured the value count.** The note written by a manual approval only has `candidate_key` and `source`, which can't prove that the current value in the ledger was written by it; treating it as confirmed would permanently keep out of the queue the fields that `metadata_decision_is_stale` should reopen.
 
-- 第 1 条把风险面限制在「无中生有」，排除了这条规则最初要防的场景。
-- 第 2 条保证没有任何取舍被机器代替人做出。
-- 第 3 条是这条捷径唯一的身份保证，且是本机可核验的证据，比复核界面实际能提供的更强。
-- 来源级别改由「已确认的值不被低一级来源挑战」承担：它管的是覆盖，而覆盖才是来源可信度
-  真正起作用的地方；补空没有被覆盖的对象。
+The criterion is implemented in `metadata_auto_apply_candidate`; the execution entry point is `metadata_auto_apply.auto_apply_metadata`, called when a processing task wraps up (the call site is `library_processing._apply_finished_candidates`). It goes through the normal write transaction and is therefore subject to the same read-only-side gate.
 
-## 被否决的方案
+## Rationale
 
-- **对所有字段开放自动落库。** 演员与标签的来源–账本分歧是真实的：r18dev 给日文名，账本
-  规范名多已本地化为中文，自动采信会把规范名倒退成别名。这两类必须留在人工。
-- **仅凭「来源官方」就落库，不看番号证据。** 那会把番号识别错误静默放大成错误的真相字段。
-- **读复核页时顺手落库。** 读接口不得产生写副作用，只读端也会因此报错。
-- **完全维持现状。** 让人对没有可判断对象的条目逐个点击，会把真正需要注意力的条目淹掉；
-  `_needs_review` 早已对封面与 babepedia 做过同样的取舍。
+- Condition 1 limits the risk surface to "making something out of nothing", ruling out the scenario this rule was originally meant to prevent.
+- Condition 2 ensures that no choice is made by the machine in place of a person.
+- Condition 3 is this shortcut's only identity guarantee, and it is evidence that can be verified on the local computer, stronger than what the review interface can actually provide.
+- The source's level is instead handled by "confirmed values aren't challenged by lower-level sources": that rule governs overwriting, which is where source credibility really matters; filling an empty field has nothing to overwrite.
 
-## 后果
+## Rejected alternatives
 
-- 符合三项条件的候选不再入队：实测 76 条 javbus 补空的发行日期因此自动落库。
-- 现值由 official 写入、只有 community 源提异议的 20 条冲突同样不入队，账本保留 official 值。
-- `review_decision` 中出现 `status='approved'` 且 `note.auto_applied=true` 的行；审计时
-  可据此把自动落库与人工批准区分开，`note.rule` 进一步分出 official 与 community 两类。
-- 放宽任何一项条件都需要新的 ADR，不得在实现里悄悄扩大白名单。
+- **Allowing automatic landing for all fields.** The divergence between sources and the ledger for actresses and tags is real: r18dev gives Japanese names, while most canonical names in the ledger have been localized into Chinese, so automatically accepting them would turn canonical names back into aliases. These two kinds must stay manual.
+- **Landing just because "the source is official", ignoring evidence from the code.** That would silently amplify code misidentification into wrong source-of-truth fields.
+- **Landing in passing when the review page is read.** Read endpoints must not have write side effects, and the read-only side would also report errors because of it.
+- **Keeping things exactly as they are.** Making a person click through entries that have nothing to judge drowns out the entries that really need attention; `_needs_review` made the same trade-off for covers and babepedia long ago.
+
+## Consequences
+
+- Candidates that meet all three conditions no longer enter the queue: in practice, 76 javbus fill-ins of release dates landed automatically as a result.
+- The 20 conflicts where the current value was written by official and only community sources object also don't enter the queue, and the ledger keeps the official value.
+- `review_decision` contains rows with `status='approved'` and `note.auto_applied=true`; audits can use these to tell automatic landings apart from manual approvals, and `note.rule` further separates the official and community kinds.
+- Relaxing any of the conditions requires a new ADR; the allowlist must not be quietly expanded in the implementation.

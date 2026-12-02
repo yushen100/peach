@@ -1,27 +1,31 @@
-# 媒体缓存
+<!-- translated-from: docs/zh-CN/dev/MEDIA_CACHE.md sha256:df34bd1a111c -->
 
-这份文档写给修改远程媒体读取与缓存代码的贡献者：关注图片、视频、JAV 预览、头像和图标等远程媒体在本机怎样缓存、何时刷新，以及缓存必须守住的安全边界。实现在 `src/peach/remote_media_cache.py`、`src/peach/preview_cache.py` 与 `src/peach/preview_transport.py`。封面与头像的来源和挑选见[封面](COVER_ARTWORK.md)。
+# Media cache
 
-远程媒体缓存在数据目录的 `generated/remote-media/`，不进入 Git。DMM 样张使用 `generated/sample-cache/`；已安装的封面、头像和 favicon 使用各自的目录。容量统计把 `generated/remote-media/` 计为缓存占用。
+**English** · [简体中文](../zh-CN/dev/MEDIA_CACHE.md)
 
-| 内容 | 保存与刷新 |
+This document is for contributors who change the code that reads and caches remote media. It covers how followed images, videos, JAV previews, avatars, and icons are cached on the local computer, when they are refreshed, and the security boundaries the cache must keep. The implementation lives in `src/peach/remote_media_cache.py`, `src/peach/preview_cache.py`, and `src/peach/preview_transport.py`. For where covers and avatars come from and how they are chosen, see [Covers](COVER_ARTWORK.md).
+
+The remote media cache lives in `generated/remote-media/` under the data directory and is not tracked in Git. DMM sample images use `generated/sample-cache/`; installed covers, avatars, and favicons use their own directories. Storage statistics count `generated/remote-media/` as cache usage.
+
+| Content | Storage and refresh |
 | --- | --- |
-| 关注图片、作品封面与预览图 | 首次实际读取后持久保存；成功内容不自动过期 |
-| 关注视频 | 播放时保存完整取得的响应；完整文件可按任意 Range 本地读取，部分响应按原 Range 复用 |
-| JAV 预览 HLS | 清单与嵌套清单按来源地址保存，5 分钟后下次读取时刷新；浏览器每次读取核对本机清单。密钥、初始化段与已播放分片持久保存 |
-| 远程头像 | 90 天后下次读取时刷新；失败保留已有图片，1 小时内不反复重取 |
-| favicon、来源图标与外链圆标 | 365 天后下次读取时刷新；失败保留已有图片 |
+| Followed images, video covers, and preview images | Stored permanently after the first actual read; successful content never expires on its own |
+| Followed videos | Fully received responses are stored during playback; a complete file can serve any Range locally, and a partial response is reused only for its original Range |
+| JAV preview HLS | Playlists and nested playlists are stored by source URL and refreshed on the next read after 5 minutes; the browser checks the local playlist on every read. Keys, initialization segments, and played segments are stored permanently |
+| Remote avatars | Refreshed on the next read after 90 days; on failure the existing image is kept, and the image is not refetched again within 1 hour |
+| Favicons, source icons, and external link badges | Refreshed on the next read after 365 days; on failure the existing image is kept |
 
-## 规则
+## Rules
 
-- 按需取得：未读取的媒体不提前全量下载。
-- 只安装完整响应：播放中断或响应长度不完整时不安装该响应，尚未取得的部分仍须回源。
-- 缓存优先：缓存查找先于远程播放地址解析，已完整保存的媒体不依赖临时签名地址。
-- 浏览器只拿到条目 ID 与缓存对象 ID；服务端负责公开 HTTPS 校验、逐跳目标检查和来源凭据隔离。
-- 缓存的来源信息属于本机私有数据，不进入日志和公开产物。
-- 用户隐藏图片后，卡面使用对应图片的版本地址。
+- Fetch on demand: media that hasn't been read is not downloaded in advance.
+- Install only complete responses: if playback is interrupted or the response length is incomplete, that response is not installed, and the parts not yet received must still come from the source.
+- Cache first: the cache lookup happens before the remote playback URL is resolved, so fully stored media doesn't depend on temporary signed URLs.
+- The browser only receives item IDs and cache object IDs. The server handles public HTTPS validation, per-hop target checks, and isolation of source credentials.
+- The source information in the cache is private local data and doesn't go into logs or public artifacts.
+- After the user hides an image, the card uses the versioned URL of the corresponding image.
 
-## 传输
+## Transport
 
-- 公开预览发生 TLS 连接错误时，流式传输改用 `curl_cffi` 浏览器传输。HTTP 拒绝状态不切换传输；两种传输共用同一套逐跳目标检查。
-- 退出播放会关闭上游响应和本次连接池。
+- If a public preview hits a TLS connection error, streaming switches to the `curl_cffi` browser transport. HTTP rejection statuses don't trigger a switch; both transports share the same per-hop target checks.
+- Leaving playback closes the upstream response and the connection pool for that session.

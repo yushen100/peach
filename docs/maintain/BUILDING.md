@@ -1,90 +1,94 @@
-# 构建安装包
+<!-- translated-from: docs/zh-CN/maintain/BUILDING.md sha256:82e7121c939a -->
 
-这份文档写给维护者，讲 Windows 与 macOS 安装包怎么构建：需要哪些工具、用什么命令、随包带哪些工具与许可、怎样冒烟检查、产物放在哪里。发版的整体流程（演练、打标签、签名、镜像）见 [发版](RELEASING.md)；Docker 镜像的构建与发布也在那里。本机长期运行的托盘怎么构建和替换见 [本机运行实例](LOCAL_RUNTIME.md)。
+# Building installers
 
-正式制品只由 Release 工作流在干净的 GitHub runner 上构建。本机构建用于调试构建脚本和复现问题，产物不作为发行包分发。
+**English** · [简体中文](../zh-CN/maintain/BUILDING.md)
 
-## 产物一览
+This document is for maintainers. It covers how the Windows and macOS installers are built: which tools you need, which commands to run, which tools and licenses ship in the package, how to smoke-check the result, and where the artifacts go. For the overall release flow (rehearsal, tagging, signing, mirrors), see [Releasing](RELEASING.md); building and publishing the Docker image is covered there too. For building and replacing the long-running local tray, see [Local runtime instance](LOCAL_RUNTIME.md).
 
-| 平台 | 产物 | 来源 |
+Official artifacts are built only by the Release workflow on clean GitHub runners. Local builds are for debugging build scripts and reproducing problems; their output isn't distributed as release packages.
+
+## Artifacts at a glance
+
+| Platform | Artifact | Source |
 | --- | --- | --- |
-| Windows | `Peach-<版本>-windows-x64.zip`（完整免安装包） | `scripts/package_windows_release.py` |
-| Windows | `Peach-<版本>-windows-x64-update.zip`（应用更新包，不带可选工具与模型） | 同上 |
-| Windows | `Peach-<版本>-windows-x64-tools-<工具>.zip`（ffmpeg、untrunc、cloudflared、face-models） | 同上 |
-| Windows | `Peach-<版本>-windows-x64-setup.exe`（完整安装包） | `scripts/build_windows.ps1 -Installer` |
-| Windows | `Peach-<版本>-windows-x64-lite-setup.exe`（轻量安装包，工具与模型按需下载） | `package_windows_release.py --lite-installer` |
-| Windows | 增量更新包 | `scripts/windows_update_delta.py` |
-| Windows | `ffmpeg-corresponding-source.zip`、`untrunc-corresponding-source.zip` | 媒体工具构建 |
-| macOS | `Peach-<版本>-macos-<架构>.dmg`（`arm64`、`x86_64` 各一份） | `scripts/build_macos_standalone.py` |
-| macOS | `ffmpeg-macos-<架构>-corresponding-source.zip`、`untrunc-macos-<架构>-corresponding-source.zip` | 媒体工具构建 |
+| Windows | `Peach-<version>-windows-x64.zip` (full portable package) | `scripts/package_windows_release.py` |
+| Windows | `Peach-<version>-windows-x64-update.zip` (app update package, without optional tools and models) | Same as above |
+| Windows | `Peach-<version>-windows-x64-tools-<tool>.zip` (ffmpeg, untrunc, cloudflared, face-models) | Same as above |
+| Windows | `Peach-<version>-windows-x64-setup.exe` (full installer) | `scripts/build_windows.ps1 -Installer` |
+| Windows | `Peach-<version>-windows-x64-lite-setup.exe` (lite installer; tools and models are downloaded on demand) | `package_windows_release.py --lite-installer` |
+| Windows | Delta update packages | `scripts/windows_update_delta.py` |
+| Windows | `ffmpeg-corresponding-source.zip`, `untrunc-corresponding-source.zip` | Media tool builds |
+| macOS | `Peach-<version>-macos-<arch>.dmg` (one each for `arm64` and `x86_64`) | `scripts/build_macos_standalone.py` |
+| macOS | `ffmpeg-macos-<arch>-corresponding-source.zip`, `untrunc-macos-<arch>-corresponding-source.zip` | Media tool builds |
 
-对应源码归档必须与安装包同版本发布：归档包含完整上游源码、固定哈希、许可证、构建脚本、配置和环境记录。
+Corresponding source archives must be published with the installers of the same version: each archive contains the complete upstream source, pinned hashes, licenses, build scripts, configuration, and an environment record.
 
 ## Windows
 
-### 工具链
+### Toolchain
 
-- 项目 venv 带构建依赖：`uv sync --locked --extra build`（Release 工作流用 `--all-extras`，安装目录回归与 PyInstaller 共用这份 venv）。
-- Node 24 及以上：构建脚本会在 `frontend/` 里 `npm ci` 并重新构建前端包，因为运行时没有 Node，打包读的是工作区里的 `web/dist`，过期的包会被不声不响地带进安装包。
-- 品牌资源 `resources/peach.ico` 必须已存在；缺失时先运行 `scripts/generate_brand_assets.py`。
-- 编安装包需要 Inno Setup 6。找 `ISCC` 的顺序：环境变量 `PEACH_ISCC`、PATH、`Program Files (x86)\Inno Setup 6`、`%LOCALAPPDATA%\Programs\Inno Setup 6`。
-- 独立包需要已验证的 FFmpeg 与 untrunc：在 Linux 上用 `scripts/build_ffmpeg_windows.sh`、`scripts/build_untrunc_windows.sh` 交叉编译（Release 工作流的 `ffmpeg` 作业通过 `scripts/media_build_cache.py windows` 构建或复用缓存）。
-- 独立包需要官方 `cloudflared-windows-amd64.exe`：运行 `scripts/fetch_cloudflared.ps1`，或给 `-CloudflaredPath` 一个哈希相同的文件；版本与 SHA-256 固定在 `scripts/cloudflared-windows.json`。源码运行不携带这个二进制。
+- The project venv includes build dependencies: `uv sync --locked --extra build` (the Release workflow uses `--all-extras`; the install directory regression and PyInstaller share this venv).
+- Node 24 or later: the build script runs `npm ci` in `frontend/` and rebuilds the frontend bundle. The runtime has no Node, so packaging reads `web/dist` from the working tree, and a stale bundle would silently end up in the installer.
+- The brand asset `resources/peach.ico` must already exist; if it's missing, run `scripts/generate_brand_assets.py` first.
+- Compiling the installer requires Inno Setup 6. `ISCC` is looked up in this order: the `PEACH_ISCC` environment variable, PATH, `Program Files (x86)\Inno Setup 6`, `%LOCALAPPDATA%\Programs\Inno Setup 6`.
+- The standalone package needs verified FFmpeg and untrunc builds: cross-compile them on Linux with `scripts/build_ffmpeg_windows.sh` and `scripts/build_untrunc_windows.sh` (the Release workflow's `ffmpeg` job builds them or reuses the cache through `scripts/media_build_cache.py windows`).
+- The standalone package needs the official `cloudflared-windows-amd64.exe`: run `scripts/fetch_cloudflared.ps1`, or pass a file with the same hash to `-CloudflaredPath`. The version and SHA-256 are pinned in `scripts/cloudflared-windows.json`. Running from source doesn't ship this binary.
 
-### 构建命令
+### Build command
 
 ```text
-& .\scripts\build_windows.ps1 -Installer -CloudflaredPath <cloudflared.exe> -FFmpegPath <FFmpeg 构建目录> -UntruncPath <untrunc 构建目录>
+& .\scripts\build_windows.ps1 -Installer -CloudflaredPath <cloudflared.exe> -FFmpegPath <FFmpeg build directory> -UntruncPath <untrunc build directory>
 ```
 
-| 参数 | 作用 |
+| Parameter | Effect |
 | --- | --- |
-| 不带参数 | 构建单文件托盘 `dist/Peach/Peach.exe`，只供维护者本机使用（见 [本机运行实例](LOCAL_RUNTIME.md)） |
-| `-Standalone` | 用 PyInstaller onedir 构建完整的独立程序目录 |
-| `-Installer` | 隐含 `-Standalone`，再在同一程序目录上编译 `scripts/installer/peach.iss`，产物在输出目录的上一层 |
-| `-OutputDirectory` | 输出目录，默认 `dist/Peach` |
-| `-FFmpegPath`、`-UntruncPath` | 媒体工具构建目录；未给时依次读 `PEACH_FFMPEG_BUILD`、`PEACH_UNTRUNC_BUILD`，再用 `build/ffmpeg-windows/ffmpeg`、`build/untrunc-windows/untrunc` |
-| `-CloudflaredPath` | cloudflared 文件；未给时依次读 `PEACH_CLOUDFLARED_BUILD`、`vendor/cloudflared/cloudflared.exe` |
-| `-RequireReporting` | 两项 Sentry DSN 缺失或不合法时构建失败（见 [发版](RELEASING.md#sentry-的发布侧配置)） |
+| No parameters | Builds the single-file tray `dist/Peach/Peach.exe`, for the maintainer's own machine only (see [Local runtime instance](LOCAL_RUNTIME.md)) |
+| `-Standalone` | Builds a complete standalone program directory with PyInstaller onedir |
+| `-Installer` | Implies `-Standalone`, then compiles `scripts/installer/peach.iss` over the same program directory; the output goes one level above the output directory |
+| `-OutputDirectory` | Output directory, `dist/Peach` by default |
+| `-FFmpegPath`, `-UntruncPath` | Media tool build directories; when omitted, `PEACH_FFMPEG_BUILD` and `PEACH_UNTRUNC_BUILD` are read, then `build/ffmpeg-windows/ffmpeg` and `build/untrunc-windows/untrunc` are used |
+| `-CloudflaredPath` | The cloudflared file; when omitted, `PEACH_CLOUDFLARED_BUILD` is read, then `vendor/cloudflared/cloudflared.exe` |
+| `-RequireReporting` | Fails the build when either Sentry DSN is missing or invalid (see [Releasing](RELEASING.md#release-side-sentry-configuration)) |
 
-构建脚本依次：校验公开资料包 → 重建前端包 → 写构建身份 `build/windows/build-info.json`（`{commit, version, built_at}`）与遥测配置 `sentry.json` → 独立包另外校验 FFmpeg、untrunc，下载并校验人脸模型，核对 cloudflared 哈希 → 构建 WebView 运行时与 amane 运行时 → PyInstaller → 独立包放入许可证、`开始使用.md`、cloudflared 与清单、`tools/` 下的媒体工具与人脸模型 → 删除工作目录 `build/windows/app`。
+The build script runs these steps in order: validate the public resource bundle → rebuild the frontend bundle → write the build identity `build/windows/build-info.json` (`{commit, version, built_at}`) and the telemetry configuration `sentry.json` → for the standalone package, also validate FFmpeg and untrunc, download and verify the face models, and check the cloudflared hash → build the WebView runtime and the amane runtime → PyInstaller → for the standalone package, add the licenses, `开始使用.md`, cloudflared and its manifest, and the media tools and face models under `tools/` → delete the working directory `build/windows/app`.
 
-`开始使用.md` 复制自 `docs/deploy/INSTALL_WINDOWS.md`；移动或改名那份文档时要同步修改 `build_windows.ps1`。
+`开始使用.md` is copied from `docs/deploy/INSTALL_WINDOWS.md`; when you move or rename that document, update `build_windows.ps1` to match.
 
-发行包拆分：
+Splitting the release packages:
 
 ```text
-.venv\Scripts\python.exe scripts\package_windows_release.py --source dist/Peach --output release --version <版本> --lite-installer
-.venv\Scripts\python.exe scripts\windows_update_delta.py --output release --version <版本>
+.venv\Scripts\python.exe scripts\package_windows_release.py --source dist/Peach --output release --version <version> --lite-installer
+.venv\Scripts\python.exe scripts\windows_update_delta.py --output release --version <version>
 ```
 
-增量包从上一份公开应用更新包生成，按文件复用并逐文件核对重建内容；生成或重组校验失败时只给警告，本版只提供完整更新包。
+Delta packages are generated from the previous public app update package, reusing files and checking the rebuilt content file by file. When generation or the reassembly check fails, the script only warns, and that version ships only the full update package.
 
-### 安装包约定
+### Installer conventions
 
-约定与 `AppId` 在 `src/peach/desktop_installer.py`：
+The conventions and the `AppId` are in `src/peach/desktop_installer.py`:
 
-- 默认安装到当前用户的 `%LOCALAPPDATA%\Programs\Peach`，可选择独立、可写且不与数据目录重叠的程序目录。
-- 覆盖安装前，由随包临时运行时执行 `--installer-prepare`：通知采集任务保存进度并暂停，停止托盘，覆盖程序，迁移实际数据目录中的数据库，最后释放安装保护。安装期间的新采集请求进入等待；安装完成或取消后，仍在运行的 Peach 续跑，已退出的在下次启动时恢复。
-- 卸载走 `--installer-uninstall`，撤销启动项与桌面图标，保留数据。
-- `scripts/manage_tray_startup.ps1` 只用于发布包排障；正常的开机自启与桌面快捷方式由配置页写入（`src/peach/desktop_startup.py`）。
+- By default, Peach installs for the current user into `%LOCALAPPDATA%\Programs\Peach`. You can choose a separate, writable program directory that doesn't overlap the data directory.
+- Before an upgrade install, the temporary runtime shipped in the package runs `--installer-prepare`: it tells collection tasks to save progress and pause, stops the tray, overwrites the program, migrates the database in the actual data directory, and finally releases the install guard. New collection requests during installation wait; after the installation finishes or is canceled, a running Peach resumes, and one that had exited recovers on its next start.
+- Uninstalling goes through `--installer-uninstall`, which removes the startup entry and desktop icon and keeps the data.
+- `scripts/manage_tray_startup.ps1` is only for troubleshooting release packages; normal start-at-login and the desktop shortcut are written by the configuration page (`src/peach/desktop_startup.py`).
 
-### 打包后的运行约束
+### Runtime constraints after packaging
 
-- 构建身份随包分发。`peach.buildinfo` 只在冻结运行时读包根的 `build-info.json`；文件缺失或格式不对时托盘照常启动，只是构建身份为「未取得」。构建机没有 git 或源码不是检出时 `commit` 为 `null`，构建照常。
-- PyInstaller 的资源直接在 `sys._MEIPASS` 下，没有源码树的 `src/` 这一层；打包后的 `migrate`、Web 与品牌资源都要从这里解析，不能按源码树的固定层级取路径。
+- The build identity ships in the package. `peach.buildinfo` reads `build-info.json` at the package root only when running frozen; if the file is missing or malformed, the tray still starts, and the build identity is "not obtained". When the build machine has no git or the source isn't a checkout, `commit` is `null`, and the build proceeds.
+- PyInstaller resources sit directly under `sys._MEIPASS`, without the `src/` level of the source tree. The packaged `migrate`, web, and brand resources must all be resolved from there, not by fixed source-tree levels.
 
 ## macOS
 
-### 工具链
+### Toolchain
 
-在 macOS 的项目目录安装构建依赖：
+Install the build dependencies in the project directory on macOS:
 
 ```sh
 MACOSX_DEPLOYMENT_TARGET=11.0 uv sync --locked --extra build --extra macos
 ```
 
-在构建目录安装固定的媒体编译工具链，再构建媒体工具、取得 cloudflared 与 Sparkle。下面以 Apple Silicon 为例，Intel 把 `arm64` 换成 `x86_64`：
+Install the pinned media compilation toolchain in the build directory, then build the media tools and fetch cloudflared and Sparkle. The example below is for Apple Silicon; for Intel, replace `arm64` with `x86_64`:
 
 ```sh
 ./.venv/bin/python -X utf8 scripts/setup_macos_media_tools.py --root "$PWD/build/macos-media-toolchain"
@@ -95,75 +99,75 @@ export PATH="$PWD/build/macos-media-toolchain/env/bin:$PATH"
 ./.venv/bin/python -X utf8 scripts/fetch_sparkle_macos.py --destination build/media-macos/arm64/sparkle
 ```
 
-编译工具只装在构建目录，应用运行不需要它们。Release 工作流通过 `scripts/media_build_cache.py macos` 构建或复用媒体工具。
+The compilation tools are installed only in the build directory; the app doesn't need them at runtime. The Release workflow builds or reuses the media tools through `scripts/media_build_cache.py macos`.
 
-### 构建命令
+### Build command
 
 ```sh
 ./.venv/bin/python -X utf8 scripts/build_macos_standalone.py
 ```
 
-| 参数 | 作用 |
+| Parameter | Effect |
 | --- | --- |
-| `--target-arch arm64\|x86_64` | 目标架构，默认当前解释器的架构；解释器架构不匹配会停止 |
-| `--destination` | 输出目录，默认 `dist/macos.noindex/<架构>/`（`.noindex` 让构建副本避开 Spotlight 索引） |
-| `--no-dmg` | 只生成独立应用 |
-| `--require-reporting` | 缺 Sentry DSN 时失败 |
+| `--target-arch arm64\|x86_64` | Target architecture, the current interpreter's architecture by default; the build stops if the interpreter architecture doesn't match |
+| `--destination` | Output directory, `dist/macos.noindex/<arch>/` by default (`.noindex` keeps the build copy out of the Spotlight index) |
+| `--no-dmg` | Builds only the standalone app |
+| `--require-reporting` | Fails when a Sentry DSN is missing |
 
-架构约束：
+Architecture constraints:
 
-- `arm64` 与 `x86_64` 分别用对应架构的 Python 与依赖构建，两个包不混合原生扩展，也不合并成 universal2。
-- Intel 构建可在 Intel Mac 或 Rosetta 下的 x86_64 Python 环境完成；Rosetta 验收不能代替 Intel 真机和较旧 macOS 的验收。Release 工作流在 Intel 上从源码编译 `cryptography` 并静态链接 OpenSSL，避免 PyInstaller 合并两份同名 OpenSSL 动态库。
+- `arm64` and `x86_64` are each built with Python and dependencies for that architecture. The two packages don't mix native extensions and aren't merged into universal2.
+- Intel builds can be done on an Intel Mac or with x86_64 Python under Rosetta; Rosetta acceptance doesn't replace acceptance on real Intel hardware and older macOS versions. On Intel, the Release workflow compiles `cryptography` from source and links OpenSSL statically, so that PyInstaller doesn't merge two OpenSSL dynamic libraries with the same name.
 
-系统版本下限：构建脚本读取随包 Mach-O 的系统版本下限，填入 `LSMinimumSystemVersion` 并重新签名，产物报告里记作 `minimum_macos`。构建解释器也必须支持目标系统，Homebrew Python 可能要求构建机的系统版本。`watchdog` 等本机编译的扩展命中旧缓存时，带部署目标和对应的 `ARCHFLAGS` 重编：
+Minimum system version: the build script reads the minimum system version of the bundled Mach-O files, writes it into `LSMinimumSystemVersion`, and re-signs; the artifact report records it as `minimum_macos`. The build interpreter must also support the target system, and Homebrew Python may require the build machine's system version. When locally compiled extensions such as `watchdog` hit a stale cache, rebuild them with the deployment target and the matching `ARCHFLAGS`:
 
 ```sh
 uv sync --locked --extra build --extra macos --no-cache --reinstall-package watchdog --no-binary-package watchdog
 ```
 
-然后再核对产物报告的 `minimum_macos`。
+Then check `minimum_macos` in the artifact report again.
 
-### 签名与安装镜像
+### Signing and the disk image
 
-- 工具先独立签名，再用 ad-hoc 签名签整个应用。没有 Developer ID 签名和公证，不作为已签名发行包发布。
-- DMG 只分发应用，不安装系统服务；需要集中部署系统组件时再评估 PKG。
-- 安装镜像使用 APFS，保留已签名资源的 Unicode 文件名及应用扩展属性。浅桃色背景固定左侧 Peach、右侧 Applications 的拖放布局，隐藏工具栏与边栏，背景同时提供标准与 Retina 分辨率。许可证在应用的 `Contents/Resources/LICENSE`，安装窗口只显示两个入口。
+- The tools are signed individually first, then the whole app is signed with an ad-hoc signature. Without Developer ID signing and notarization, the app isn't published as a signed release package.
+- The DMG distributes only the app and installs no system services; evaluate PKG only when system components need centralized deployment.
+- The disk image uses APFS and preserves the Unicode file names of signed resources and the app's extended attributes. A light peach background fixes the drag-and-drop layout with Peach on the left and Applications on the right, hides the toolbar and sidebar, and provides both standard and Retina resolutions. The license is in the app's `Contents/Resources/LICENSE`, and the install window shows only the two entries.
 
-### 源码开发外壳
+### Source development shell
 
-`scripts/build_macos_app.py` 生成菜单栏的 `.app` 外壳，默认输出到 `dist/macos-source.noindex/`，依赖本机 venv 与 LaunchAgent，不是独立应用，不要安装它。
+`scripts/build_macos_app.py` generates a menu bar `.app` shell, output to `dist/macos-source.noindex/` by default. It depends on the local venv and a LaunchAgent and isn't a standalone app; don't install it.
 
-## 随包工具与许可
+## Bundled tools and licenses
 
-| 工具 | Windows 位置 | macOS 位置 | 固定与校验 |
+| Tool | Windows location | macOS location | Pinning and verification |
 | --- | --- | --- | --- |
-| FFmpeg、ffprobe | `tools/ffmpeg` | `Contents/Resources/tools/ffmpeg/bin` | 源码锁 `scripts/ffmpeg-sources.json`；`media_tool_bundle.py --validate-only` 校验 |
-| untrunc | `tools/untrunc` | `Contents/Resources/tools/untrunc` | 同上 |
-| 人脸检出与比对模型 | `tools/face-models` | `Contents/Resources/tools/face-models` | `scripts/fetch_face_models.py` 按固定提交下载模型与许可证，逐个校验 SHA-256，缓存在 `build/face-models` |
-| cloudflared | 与 `Peach.exe` 同目录 | `Contents/MacOS` | `scripts/cloudflared-windows.json`、`scripts/cloudflared-macos.json` |
-| amane 运行时 | `_internal\tools\amane-runtime` | `Contents/Frameworks/tools/amane-runtime` | 桥的 `uv.lock` |
-| WebView 运行时 | `_internal\tools\peach-webview` | — | `scripts/build_windows_webview.ps1` |
+| FFmpeg, ffprobe | `tools/ffmpeg` | `Contents/Resources/tools/ffmpeg/bin` | Source lock `scripts/ffmpeg-sources.json`; verified by `media_tool_bundle.py --validate-only` |
+| untrunc | `tools/untrunc` | `Contents/Resources/tools/untrunc` | Same as above |
+| Face detection and matching models | `tools/face-models` | `Contents/Resources/tools/face-models` | `scripts/fetch_face_models.py` downloads the models and licenses at a pinned commit, verifies each SHA-256, and caches them in `build/face-models` |
+| cloudflared | Same directory as `Peach.exe` | `Contents/MacOS` | `scripts/cloudflared-windows.json`, `scripts/cloudflared-macos.json` |
+| amane runtime | `_internal\tools\amane-runtime` | `Contents/Frameworks/tools/amane-runtime` | The bridge's `uv.lock` |
+| WebView runtime | `_internal\tools\peach-webview` | — | `scripts/build_windows_webview.ps1` |
 | Sparkle | — | `Contents/Frameworks/Sparkle.framework` | `scripts/sparkle-macos.json` |
 
-规则：
+Rules:
 
-- 构建拒绝缺失、哈希不符、架构不符或依赖开发机动态库的工具。macOS 的工具不依赖 Homebrew：FFmpeg、x264、dav1d 和修复用 FFmpeg 库静态链接，动态依赖只允许 macOS 系统库。
-- AV1 抽帧依赖软件解码器：Windows 的 `build_ffmpeg_windows.sh` 静态编入固定版 dav1d。
-- cloudflared 的归档 SHA-256 取 GitHub Release 资产 API 的 `digest`，来源登记在对应的 JSON 文件里；发布正文里的旧校验值不作为锁。
-- 媒体工具源码可以通过 `PEACH_SOURCE_CACHE_BASE` 指定 HTTPS 缓存入口，按 `<SHA-256>/<归档名>` 定位文件；Release 工作流使用发布桶的 `_sources/` 前缀。维护者填充缓存前须核对锁文件里的原始 SHA-256，缓存计入桶容量预算。缓存下载失败时尝试锁定的上游地址；任一来源哈希不符立即拒绝，不能放宽清单。
-- 媒体工具的构建缓存身份绑定固定源码、构建脚本、工具链、平台与架构；缓存未取得或校验不符时重新构建。缓存不代替独立的制品验收。
-- amane 运行时由 `scripts/build_amane_runtime.py` 按桥的 `uv.lock` 在独立环境里构建，复用主锁固定的 PyInstaller 生成运行目录。构建执行 `--self-check`，离线载入运行时与全部 Peach 开放站点类；站点能否连通仍需实际网络。目录里的 `manifest.json` 记录版本、完整 revision 和可执行文件相对路径。GPL-3.0 许可证、来源说明、amane 完整对应源码和 certifi 的固定源码随运行目录分发。amane 运行时属于应用必需资源，不随可选工具拆分。
-- 第三方组件的许可汇总见 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md)。
+- The build rejects tools that are missing, have mismatched hashes or architectures, or depend on dynamic libraries from the development machine. The macOS tools don't depend on Homebrew: FFmpeg, x264, dav1d, and the FFmpeg libraries used for repair are linked statically, and dynamic dependencies are limited to macOS system libraries.
+- AV1 frame extraction depends on a software decoder: on Windows, `build_ffmpeg_windows.sh` statically compiles in a pinned version of dav1d.
+- The cloudflared archive SHA-256 is taken from the `digest` in the GitHub Release asset API, and the source is recorded in the corresponding JSON file; older checksums in the release notes aren't used as the lock.
+- Media tool sources can use an HTTPS cache entry point set through `PEACH_SOURCE_CACHE_BASE`, which locates files by `<SHA-256>/<archive name>`; the Release workflow uses the `_sources/` prefix of the release bucket. Before filling the cache, maintainers must check the original SHA-256 in the lock file, and the cache counts toward the bucket's capacity budget. When a cache download fails, the locked upstream address is tried; a hash mismatch from any source is rejected immediately, and the manifest must not be loosened.
+- The build cache identity of media tools is bound to the pinned source, build scripts, toolchain, platform, and architecture. When the cache isn't obtained or fails verification, the tools are rebuilt. The cache doesn't replace independent artifact acceptance.
+- The amane runtime is built by `scripts/build_amane_runtime.py` in a separate environment from the bridge's `uv.lock`, reusing the PyInstaller version pinned by the main lock to generate the runtime directory. The build runs `--self-check`, which loads the runtime and all of Peach's open site classes offline; whether the sites are reachable still needs a real network. `manifest.json` in the directory records the version, the full revision, and the relative path of the executable. The GPL-3.0 license, the source notes, the complete corresponding source of amane, and the pinned source of certifi ship with the runtime directory. The amane runtime is a required app resource and isn't split out with the optional tools.
+- For the license summary of third-party components, see [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md).
 
-## 冒烟检查
+## Smoke checks
 
-| 脚本 | 检查什么 |
+| Script | What it checks |
 | --- | --- |
-| `scripts/smoke_desktop.py <Peach.exe>` | 在源码树外完成首次设置、以 `0.0.0.0` 重启、从本机局域网地址读 `/healthz`、确认 mDNS 已装配、用访问密码登录；包含合成 AV1 片段在 CPU 上的解码与抽帧 |
-| `scripts/smoke_split_update.py` | 由应用更新包与工具包重建程序目录并与完整包核对；`--prepare-with-app` 由实际应用准备工具，`--defer-face-models` 核对新装的轻量包把模型留到首次使用，`--online` 用空缓存从公开下载入口验收 |
-| `scripts/smoke_update_tasks.py` | 默认只预演；`--apply` 用临时数据库验证安装接受正在运行的采集任务、暂停并保留任务标识、覆盖后自动续跑、配置保留。安装包实装只在干净的 Actions runner 上执行 |
-| `scripts/smoke_macos_media.py` | 在系统 PATH 下用合成 H.264/AAC 与 AV1 样片验证工具查找、探测、抽帧、转码、缺 `moov` 修复和完整解码；修复验收只覆盖同编码参照样片，不代表任意损坏媒体都能恢复 |
-| `scripts/smoke_macos.py <Peach.app>` | 把应用移到源码树外，在移除开发工具的 PATH 下验证首次设置、迁移、单机数据库、登录、前端资源与配置保存 |
-| `scripts/smoke_wheel.py` | 在仓库外用安装了 wheel 的解释器运行；wheel 把 `web`、`migrations`、`resources` 装进 `peach/_resources` |
+| `scripts/smoke_desktop.py <Peach.exe>` | Outside the source tree, completes first-time setup, restarts on `0.0.0.0`, reads `/healthz` from the machine's LAN address, confirms mDNS is set up, and signs in with the access password; includes CPU decoding and frame extraction of a synthetic AV1 clip |
+| `scripts/smoke_split_update.py` | Rebuilds the program directory from the app update package and tool packages and compares it with the full package; `--prepare-with-app` has the actual app prepare the tools, `--defer-face-models` checks that a fresh lite install leaves the models until first use, and `--online` runs acceptance from the public download entry points with an empty cache |
+| `scripts/smoke_update_tasks.py` | Dry run by default; `--apply` uses a temporary database to verify that installation accepts a running collection task, pauses it while keeping the task ID, resumes it automatically after overwriting, and keeps the configuration. Real installer runs happen only on clean Actions runners |
+| `scripts/smoke_macos_media.py` | Under the system PATH, uses synthetic H.264/AAC and AV1 samples to verify tool lookup, probing, frame extraction, transcoding, missing-`moov` repair, and full decoding; repair acceptance covers only same-encoding reference samples and doesn't mean any damaged media can be recovered |
+| `scripts/smoke_macos.py <Peach.app>` | Moves the app outside the source tree and, with development tools removed from PATH, verifies first-time setup, migration, the single-machine database, sign-in, frontend resources, and saving configuration |
+| `scripts/smoke_wheel.py` | Runs outside the repository with an interpreter that has the wheel installed; the wheel installs `web`, `migrations`, and `resources` into `peach/_resources` |
 
-冒烟检查一律使用临时数据目录，不接触真实数据库。CI 里的验收作业只下载制品，不检出完整源码。
+Smoke checks always use a temporary data directory and never touch a real database. Acceptance jobs in CI only download artifacts and don't check out the full source.

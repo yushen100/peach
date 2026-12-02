@@ -1,158 +1,162 @@
-# 名称、身份与番号
+<!-- translated-from: docs/zh-CN/dev/IDENTITY.md sha256:0e5f9bab578d -->
 
-本文写给改动身份、命名与番号识别代码的贡献者：资料可信度怎样判断、规范名与别名怎样登记、重复的人物与厂牌怎样合并、文件名里的番号怎样认、来源返回的作品怎样确认是同一部、谁算创作者、厂牌名用哪种写法。各站解析器见 [写一个来源解析器](PARSER_CONTRACT.md)，来源链见 [来源链如何运作](SCRAPING_INTERNALS.md)，头像与标识见 [头像与标识](AVATARS_AND_LOGOS.md)，维护者的一次性采集脚本见 [维护者采集脚本](../maintain/HARVESTS.md)。术语见 [术语表](GLOSSARY.md)。
+# Names, identity, and codes
 
-给使用者的摘要：
+**English** · [简体中文](../zh-CN/dev/IDENTITY.md)
 
-- 人物与厂牌优先显示有出处的简体中文通行名，没有可靠中译时保留日文；旧艺名、罗马字与繁体写法都留作别名，按任一写法都搜得到。
-- 资料页上自己添加的别名可以撤销；刮削和合并留下的别名记录这个人物为什么长这样，不能一键删除。
-- 同一个人存成两条时，可以在资料页成对合并女优或厂牌；合并前会备份数据库，合并不可撤销。
-- 番号只按文件本身的证据认：画质前缀、版本后缀和推广域名会先剥掉，月日不成立的数字串不当番号。
-- 来源返回的番号和查询的番号对不上时，那份资料不会写进你的作品。
+This document is for contributors who change identity, naming, and code (release ID) recognition code. It covers how to judge the reliability of metadata, how canonical names and aliases are registered, how duplicate people and labels are merged, how codes are recognized in file names, how to confirm that a work returned by a source is the same release, who counts as a creator, and which spelling to use for label names. For the parsers of individual sites, see [Writing a source parser](PARSER_CONTRACT.md). For the source chain, see [How the source chain works](SCRAPING_INTERNALS.md). For avatars and logos, see [Avatars and logos](AVATARS_AND_LOGOS.md). For one-off maintainer harvest scripts, see [Maintainer harvest scripts](../maintain/HARVESTS.md). For terms, see the [Glossary](GLOSSARY.md).
 
-## 资料可信度
+Summary for users:
 
-采集结果保留来源与判断依据。代码规则能确定、且能按来源整批撤回的资料按 [ADR-0052](../adr/0052-entity-results-land-when-evidence-is-sufficient.md) 直接保存；LLM 输出、来源冲突和多种可能结果只产生[候选](GLOSSARY.md)。
+- People and labels are shown preferably by a sourced, commonly used Simplified Chinese name; when there's no reliable Chinese translation, the Japanese is kept. Former stage names, romanizations, and Traditional Chinese spellings are all kept as aliases, so any of them finds the entry in search.
+- Aliases you add yourself on a profile page can be undone. Aliases left by scraping and merging record why this person looks the way they do and can't be deleted with one click.
+- When one person is stored as two entries, you can merge an actress or label pair on the profile page. The database is backed up before the merge, and the merge can't be undone.
+- Codes are recognized only from the file's own evidence: quality prefixes, version suffixes, and promotional domains are stripped first, and digit strings that aren't valid month-day dates aren't treated as codes.
+- When the code returned by a source doesn't match the code queried, that metadata isn't written to your work.
 
-- 任何站都只是参考，各有自己的可信度；资料页上的名字可能被转载渠道改过。不能只凭站名判断资料正确。
-- 两个互不相干的来源给出同一条事实，才是最强的证据；只有一个来源说的，一律当候选。同一托管平台上由不同维护者编辑的 Wiki 不算互相独立。
-- 两边冲突时不按站名分高低，看这条事实能否另找来源印证。已经写进[账本](GLOSSARY.md)的那一侧也一样，它当初也只是某个来源的一次判断；冲突既不能一律「以账本为准」，也不能一律「以新来源为准」。
-- 需要人工确认的脚本输出待确认资料 CSV，人的决定保存为可再次读取的文件。写 `entity.canonical_name`、`asset.studio`、`entity_link` 或头像文件遵守 `peach-ledger-write` 技能，不把待确认资料当作已确认结果。
-- 取证失败写「未取得」，不用推测补足；「搜过、站上没有」「搜到了但要登录」「没搜」分开记录。
+## Metadata reliability
 
-### 人工资料与身份边界
+Fetch results keep their source and the basis for each judgment. Metadata that code rules can determine and that can be withdrawn in bulk by source is saved directly according to [ADR-0052](../adr/0052-entity-results-land-when-evidence-is-sufficient.md). LLM output, source conflicts, and results with several possibilities only produce [candidates](GLOSSARY.md).
 
-修改资料编辑、候选采用或来源刷新时，分别说明来源事实、人工值和最终展示值的归属。人工采用不删除来源证据；来源刷新不覆盖受保护字段，复用现有的字段所有权与复核机制（[ADR-0165](../adr/0165-item-edits-are-user-owned.md)）。
+- Every site is only a reference, each with its own reliability; names on a profile page may have been altered by repost channels. You can't judge metadata as correct from the site name alone.
+- Two unrelated sources stating the same fact is the strongest evidence; anything only one source says is always a candidate. Wikis edited by different maintainers on the same hosting platform don't count as independent of each other.
+- When two sides conflict, don't rank them by site name; check whether the fact can be corroborated by another source. The same applies to the side already written to the [ledger](GLOSSARY.md), which was also once just one source's judgment. A conflict can't always be settled "in favor of the ledger", nor always "in favor of the new source".
+- Scripts that need human confirmation output a CSV of metadata awaiting confirmation, and human decisions are saved as files that can be read again. Writing `entity.canonical_name`, `asset.studio`, `entity_link`, or avatar files follows the `peach-ledger-write` skill; metadata awaiting confirmation is never treated as a confirmed result.
+- When evidence gathering fails, write "not obtained" instead of filling the gap with guesses. Record "searched, the site doesn't have it", "found but login required", and "not searched" separately.
 
-清空字段、解除人工保护和恢复来源值是三种操作。恢复需要可追溯的来源值，没有证据时不能用空值或猜测伪造恢复成功。改显示名或头像、调整影片归属、合并人物或作品身份也是不同操作，不能通过改显示值暗中改变身份或关联。
+### Manual metadata and identity boundaries
 
-## 规范名与别名
+When you change metadata editing, candidate approval, or source refresh, state separately who owns the source facts, the manual values, and the final displayed values. Manual approval doesn't delete source evidence. Source refresh doesn't overwrite protected fields and reuses the existing field ownership and review mechanisms ([ADR-0165](../adr/0165-item-edits-are-user-owned.md)).
 
-- 规范名优先用有出处的简体中文通行名，暂无可靠中译时保留日文。旧艺名、罗马字、假名和繁体名降为别名。没取得合格头像不阻止已核实的姓名入库。
-- 「这一页只有一位女优」不构成证据：库里有大量 BEST 合集，搜索无结果的页面也会渲染推荐文章。精确回配番号优先于任何「唯一」推断，「唯一」要两个番号同证才作数。
-- r18.dev 的罗马字字段把一个人的几个艺名渲染成「现用名 (曾用名, 曾用名)」，入库时按 `peach.entities.split_composite_person_name` 拆开。同样的字面形状在库里还用于厂牌消歧、角色出处和去重后缀，只能按「括号前有空格、括号内逗号分隔、两侧都是罗马字」这条签名收窄。
-- `XX XX` 这种整串重复是来源节点文字重复，不是合法别名；人名进入 CSV 或实体之前先收敛完整重复串。
-- 判断「库里已有这个名字」要连罗马字一起看，直接读 `canonical_name` 与 `entity_alias`。`peach.entities.name_chain` 按设计剔掉罗马字（拿罗马字去日文站查是白跑），不能当「已有」的判据。
-- 上游名字里的零宽字符只在 `canonicalize_entity_name` 一处剥掉，不在各脚本里各修一遍；漏剥会让同一个人存成两条、按名字也搜不到。剥 U+200B、U+200C、U+2060、U+FEFF；U+200D 不剥，emoji 的家庭与职业序列靠它连字。
+Clearing a field, removing manual protection, and restoring the source value are three separate operations. Restoring needs a traceable source value; without evidence, you can't fake a successful restore with an empty value or a guess. Changing the display name or avatar, adjusting which videos belong to whom, and merging person or work identities are also separate operations; identity or links must not be changed covertly by changing a displayed value.
 
-别名按来源分三类，界面上只有用户自己添加的那一类可撤销（来源 `user:alias`，写入端点 `/api/entity-alias`）：
+## Canonical names and aliases
 
-- 刮削（`r18:performer` 等）和合并（`merge:*`、`avdb-actor-mapping@<版本>`）留下的别名记录这条实体为什么长这样，不给一次点击删掉。
-- 自由文本保存到别名表；规范名只能从该档案已有的名字中选择（`/api/entity-name`）。
-- 女优或厂牌要添加的写法已经是另一条实体的规范名时，`/api/entity-alias` 不写别名，而是返回两边身份和直接作品数，资料页据此先确认是否合并。其他实体种类仍按撞名报错，这个入口不跨类合并。
-- 头像图库按整条名字链逐个查、取并集，少一行别名就少一批候选。
+- Canonical names should preferably be a sourced, commonly used Simplified Chinese name; when there's no reliable Chinese translation yet, the Japanese is kept. Former stage names, romanizations, kana, and Traditional Chinese names become aliases. Not having a qualifying avatar doesn't block a verified name from being written to the ledger.
+- "This page has only one actress" isn't evidence: the library has many BEST compilations, and pages with no search results also render recommended articles. Exact matching of codes takes precedence over any "unique" inference, and "unique" counts only when two codes confirm it.
+- r18.dev's romanized field renders a person's several stage names as "current name (former name, former name)", which are split on ingestion by `peach.entities.split_composite_person_name`. The same literal shape is also used in the library for label disambiguation, character origins, and dedup suffixes, so it can only be narrowed by the signature "space before the parenthesis, comma-separated inside, romanized on both sides".
+- A fully repeated string like `XX XX` is duplicated node text from the source, not a valid alias. Collapse fully repeated strings before a person's name goes into a CSV or an entity.
+- To decide whether "the library already has this name", include romanizations: read `canonical_name` and `entity_alias` directly. `peach.entities.name_chain` drops romanizations by design (querying Japanese sites with romanizations is wasted effort), so it can't serve as the "already have" criterion.
+- Zero-width characters in upstream names are stripped in exactly one place, `canonicalize_entity_name`, not fixed separately in each script. Missing one stores the same person as two entries and makes her unsearchable by name. Strip U+200B, U+200C, U+2060, and U+FEFF. Don't strip U+200D: emoji family and profession sequences depend on it to join.
 
-## 合并重复的人物与厂牌
+Aliases fall into three classes by source, and in the interface only the class users add themselves can be undone (source `user:alias`, write endpoint `/api/entity-alias`):
 
-`entity(kind, normalized_name)` 的唯一约束冲突通常不是 bug，而是同一人新旧艺名或同一厂牌两种写法的信号。
+- Aliases left by scraping (`r18:performer` and so on) and merging (`merge:*`, `avdb-actor-mapping@<version>`) record why this entity looks the way it does, and can't be deleted with one click.
+- Free text is saved to the alias table; the canonical name can only be chosen from names this profile already has (`/api/entity-name`).
+- When the spelling to add to an actress or label is already another entity's canonical name, `/api/entity-alias` doesn't write an alias. It returns both identities and their direct video counts, and the profile page uses them to confirm whether to merge first. Other entity kinds still report a name collision as an error; this entry point doesn't merge across kinds.
+- The avatar gallery is queried by each name in the full name chain and takes the union, so one missing alias row means one batch of missing candidates.
 
-通用规则：
+## Merging duplicate people and labels
 
-- 合并走 `peach.entities.merge_entity`：保留作品多的一侧，迁移关系、别名、外部引用、链接和搜索词，旧称全部留作别名。合并不可逆，合并后外键检查应为零。
-- 资料页的 `/api/entity-merge` 只受理成对的女优或厂牌合并：按直接作品数保留多的一侧，相同时保留当前页；写入前备份整库，在同一事务内迁移关系、同步扁平投影并检查新增外键违规。这个入口不合并头像、人物图或厂牌标识文件，不支持跨类或一次合并三条。
-- 被并入的 id 在 `entity_redirect` 留一条墓碑指向保留的一侧，链式合并压平成一跳；关注源、订阅与发现关联随合并改指。按 id 取数的入口经 `entities.resolve_entity_id` 先认活实体、再认墓碑（[ADR-0088](../adr/0088-entity-merge-leaves-a-redirect.md)）。
-- `entity_external_ref` 每个来源只留一条，同源的第二条被丢弃并报告，不静默覆盖。
-- 合并要同步扁平的 `asset.creator`、`asset.studio` 与 `performer:` 标签投影，否则已删的实体仍会在详情页伪造链接，下一次刮削也会照着投影把旧实体再建一遍。
+A unique constraint conflict on `entity(kind, normalized_name)` is usually not a bug but a sign of the same person's old and new stage names, or two spellings of the same label.
 
-人物：
+General rules:
 
-- creator 与 performer 跨类重复不用「作品多的一侧」规则。只有两边非空作品集合完全相同，并且 performer 别名精确命中 creator 名、或 creator 名由 performer 本名与账号别名组成时，才自动归并。
-- `r18:performer`、`javbus:performer` 是正式发行的出演资料，保留 performer；通用 `performer` 是压平后的兼容断言，保留 creator。
-- 名字栏把两条女优列成同一个人时自动合并的条件见 [ADR-0064](../adr/0064-name-columns-listing-two-entities-merge-them.md)。
+- Merging goes through `peach.entities.merge_entity`: keep the side with more works, migrate relationships, aliases, external references, links, and search terms, and keep all former names as aliases. Merging is irreversible, and the foreign key check should return zero after a merge.
+- `/api/entity-merge` on the profile page accepts only pairwise merges of actresses or labels. It keeps the side with more direct videos, or the current page on a tie. Before writing it backs up the whole database, and in one transaction it migrates relationships, syncs the flat projections, and checks for new foreign key violations. This entry point doesn't merge avatars, person images, or label logo files, and doesn't support cross-kind merges or merging three at once.
+- The merged-away id leaves a tombstone in `entity_redirect` pointing to the kept side, and chained merges are flattened to one hop. Follow sources, subscriptions, and discovery links are repointed with the merge. Entry points that fetch by id first look up the live entity, then the tombstone, through `entities.resolve_entity_id` ([ADR-0088](../adr/0088-entity-merge-leaves-a-redirect.md)).
+- `entity_external_ref` keeps only one row per source. A second row from the same source is dropped and reported, never silently overwritten.
+- A merge must sync the flat `asset.creator`, `asset.studio`, and `performer:` tag projections. Otherwise a deleted entity still fakes links on the detail page, and the next scrape rebuilds the old entity from the projection.
 
-厂牌（`scripts/merge_studio_name_variants.py`，用法见 [维护者采集脚本](../maintain/HARVESTS.md)）：
+People:
 
-- 写法变体（`AVS collector's` 对 `AVS collector’s`）的比较键是 NFKC 加符号折叠，一个假名都不能丢：只留 ASCII 的折法会把 `シロウトTV` 与 `ラグジュTV` 双双折成 `tv`，把两家真实厂牌并在一起。
-- 日文名与罗马字名（`ムーディーズ` 对 `MOODYZ`）唯一的身份保证是共用番号前缀，前缀属于厂牌，是本机可核验的证据；转写不参与判断。撞上两家以上一律交人工。
-- 来源把两种写法并在一串里的（`プレステージプレミアム(PRESTIGE PREMIUM)`），以库里自己的别名表作证据。
-- 合并后标识要跟着改挂：标识按 `logo_key(canonical_name)` 命名存盘，被丢弃那一侧的标识没人认领，保留方的大位就会空着。
+- Cross-kind duplicates between creator and performer don't use the "side with more works" rule. They're merged automatically only when both non-empty sets of works are identical, and either a performer alias exactly matches the creator name, or the creator name is made of the performer's real name and an account alias.
+- `r18:performer` and `javbus:performer` are cast metadata from official releases, so the performer is kept. The generic `performer` is a flattened compatibility assertion, so the creator is kept.
+- For the conditions under which two actresses are merged automatically when a name column lists them as the same person, see [ADR-0064](../adr/0064-name-columns-listing-two-entities-merge-them.md).
 
-## 女优别名与资料的自动登记
+Labels (`scripts/merge_studio_name_variants.py`; for usage, see [Maintainer harvest scripts](../maintain/HARVESTS.md)):
 
-处理任务结束后的后续任务按确定性规则自动登记女优的别名和资料，写入都带批次号，可用 `scripts/revert_auto_landing.py` 按来源整批撤回。
+- The comparison key for spelling variants (`AVS collector's` versus `AVS collector’s`) is NFKC plus symbol folding, and not a single kana may be lost: an ASCII-only fold would reduce both `シロウトTV` and `ラグジュTV` to `tv` and merge two real labels.
+- For a Japanese name and a romanized name (`ムーディーズ` versus `MOODYZ`), the only identity guarantee is a shared code prefix. Prefixes belong to labels and are evidence that can be verified locally; transliteration plays no part in the decision. If more than two labels collide, always hand it to a person.
+- When a source joins two spellings in one string (`プレステージプレミアム(PRESTIGE PREMIUM)`), the library's own alias table serves as evidence.
+- After a merge, logos must be reattached: logos are stored under the name `logo_key(canonical_name)`, so the discarded side's logo is claimed by no one and the kept side's large slot stays empty.
 
-**补别名**（`peach.performer_alias_followup`，[ADR-0055](../adr/0055-performer-aliases-land-from-two-name-sites.md)、[ADR-0063](../adr/0063-alias-followups-enter-av-neme-by-page-name-and-retry-unfetched.md)）：
+## Automatic registration of actress aliases and profiles
 
-- 来源记 `auto:performer-alias@<任务 id>`；被别的实体占用的写法只记不写。
-- 只读 minnano-av 资料表的「別名」行，和 av_neme 人物页「プロフィール」一节的名字栏。minnano-av 检索页上同一人的几个别名各占一行，判唯一按站内编号去重。
-- av_neme 的系列页、月份页也写「名前(女優名)」，页名等于主名才算人物页；改过名的旧页第一节不是「プロフィール」，不读。
-- 短单名不进名字链（[ADR-0072](../adr/0072-short-given-names-stay-out-and-alias-stock-starts-without-avatars.md)）。
-- 有 FC2 作品的女优先问 fc2cmadb 女优栏：从她自己的作品页进到站上那位人物，只收站上主名，曾用名串里混着卖家商品名，不收（[ADR-0061](../adr/0061-fc2cmadb-cast-lists-name-the-woman-behind-a-nickname.md)）。
-- GirlsDelta 的名录比脸能确认的太少，只当单人佐证链接，不进自动登记。
+Follow-up tasks after a processing job register actress aliases and profiles automatically by deterministic rules. Every write carries a batch number and can be withdrawn in bulk by source with `scripts/revert_auto_landing.py`.
 
-**补女优资料**（`peach.performer_profile_followup`，[ADR-0067](../adr/0067-performer-profiles-land-in-their-own-table.md)）：
+**Alias fill-in** (`peach.performer_alias_followup`, [ADR-0055](../adr/0055-performer-aliases-land-from-two-name-sites.md), [ADR-0063](../adr/0063-alias-followups-enter-av-neme-by-page-name-and-retry-unfetched.md)):
 
-- 资料写进 `performer_profile`，来源记 `auto:performer-profile@<任务 id>`。
-- 来源顺序是 minnano-av 资料页，其次 avbase 女优页（[ADR-0136](../adr/0136-avbase-talent-page-backs-up-performer-profiles.md)）；minnano-av 取到时整行替换 avbase 写的行。avwikidb 只提供站内编号与交叉核对。
-- avbase 女优页上的 FANZA 资料可能过时，只留原文；avwikidb 女优页的别名列表混着站上归并的其他名义（含男优名），不收。
-- 出生日期、身高与资料表那一行不一致时，只记进外部编号的冲突字段，不覆盖。
-- 资料页结构的细节写在各解析器的 docstring 里。
+- The source is recorded as `auto:performer-alias@<task id>`. Spellings taken by another entity are recorded but not written.
+- It reads only the 別名 (alias) row of the minnano-av profile table and the name field in the プロフィール (profile) section of av_neme person pages. On the minnano-av search page, each of one person's aliases takes its own row, so uniqueness is judged after deduplicating by site id.
+- av_neme series pages and month pages also write "名前(女優名)" (name (actress name)), so a page counts as a person page only when the page name equals the main name. Old pages of renamed people don't have プロフィール as the first section and aren't read.
+- Short single names don't enter the name chain ([ADR-0072](../adr/0072-short-given-names-stay-out-and-alias-stock-starts-without-avatars.md)).
+- For actresses with FC2 works, the fc2cmadb 女優 (actress) field is asked first: go from her own work page to that person on the site, and take only the site's main name. The list of former names mixes in sellers' product names and isn't taken ([ADR-0061](../adr/0061-fc2cmadb-cast-lists-name-the-woman-behind-a-nickname.md)).
+- GirlsDelta's directory has too few entries that faces can confirm, so it serves only as a single-person corroborating link and isn't used for automatic registration.
 
-补女优资料时还会按名字搜 javdb 演员卡，绑定站内演员 id，供人物页的外部入口使用（[ADR-0081](../adr/0081-performer-profile-followup-binds-javdb-actor-ids.md)）。
+**Actress profile fill-in** (`peach.performer_profile_followup`, [ADR-0067](../adr/0067-performer-profiles-land-in-their-own-table.md)):
 
-## 从文件名识别番号
+- Profiles are written to `performer_profile`, with the source recorded as `auto:performer-profile@<task id>`.
+- The source order is the minnano-av profile page, then the avbase talent page ([ADR-0136](../adr/0136-avbase-talent-page-backs-up-performer-profiles.md)). When minnano-av is obtained, it replaces the whole row avbase wrote. avwikidb provides only site ids and cross-checks.
+- FANZA metadata on avbase talent pages may be outdated, so only the original text is kept. The alias list on avwikidb actress pages mixes in other names the site has merged (including male actors' names) and isn't taken.
+- When the birth date or height disagrees with that row of the profile table, it's recorded only in the conflict field of the external id, without overwriting.
+- Details of profile page structure are in each parser's docstring.
 
-- 番号只补给目录里的视频。发行目录里混着论坛文宣、下载器广告和封面图，番号写到它们头上，它们就会冒充这部片的文件，垃圾复核也会因为「自带真番号」把它们挡在队列外。
-- 番号目录被当成创作者时，判断只能看文件级证据：目录内媒体文件名是否解析出同一个番号（`scripts/audit_code_creators.py`），存疑一律留复核。这一步写入的格子署名 `script:code-creators`，用户改过的格子不被覆盖。
-- 发行目录里的推广短片由 `scripts/find_ads.py` 记分、只出 CSV 交人处置。
-- 画质前缀（`HD`、`FHD`、`4K`、`1080P`）和版本后缀（`-C`、`-CH`、`-UC`、`-SUB`）不是番号的一部分，先剥这两层再匹配。界面把版本投影成「中字」「无码」「无码流出」「无码破解」，原始文件名与番号留给文件操作。缺连字符的紧凑写法只有同时具备片商、发行日或人物／厂牌／系列证据才恢复。
-- 无码类版次分三档：无码片商的片（日期式、HEYZO、Tokyo-Hot、S Model 等）是「无码」；明写 `流出`、`leak`、`leaked` 是「无码流出」；明写 `破解`、`AI去码`、`-LTX`、`-UMR`、`-C-U` 是「无码破解」，`-C-U` 不另算中字。有码片商的番号只带 `-U`、`-UC`、`-UN`、`uncensored` 或标签「无码」时也算破解；FC2 这类本身可能无码的片仍是「无码」。JavDB 的「無碼流出」是作品级标签，只留在来源快照里，不据此判断本地文件。
-- 推广域名会出现在番号的头、尾和方括号里（`www.98t.la@ABW-358-U`、`ABP-762-fuckbe.com`、`[xxx.cc]ABC-123`）。番号提取与目录判重共用 `strip_promo_markers` 这一层，不各剥一半。
-- 只说明「这是什么文件」的词（`IMG`、`VID`、`NO`、`PART` 等）、画质词和转载站标识在 `catalog_rules` 里各有一份名单，提取时依次过一遍。新增条目要先拿真实文件名核对误判；创作者昵称撞上这个形态时不要逐个塞进名单，那会得到一张不收敛的表。
-- 升级时自动清理按旧规则从文件名误认的番号（手机录像时间戳、被截断的「名字_日期」），只清无主或由文件名扫描写入、且现行规则认不出的行，可整批撤回（[ADR-0126](../adr/0126-upgrade-effective-repairs.md)）。
+The actress profile fill-in also searches javdb actor cards by name and binds the site's actor id, used by the external links on the person page ([ADR-0081](../adr/0081-performer-profile-followup-binds-javdb-actor-ids.md)).
 
-### 日期式番号
+## Recognizing codes from file names
 
-- 素人系日期式番号（`MMDDYY_NNN`、`MMDDYY-NNN`）的分隔符是片商标识，属于身份：一本道、パコパコママ、カリビアンコムPR 用 `_`，カリビアンコム 用 `-`，同一天同一序号是两部不同影片。
-- 所以 `catalog_rules` 的归一化、身份比对和查询变体一律原样保留分隔符，不生成另一种写法的变体。只有来源给出不带分隔符的纯数字串时两种才都算命中。
-- 野生文件名的写法会漂移，剥番号显示标题时两种分隔符都放行，写进番号的值保留文件名给出的那一个。
-- 六位必须是成立的 `MMDDYY`：只看位数的话，手机录像 `VID_20220818_125735_816` 里的 `125735_816`（12 月 57 日）就成了一条一本道番号。
+- Codes are assigned only to videos in a directory. Release directories mix in forum promo material, downloader ads, and cover images. If the code is written onto them, they pose as files of this release, and junk review also keeps them out of the queue because they "carry a real code".
+- When a code directory is treated as a creator, the decision can rely only on file-level evidence: whether the media file names in the directory parse to the same code (`scripts/audit_code_creators.py`). Anything doubtful is always left for review. Cells written by this step are signed `script:code-creators`, and cells the user has changed aren't overwritten.
+- Promotional clips in release directories are scored by `scripts/find_ads.py`, which outputs only a CSV for a person to handle.
+- Quality prefixes (`HD`, `FHD`, `4K`, `1080P`) and version suffixes (`-C`, `-CH`, `-UC`, `-SUB`) aren't part of the code; strip both layers before matching. The interface projects versions as "Chinese subs", "Uncensored", "Uncensored leak", and "Decensored", and the original file name and code are kept for file operations. Compact spellings missing the hyphen are restored only when studio, release date, or person / label / series evidence is also present.
+- Uncensored editions come in three tiers. Releases from uncensored studios (date-style, HEYZO, Tokyo-Hot, S Model, and so on) are "Uncensored". Ones explicitly marked `流出`, `leak`, or `leaked` are "Uncensored leak". Ones explicitly marked `破解`, `AI去码`, `-LTX`, `-UMR`, or `-C-U` are "Decensored", and `-C-U` doesn't also count as Chinese subs. Codes from censored studios that carry only `-U`, `-UC`, `-UN`, `uncensored`, or the tag 无码 (uncensored) also count as decensored; releases like FC2 that may be uncensored to begin with are still "Uncensored". JavDB's 無碼流出 (uncensored leak) is a work-level tag that stays only in source snapshots and isn't used to judge local files.
+- Promotional domains appear at the start, at the end, and inside square brackets around codes (`www.98t.la@ABW-358-U`, `ABP-762-fuckbe.com`, `[xxx.cc]ABC-123`). Code extraction and directory deduplication share one layer, `strip_promo_markers`, rather than each stripping half.
+- Words that only describe "what kind of file this is" (`IMG`, `VID`, `NO`, `PART`, and so on), quality words, and repost site identifiers each have their own list in `catalog_rules`, applied in turn during extraction. Check new entries against real file names for false matches first. When a creator nickname happens to have this shape, don't add them to the list one by one; that leads to a list that never converges.
+- On upgrade, codes misread from file names under old rules (phone recording timestamps, truncated "name_date") are cleaned up automatically. Only rows that have no owner or were written by the file name scan, and that current rules don't recognize, are cleaned, and the cleanup can be withdrawn in bulk ([ADR-0126](../adr/0126-upgrade-effective-repairs.md)).
+
+### Date-style codes
+
+- In amateur date-style codes (`MMDDYY_NNN`, `MMDDYY-NNN`), the separator is the studio identifier and is part of the identity: 一本道 (1pondo), パコパコママ (Pacopacomama), and カリビアンコムPR (Caribbeancom PR) use `_`, while カリビアンコム (Caribbeancom) uses `-`. The same day and serial number are two different videos.
+- So normalization, identity comparison, and query variants in `catalog_rules` always keep the separator as is and never generate a variant with the other spelling. Only when a source gives a plain digit string without a separator do both count as a match.
+- Spellings in file names found in the wild drift, so when stripping the code to display a title, both separators are let through; the value written into the code keeps the one the file name gave.
+- The six digits must form a valid `MMDDYY`. If only the digit count mattered, `125735_816` in the phone recording `VID_20220818_125735_816` (December 57) would become a 一本道 code.
 
 ### Tokyo-Hot
 
-规范写法是小写：本编 `n1234`、`k1234` 补零到四位，Red Hot 支线写 `red-123`。编号只有一个字母，形态挡不住 `no0037_01` 这类名字，所以只在名字开头、或名字里已经写着 `tokyo-hot` 时认它。`k` 与 `red` 两支在来源站上的写法未取得实证。
+The canonical spelling is lowercase: main series `n1234` and `k1234` are zero-padded to four digits, and the Red Hot spin-off is written `red-123`. The numbering uses only one letter, so its shape can't rule out names like `no0037_01`. It's therefore recognized only at the start of a name, or when the name already contains `tokyo-hot`. How the `k` and `red` lines are written on source sites is not obtained.
 
-### 西片编号
+### Western release identifiers
 
-西片按「厂牌或系列 + 发行日」命名（`DorcelClub.24.12.02.Christy.White.XXX.1080p`），这是身份不是番号：`catalog_rules.western_release_identity` 给出 `DORCELCLUB.2024-12-02`，番号提取一律返回空。两位年份按 70 分界展开，四位年份照原样。只在 token 开头认，不在中段搜，否则 `E078. Redhead.Sucking.Big.Cock.And.Hard.Sex.2019.10.15` 会得到系列名 `Sex`。
+Western releases are named "label or series + release date" (`DorcelClub.24.12.02.Christy.White.XXX.1080p`). This is an identity, not a code: `catalog_rules.western_release_identity` gives `DORCELCLUB.2024-12-02`, and code extraction always returns empty. Two-digit years are expanded with 70 as the cutoff, and four-digit years are kept as is. It's recognized only at the start of a token, never searched for mid-string; otherwise `E078. Redhead.Sucking.Big.Cock.And.Hard.Sex.2019.10.15` would get the series name `Sex`.
 
-## 确认来源返回的是同一部片
+## Confirming a source returned the same release
 
-- 来源返回的番号必须和查询的番号比对过才算命中。javbus 拿番号做关键词搜索、取首个结果，搜不到就返回近似的别人（`SA-104 → AVSA-104`、`AR-301 → STAR-3016`）。
-- 判断用 `catalog_rules.same_release_code()`。它只归一已核验的前缀别名、DMM 的 `h_` 标记、补零和重制尾字母这些良性差异；来源没给番号的不拦（缺证据不是反证）。
-- 补零有例外：`SHORT_SERIAL_PREFIXES` 登记的字母段短号与补零号是两部片（`MCDV-24` 无码、`MCDV-024` 有码），不足三位按原写保留；`SERIAL_WIDTHS` 登记的字母段按官方位数补零，`HEYZO` 定宽四位（[ADR-0133](../adr/0133-short-serial-and-korean-mib-prefix-provenance.md)）。
-- 复核队列按同一判断剔除候选；候选全被剔掉的行整行不进队列（[ADR-0035](../adr/0035-javbus-is-a-fallback-and-official-replaces.md)）。
-- javbus 是备选来源：同一字段还有别家可用时，它的取值不当证据。剔完之后来源全是官方的字段，自动写入可以替换库里已有的值；社区来源仍然只补空（ADR-0035）。
-- 韩国 MIB 的编号（`catalog_rules.KOREAN_MIB_PREFIXES`）资料与封面都不问 JAV 来源：`HA-101`、`MY-102` 会撞上番号完全相同的日本作品，番号核验照样通过，只能按前缀整体不问。刮削、扫描、页面取封面、封面批次和按日志恢复五个入口都按 `is_korean_mib_code()` 拦（ADR-0133）。封面的跨作品判断同时比字母段和数字段。
-- `catalog_rules.code_query_variants()` 只扩展搜索词，每次返回都以库里的原始编号校验，缓存和网络结果同样受检。
-- JavDB 同一番号可能对应多个来源 ID，不能靠番号、时长或搜索顺序认作同一作品：先汇总匹配的来源 ID，只有一个才取详情，多个时报告歧义；详情、图片和资源沿用这次确认的来源 ID。JavDB 有原标题时优先原标题，显示标题另外留证。
+- A code returned by a source counts as a hit only after it's compared with the code queried. javbus searches with the code as a keyword and takes the first result, so when it finds nothing it returns someone else's similar release (`SA-104 → AVSA-104`, `AR-301 → STAR-3016`).
+- Use `catalog_rules.same_release_code()` for the comparison. It normalizes only benign differences: verified prefix aliases, DMM's `h_` marker, zero padding, and remake suffix letters. Sources that don't give a code aren't blocked (missing evidence isn't counter-evidence).
+- Zero padding has exceptions. For letter segments registered in `SHORT_SERIAL_PREFIXES`, the short number and the zero-padded number are two releases (`MCDV-24` uncensored, `MCDV-024` censored), and numbers under three digits keep their original spelling. Letter segments registered in `SERIAL_WIDTHS` are zero-padded to the official width, and `HEYZO` is fixed at four digits ([ADR-0133](../adr/0133-short-serial-and-korean-mib-prefix-provenance.md)).
+- The review queue removes candidates by the same check; a row whose candidates are all removed doesn't enter the queue at all ([ADR-0035](../adr/0035-javbus-is-a-fallback-and-official-replaces.md)).
+- javbus is a fallback source: when another site has a value for the same field, its value doesn't count as evidence. For fields whose remaining sources after removal are all official, automatic writes can replace an existing value in the library; community sources still only fill empty fields (ADR-0035).
+- Korean MIB codes (`catalog_rules.KOREAN_MIB_PREFIXES`) never ask JAV sources for either metadata or covers: `HA-101` and `MY-102` collide with Japanese releases that have exactly the same code, and code verification still passes, so the only option is not to ask for the whole prefix. Scraping, scanning, page cover fetches, cover batches, and log-based recovery, all five entry points, block them with `is_korean_mib_code()` (ADR-0133). Cross-work cover checks compare both the letter segment and the number segment.
+- `catalog_rules.code_query_variants()` only expands search terms. Every result is checked against the original code in the library, and cached and network results are checked alike.
+- The same code on JavDB may map to several source IDs, and you can't treat them as the same work based on code, runtime, or search order. First collect the matching source IDs; only if there's exactly one, fetch the details, and if there are several, report the ambiguity. Details, images, and resources keep using the source ID confirmed this time. When JavDB has an original title, it takes precedence, and the display title is kept separately as evidence.
 
-前缀等价表与查询表是两张表：
+The prefix equivalence table and the query table are two separate tables:
 
-- 已核验的 LUXU、BAZX、HA 与若干 MGStage 前缀可以归一，其他数字前缀保留。
-- 登记一行要逐组取证：MGStage 商品页与 r18.dev 比标题、时长、出演与封面；avbase 把两店条目归为同一作品；库里该字母段只挂一个厂牌。
-- MGStage 官方商品详情路径里的完整编号可以佐证它省略前缀的展示 id；封面、标题和搜索 URL 不作身份依据。
-- DMM 或 r18.dev 只给 `content_id` 时，其中的厂牌段可以核对裸番号，但不能抹掉查询里的 MGStage 前缀。`390JAC-040`（MGStage 配信）与 `JAC-040`（另一部 DVD 合集）不得按裸编号合并。
-- 无法证实的变体返回 `identity_mismatch`，保留原始快照，但不生成字段候选。
+- Verified LUXU, BAZX, HA, and several MGStage prefixes can be normalized; other numeric prefixes are kept.
+- Registering a row requires evidence for each group: compare title, runtime, cast, and cover between the MGStage product page and r18.dev; avbase groups both stores' entries as the same work; and in the library, that letter segment belongs to only one label.
+- The full number in MGStage's official product detail path can corroborate its display id that omits the prefix. Covers, titles, and search URLs aren't grounds for identity.
+- When DMM or r18.dev gives only a `content_id`, the label segment in it can verify the bare code, but it can't erase the MGStage prefix in the query. `390JAC-040` (MGStage distribution) and `JAC-040` (a different DVD compilation) must not be merged by the bare number.
+- Variants that can't be proven return `identity_mismatch`. The raw snapshot is kept, but no field candidates are generated.
 
-## 谁算创作者
+## Who counts as a creator
 
-- 创作者是频道主，不是出镜者。文件名里可以建创作者的只有 `RT_@X - 正文…`、明确标注的 `女主@X` 和正文里的中文名；末尾成串的裸 `@A @B @C` 是互推，`📷：@X` 是摄影师，都不建。目录名只作为创作者候选证据（[ADR-0013](../adr/0013-folder-names-are-candidate-evidence.md)）。
-- 发行平台既不是厂牌也不是创作者。FC2、myfans 这类平台上有实际卖主的那个账号才是 creator；平台本身只当来源实体，链接按 `catalog` 登记，`studio_sites.PLATFORM_ENTITIES` 直接判为平台，不去找「厂牌官网」。
-- FC2 作品上标着的女优是 performer 身份，不能顺手把平台记成创作者，否则这个平台下所有卖主的作品都会挂到同一个「创作者」名下。
-- 转载渠道水印不是创作者水印，目录名也可能是伪装。判断优先级：画面水印 > 作品名联网反查 > 文件名文本。
-- 打创作者级标签之前，先按文件路径的下级目录分布确认这个 creator 不是聚合目录；给聚合目录打统一风格标签会把一批无关作品标成同一风格。
-- 轮换出演者的发行命名是厂牌或系列，不能仅凭目录名认作个人账号。`classification.numbered_cast_shape` 认三种命名（前缀+编号+人名、出演者组合-编号-标题、驼峰人名连写加编号），同一账号下至少 3 部、过半文件命中、出演者至少 3 位才报，前缀形态还要求其中 3 位是库里已有的出演者；同一人出现在绝大多数命中文件里的是个人或情侣账号。归属审计把它报成 `label_shape`，只进复核，不生成修复计划。
-- 身份待核验的创作者按页名查日本资料站（sougouwiki、av_neme），通用搜索引擎不收这类站，只搜通用引擎得出的「未取得」不算查过。同名页是 3 位以上出演者的作品一览就记为发行名义。处理任务结束时的「创作者身份查找」后续任务按同一判断自动查（[ADR-0098](../adr/0098-creator-identity-followup.md)）；改实体类型仍由用户复核。身份、职业与作品角色分开记录（[ADR-0095](../adr/0095-entity-classification.md)）。
+- A creator is the channel owner, not the person on camera. In file names, only `RT_@X - body…`, an explicitly labeled `女主@X` (female lead @X), and a Chinese name in the body can create a creator. A run of bare `@A @B @C` at the end is mutual promotion, and `📷：@X` is the photographer; neither creates one. Directory names serve only as candidate evidence for a creator ([ADR-0013](../adr/0013-folder-names-are-candidate-evidence.md)).
+- A release platform is neither a label nor a creator. On platforms like FC2 and myfans, the creator is the account of the actual seller. The platform itself is only a source entity, its links are registered as `catalog`, and `studio_sites.PLATFORM_ENTITIES` classifies it as a platform directly without looking for a "label website".
+- An actress credited on an FC2 work has a performer identity, and the platform must not be recorded as the creator in passing; otherwise every seller's works on that platform would be filed under the same "creator".
+- Repost channel watermarks aren't creator watermarks, and directory names can be disguises. Priority: on-screen watermark > online reverse lookup of the work name > file name text.
+- Before applying creator-level tags, check the distribution of subdirectories under the file paths to confirm the creator isn't an aggregate directory. Giving an aggregate directory a single style tag would mark a batch of unrelated works as the same style.
+- Releases named for rotating performers are labels or series and can't be taken as a personal account from the directory name alone. `classification.numbered_cast_shape` recognizes three naming patterns (prefix + number + person name, performer combination-number-title, and camel-case joined names plus a number). It reports only when one account has at least 3 works, more than half of the files match, and there are at least 3 performers; the prefix pattern also requires 3 of them to be performers already in the library. An account where the same person appears in most of the matching files is a personal or couple account. The attribution audit reports it as `label_shape`, which only enters review and doesn't generate a repair plan.
+- For creators whose identity is pending verification, look up the page name on Japanese reference sites (sougouwiki, av_neme). General search engines don't index these sites, so a "not obtained" from searching general engines alone doesn't count as having looked. A page with the same name that lists works by 3 or more performers is recorded as a release name. The **Creator identity lookup** follow-up task at the end of a processing job looks this up automatically by the same rule ([ADR-0098](../adr/0098-creator-identity-followup.md)); changing the entity type still goes through user review. Identity, occupation, and role in a work are recorded separately ([ADR-0095](../adr/0095-entity-classification.md)).
 
-## 厂牌的日文原名
+## Original Japanese label names
 
-厂牌的日文原名是查出来的，不是转写出来的：罗马音回日文没有唯一解（`Hon Naka` 可以是 `本中` 也可以是 `ほんなか`）。查法与脚本见 [维护者采集脚本](../maintain/HARVESTS.md)，命名规则如下：
+A label's original Japanese name is looked up, not transliterated: romaji back to Japanese has no unique answer (`Hon Naka` could be `本中` or `ほんなか`). For how to look it up and the scripts, see [Maintainer harvest scripts](../maintain/HARVESTS.md). The naming rules:
 
-- 来源给汉字或平假名才改名（`Celeb no Tomo → セレブの友`）。
-- 纯片假名默认只是英文品牌的外来语写法，保留英文原名（`ムーディーズ` 不顶 `MOODYZ`）。这只是默认值：番号站转写的罗马音和意译都不算英文，只有厂牌自己用的英文名才保留。厂牌官网或官方 X 自称片假名、拉丁名只是它的罗马音时，同样改回日文（`Akinori → アキノリ`）；官网自己写拉丁的保留（`BALTAN`、`GENEKI`）。
-- 来源自己也写拉丁的，差的只是空格与符号，不算改名。
-- 库里没有 JAV 番号的西方厂牌与 FC2-PPV 记「不适用」，不能写成「未取得」冒充取证失败。
-- 不同番号给出不同制作商时交人处理：那是一个库里的厂牌名底下混了两家。
-- 一个厂牌所有前缀的番号都查不到时，先怀疑库里的数据：常是英文文件名或韩国演员的片子被套上了同前缀的 JAV 厂牌名。
-- 合并重复厂牌时用同一口径：日文侧含汉字或平假名就保留日文侧，纯片假名保留英文侧。
+- Rename only when the source gives kanji or hiragana (`Celeb no Tomo → セレブの友`).
+- Pure katakana is by default just the loanword spelling of an English brand, so the original English name is kept (`ムーディーズ` doesn't replace `MOODYZ`). This is only the default: romaji and free translations made by code sites don't count as English, and only an English name the label itself uses is kept. When the label's official website or official X account calls itself by a katakana name and the Latin name is only its romaji, it's also changed back to Japanese (`Akinori → アキノリ`). Labels whose official website itself writes a Latin name keep it (`BALTAN`, `GENEKI`).
+- When the source also writes in Latin and the difference is only spaces and symbols, it doesn't count as a rename.
+- Western labels with no JAV codes in the library, and FC2-PPV, are recorded as "not applicable"; don't write "not obtained", which would pose as a failed lookup.
+- When different codes give different makers, hand it to a person: two companies are mixed under one label name in the library.
+- When no code under any of a label's prefixes can be found, suspect the library's data first: often English file names or videos with Korean performers have been given a JAV label name that shares the prefix.
+- Use the same standard when merging duplicate labels: if the Japanese side contains kanji or hiragana, keep the Japanese side; if it's pure katakana, keep the English side.

@@ -1,197 +1,201 @@
-# 运行时内部机制
+<!-- translated-from: docs/zh-CN/dev/RUNTIME_INTERNALS.md sha256:719386ac9665 -->
 
-这份文档写给改 Peach 运行时代码的贡献者，讲几处跨模块的机制和改动时必须守住的约束：首次设置、长时任务的检查点与续跑、容量保护、升级后的自动处理、垃圾文件判据、播放降级与转码，以及服务端和前端的几条编码规则。每节先说机制，再列约束；决策经过在链接的 ADR 里。这些功能怎么使用见 [运行与配置](../deploy/OPERATIONS.md)，接口清单见 [API](API.md)，项目术语见 [术语表](GLOSSARY.md)。
+# Runtime internals
 
-## 首次设置
+**English** · [简体中文](../zh-CN/dev/RUNTIME_INTERNALS.md)
 
-托盘启动时读一次设置文件。只有**没有 `config.toml` 且没有数据库**才算需要首次设置；这时托盘不构建正常的服务规格，而是在回环地址上启动一个引导服务 `peach serve --setup --host 127.0.0.1 --port <端口> --no-mdns --no-ledger-sync`（端口取设置里的值，默认 8900），再把浏览器打开到这个地址。网页表单提交后由 `onboarding.apply()` 建目录、迁移数据库、生成 CA 与口令、写设置文件；托盘的健康轮询（Windows 10 秒、macOS 5 秒）每轮重新读设置文件，发现已经不需要设置时停掉引导服务，按新数据目录构建正常规格并启动，托盘进程本身不重启。Windows 托盘与 macOS 菜单栏共用这套切换（`tray.SetupGate`）。Docker 全新数据卷不跑 `peach init`，容器入口直接以 `serve --setup` 监听容器端口，设置文件出现后换成正常服务（[ADR-0149](../adr/0149-docker-first-access-setup.md)）。
+This document is for contributors who change Peach's runtime code. It covers several cross-module mechanisms and the constraints you must keep when you change them: first-run setup, checkpoints and resumption for long-running tasks, storage protection, automatic processing after an upgrade, junk file criteria, playback fallback and transcoding, and a few coding rules for the server and the frontend. Each section describes the mechanism first and then lists the constraints; the reasoning behind each decision is in the linked ADR. For how to use these features, see [Running and configuration](../deploy/OPERATIONS.md); for the list of endpoints, see the [API](API.md); for project terms, see the [Glossary](GLOSSARY.md).
 
-约束：
+## First-run setup
 
-- 判断是否需要设置不能用 `PeachConfig.configured`：单实例锁一启动就会在数据目录下建出 `state/`，一次失败的启动可能让下一次误判成已配置；反过来，没有 `config.toml` 的老部署数据库还在，不能被拖进首次设置。
-- 引导服务没有 TLS，口令强制为空，安全边界就是回环绑定地址。全新机器上缺 TLS 材料，构建正常服务规格会抛 `FileNotFoundError`，所以需要设置时不能走正常规格。
-- 两条设置接口 `GET /api/setup/questions` 与 `POST /api/setup` 共用守卫：已配置回 404，非回环来源 403，独立包地址栏主机名不是回环写法 403；提交另查 Origin（403）与设置文件已存在（409）。两条都在 `/api/` 下，错误一律回 JSON。Docker 下守卫改为接受本机与私有网络、不带代理转发头的来源，403 正文带 `docker: true`，完成前 `/api/` 与写请求按同一判定拦下。
-- 题目、默认值和写文件逻辑只在 `src/peach/onboarding.py`，CLI `peach init`、网页首次设置与配置页调用同一个 `apply()`，只是输出方式不同。新增题目时在那里加，不要在路由或前端各写一份默认值。
-- 首次扫描不在引导服务里跑，因为切换时那个进程会被停掉。表单勾了「现在扫描」只写一次性标记 `<数据目录>/state/first-scan.request`（内容是来源 ID），托盘切换完成后读取并删除它，用子进程跑 `peach scan <来源>`，输出在 `logs/tray-scan.out.log`。配置页保存时勾选扫描也走这个标记。
-- 「Peach 代理」设置先于 `config.toml` 和首扫请求写入磁盘，保证托盘切换后使用所选连接方式。代理凭据存于所选数据目录的本机 secrets，读题接口只返回连接方式和是否已保存地址。
-- 复制、写入端镜像与 SMB 在首次设置里一律不问，保持关闭或留空。Windows 上 `[media.locations] local` 直接是所选目录，`[media.mounts]` 为空；macOS 上配置的目录写成 `R:\media`（第二个起 `R:\media2`……），本机目录按同样顺序写进 `[media.mounts] local`。
-- 网页不展示数据库路径输入。`media_dir` 行的 `root` 可省略，服务端按媒体目录补齐；媒体目录与已有配置唯一匹配时复用原前缀，新目录自动生成前缀，并用目录名作为媒体库名称。
-- 「参与馆藏与偏好研究」默认关闭；只有提交里带 `library_sharing: {consent: true, consent_schema}` 且版本校验通过才写入授权。省略时沿用该数据目录已有的选择，新目录默认关闭。
-- 第一步的界面语言在新建数据库时写进同步设置，接到已有数据库时不改。
-- 配置页保存时先把旧文件复制成 `config.previous.toml`，再写入并留重载标记，由托盘接手。
-- 独立包按设置在高位端口提供 HTTP：本机模式绑定 `127.0.0.1` 且不发布 mDNS，局域网模式双栈绑定并发布 `<mdns_name>.local:<端口>`；托盘打开页面和健康检查始终走回环。源码部署构建 HTTP 跳转与 HTTPS 入口，TLS 材料没齐就等下一轮；mDNS 名由服务规格传入，不读 import 时的值。
-- 两条接口的字段（题目列表、`peach_proxy`、`media_dir` 行、错误结构、成功返回的 `url`、`redirect`、`facts`）以 [API](API.md) 为准。
+The tray reads the settings file once at startup. First-run setup is needed only when **there is no `config.toml` and no database**. In that case the tray doesn't build the normal service spec. Instead it starts a setup service on the loopback address with `peach serve --setup --host 127.0.0.1 --port <port> --no-mdns --no-ledger-sync` (the port comes from settings and defaults to 8900), then opens the browser at that address. After the web form is submitted, `onboarding.apply()` creates the directories, migrates the database, generates the CA and access token, and writes the settings file. The tray's health poll (every 10 seconds on Windows, 5 seconds on macOS) rereads the settings file on each round; when it finds that setup is no longer needed, it stops the setup service, builds the normal spec from the new data directory, and starts it. The tray process itself doesn't restart. The Windows tray and the macOS menu bar share this switch (`tray.SetupGate`). A fresh Docker data volume doesn't run `peach init`: the container entry point listens on the container port directly with `serve --setup`, and switches to the normal service once the settings file appears ([ADR-0149](../adr/0149-docker-first-access-setup.md)).
 
-## 长时任务的检查点与续跑
+Constraints:
 
-后台任务把任务标识、处理范围、已完成集合和计数保存在本机。服务重启时接回同一条任务记录，只做未完成的部分；用户暂停的任务保持暂停，明确取消会撤销恢复。检查点在结果成功保存后才提交：中断时尚未提交的文件批次、来源页、单部影片或写入事务可以重做，已提交的结果继续复用。父任务的暂停、继续、取消覆盖全部[后继任务](GLOSSARY.md)（[ADR-0040](../adr/0040-tasks-declare-followups-at-the-end.md)）。
+- Don't use `PeachConfig.configured` to decide whether setup is needed. The single-instance lock creates `state/` under the data directory as soon as it starts, so one failed startup could make the next one wrongly conclude that setup is done. Conversely, an older deployment without `config.toml` still has its database and must not be dragged into first-run setup.
+- The setup service has no TLS and forces an empty access token; its security boundary is the loopback bind address. A fresh machine lacks TLS material, and building the normal service spec raises `FileNotFoundError`, so you can't use the normal spec when setup is needed.
+- The two setup endpoints, `GET /api/setup/questions` and `POST /api/setup`, share a guard: they return 404 once configured, 403 for non-loopback sources, and 403 if the standalone package's address bar host isn't written as a loopback form. Submission additionally checks Origin (403) and whether the settings file already exists (409). Both endpoints are under `/api/`, so errors are always returned as JSON. Under Docker, the guard instead accepts sources from the local computer and private networks without proxy forwarding headers; the 403 body includes `docker: true`, and until setup completes, `/api/` and write requests are blocked by the same check.
+- The questions, default values, and file-writing logic live only in `src/peach/onboarding.py`. The CLI `peach init`, web first-run setup, and the configuration page all call the same `apply()` and differ only in how they present output. When you add a question, add it there; don't write a separate set of defaults in routes or the frontend.
+- The first scan doesn't run in the setup service, because that process is stopped during the switch. If the form has "Scan now" checked, it only writes a one-time marker `<data directory>/state/first-scan.request` (whose content is the source ID). After the switch completes, the tray reads and deletes it, then runs `peach scan <source>` in a subprocess with output in `logs/tray-scan.out.log`. Checking scan when saving the configuration page uses the same marker.
+- The "Peach proxy" setting is written to disk before `config.toml` and the first-scan request, so that the tray uses the selected connection method after the switch. Proxy credentials are stored in the local secrets of the selected data directory, and the questions endpoint only returns the connection method and whether an address has been saved.
+- Replication, primary computer mirroring, and SMB are never asked about in first-run setup; they stay off or empty. On Windows, `[media.locations] local` is the selected directory directly and `[media.mounts]` is empty. On macOS, the configured directories are written as `R:\media` (the second onward as `R:\media2`, and so on), and the local directories are written to `[media.mounts] local` in the same order.
+- The web page doesn't show a database path input. The `root` of a `media_dir` row can be omitted, and the server fills it in from the media directory. If the media directory uniquely matches an existing configuration, the original prefix is reused; a new directory gets an automatically generated prefix and uses the directory name as the library name.
+- "Join the collection and preference study" is off by default. Consent is written only when the submission includes `library_sharing: {consent: true, consent_schema}` and the version check passes. If it's omitted, the existing choice in that data directory is kept, and a new directory defaults to off.
+- The interface language from the first step is written into the synced settings when a new database is created, and isn't changed when connecting to an existing database.
+- When the configuration page saves, it first copies the old file to `config.previous.toml`, then writes the new file and leaves a reload marker for the tray to pick up.
+- The standalone package serves HTTP on a high port according to settings: local-only mode binds `127.0.0.1` and doesn't publish mDNS; LAN mode binds dual-stack and publishes `<mdns_name>.local:<port>`. The tray always opens pages and runs health checks over loopback. Source deployments build the HTTP redirect and HTTPS entry points, and wait for the next round if TLS material isn't complete. The mDNS name is passed in through the service spec rather than read at import time.
+- The fields of the two endpoints (the question list, `peach_proxy`, `media_dir` rows, the error structure, and the `url`, `redirect`, and `facts` returned on success) are defined by the [API](API.md).
 
-| 任务 | 保存与恢复的单位 |
+## Checkpoints and resumption for long-running tasks
+
+Background tasks save the task identifier, processing scope, completed set, and counts on the local computer. When the service restarts, it picks up the same task record and only does the unfinished part. Tasks the user paused stay paused, and an explicit cancel revokes resumption. A checkpoint is committed only after results are saved successfully: on interruption, uncommitted file batches, source pages, individual videos, or write transactions can be redone, and committed results are reused. Pausing, resuming, or canceling a parent task covers all its [follow-up tasks](GLOSSARY.md) ([ADR-0040](../adr/0040-tasks-declare-followups-at-the-end.md)).
+
+| Task | Unit saved and resumed |
 | --- | --- |
-| 扫描文件 | 来源根、待遍历目录和目录内已提交的文件批次；保留文件数、字节数与字幕配对资料 |
-| 读取配套资料、采集元数据与预览 | 已读取的本地证据、已写入的[候选](GLOSSARY.md)与已登记预览；保留完成影片和问题记录 |
-| 拉取关注更新、历史回抓 | 固定来源集合、成功来源与已提交页码；从头回抓的任务沿用本次保存的页码 |
-| 新作订阅、想要资料、发现卡资料 | 已完成来源或番号、已保存资料与封面；发现卡同时保留已消耗的请求与流量预算 |
-| 想要查找资源 | 已记账的想要与本轮计数；续跑只查还没到期记账的 |
-| 后继任务、下载后处理 | 原有持久队列与同一条任务记录；批量资料与样张保存原始番号集合和成功项目 |
-| 时间轴缩略图、媒体修复 | 已核验产物、带文件身份的检查结论与累计计数 |
-| 链接检查、关注来源查找、口味读取 | 已完成链接、检索行或浏览器资料；保留结果和处理范围 |
-| 文件整理与回滚 | 固定整理计划、同一批次的逐项日志与待回滚记录 |
-| 资源检查、资源清理、链接清理 | 已完成来源、已处理记录与清理[回执](GLOSSARY.md)；删除前仍复核当前状态 |
-| amane 桥环境准备 | uv 缓存和已安装依赖；中断的安装命令重新核对锁文件 |
+| File scan | Source roots, directories still to traverse, and committed file batches within a directory; keeps file counts, byte counts, and subtitle pairing data |
+| Reading companion metadata, fetching metadata and previews | Local evidence already read, [candidates](GLOSSARY.md) already written, and previews already registered; keeps completed videos and issue records |
+| Pulling follow updates, history backfill | Fixed set of sources, successful sources, and committed page numbers; a backfill from the beginning reuses the page numbers saved in this run |
+| New release subscriptions, Want metadata, discovery card metadata | Completed sources or codes, saved metadata and covers; discovery cards also keep the request and data budgets already consumed |
+| Want resource search | Wants already accounted for and the counts for this round; resumption only searches those whose accounting isn't due yet |
+| Follow-up tasks, post-download processing | The existing persistent queue and the same task record; batch metadata and sample images keep the original set of codes and successful items |
+| Timeline thumbnails, media repair | Verified artifacts, check results bound to file identity, and cumulative counts |
+| Link checks, follow source lookup, taste reading | Completed links, search rows, or browser data; keeps results and processing scope |
+| File organizing and rollback | The fixed organize plan, the per-item log of the same batch, and records pending rollback |
+| Resource checks, resource cleanup, link cleanup | Completed sources, processed records, and cleanup [receipts](GLOSSARY.md); current state is still rechecked before deletion |
+| amane bridge environment preparation | The uv cache and installed dependencies; an interrupted install command rechecks the lock file |
 
-约束：
+Constraints:
 
-- 失败、限流或「未取得」的结果保留原有重试与冷却规则，不能当作成功项目跳过。
-- 外部请求无法从半个响应恢复。检查点损坏或结果文件未取得时报告问题；此前没有保存的进度无法追溯恢复。
-- 文件替换等提交步骤先完整提交，再响应暂停或取消。取消要等所属线程和子进程退出后才结算为「已取消」，已完成结果保留。
-- 媒体子进程可暂停、继续和取消，暂停时长不计入处理超时。支持断点恢复的任务重启后保留暂停意图；没有恢复入口的即时任务在服务关闭时结算，不留下无法继续的排队任务。
-- 服务内运行的任务（网页、定时或启动时发起）随服务重启中断，重启后从中断处继续；命令行或托盘发起的任务在独立进程中运行，不受服务重启影响。命令行发起的馆藏处理被取消时返回退出码 130。
-- 每趟补全的范围保存在检查点里，之后入库的影片留到下一趟；来源离线不等同于删除。
-- 推送发现已收到、还在等文件写完的路径记在状态目录的 `push-discovery-pending.json`，重启后接着登记。没收到通知或停机期间新增的文件不自动补扫，由「同步新增文件」补齐（[ADR-0155](../adr/0155-push-discovery-backstop-is-manual-sync.md)）。新作品的页面通知只在服务进程内存里，重启后不补发。
-- 文件身份随本地扫描和登记积累，用来在改名、同卷移动后保留影片 ID 与个人记录。没有身份记录的移动、停机时发生的移动和跨卷复制，不能凭同名或同大小认作原片；按番号认回只在同一媒体目录下这个番号恰好一部在库且旧文件已不在时成立（[ADR-0131](../adr/0131-scan-relocates-missing-row-by-code.md)）。
-- 命令行扫描中断后，用相同来源和根目录再运行即可接回断点；完整扫描结束会清除断点。
+- Failed, rate-limited, or "not obtained" results keep the existing retry and cooldown rules; they must not be skipped as if they were successful items.
+- External requests can't resume from half a response. If a checkpoint is corrupted or a results file is not obtained, report the problem; progress that wasn't saved before can't be recovered after the fact.
+- Commit steps such as file replacement finish committing completely before responding to pause or cancel. A cancel settles as "Canceled" only after the owning threads and subprocesses exit; completed results are kept.
+- Media subprocesses can be paused, resumed, and canceled, and paused time doesn't count toward the processing timeout. Tasks that support checkpoint resumption keep the pause intent after a restart; instant tasks without a resume entry point settle when the service shuts down, so they don't leave queued tasks that can never continue.
+- Tasks that run inside the service (started from the web page, on a schedule, or at startup) are interrupted when the service restarts and continue from where they stopped afterward. Tasks started from the command line or the tray run in separate processes and aren't affected by a service restart. When a library processing run started from the command line is canceled, it returns exit code 130.
+- The scope of each fill-in pass is saved in the checkpoint; videos imported later are left for the next pass. A source going offline doesn't mean deletion.
+- Paths that push discovery has received but that are still waiting for the file to finish writing are recorded in `push-discovery-pending.json` in the state directory, and registration continues after a restart. Files for which no notification arrived, or that were added while the service was stopped, aren't rescanned automatically; "Sync new files" fills them in ([ADR-0155](../adr/0155-push-discovery-backstop-is-manual-sync.md)). Page notifications for new videos live only in the service process's memory and aren't resent after a restart.
+- File identity accumulates through local scans and registration, and is used to keep the video ID and personal activity across renames and moves within the same volume. A move without an identity record, a move made while the service was stopped, or a copy across volumes can't be treated as the original video based on the same name or size. Reclaiming by code applies only when exactly one video with that code is in the library under the same media directory and the old file no longer exists ([ADR-0131](../adr/0131-scan-relocates-missing-row-by-code.md)).
+- If a command-line scan is interrupted, run it again with the same source and root directory to resume from the checkpoint. A complete scan clears the checkpoint when it finishes.
 
-### 资源占用的读数
+### Resource usage readings
 
-任务中心的 CPU、GPU 与网络标签只作显示提示，规则是读不到就说读不到：
+The CPU, GPU, and network labels in **Tasks** are display hints only. The rule is: if a value can't be read, say so.
 
-- CPU 以执行端可用计算容量为 100%，计入已登记的工作线程与所属子进程；共享原生线程无法准确归属时不计入。Linux 与 Docker 同时考虑 CPU 亲和性和当前命名空间可见的 cgroup 配额。
-- GPU 显示所属子进程最忙引擎的使用率：Windows 用系统引擎计数器，Linux 用驱动提供的 DRM fdinfo 引擎时间。macOS、没有引擎时间的驱动、设备未映射、权限不足和无法归属的共享活动显示「未取得」并说明原因。
-- 网络显示已观测的下载速度；挂载与 SMB 的缓存、预读和未计量的外部请求显示「未取得」，不以零值代替。
+- CPU treats the available compute capacity of the executing host as 100%, and counts registered worker threads and their subprocesses; shared native threads that can't be attributed accurately aren't counted. On Linux and Docker, both CPU affinity and the cgroup quota visible in the current namespace are taken into account.
+- GPU shows the utilization of the busiest engine used by the owning subprocesses: Windows uses the system engine counters, and Linux uses the DRM fdinfo engine time provided by the driver. macOS, drivers without engine time, unmapped devices, insufficient permissions, and shared activity that can't be attributed show "not obtained" with the reason.
+- Network shows the observed download speed. Caching, read-ahead, and unmetered external requests for mounts and SMB show "not obtained" rather than zero.
 
-### 媒体来源状态
+### Media source status
 
-服务在后台读取挂载目录的首个条目判断来源是否在线，空目录可读也算在线。正常来源每 600 秒检测，异常来源每 60 秒检测；首次失败隔一秒复查，连续两次失败才确认故障。探测线程最多四个，同一目录有未返回的探测时不重复启动。`/api/sources` 返回周期快照，正在检测时 `online` 为 `null`。实际播放和扫描仍即时检查目录；挂载故障不触发服务重启。
+The service reads the first entry of a mounted directory in the background to decide whether the source is online; an empty directory that can be read also counts as online. Healthy sources are checked every 600 seconds and unhealthy ones every 60 seconds. A first failure is rechecked after one second, and a fault is confirmed only after two consecutive failures. At most four probe threads run, and a new probe isn't started for a directory that still has a probe outstanding. `/api/sources` returns the periodic snapshot, with `online` set to `null` while a check is in progress. Actual playback and scans still check the directory immediately; a mount failure doesn't trigger a service restart.
 
-## 容量保护
+## Storage protection
 
-容量保护分两种读数：磁盘余量在每个检查点实时读取；数据与缓存的总量要逐文件统计，只在后台线程里做，请求与任务检查点都读最近一次读数，不展开目录。超过余量或总量上限时，先自动清理可重建的产物，清完仍不够才暂停让数据增长的后台任务。设置保存在本机 `state/storage-policy.json`，读数保存在 `state/storage-budget-readings.json`，都不写入同步的数据库。
+Storage protection uses two kinds of readings. Free disk space is read live at each checkpoint. Total data and cache size requires counting file by file, which only happens in a background thread; requests and task checkpoints read the most recent reading and don't walk directories. When free space or a total size limit is exceeded, rebuildable artifacts are cleaned up automatically first, and only if that isn't enough are the background tasks that grow data paused. Settings are stored locally in `state/storage-policy.json` and readings in `state/storage-budget-readings.json`; neither is written to the synced database.
 
-统计规则：
+Counting rules:
 
-- 统计间隔按变化速度分开：Peach 缓存与外部缓存每 5 分钟一次，整个数据目录每天一次，进程启动 5 分钟后才开始统计数据目录。统计失败 1 分钟后重试。同一类统计同一时刻只有一个进程在跑，读数与托盘任务、命令行共用。
-- 后台任务的检查点查系统盘、数据根、全部独立配置目录、临时目录与外部缓存目录所在卷的余量；播放与浏览只查它们实际会写的系统盘、`generated` 与临时目录所在卷，别的卷快满不挡播放。
-- 按实际分配量统计，硬链接按设备与文件身份只计一次；统计期间被删、被占用的单个文件跳过，不作废整轮。显式配置的目录链接按目标读取，内部目录链接不跟随。
-- 只为已启用的总量上限统计对应目录；未设上限时不展开目录。统计途中余量触线就中断，不在遍历中清理或重扫。
-- 只改上限数值不作废读数；手动清理、自动清理、迁移之后，开始早于它的统计结果作废、不发布。目录、挂载目标或目录链接变化时，旧统计和暂停记录失效，需要重新统计。尚无读数时只由磁盘余量把关；预估写入量的检查（如升级前备份）按读数加预计写入量判断。
-- 磁盘保留空间留空时按每块磁盘总量的 5% 保留，最低 1 GiB、最高 40 GiB。
+- Counting intervals depend on how fast things change: Peach caches and external caches are counted every 5 minutes, the whole data directory once a day, and data directory counting starts only 5 minutes after the process starts. A failed count retries after 1 minute. Only one process runs a given kind of count at a time, and readings are shared by tray tasks and the command line.
+- Background task checkpoints check free space on the volumes holding the system drive, the data root, all separately configured directories, the temporary directory, and external cache directories. Playback and browsing only check the volumes they actually write to: the system drive, `generated`, and the temporary directory. Another volume filling up doesn't block playback.
+- Usage is counted by actual allocation, and hard links are counted once by device and file identity. Individual files deleted or locked during counting are skipped without invalidating the whole round. Explicitly configured directory links are read at their target; internal directory links aren't followed.
+- Directories are counted only for enabled total size limits; with no limit set, directories aren't walked. If free space hits the threshold during a count, the count is interrupted; it doesn't clean up or rescan during traversal.
+- Changing only the limit value doesn't invalidate readings. After manual cleanup, automatic cleanup, or migration, count results that started before them are invalidated and not published. When directories, mount targets, or directory links change, old counts and pause records become invalid and need a recount. Until a reading exists, only free disk space guards writes; checks that estimate write volume (such as the pre-upgrade backup) use the reading plus the estimated write.
+- If disk reserve is left empty, 5% of each disk's total size is reserved, with a minimum of 1 GiB and a maximum of 40 GiB.
 
-清理与暂停规则：
+Cleanup and pause rules:
 
-- 自动清理先按最新读数重算缺口，再分层删除：HLS 分段 → 转码副本 → 能从本机原图重新缩小的封面、头像 WebP 缩略图。同层按修改时间从旧到新；分段与转码副本命中时会刷新修改时间。最近 10 分钟内用过的、正在写入的临时文件与删不掉的文件跳过。清完仍不够时 5 分钟内不重走缓存目录。
-- 播放请求只排一次后台清理，不在请求里走缓存目录。预览图、下载的封面与资料、外部缓存、原始媒体、数据库、人工资料、备份都不自动清理。
-- 清理后仍超过总量上限时，只暂停刮削、补修、抽帧等让数据增长的后台任务；只有播放会写的卷余量低于保留值时才停止写入播放缓存，ffprobe 等只读探测不受影响。
-- 统计失败或外部缓存目录失联时，后台任务暂停，不把未知当作零；不用父目录的余量代替。设置页的「已暂停」只来自后台任务的检查点。
-- 在途步骤和统计间隔都可能让占用短暂超过上限，这个设置不是文件系统配额。NAS 上只能取得 Peach 进程可见的文件系统余量。
-- Peach 不删除 CloudDrive 等程序的缓存，也不修复它们内部的容量记账。
+- Automatic cleanup first recomputes the shortfall from the latest reading, then deletes in tiers: HLS segments → transcoded copies → cover and avatar WebP thumbnails that can be regenerated from local originals. Within a tier, files go from oldest to newest modification time; segments and transcoded copies get their modification time refreshed on a cache hit. Files used within the last 10 minutes, temporary files being written, and files that can't be deleted are skipped. If cleanup still isn't enough, cache directories aren't walked again for 5 minutes.
+- A playback request schedules a background cleanup only once and doesn't walk cache directories inside the request. Preview images, downloaded covers and metadata, external caches, original media, the database, manual data, and backups are never cleaned up automatically.
+- If usage still exceeds a total size limit after cleanup, only background tasks that grow data, such as scraping, repairs, and frame extraction, are paused. Writing to the playback cache stops only when free space on a volume that playback writes to drops below the reserve; read-only probes such as ffprobe aren't affected.
+- If counting fails or an external cache directory becomes unreachable, background tasks pause rather than treating the unknown as zero, and the parent directory's free space isn't used as a substitute. "Paused" on the settings page comes only from background task checkpoints.
+- In-flight steps and counting intervals can both let usage briefly exceed a limit; this setting isn't a file system quota. On a NAS, only the file system free space visible to the Peach process can be obtained.
+- Peach doesn't delete the caches of programs such as CloudDrive and doesn't fix their internal space accounting.
 
-容量推荐需要按馆藏规模分组的研究样本；在有群体模型之前，不把当前用量乘固定百分比当作推荐。观测范围见 [诊断](../guide/DIAGNOSTICS.md)。
+Storage recommendations require research samples grouped by collection size. Until there is a population model, multiplying current usage by a fixed percentage isn't treated as a recommendation. For the observed scope, see [Diagnostics](../guide/DIAGNOSTICS.md).
 
-### 显示尺寸补测
+### Display size backfill
 
-显示尺寸（SAR）按独立的升级规则自动补测已登记的视频：只领取免费来源、且已有有效尺寸的待办，沿用任务中心的暂停、重试与断点；只运行探测，不启动全库抽帧。尺寸变化时只标记该作品的旧预览需要重建。成功的检查点绑定资产位置、路径、大小和修改代际，没有代际证据的旧探测结果不直接算新规则成功。容量拒绝不阻断其他本地资料服务。
+Display size (SAR) is measured automatically for registered videos under a separate upgrade rule: it only takes pending items from free sources that already have a valid size, and reuses the pause, retry, and checkpoints of **Tasks**. It only runs probes and doesn't start frame extraction for the whole library. When the size changes, only the old previews of that video are marked for rebuilding. A successful checkpoint is bound to the asset's location, path, size, and modification generation; old probe results without generation evidence don't count directly as success under the new rule. A storage rejection doesn't block other local metadata services.
 
-## 升级后的自动处理
+## Automatic processing after an upgrade
 
-升级后启动时，写入端自动完成数据库迁移、确定性的本地资料修复与后台补全，用户不需要手动启动补修；只读设备不执行这些写入。迁移前整份备份数据库，迁移期间网页照常打开并显示进度，需要数据库的内容暂时读不到。规则版本与生效边界见 [ADR-0126](../adr/0126-upgrade-effective-repairs.md)，逐项状态见 [ADR-0154](../adr/0154-upgrade-repair-item-state.md)。
+When Peach starts after an upgrade, the primary computer automatically completes database migrations, deterministic local metadata repairs, and background fill-ins, so the user doesn't need to start repairs manually; read-only devices don't perform these writes. The whole database is backed up before migration. During migration the web page still opens and shows progress, while content that needs the database is temporarily unavailable. For rule versions and their effective boundaries, see [ADR-0126](../adr/0126-upgrade-effective-repairs.md); for per-item state, see [ADR-0154](../adr/0154-upgrade-repair-item-state.md).
 
-约束：
+Constraints:
 
-- 结构和资料处理前保留数据库备份。人工填写、复核结果与人工规范名受保护；存在身份冲突的项目只留复核记录，不自动改。
-- 资料和图片缓存按规则版本与来源变化失效。需要重新读取媒体的项目遵守媒体库的处理方式、预览设置和读取成本：免费来源可自动处理，额外流量的项目延后。
-- 影片目录读不到或资料来源冷却时延后，到时间自动重新派发。失败按退避自动重派，连续失败 5 次后停下，等用户在「应用与维护 → 自动修复」重试。旧版本留下的失败只在点重试后重新派发；容量触线时整批暂停，同样要点重试；用户取消的保持取消。
-- 自动修复的速度选择保存在数据目录，对同一写入端已排队和之后派发的批次生效，不改变其他任务的默认速度。
-- 读取端只安装结构兼容的程序；结构待迁移时提示先升级写入端并同步数据库。安装及失败恢复都不回写数据库。
-- 独立包在新程序通过启动检查后才恢复后台任务；安装失败时恢复程序、数据库、配置与任务检查点。
-- 自动修正写下的结果要能整批撤回：例如画质分档的修正以来源 `upgrade:quality-resolution` 记录，可用 `scripts/revert_auto_landing.py` 撤回（见 [本机运行实例](../maintain/LOCAL_RUNTIME.md#维护脚本)）。
-- `GET /api/client-updates` 只读本机快照，不触发外部版本检查。
+- A database backup is kept before structural and metadata processing. Manual entries, review results, and manual canonical names are protected; items with identity conflicts only get a review record and aren't changed automatically.
+- Metadata and image caches are invalidated by rule version and source changes. Items that need to reread media follow the library's processing method, preview settings, and read cost: free sources can be processed automatically, and items that use extra data are deferred.
+- If a video directory can't be read or a metadata source is cooling down, the item is deferred and redispatched automatically when the time comes. Failures are redispatched automatically with backoff and stop after 5 consecutive failures until the user retries in "Maintenance → Auto-repair". Failures left by an older version are redispatched only after you click retry. If storage hits its limit, the whole batch pauses and also needs a retry click; items the user canceled stay canceled.
+- The speed choice for auto-repair is saved in the data directory and applies to batches already queued and dispatched later on the same primary computer; it doesn't change the default speed of other tasks.
+- Read-only devices only install programs with a compatible schema; when the schema needs migration, they prompt you to upgrade the primary computer first and sync the database. Neither installation nor failure recovery writes back to the database.
+- The standalone package resumes background tasks only after the new program passes its startup checks; if installation fails, it restores the program, database, configuration, and task checkpoints.
+- Results written by automatic corrections must be revertible as a batch. For example, quality tier corrections are recorded with the source `upgrade:quality-resolution` and can be reverted with `scripts/revert_auto_landing.py` (see [Local runtime instance](../maintain/LOCAL_RUNTIME.md#maintenance-scripts)).
+- `GET /api/client-updates` only reads the local snapshot and doesn't trigger an external version check.
 
-## 垃圾文件判据
+## Junk file criteria
 
-垃圾检查覆盖已配置物理媒体来源的各种文件类型，在线网址不在其中。所有入口复用同一套评分：先核对原文件名、目录、时长、体积与相邻正片，再结合九宫格的画面证据，决定是只进人工复核还是可以自动隔离。判定为垃圾的文件只移入回收站，不直接删除；「不是垃圾」是按资产记录的可撤销复核决定。
+The junk check covers all file types in configured physical media sources; online URLs aren't included. All entry points reuse the same scoring: it first checks the original file name, directory, duration, size, and neighboring full videos, then combines them with visual evidence from the contact sheet to decide whether a file only goes to manual review or can be quarantined automatically. Files judged as junk are only moved to the trash, never deleted directly. "Not junk" is a revocable review decision recorded per asset.
 
-画面证据：完整处理、补全资料和补全预览会在后台检查已有或新生成的九宫格，各帧分别识别推广文字、二维码和域名。
+Visual evidence: full processing, filling in metadata, and filling in previews check existing or newly generated contact sheets in the background, recognizing promotional text, QR codes, and domain names in each frame separately.
 
-| 情况 | 结论 |
+| Situation | Conclusion |
 | --- | --- |
-| 九帧不全，或缺少有效的体积、时长 | 分别记为采样不完整、缺少测量，保留重试 |
-| 有域名、二维码或品牌支撑，且推广用语只出现在前三格 | 片头推广，降到复核线以下 |
-| 短于 4 分钟且小于 120 MiB | 至少 6 格有推广线索、至少 2 格有推广用语 |
-| 其他视频 | 至少 8 格有推广线索、至少 6 格有推广用语 |
+| Fewer than nine frames, or no valid size or duration | Recorded as incomplete sampling or missing measurement respectively, and kept for retry |
+| Backed by a domain, QR code, or brand, with promotional wording only in the first three cells | An intro promo; lowered below the review line |
+| Shorter than 4 minutes and smaller than 120 MiB | At least 6 cells with promotional clues and at least 2 cells with promotional wording |
+| Other videos | At least 8 cells with promotional clues and at least 6 cells with promotional wording |
 
-后两行还要求：有域名、二维码或品牌支撑，推广用语至少两种，最后一格有线索，后半段有推广用语且至少三格有线索。单个水印、域名或二维码不足以形成视觉候选。视觉候选只进入人工复核。
+The last two rows also require: backing from a domain, QR code, or brand; at least two kinds of promotional wording; a clue in the last cell; and promotional wording in the second half with clues in at least three cells. A single watermark, domain, or QR code isn't enough to form a visual candidate. Visual candidates only go to manual review.
 
-约束：
+Constraints:
 
-- 每次检查只读取缓存图片，列表请求只读保存的结果。证据存在数据库旁的 `.junk-visual.sqlite3` 派生缓存中，绑定媒体身份、九宫格代际和判定版本；媒体或图片变化后，下一次后台处理重新识别。
-- OCR 在本机进行：Windows 用已安装的中文系统 OCR，macOS 用 Vision，Linux 用独立 Python 环境中的 RapidOCR（Docker 预装，源码或 wheel 部署首次使用时按独立清单和锁准备环境并下载固定模型，模型按 SHA-256 校验）。
-- 探测沿用来源的计费与代理保护，不为垃圾检查额外读取媒体。探测后先接回能确定归属的个人记录，再重判垃圾。没有有效时长的视频只进复核。
-- 抽帧跳过在线来源、STRM、ISO 和开了流量保护的目录；免费网盘目录与本地一样处理。完整处理在关闭视频预览时跳过抽帧。
-- 自动隔离要求达到自动线，并保护人工保留、喜欢、观看或播放列表等个人记录、已配对字幕、文件自身的作品番号和本次绑定的下载正片。写入前再次核对当前资产；已离开馆藏的条目不进入后续采集或整理。
-- 结构证据（同目录长正片、数量、跨目录测量值）与「域名加序号」命名只能让文件进复核，不能单独触发自动隔离。图片文件名能解析出作品番号时保留封面和九宫格。FC2 的 `_sp`、`_gift` 等已识别特典与正片并存，不触发「同番号有完整版」规则。
-- 云下载落地目录里，正片以外、名字不带本片番号的文件按下载包附带文件计分；带本片番号的封面、截图、分卷和 `poster`、`fanart` 这类作品图不算附件。同名同体积的小文件出现在三个以上带番号的发行包目录时也计为垃圾证据。
-- 推广名、目录与创作者位置的证据跨文件类型共用，视频另外参考时长、体积和同番号长版。剧情词不构成广告证据。
-- 失败任务保留检查点与问题记录，重试复用已登记资产、测量值与整理日志；资料或整理失败时不派发该下载的后继任务。资料采集的问题全是来源限流或拒绝访问时，其余资料照常写入、文件照常整理，任务记为完成并写明哪项要等来源恢复后重采。
+- Each check only reads cached images, and list requests only read saved results. Evidence is stored in the derived cache `.junk-visual.sqlite3` next to the database, bound to the media identity, contact sheet generation, and verdict version. After the media or images change, the next background processing run recognizes them again.
+- OCR runs locally: Windows uses the installed Chinese system OCR, macOS uses Vision, and Linux uses RapidOCR in a separate Python environment (preinstalled in Docker; source or wheel deployments prepare the environment from a separate manifest and lock on first use and download pinned models, which are verified by SHA-256).
+- Probes keep the source's billing and proxy protections and don't read media just for the junk check. After a probe, personal activity whose ownership can be determined is reattached first, then junk is judged again. Videos without a valid duration only go to review.
+- Frame extraction skips online sources, STRM, ISO, and directories with data saver enabled; free cloud drive directories are treated the same as local ones. Full processing skips frame extraction when video previews are turned off.
+- Automatic quarantine requires reaching the automatic line, and protects personal activity such as manual keeps, likes, views, or playlists, paired subtitles, files whose own name carries the video code, and the downloaded full video bound in this run. The current asset is rechecked before writing; items that have left the collection don't go on to later fetching or organizing.
+- Structural evidence (a long full video in the same directory, counts, measurements across directories) and "domain plus sequence number" naming can only send a file to review; they can't trigger automatic quarantine on their own. If a video code can be parsed from an image file name, the cover and contact sheet are kept. Recognized FC2 bonus files such as `_sp` and `_gift` coexist with the full video and don't trigger the "a complete version with the same code exists" rule.
+- In a cloud download's landing directory, files other than the full video whose names don't carry this video's code are scored as bundled files of the download package. Covers, screenshots, parts, and video images such as `poster` and `fanart` that carry this video's code don't count as attachments. Small files with the same name and size that appear in three or more release package directories carrying codes also count as junk evidence.
+- Evidence from promotional names, directories, and creator locations is shared across file types; videos also consider duration, size, and longer versions with the same code. Plot words don't count as advertising evidence.
+- Failed tasks keep their checkpoints and issue records, and a retry reuses registered assets, measurements, and organize logs. If metadata or organizing fails, follow-up tasks for that download aren't dispatched. If every metadata fetch issue is source rate limiting or access denial, the rest of the metadata is still written and files are still organized; the task is recorded as completed with a note on which items need to be fetched again after the source recovers.
 
-各流程的检查顺序：
+Check order for each flow:
 
-| 流程 | 检查与处理顺序 |
+| Flow | Check and processing order |
 | --- | --- |
-| 添加媒体库、全量扫描 | 登记与配套文件识别 → 按本次目录检查 → 允许自动读取的媒体探测 → 重判 |
-| 推送发现、单文件登记 | 登记与配套文件识别 → 检查该资产 → 允许自动读取的媒体探测 → 重判 |
-| 云下载 | 写入并绑定正片 → 检查下载范围 → 探测并重判 → 采集资料与预览 → 重判 → 按模板整理 → 派发后继任务 |
-| 补全资料、补全预览 | 检查当前范围 → 探测并重判 → 读取本地资料与生成预览 → 刷新活动资产 → 联网采集适用资料 |
-| 仅采集资料 | 检查已有证据 → 读取配套资料 → 重判 → 联网采集；不读取视频或抽帧 |
-| 手动整理、维护脚本 | 执行整理和生成九宫格前检查；独立探测脚本在探测前后检查；整理预览与只读盘点保持只读 |
+| Adding a library, full scan | Registration and companion file recognition → check by this run's directories → media probes allowed to read automatically → re-judge |
+| Push discovery, single-file registration | Registration and companion file recognition → check that asset → media probes allowed to read automatically → re-judge |
+| Cloud download | Write and bind the full video → check the download scope → probe and re-judge → fetch metadata and previews → re-judge → organize by template → dispatch follow-up tasks |
+| Fill in metadata, fill in previews | Check the current scope → probe and re-judge → read local metadata and generate previews → refresh active assets → fetch applicable metadata online |
+| Fetch metadata only | Check existing evidence → read companion metadata → re-judge → fetch online; doesn't read videos or extract frames |
+| Manual organizing, maintenance scripts | Check before organizing and generating contact sheets; standalone probe scripts check before and after probing; organize previews and read-only inventories stay read-only |
 
-## 播放降级与转码
+## Playback fallback and transcoding
 
-浏览器能直接播放的就直接播放，播放不了时逐级退到更重的路径，原始文件始终不改。浏览器在页面里探测一次自己的解码能力（HEVC 主档、Main10、`hev1` 标签），把结果带给起播计划，服务端据此选择直放、换封装或转码（[ADR-0163](../adr/0163-browser-reports-decoding-capability.md)）。远端 MP4 默认走标准 Range，HLS 按需开启（[ADR-0016](../adr/0016-remote-mp4-default-range-hls-opt-in.md)）。
+What the browser can play directly is played directly; when it can't, playback falls back step by step to heavier paths, and the original file is never changed. The browser probes its own decoding capability once in the page (HEVC Main profile, Main10, the `hev1` tag) and passes the result to the playback plan, and the server chooses direct play, remuxing, or transcoding accordingly ([ADR-0163](../adr/0163-browser-reports-decoding-capability.md)). Remote MP4 uses standard Range by default, and HLS is opt-in ([ADR-0016](../adr/0016-remote-mp4-default-range-hls-opt-in.md)).
 
-降级顺序与判据：
+Fallback order and criteria:
 
-- MP4、M4V、MKV 先看浏览器能不能直接放：视频能解（H.264 8 位，或浏览器报了能力的 HEVC）、音轨是 AAC、MP3、Opus、FLAC、Vorbis 或没有音轨、时间戳没错乱，起播计划就附带 `original=1` 的原文件地址。AC-3、DTS 这类音轨浏览器会静音照放，解不了的视频常只出声音或黑屏，都不报错，所以这些情况不给原文件地址。
-- 播放器按原文件 → 保留视频码流的 HLS → 视频重编码的 HLS 逐级退：原文件报解码或格式错误、或时间在走却一帧没解出来时换下一条；分片地址的致命网络错误也退一级。按能力直放的片子走到头时，记下这台浏览器解不了，换一份不报能力的计划。同一地址只试一次。
-- `.ts`、`.m2ts`、`.mts` 起播前先探测编码：浏览器能解的视频整片换封装成 MP4（视频复制，音轨不是 AAC 时转 AAC），产物文件名带 `-copy`；解不了的编码走 HLS 转码。换封装要等整个文件复制完才开始播放。
-- H.264 8 位视频的 HLS 按关键帧切、码流原样复制（MKV 读 Cues，MP4 读 `stss`），AAC、MP3 音轨同时复制，其余音轨单独转 AAC；HEVC、其他编码或读不到关键帧时按 6 秒片重编码。数据库没记时长时用 ffprobe 的时长切，探测也拿不到时先试原文件，否则回到 Range 整片转换。
-- 有 B 帧却没有 `ctts` 的 MP4 时间戳错乱，不重编码：重建一份 `moov` 存成转码目录里的 `.mp4hdr` 边车，`/stream` 用「边车的头 + 原文件的媒体数据」按 Range 发送。显示顺序要取 `ffprobe -ignore_editlist 1` 的帧 `pts`，不能用 `pkt_dts`。边车算出来之前走 HLS 转码，同一部片后台只算一次。非零编辑起点超过重建补偿范围时无法区分预卷与裁剪，保留转码。
+- For MP4, M4V, and MKV, first check whether the browser can play them directly: if the video is decodable (8-bit H.264, or HEVC that the browser reported support for), the audio track is AAC, MP3, Opus, FLAC, Vorbis, or absent, and timestamps aren't broken, the playback plan includes the original file URL with `original=1`. Browsers play AC-3 and DTS audio silently, and undecodable video often plays only sound or a black screen, without reporting an error, so the original file URL isn't offered in these cases.
+- The player falls back through original file → HLS that keeps the video stream → HLS with the video re-encoded. It moves to the next option when the original file reports a decode or format error, or when time advances but not a single frame has been decoded; a fatal network error on a segment URL also drops one level. When a video played directly based on reported capabilities reaches the end of the chain, the player records that this browser can't decode it and switches to a plan that doesn't report capabilities. Each URL is tried only once.
+- For `.ts`, `.m2ts`, and `.mts`, the encoding is probed before playback starts. If the browser can decode the video, the whole file is remuxed to MP4 (video copied, audio converted to AAC if it isn't AAC), and the output file name includes `-copy`; encodings the browser can't decode go through HLS transcoding. Remuxing waits for the entire file to be copied before playback starts.
+- HLS for 8-bit H.264 video is cut at keyframes with the stream copied as is (MKV reads Cues, MP4 reads `stss`); AAC and MP3 audio tracks are copied too, and other audio tracks are converted to AAC separately. HEVC, other encodings, or files whose keyframes can't be read are re-encoded in 6-second segments. If the database has no duration, the duration from ffprobe is used for cutting; if the probe can't get it either, the original file is tried first, and otherwise playback falls back to whole-file conversion over Range.
+- MP4 files with B-frames but no `ctts` have broken timestamps and aren't re-encoded. Instead, a rebuilt `moov` is stored as a `.mp4hdr` sidecar in the transcode directory, and `/stream` sends "the sidecar's header + the original file's media data" over Range. The display order must come from the frame `pts` of `ffprobe -ignore_editlist 1`, not from `pkt_dts`. Until the sidecar is computed, playback uses HLS transcoding, and each video is computed only once in the background. If a non-zero edit start exceeds the range the rebuild can compensate for, pre-roll can't be distinguished from trimming, so transcoding is kept.
 
-转码约束：
+Transcoding constraints:
 
-- 整片转码与探测同时最多 2 个，单次最长 1 小时，首次播放前的探测最长 20 秒；关掉播放页会按会话取消对应任务。同一分片只起一个 FFmpeg。
-- 能保留的码流尽量保留：H.264（`yuv420p`、`yuvj420p`）视频不重新编码，AAC 音频直接复制。
-- 硬件后端负责设备选择、一次性合成帧探测、命令尝试顺序与失败回退，探测结果由整片与 HLS 两个服务共享。自动模式依次尝试硬解加硬编、软解加硬编、全软件：Windows 依次探测 NVENC、AMF、QSV 编码，都不可用时用 D3D11VA 解码交给 libx264；Linux 用第一个可用的 VAAPI 渲染节点；macOS 用 VideoToolbox，并禁止系统软件编码冒充硬件。具体能力依赖设备与系统，不按显卡或芯片型号推断。
-- AMF 只接受 AMD 显卡上的 D3D11 设备，按显卡序号逐个探测：混合显卡机器上默认序号常是另一块卡。QSV 全硬件链在 Windows 服务与 SSH 所在的 Session 0 里建不出来，所以单独探测一次，失败时改为 D3D11VA 解码后交给 QSV 编码。D3D11VA 解码只对 H.264、HEVC、VP9、AV1 开启。
-- AV1 硬解显式使用 FFmpeg 原生 `av1` 解码器，设备不支持时回退 dav1d 软件解码。
-- 「画质上限」只管重新编码的整片与 HLS 分片：按短边计，超过上限才缩小，同时压峰值码率；直接播放和只换封装的片子保持原画。换档后新缓存的文件名带档位。
-- 抽帧与播放的加速偏好分别保存在本机 `media-processing.json`，互不影响；保存对新任务生效，已生成的有效缓存继续使用，运行中的 FFmpeg 不被强行中断。抽帧失败在同一超时预算内回退软件解码；编码格式探测按文件大小和修改时间缓存。
-- `/api/media-processing`、`/api/thumbnail-jobs` 和 `/api/configuration/*` 只接受运行 Peach 的那台电脑发来的请求，其他设备即使已登录也返回 403。`PEACH_TRANSCODE_BACKEND` 用于管理员诊断，显式 `software` 保持禁用硬件。
-- 卡片悬停预览的 `/stream` 不带播放会话，取消不了，也看不到浏览器断开；片源需要整片转码且没有现成缓存时直接回 415，不启动 FFmpeg。详情与沉浸模式带会话播放。
-- Range 响应要自己监听 `http.disconnect`（`streaming.BufferedFileResponse`）：uvicorn 断开后 `send()` 静默返回，Starlette 的 `FileResponse` 又不监听断开，不监听的话拖一次进度条就留下一个把整部片读完的读者。HLS 分片请求断开时取消该请求的生成任务，终止并等待子进程退出，再删除临时分片；同一会话的其他请求不受影响。
-- 数据库路径在 Windows 只做 `abspath`，不 `resolve()`：网盘挂载的盘符经 `resolve()` 会变成 UNC 形态，之后每个播放请求都慢几个数量级。
-- FFmpeg 不回退到 Stash 的私有目录；转码走与普通播放相同的 Range 端点。
-- 播放器手势使用浏览器原生 Pointer Events、指针捕获与 `AbortSignal` 管理事件生命周期，不引入手势库；菜单、原生滑条和按钮保留自身行为。
+- At most 2 whole-file transcodes and probes run at the same time. A single run lasts at most 1 hour, and the probe before first playback lasts at most 20 seconds. Closing the playback page cancels the corresponding tasks by session. Only one FFmpeg is started per segment.
+- Keep streams whenever possible: H.264 (`yuv420p`, `yuvj420p`) video isn't re-encoded, and AAC audio is copied directly.
+- The hardware backend handles device selection, a one-time synthetic frame probe, the order of command attempts, and failure fallback; probe results are shared by the whole-file and HLS services. Automatic mode tries hardware decode plus hardware encode, then software decode plus hardware encode, then all software. On Windows it probes NVENC, AMF, and QSV encoding in turn, and if none is available it uses D3D11VA decoding feeding libx264. Linux uses the first available VAAPI render node. macOS uses VideoToolbox and forbids system software encoding from posing as hardware. Actual capabilities depend on the device and the system and aren't inferred from the graphics card or chip model.
+- AMF only accepts D3D11 devices on AMD graphics cards and is probed card by card by index: on hybrid graphics machines, the default index is often the other card. The full QSV hardware chain can't be built in Session 0, where Windows services and SSH run, so it is probed separately once; on failure it switches to D3D11VA decoding feeding QSV encoding. D3D11VA decoding is enabled only for H.264, HEVC, VP9, and AV1.
+- AV1 hardware decoding explicitly uses FFmpeg's native `av1` decoder, and falls back to dav1d software decoding when the device doesn't support it.
+- "Quality limit" only applies to re-encoded whole files and HLS segments: measured on the short side, video is scaled down only when it exceeds the limit, and peak bitrate is capped at the same time. Videos played directly or only remuxed keep their original quality. After a tier change, newly cached file names include the tier.
+- Acceleration preferences for frame extraction and playback are saved separately in the local `media-processing.json` and don't affect each other. Saving applies to new tasks; valid caches already generated keep being used, and running FFmpeg processes aren't forcibly interrupted. A failed frame extraction falls back to software decoding within the same timeout budget; encoding format probes are cached by file size and modification time.
+- `/api/media-processing`, `/api/thumbnail-jobs`, and `/api/configuration/*` only accept requests from the computer running Peach; other devices get 403 even when signed in. `PEACH_TRANSCODE_BACKEND` is for administrator diagnostics, and an explicit `software` keeps hardware disabled.
+- The `/stream` used by card hover previews carries no playback session, so it can't be canceled and can't see the browser disconnect. If the source needs whole-file transcoding and there is no ready cache, it returns 415 directly without starting FFmpeg. The detail view and immersive mode play with a session.
+- Range responses must listen for `http.disconnect` themselves (`streaming.BufferedFileResponse`): after uvicorn disconnects, `send()` returns silently, and Starlette's `FileResponse` doesn't listen for disconnects either. Without listening, every seek leaves behind a reader that reads the whole video. When an HLS segment request disconnects, the generation task for that request is canceled, the subprocess is terminated and awaited, and then the temporary segment is deleted; other requests in the same session aren't affected.
+- On Windows, database paths only go through `abspath`, not `resolve()`: `resolve()` turns the drive letter of a cloud drive mount into UNC form, after which every playback request becomes several orders of magnitude slower.
+- FFmpeg doesn't fall back to Stash's private directories; transcoding uses the same Range endpoint as ordinary playback.
+- Player gestures use the browser's native Pointer Events, pointer capture, and `AbortSignal` to manage event lifecycles, without a gesture library; menus, native sliders, and buttons keep their own behavior.
 
-## 服务与前端的编码约束
+## Coding constraints for the server and the frontend
 
-- 对本机服务的 HTTP 探测必须设 `trust_env=False`：代理客户端会设置系统级 HTTP 代理，httpx 默认读取它，探测 `127.0.0.1` 的请求会被送进代理、由代理返回 503，服务活着却被判为未运行。`test_health_check_never_goes_through_a_proxy` 守着托盘的健康检查，新写的健康检查同样要这样做。
-- `peach serve` 按平台发布固定的 mDNS 主机名，源码里不写死任何家庭 IP，并保持 `Zeroconf()` 在所有合格网卡上监听。
-- FastAPI 是唯一的 Web 服务器，不要恢复平行的 `http.server` 或动态加载的旧入口。
-- 长任务只能停止自己拥有、且命令行匹配的 Python 与 FFmpeg 进程树，禁止结束整台机器上的 FFmpeg。切换服务前检查 80、443、8900 端口和实际的进程归属。
-- 资源同步使用后台作业并逐来源报告进度，同一目录只枚举一次，目录元数据并发固定为 8，不重跑全库。
-- Win32 窗口创建前必须启用 Per-Monitor V2 DPI；正常操作不弹模态 MessageBox，更新检查在后台线程执行，用 pystray 原生的非模态通知反馈。
-- 新建 APScheduler 调度器一律显式传 UTC 时区：不传时它要读本机的 IANA 时区，读不出就建不起调度器。
-- 数据库里的元数据不能插值进 inline JavaScript 事件属性：厂牌名里的撇号会直接造成语法错误。
-- 前端 API 包装必须先检查 HTTP 状态再返回 JSON：只读冲突时写接口返回 409 和错误 JSON，当成普通成功处理会清空选择并重载。批量处置和详情反馈必须保留当前选择并显示失败原因。
-- 验证结果分开报告：静态、单元与 API，桌面浏览器，390×844 手机，生产服务是否已重启。
+- HTTP probes of the local service must set `trust_env=False`. Proxy clients set a system-wide HTTP proxy that httpx reads by default, so a probe of `127.0.0.1` gets sent into the proxy, the proxy returns 503, and a running service is judged as not running. `test_health_check_never_goes_through_a_proxy` guards the tray's health check, and any new health check must do the same.
+- `peach serve` publishes a fixed mDNS host name per platform. The source code doesn't hard-code any home IP, and keeps `Zeroconf()` listening on all eligible network interfaces.
+- FastAPI is the only web server. Don't bring back a parallel `http.server` or dynamically loaded legacy entry points.
+- A long-running task may only stop Python and FFmpeg process trees that it owns and whose command lines match; ending every FFmpeg on the machine is forbidden. Before switching services, check ports 80, 443, and 8900 and the actual process ownership.
+- Resource sync uses a background job and reports progress per source. Each directory is enumerated only once, directory metadata concurrency is fixed at 8, and the whole library isn't rerun.
+- Per-Monitor V2 DPI must be enabled before any Win32 window is created. Normal operations don't pop up modal MessageBoxes; update checks run on a background thread and report through pystray's native non-modal notifications.
+- Always pass the UTC time zone explicitly when creating an APScheduler scheduler: without it, APScheduler reads the machine's IANA time zone, and the scheduler can't be created when that can't be read.
+- Metadata from the database must not be interpolated into inline JavaScript event attributes: an apostrophe in a label name causes a syntax error right away.
+- The frontend API wrapper must check the HTTP status before returning JSON. On a read-only conflict, write endpoints return 409 with an error JSON; treating it as an ordinary success clears the selection and reloads. Bulk actions and detail feedback must keep the current selection and show the failure reason.
+- Report verification results separately: static, unit, and API; desktop browser; 390×844 phone; and whether the production service has been restarted.
 
-## 源码环境的改字工具
+## Copy editing tool in source environments
 
-源码运行时，页面地址加 `?edit` 开启文字编辑：悬停显示编辑范围，点文字原位修改，回车或点别处保存，Esc 取消；按钮和链接用贴在文字位置的输入框，Alt 点击切换控件可修改文字，「暂停编辑」可继续操作页面。
+When running from source, add `?edit` to the page URL to turn on text editing. Hovering shows the editable range; click text to edit it in place, press Enter or click elsewhere to save, and press Esc to cancel. Buttons and links use an input box placed over the text; Alt-click toggles a control so its text can be edited, and "Pause editing" lets you keep using the page.
 
-- 保存直接写回源码：静态文案写回 `web/index.html`、`frontend/src` 或馆藏处理模块中选定的来源，同一文字有多个位置时需选择来源；清空静态文字即删除这段文案。
-- 馆藏处理的动态句子显示 `{problems}` 等占位符，只能改周围文字，必须保留每个占位符；不能借此修改馆藏数据。
-- 保存前校验源文件摘要，备份在 `build/copy-editor/backups/`。React 文案自动在临时目录构建，产物齐全才替换页面资源，日志在 `build/copy-editor/build.log`；Python 文案由源码托盘重载服务，重载前检查任务能否续跑，续跑不了的任务在运行时拒绝重载。生效失败时保留源码修改，提供「重试生效」。
-- 「导出修改」只提供一份额外的修改记录，不承担保存。
-- 工具脚本在 `scripts/dev/`，不作为网页资产分发；冻结的发布包不提供改字端点。演示站的 `?edit` 只保存当前浏览器的文案草稿，可导出，普通访问不应用草稿。
+- Saving writes directly back to the source: static copy is written back to `web/index.html`, `frontend/src`, or the selected source in the library processing modules. When the same text appears in several places, you need to pick the source. Clearing static text deletes that piece of copy.
+- Dynamic sentences from library processing show placeholders such as `{problems}`. You can only change the surrounding text and must keep every placeholder; this can't be used to change collection data.
+- Before saving, the tool validates the source file digest, and backups go to `build/copy-editor/backups/`. React copy is built automatically in a temporary directory, and page assets are replaced only when the build output is complete; the log is in `build/copy-editor/build.log`. Python copy is applied by the source tray reloading the service. Before reloading, it checks whether tasks can be resumed, and while a task that can't be resumed is running, the reload is refused. If applying fails, the source change is kept and "Retry applying" is offered.
+- "Export changes" only provides an extra record of the changes; it doesn't do the saving.
+- The tool scripts are in `scripts/dev/` and aren't shipped as web assets; frozen release packages don't provide copy editing endpoints. On the demo site, `?edit` only saves a copy draft in the current browser, which you can export; ordinary visits don't apply drafts.

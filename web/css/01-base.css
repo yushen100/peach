@@ -79,7 +79,7 @@
   /* 一行里的输入框、下拉触发器和按钮共用这一个高度。写成变量是因为差 3px 就不是一行了，
      而窄屏那条把输入框字号顶到 16 像素的防放大规则只抬没写死高度的那几个，同排的按钮不动。
      Geist 自己的实测值是 32px，见 docs/reference-snapshots/vercel-geist-controls-measured.md。
-     四档用法见 docs/dev/DESIGN_GUIDELINES.md 第 11 节，与 frontend/src/react/base.css 同名同值。 */
+     四档用法见 docs/zh-CN/dev/DESIGN_GUIDELINES.md 第 11 节，与 frontend/src/react/base.css 同名同值。 */
   --control-h-inline:28px; /* 行内档：标签、标签删除、标题旁的小工具 */
   --control-h-compact:32px; /* 紧凑档：行操作、卡片悬浮动作、卡内次级操作、筛选条 */
   --control-h:36px; /* 默认档：表单字段与同组按钮、页面与分区操作、页签外框、导航 */

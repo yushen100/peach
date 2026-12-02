@@ -1,69 +1,73 @@
-# ADR-0145：素人链缺演员时问两个认人 Wiki
+<!-- translated-from: docs/zh-CN/adr/0145-amateur-chain-asks-the-name-wikis-for-the-cast.md sha256:693c952cfed7 -->
 
-- 状态：已采纳
-- 日期：2026-11-05
-- 关系：扩展 [ADR-0038](0038-field-priority-chain-settles-dissent.md) 的字段优先级例外表，沿用 [ADR-0061](0061-fc2cmadb-cast-lists-name-the-woman-behind-a-nickname.md) 的「演员栏听按片中人整理的来源」；Seesaa 取页层见 `docs/SOURCING.md`「Seesaa Wiki 作品证据」
+# ADR-0145: The amateur chain asks two name wikis when the cast is missing
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0145-amateur-chain-asks-the-name-wikis-for-the-cast.md)
 
-素人链原来是 mgstage → avbase → javbus → javdb → r18dev。MGStage 是素人番号的发行页，可它的演员栏要么空着，要么写片中称呼：本机账本 `348NTR-076` 记着 `アミ`、`857OMG-048` 记着 `七○舞`，r18.dev 写 `早見さん`、`Mana(23)`。后面三家综合索引大多转载同一份。用户要的是背后那位女优的艺名。
+- Status: Accepted
+- Date: 2026-11-05
+- Relations: Extends the field priority exception table of [ADR-0038](0038-field-priority-chain-settles-dissent.md), and keeps "the cast field follows sources organized by the person in the video" from [ADR-0061](0061-fc2cmadb-cast-lists-name-the-woman-behind-a-nickname.md); for the Seesaa page-fetching layer, see "Seesaa Wiki video evidence" in `docs/SOURCING.md`
 
-Seesaa 上的素人系総合 Wiki 与 av_neme 就是把素人作品对到艺名的名鑑，`sources/seesaa.py` 早已能解析，但只由 `scrape_codes --profile seesaa` 或 `--sources` 点名，例行资料处理问不到。
+## Context
 
-2026-11-05 对 29 个不同厂牌的素人番号单独问三个 Wiki（每部片各问一遍、不共用厂牌表，最坏情况）：
+The amateur chain used to be mgstage → avbase → javbus → javdb → r18dev. MGStage is the release page for amateur codes, but its cast field is either empty or holds the name used in the video: the local ledger has `アミ` for `348NTR-076` and `七○舞` for `857OMG-048`, and r18.dev writes `早見さん` and `Mana(23)`. The three general indexes after it mostly copy the same data. What the user wants is the stage name of the actress behind it.
 
-| Wiki | 给出演员 | 与账本已确认演员对照 | 单部平均耗时 |
+The 素人系総合 Wiki (amateur general wiki) and av_neme on Seesaa are directories that map amateur videos to stage names. `sources/seesaa.py` could already parse them, but they were only called by name through `scrape_codes --profile seesaa` or `--sources`, so routine metadata processing never asked them.
+
+On 2026-11-05, 29 amateur codes from different makers were asked of the three wikis separately (each video asked once per wiki without sharing the maker table, the worst case):
+
+| Wiki | Gave a cast | Compared with casts confirmed in the ledger | Average time per video |
 | --- | --- | --- | --- |
-| 素人系総合 Wiki | 13 | 一致；不一致的是账本记着片中称呼、Wiki 给艺名 | 约 14 秒 |
-| av_neme | 16 | 同上 | 约 13 秒 |
-| av_name | 12 | 唯一一条对不上账本的出自它 | 约 12 秒 |
+| 素人系総合 Wiki | 13 | Matched; the mismatches were where the ledger had the name used in the video and the wiki gave the stage name | About 14 seconds |
+| av_neme | 16 | Same as above | About 13 seconds |
+| av_name | 12 | The only entry that contradicted the ledger came from it | About 12 seconds |
 
-三站合计 20 部至少一站给出演员。
+Across the three sites, 20 videos got a cast from at least one site.
 
-## 决策
+## Decision
 
-**一、素人链在 MGStage 之后问素人系総合 Wiki，再问 av_neme。** 链变成 mgstage → sougouwiki → av_neme → avbase → javbus → javdb → r18dev（`metadata_routes.WIKI_STAGE`）。av_name 不进链：它的厂牌页只挂最新约 1100 件，唯一一条错的也出自它；仍可由 `scrape_codes --sources` 点名。
+**1. After MGStage, the amateur chain asks the 素人系総合 Wiki, then av_neme.** The chain becomes mgstage → sougouwiki → av_neme → avbase → javbus → javdb → r18dev (`metadata_routes.WIKI_STAGE`). av_name doesn't join the chain: its maker pages only list the latest roughly 1100 items, and the only wrong entry also came from it; it can still be called by name through `scrape_codes --sources`.
 
-**二、只在缺演员时问。** 这一行缺演员、链上有 Wiki 时，MGStage 把标量给齐了也不停（`settles(..., wants_cast=True)`），接着问 Wiki；一个 Wiki 给出演员就不再问另一个。两个都没给（没有这部片、连不上），MGStage 给的字段已经够了就停，不为此落到综合索引——javdb 那条全进程共用的 3 秒队列正是要省的。已有演员的行不问 Wiki。
+**2. Asked only when the cast is missing.** When the row is missing a cast and the chain has a wiki, it doesn't stop even if MGStage has filled all scalar fields (`settles(..., wants_cast=True)`), and goes on to ask the wikis; once one wiki gives a cast, the other isn't asked. If neither gives one (the video isn't there, or the connection fails), it stops once MGStage's fields are enough, without falling through to the general indexes for this; javdb's process-wide shared 3-second queue is exactly what this saves. Rows that already have a cast don't ask the wikis.
 
-**三、演员栏上两个 Wiki 排在官方档前面。** `FIELD_SOURCE_PRIORITY["performers"]` 在 fc2cmadb、fc2ppvdb 之后加上 sougouwiki、av_neme。只有素人番号问得到它们，提前不影响别的类型；标题、厂牌、日期仍听 MGStage。称呼里一个艺名都剪不出的（`早見さん`），在别家给出艺名时不算证据，沿用 ADR-0079 对 FC2 的同一处理（`_without_descriptive_performers`，记进 note 的 `descriptive_dropped`）；没有别家给艺名时照旧交人工。
+**3. In the cast field, the two wikis rank ahead of the official tier.** `FIELD_SOURCE_PRIORITY["performers"]` adds sougouwiki and av_neme after fc2cmadb and fc2ppvdb. Only amateur codes reach them, so moving them up doesn't affect other types; title, maker, and date still follow MGStage. A form of address from which no stage name can be extracted (`早見さん`) doesn't count as evidence when another source gives a stage name, following the same handling as ADR-0079 for FC2 (`_without_descriptive_performers`, recorded as `descriptive_dropped` in the note); when no other source gives a stage name, it still goes to a person.
 
-**四、取页走正式链的传输。** `LibraryMetadataProvider.wiki` 用资料处理那一份 `HostLimitedTransport`（Peach 代理设置、全进程主机间隔 2 秒），页缓存放在数据根 `sources/library-metadata/seesaa-pages`，同厂牌的下一部片直接读缓存里的厂牌表。每站请求上限 2000 次，每取一页前看这部片的动作预算（90 秒）。没找到（含站内搜索翻完仍未命中的 `incomplete_search`）记成「没有」，7 天内不再问；连不上记成来源失败，下一轮重试。
+**4. Pages are fetched with the official chain's transport.** `LibraryMetadataProvider.wiki` uses the same `HostLimitedTransport` as metadata processing (Peach proxy settings, a process-wide per-host interval of 2 seconds), the page cache lives in the data root at `sources/library-metadata/seesaa-pages`, and the next video from the same maker reads the maker table straight from the cache. Each site has a cap of 2000 requests, and before each page fetch, the video's action budget (90 seconds) is checked. Not found (including `incomplete_search`, where the site search was exhausted without a hit) is recorded as "none" and not asked again for 7 days; a failed connection is recorded as a source failure and retried in the next round.
 
-## 理由
+## Rationale
 
-- 演员是素人片最缺、也最难从发行方拿到的字段。名鑑类来源回答的正是「这部片里是谁」，与 fc2cmadb 对 FC2 的角色相同。
-- 放在综合索引之前：Wiki 不与 javdb 共用 3 秒队列，问到了就省掉后面三家；放在之后则每部缺演员的素人片都要先排一遍 javdb。
-- 只在缺演员时问，已有演员的存量不受影响，也不在核查时拿 Wiki 去挑战人工确认过的值。
+- The cast is the field amateur videos lack most and the hardest to get from the publisher. Directory-type sources answer exactly "who is in this video", the same role fc2cmadb plays for FC2.
+- Placed before the general indexes: the wikis don't share javdb's 3-second queue, and a hit saves the three sources after them; placed after, every amateur video missing a cast would first have to queue for javdb.
+- Asking only when the cast is missing leaves existing items with a cast unaffected, and verification doesn't use the wikis to challenge values a person has confirmed.
 
-## 时间成本与实测
+## Time cost and measurements
 
-单个 Wiki 一部片要搜索一页、结果页最多 8 页、厂牌页最多 4 页，按 2 秒间隔最坏约 26 秒。厂牌页大，av_neme 的系列页可达 3 MB，传输时间也算在里面。
+For one wiki, a video takes one search page, at most 8 result pages, and at most 4 maker pages, about 26 seconds in the worst case at a 2-second interval. Maker pages are large, and av_neme series pages can reach 3 MB, so transfer time counts too.
 
-2026-11-05 用接入后的链对同一批 29 个素人番号跑 `scrape_codes`（这个入口不看账本，每部都当缺演员问，是上限）：
+On 2026-11-05, `scrape_codes` was run with the connected chain on the same 29 amateur codes (this entry point ignores the ledger and asks every video as if its cast were missing, so this is an upper bound):
 
-| 来源 | 问到的番号 | 给出演员 | 平均每部耗时 |
+| Source | Codes asked | Gave a cast | Average time per video |
 | --- | --- | --- | --- |
-| mgstage | 29 | 2 | 11.2 秒 |
-| 素人系総合 Wiki | 29 | 15 | 8.7 秒 |
-| av_neme | 14（前一站没给的） | 4 | 12.5 秒 |
-| 综合索引（avbase、javbus、javdb） | 9 | — | — |
+| mgstage | 29 | 2 | 11.2 seconds |
+| 素人系総合 Wiki | 29 | 15 | 8.7 seconds |
+| av_neme | 14 (those the previous site didn't give) | 4 | 12.5 seconds |
+| General indexes (avbase, javbus, javdb) | 9 | — | — |
 
-- 两个 Wiki 合计给出 19 部的演员，平均每部多约 15 秒；综合索引从每部都问降到 9 部。整批 16 分钟，每部约 33 秒，在 90 秒的动作预算之内。
-- 在账本副本的临时拷贝上去掉这批的演员与旧决定，再用这批候选结算：27 行演员全部自动落库。17 部与账本原值是同一人（逐字相同或按别名归到同一实体）；5 部从片中称呼换成艺名（`アミ`→`稲森あみ`、`七○舞`→`七嶋舞`、`れいら`→`久遠れいら` 等）；2 部原本没有演员，补上了。
-- 同厂牌第二部起，厂牌表已在缓存里，只剩搜索页与结果页。
+- The two wikis together gave casts for 19 videos, adding about 15 seconds per video on average; the general indexes went from being asked for every video to 9. The whole batch took 16 minutes, about 33 seconds per video, within the 90-second action budget.
+- On a temporary copy of the ledger copy, the casts and old decisions for this batch were removed, and then this batch of candidates was settled: all 27 cast rows landed automatically. 17 videos had the same person as the ledger's original value (identical text, or resolved to the same entity through an alias); 5 changed from the name used in the video to the stage name (`アミ`→`稲森あみ`, `七○舞`→`七嶋舞`, `れいら`→`久遠れいら`, and so on); 2 had no cast before and got one.
+- From the second video of the same maker on, the maker table is already in the cache, leaving only the search page and result pages.
 
-例行资料处理只对缺演员的素人片付这笔时间：账本副本里 166 个素人番号只有 5 个缺演员。已有演员、有码、FC2、无码都不变。
+Routine metadata processing only pays this time for amateur videos missing a cast: in the ledger copy, only 5 of 166 amateur codes were missing a cast. Videos with a cast, censored, FC2, and uncensored are all unchanged.
 
-## 被否决的方案
+## Rejected alternatives
 
-- **三个 Wiki 都进链。** av_name 覆盖最少、厂牌页截断，还给出过唯一一条错值。
-- **放在链尾，综合索引都没给演员时再问。** 综合索引给的多半也是片中称呼，「给了」不等于给对；而且每部都要先排 javdb 的队。
-- **按 ADR-0038 第六条用本机快照把片中称呼换成艺名。** 那条路只在称呼形态上像企划名义时才解（`まいな` 这种单名不算），且读的是 `scrape_codes` 的快照目录；直接让 Wiki 在演员栏排前面更简单。
+- **Putting all three wikis in the chain.** av_name has the least coverage, its maker pages are truncated, and it gave the only wrong value.
+- **Putting them at the end of the chain, asked only when no general index gives a cast.** The general indexes mostly give the name used in the video too, so "gave one" doesn't mean "gave the right one"; and every video would first have to queue for javdb.
+- **Using local snapshots to replace names used in the video with stage names, per point 6 of ADR-0038.** That path only resolves forms that look like production names (a single name such as `まいな` doesn't count), and it reads the `scrape_codes` snapshot directory; letting the wikis rank ahead in the cast field is simpler.
 
-## 后果
+## Consequences
 
-- 素人片缺演员时，资料处理的「当前来源」会显示两个 Wiki；流量规划把它们算作走 Peach 代理（它们不在采集设置的站点表里）。国内家宽直连 seesaawiki 一律 403，经代理才取得到，所以不给它们单设直连。
-- 同一出口 IP 连续取几百页会被判撞墙（样本实测第 25 部时 sougouwiki 停网），这一任务里该站不再联网，缺的演员下一轮再补。例行处理每轮只有几部缺演员的素人片，碰不到这条线；一次导入上百部素人片时会分几轮补齐。
-- 被 Wiki 压下的 MGStage 称呼照旧写进 `review_decision.note`，不登记成别名。
-- 接入前已用片中称呼落库的存量不会自动改；要换成艺名仍走 `scrape_codes --profile seesaa` 出候选、人工复核。
+- When an amateur video is missing a cast, the "current source" in metadata processing shows the two wikis; traffic planning counts them as going through the Peach proxy (they aren't in the site table of the scraping settings). Direct connections to seesaawiki from home broadband in mainland China always get 403 and only work through a proxy, so no separate direct connection is set up for them.
+- Fetching a few hundred pages in a row from the same exit IP is judged as hitting the wall (in the sample, sougouwiki stopped responding at the 25th video); that site goes offline for the rest of the task, and missing casts are filled in the next round. Routine processing only has a few amateur videos missing casts per round and doesn't hit this line; importing over a hundred amateur videos at once fills them in over several rounds.
+- MGStage forms of address overridden by the wikis are still written to `review_decision.note` and aren't registered as aliases.
+- Existing items landed with the name used in the video before this change aren't changed automatically; to switch them to stage names, still produce candidates with `scrape_codes --profile seesaa` and review them manually.

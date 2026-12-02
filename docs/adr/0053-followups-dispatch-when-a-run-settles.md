@@ -1,47 +1,51 @@
-# ADR-0053：结算到底就派后继，存量缺图的每轮补派一截
+<!-- translated-from: docs/zh-CN/adr/0053-followups-dispatch-when-a-run-settles.md sha256:7362aa042752 -->
 
-- 状态：已采纳
-- 日期：2026-09-24
-- 修订：[ADR-0040](0040-tasks-declare-followups-at-the-end.md)（第四条、第七条：声明了后继就派，与父任务的状态无关；存量缺图的每轮补派一部分）
-- 被修订：[ADR-0056](0056-gallery-avatars-are-matched-by-cover-faces.md)（第三条「女优的指纹」）
-- 被修订：[ADR-0063](0063-alias-followups-enter-av-neme-by-page-name-and-retry-unfetched.md)（第三条「试过又没变的不再派」：「未取得」可以重派）
-- 被修订：[ADR-0071](0071-stock-studios-take-their-share-before-avatars.md)（第二条「名额先给新实体，余下的给存量」里存量的先后：存量厂牌先取一小份）
-- 被修订：[ADR-0074](0074-offsite-single-works-vouch-for-a-cover-face.md)（补头像存量的指纹）
-- 被修订：[ADR-0097](0097-feed-check-dispatches-avatar-stock.md)（第二条「存量补派的入口」：定时拉取订阅每一轮都派补头像存量）
+# ADR-0053: Dispatch follow-ups once a run settles, and dispatch a slice of the backlog missing images each round
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0053-followups-dispatch-when-a-run-settles.md)
 
-补头像后继（ADR-0040）与补厂牌后继（ADR-0052）上线之后，`task_run` 里 `entity-avatar`
-一行都没有。上线后的六轮处理任务，三轮 `failed`、三轮 `interrupted`，成功零轮；那三轮
-`failed` 的原因只是「256 项需要处理，其中 27 项是来源限流」这类留给人的待处理项。
-`process_library` 结算时写 `status='failed' if issue_count else 'complete'`，而 ADR-0040
-第四条规定父任务失败一条后继都不派，于是两条后继从来没有跑过。
+- Status: Accepted
+- Date: 2026-09-24
+- Revises: [ADR-0040](0040-tasks-declare-followups-at-the-end.md) (points 4 and 7: declared follow-ups are dispatched regardless of the parent task's status; a portion of the backlog missing images is dispatched each round)
+- Revised by: [ADR-0056](0056-gallery-avatars-are-matched-by-cover-faces.md) (point 3, "the actress fingerprint")
+- Revised by: [ADR-0063](0063-alias-followups-enter-av-neme-by-page-name-and-retry-unfetched.md) (point 3, "items tried without change aren't dispatched again": "not obtained" can be redispatched)
+- Revised by: [ADR-0071](0071-stock-studios-take-their-share-before-avatars.md) (the order within the backlog in point 2, "quotas go to new entities first, and the rest to the backlog": backlog labels take a small share first)
+- Revised by: [ADR-0074](0074-offsite-single-works-vouch-for-a-cover-face.md) (the fingerprint for the avatar backlog)
+- Revised by: [ADR-0097](0097-feed-check-dispatches-avatar-stock.md) (point 2, "the entry point for backlog dispatch": each scheduled subscription pull dispatches the avatar backlog)
 
-第二个缺口在派单范围：后继只派给「这一轮新登记的实体」和「这一轮换了封面的作品上的
-女优」。全库没头像的 211 位女优里，175 位是在后继上线之前登记的，就算以后每一轮都成功，
-也永远轮不到她们。其中 76 位的单人作品封面上就截得出脸。
+## Context
 
-## 决策
+After the avatar follow-up (ADR-0040) and the label follow-up (ADR-0052) went live, `task_run` had not a single `entity-avatar`
+row. Of the six processing runs after launch, three were `failed`, three were `interrupted`, and none succeeded; the reason for those three
+`failed` runs was only pending items left for a person, like "256 items need processing, 27 of which hit source rate limits".
+At settlement, `process_library` writes `status='failed' if issue_count else 'complete'`, and point 4 of ADR-0040
+says that when the parent task fails, no follow-ups are dispatched, so the two follow-ups never ran.
 
-**一、声明了后继就派，与父任务的状态无关。** 处理任务只在结算到底的那一刻声明后继；
-途中抛异常的轮次走不到那一步，`BackgroundJob` 在异常路径上还会把途中的声明清空。所以
-「有没有声明」本身就是「这一轮有没有跑完」的判据。留下待处理项的那一轮照旧记成
-`failed`，活动页上那一行的结论不变，后继照派。ADR-0040 第四条的另一半不变：后继失败
-不改判父任务。
+The second gap is the dispatch scope: follow-ups were only dispatched for "entities newly registered this round" and "actresses on videos whose cover changed
+this round". Of the 211 actresses in the whole library without avatars, 175 were registered before follow-ups went live, so even if every future round succeeded,
+their turn would never come. For 76 of them, a face can be cropped from the cover of a solo video.
 
-**二、名额先给新实体，余下的给存量。** 每轮至多 `MAX_FOLLOWUPS`（64）条：新登记的先排，
-再按作品数从多到少补上库里至今缺图的女优（没有头像，或装着的是封面截图与整张封面），
-最后是盘上没有标识的厂牌。存量每轮往前推一截，不需要另跑一次性的批处理。
+## Decision
 
-**三、试过又没变的不再派。** 存量里找不到图的实体每轮都还缺图，只看「缺不缺」会让同一批
-每轮都把名额占满。后继跑完记下实体当时的指纹：女优是作品数，厂牌是作品数与官网、目录
-链接数。指纹没变就不再派，多一部作品或多一条链接就再试一次。记号落在
-`generated/provider-cache/followup-attempts/`，一件事一个文件；任务记录每类只留 20 行，
-存不住这份记号。
+**1. Declared follow-ups are dispatched regardless of the parent task's status.** A processing task only declares follow-ups at the moment it settles;
+runs that throw an exception midway never reach that step, and `BackgroundJob` also clears midway declarations on the exception path. So
+"were follow-ups declared" is itself the criterion for "did this round run to completion". A round that leaves pending items is still recorded as
+`failed`, the conclusion of that line on the activity page is unchanged, and follow-ups are still dispatched. The other half of point 4 of ADR-0040 is unchanged: a failed follow-up
+doesn't change the parent task's verdict.
 
-## 后果
+**2. Quotas go to new entities first, and the rest to the backlog.** Each round has at most `MAX_FOLLOWUPS` (64): newly registered entities come first,
+then actresses in the library still missing images (no avatar, or an installed cover crop or whole cover), in descending order of video count,
+and finally labels with no logo on disk. The backlog advances a slice each round, with no need for a separate one-off batch job.
 
-- 下一轮处理任务结算时，新实体加存量共 64 条后继开始跑：先是作品多的缺图女优，再是厂牌。
-- 封面截脸、图库唯一命中这两档判据一个字没变；图库同名多张、别名没统一的那些仍装不上，
-  需要各自的判据（别名导入、人脸比对），不在本 ADR 内。
-- 删掉 `followup-attempts/` 下的文件，就等于让那些实体在下一轮重新排队。
+**3. Items tried without change aren't dispatched again.** Backlog entities for which no image can be found still lack images every round, so judging only "is it missing" would have the same batch
+fill the quota every round. When a follow-up finishes, it records the entity's fingerprint at the time: for actresses, the video count; for labels, the video count and the number of official site and catalog
+links. If the fingerprint hasn't changed, it isn't dispatched again; one more video or one more link means one more try. The marker lives in
+`generated/provider-cache/followup-attempts/`, one file per item; task records keep only 20 rows per kind,
+which can't hold these markers.
+
+## Consequences
+
+- When the next processing run settles, 64 follow-ups covering new entities plus the backlog start running: first actresses with many videos and missing images, then labels.
+- Neither criterion, cover face cropping nor a unique gallery hit, has changed a word; those with several gallery images under the same name, or with unconsolidated aliases, still can't be installed,
+  and need their own criteria (alias import, face comparison), which are outside this ADR.
+- Deleting the files under `followup-attempts/` is the same as putting those entities back in the queue for the next round.

@@ -1,49 +1,53 @@
-# ADR-0086：FC2 出演者的 `Xちゃん` 与另一家的 `X` 算两家一致
+<!-- translated-from: docs/zh-CN/adr/0086-fc2-honorific-and-bare-name-agree.md sha256:14e073d9cee5 -->
 
-- 状态：已采纳
-- 日期：2026-10-01
-- 修订：[ADR-0079](0079-stale-decisions-rejudge-and-fc2-descriptive-names-auto-reject.md)（决策三里 `Xちゃん` 与另一家 `X` 并列的行算两家一致）
-- 相关：ADR-0025、ADR-0038、ADR-0052、ADR-0072、ADR-0079
+# ADR-0086: An FC2 performer's `Xちゃん` and another source's `X` count as two sources agreeing
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0086-fc2-honorific-and-bare-name-agree.md)
 
-FC2 素人作品的出演者栏，javdb 常写 `みおちゃん`，fc2ppvdb 与 fc2cmadb 写 `みお`。ADR-0079 把
-带敬称的写法当成剪不出艺名的称呼，剔掉后只剩两字短名时整行交人：只凭一个短名认人，ADR-0072 说过
-会命中别人。
+- Status: Accepted
+- Date: 2026-10-01
+- Revises: [ADR-0079](0079-stale-decisions-rejudge-and-fc2-descriptive-names-auto-reject.md) (in decision 3, rows where `Xちゃん` appears alongside another source's `X` count as two sources agreeing)
+- Related: ADR-0025, ADR-0038, ADR-0052, ADR-0072, ADR-0079
 
-## 决策
+## Context
 
-**一、FC2 番号的 performers，满足下列全部条件的候选按 `X` 参与比对：**
+In the performer field of FC2 amateur videos, javdb often writes `みおちゃん` while fc2ppvdb and fc2cmadb write `みお`. ADR-0079 treated
+the form with an honorific as a descriptive name from which no stage name can be trimmed; when only a two-character short name remained after removing it, the whole row went to a person: identifying someone by a single short name alone,
+as ADR-0072 said, would match others.
 
-1. 整条候选只有一位，写法是 `X` 加 `ちゃん`；
-2. 同一行另有一家候选剪出的艺名整条就是 `X`；
-3. `X` 本身剪得出艺名（`stage_name(X) == X`）；
-4. 账本里 `X` 解析不到实体，或解析到的就是以 `X` 为规范名的那一条（`_names_only_itself`）。
+## Decision
 
-折过的候选与另一家照常比对。一致时 `agreed_sources` 按两家计，落库署名仍按字段优先级链取：
-fc2cmadb、fc2ppvdb 排在 javdb 前面。折过的候选只留名字，javdb 演员页的编号不跟着落。
+**1. For performers of an FC2 code, a candidate that meets all of the following conditions is compared as `X`:**
 
-**二、规则名与留痕。** 落库 note 的 `rule` 写 `adr-0086-fc2-honorific-<n>-agreed-sources`，
-`honorific_agreed` 记被折的来源与原写法。
+1. The whole candidate has only one person, written as `X` plus `ちゃん`;
+2. Another source's candidate in the same row trims to a stage name that is exactly `X`;
+3. A stage name can be trimmed from `X` itself (`stage_name(X) == X`);
+4. `X` doesn't resolve to an entity in the ledger, or resolves to the one whose canonical name is `X` (`_names_only_itself`).
 
-**三、不适用的情况照旧交人或归 ADR-0079 判：** 只有一家写 `みおちゃん` 的行；敬称前的名字只是
-另一家多人名单里的一位；`X` 是别人的别名（`夏希` 解析到 `夏希南`）；非 FC2 番号；`さん` 等其余敬称。
+The folded candidate is compared with the other source as usual. When they agree, `agreed_sources` counts two sources, and the landing attribution is still taken by the field priority chain:
+fc2cmadb and fc2ppvdb come before javdb. The folded candidate keeps only the name; the id of the javdb actor page doesn't land with it.
 
-## 理由
+**2. Rule name and trail.** The `rule` in the landing note is `adr-0086-fc2-honorific-<n>-agreed-sources`,
+and `honorific_agreed` records the folded source and its original spelling.
 
-- 两家独立给出同一个名字，敬称是 javdb 抄了卖家标题里的称呼，并不构成另一种说法。按
-  ADR-0052，证据足的应该自动落。
-- ADR-0072 担心的是「凭一个短名去认人」。条件 2 要求另一家给出同一个名字，条件 4 挡住短名落到
-  别人名下；剩下的风险就是不同卖家的同名素人共用一条实体，账本在这之前已经如此。
-- 规则名单独一条，出错时能从 `review_decision.note` 按它整批认出来。
+**3. Cases not covered still go to a person or are judged by ADR-0079:** rows where only one source writes `みおちゃん`; the name before the honorific is only one person in
+another source's multi-person list; `X` is someone else's alias (`夏希` resolves to `夏希南`); non-FC2 codes; other honorifics such as `さん`.
 
-## 被否决的方案
+## Rationale
 
-- **在 `stage_name` 里剪掉 `ちゃん`。** 这个函数还供企划名义判断与别名登记使用。
-  `超バドミントン部あかりちゃん` 剪完是 `超バドミントン部あかり`，描述词表认不出来，就会变成艺名。
-- **放宽短单名门槛，让 javdb 那条照旧作为描述性称呼剔掉。** 这样落库记的是单一来源，
-  `descriptive_dropped` 里写着 javdb，与「两家一致」这个事实相反。
+- Two sources independently give the same name; the honorific is javdb copying the name from the seller's title, and doesn't amount to a different claim. Under
+  ADR-0052, sufficient evidence should land automatically.
+- ADR-0072's concern is "identifying someone by a single short name". Condition 2 requires another source to give the same name, and condition 4 keeps short names from landing under
+  someone else; the remaining risk is amateurs with the same name from different sellers sharing one entity, which was already the case in the ledger before this.
+- The rule name is separate, so if it goes wrong, the whole batch can be identified by it from `review_decision.note`.
 
-## 后果
+## Rejected alternatives
 
-- 不同卖家的 `みお` 继续共用一条实体。要分开，得靠卖家或站上编号另建身份，不在本条范围内。
+- **Trim `ちゃん` in `stage_name`.** This function is also used for project name judgments and alias registration.
+  `超バドミントン部あかりちゃん` would trim to `超バドミントン部あかり`, which the descriptive term table doesn't recognize, so it would become a stage name.
+- **Relax the short single name threshold and let the javdb entry be removed as a descriptive name as before.** The landing would then record a single source,
+  with javdb listed in `descriptive_dropped`, contrary to the fact that "two sources agree".
+
+## Consequences
+
+- `みお` from different sellers continues to share one entity. Separating them would require creating identities by seller or site id, which is outside the scope of this ADR.

@@ -1,21 +1,25 @@
-# ADR-0125：安装包携带独立采集运行环境
+<!-- translated-from: docs/zh-CN/adr/0125-packaged-scraping-runtime.md sha256:cad60bd29c60 -->
 
-- 状态：已采纳
-- 日期：2026-10-24
-- 修订：[ADR-0043](0043-amane-sites-via-thin-bridge-subprocess.md)（决策三在桌面与 Docker 分发中的运行环境定位；源码部署仍使用数据目录的独立 venv）
+# ADR-0125: Installers carry a separate scraping runtime
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0125-packaged-scraping-runtime.md)
 
-桌面应用和 Docker 面向直接安装使用。采集来源若在运行时依赖用户的 uv、Python、Git 或开发工具 PATH，应用即使能够启动，也可能无法取得资料。桌面进程继承的 PATH 还可能不包含终端中的 Homebrew 路径。
+- Status: Accepted
+- Date: 2026-10-24
+- Revises: [ADR-0043](0043-amane-sites-via-thin-bridge-subprocess.md) (where decision 3 places the runtime environment in desktop and Docker distributions; source deployments still use the separate venv in the data directory)
 
-## 决策
+## Context
 
-1. 保留 ADR-0043 的子进程边界、来源链和独立依赖锁。Windows 与 macOS 通过主锁固定的 PyInstaller 构建独立 console 桥，Docker 在构建阶段准备独立 venv。
-2. 所有桌面应用制品均保留完整采集运行环境，包括轻量安装包和应用更新包。版本、完整 revision 与程序相对路径写入随包清单；许可证、固定版本完整对应源码和依赖许可证一起分发。
-3. 运行时优先使用匹配清单的随包环境。桌面或 Docker 的运行环境缺失、越界或不匹配时明确要求重新安装，不调用系统 uv，也不借用数据目录中的旧环境。
-4. 桥子进程清除父应用的 Python 与 PyInstaller 内部环境，独立可执行文件按 PyInstaller 的新应用语义启动。
-5. 构建自检清空 PATH，离线加载全部开放站点类。桌面制品验收同时核对运行环境自检与实际服务 API 返回的程序路径、版本和 revision；Docker 在断网容器执行对应检查。
+The desktop app and Docker are meant to be installed and used directly. If collection sources depend at runtime on the user's uv, Python, Git, or development tool PATH, the app may start but still fail to get metadata. The PATH a desktop process inherits may also lack the Homebrew paths available in a terminal.
 
-## 后果
+## Decision
 
-用户不需要准备采集依赖。安装包增加独立运行目录，构建时需要网络取得固定依赖与对应源码；来源站点的网络可达性仍由实际连接检查验证。源码部署继续按独立锁准备数据目录中的 venv，不将 amane 并入 Peach 主依赖树。
+1. Keep the subprocess boundary, source chain, and separate dependency lock of ADR-0043. Windows and macOS build a standalone console bridge with PyInstaller pinned by the main lock, and Docker prepares a separate venv during the build stage.
+2. All desktop app artifacts keep the complete collection runtime, including the lightweight installer and the app update package. The version, full revision, and the program's relative path are written into the bundled manifest; the license, the complete corresponding source for the pinned version, and dependency licenses are distributed together.
+3. At runtime, the bundled environment that matches the manifest is preferred. When the desktop or Docker runtime environment is missing, out of bounds, or doesn't match, it explicitly asks for reinstallation, without calling the system uv or borrowing an old environment from the data directory.
+4. The bridge subprocess clears the parent app's internal Python and PyInstaller environment, and the standalone executable starts with PyInstaller's new-app semantics.
+5. The build self-test clears PATH and loads all open-site classes offline. Desktop artifact acceptance checks both the runtime self-test and the program path, version, and revision returned by the actual service API; Docker runs the corresponding checks in a container with the network disconnected.
+
+## Consequences
+
+Users don't need to prepare collection dependencies. Installers gain a separate runtime directory, and building needs network access to get the pinned dependencies and corresponding source; network reachability of source sites is still verified by actual connection checks. Source deployments keep preparing the venv in the data directory from the separate lock, and amane isn't merged into Peach's main dependency tree.

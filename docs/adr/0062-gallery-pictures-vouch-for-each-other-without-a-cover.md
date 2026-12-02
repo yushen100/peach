@@ -1,43 +1,47 @@
-# ADR-0062：没有封面参照时，图库两家目录的两张照片互相作证
+<!-- translated-from: docs/zh-CN/adr/0062-gallery-pictures-vouch-for-each-other-without-a-cover.md sha256:4848c545f037 -->
 
-- 状态：已采纳
-- 日期：2026-09-24
-- 修订：[ADR-0057](0057-gallery-pictures-corroborate-each-other.md)（第三条「仍要封面」：没有封面参照时图库两家目录的照片互相作证）
-- 被修订：[ADR-0066](0066-small-gallery-pictures-vouch-and-stand-in.md)（第一条「过尺寸门槛的候选两两比」）
-- 被修订：[ADR-0104](0104-independent-gallery-avatar-evidence.md)（图库互证的适用范围）
+# ADR-0062: Without a cover reference, two photos from two gallery directories vouch for each other
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0062-gallery-pictures-vouch-for-each-other-without-a-cover.md)
 
-ADR-0056 与 0057 认人都要一张她单人作品封面上截到的脸作参照。没有参照就写「图库 N 张认不准」，
-退到封面截脸；封面上也截不出脸时什么都不装。
+- Status: Accepted
+- Date: 2026-09-24
+- Revises: [ADR-0057](0057-gallery-pictures-corroborate-each-other.md) (point 3, "a cover is still required": without a cover reference, photos from two gallery directories vouch for each other)
+- Revised by: [ADR-0066](0066-small-gallery-pictures-vouch-and-stand-in.md) (point 1, "candidates that pass the size threshold are compared pairwise")
+- Revised by: [ADR-0104](0104-independent-gallery-avatar-evidence.md) (the scope of gallery corroboration)
 
-不同目录的独立照片可以互证身份；同一照片的不同裁切不能当作独立证据。短单名命中多人时，还需要多数约束。
+## Context
 
-## 决策
+ADR-0056 and 0057 both need a face cropped from the cover of one of her solo videos as the reference for identifying her. Without a reference, the result is written as "Couldn't confirm a match among N gallery images",
+and it falls back to cropping a face from a cover; when no face can be cropped from a cover either, nothing is installed.
 
-**一、图库自证。** 一张参照都没有（没有单人封面、封面截不出脸、截出的脸提不出特征）时，
-过尺寸门槛、提得出脸的候选两两比。照图库先后，第一张满足以下两条的装上：
+Independent photos from different directories can corroborate identity; different crops of the same photo can't count as independent evidence. When a short single name matches several people, a majority constraint is also needed.
 
-- 另一个来源目录里有一张候选与它过线（`COSINE_THRESHOLD` 0.363）且低于 `NEAR_DUPLICATE`：
-  两家各存的一张不同照片。同一目录的两张、同一张照片的两份，都不算。
-- 和它过线的候选（含自己，近重复也算）在全部提得出脸的候选里过半。二十几个人的名下偶然
-  有某一位的两张，二对二十几过不了；`星野千紗` 三张里 Warashi 与 Javrave 认得，二比三，装 Warashi。
+## Decision
 
-**二、有参照照旧。** 有一张以上参照时仍按 ADR-0056、0057 判，图库自证不替代封面参照，
-只在参照缺席时补位。参照有而全都对不上的，仍是「比不出她」，退到封面截脸。
+**1. The gallery corroborates itself.** When there's no reference at all (no solo cover, no face can be cropped from the covers, or no features can be extracted from the cropped face),
+candidates that pass the size threshold and have an extractable face are compared pairwise. In gallery order, the first photo that meets both of the following is installed:
 
-**三、留证据。** 边车 `face_match` 里 `covers` 为空、`required` 记 0，`corroborated_by` 记作证那张与
-两张之间的分数，另加 `agreeing`（认得的候选数，含自己）与 `faces`（提得出脸的候选数）。
-活动页那一行的来源写「（按图库互证认定）」。
+- A candidate in another source directory passes the threshold against it (`COSINE_THRESHOLD` 0.363) and is below `NEAR_DUPLICATE`:
+  two different photos, each stored by a different directory. Two photos from the same directory, or two copies of the same photo, don't count.
+- The candidates that pass the threshold against it (including itself, and near-duplicates count) are more than half of all candidates with extractable faces. When twenty-odd people's photos sit under one name,
+  two photos of one of them by chance are two against twenty-odd and don't pass; for `星野千紗`, Warashi and Javrave agree among three photos, two out of three, so Warashi is installed.
 
-**四、判据版本。** `MATCH_RULE` 升到 3，进指纹。存量里缺图或装着封面截脸的女优按新判据各重比一次。
+**2. With a reference, nothing changes.** When there's at least one reference, the judgment still follows ADR-0056 and 0057. Gallery self-corroboration doesn't replace cover references;
+it only fills in when references are missing. When references exist but none match, it's still "None of the gallery images matched", and it falls back to cropping a face from a cover.
 
-## 后果
+**3. Keep the evidence.** In the sidecar's `face_match`, `covers` is empty and `required` is recorded as 0; `corroborated_by` records the photo that vouched and
+the score between the two, plus `agreeing` (the number of candidates that agree, including itself) and `faces` (the number of candidates with an extractable face).
+The source on that row of the activity page reads "(confirmed across the gallery)".
 
-- 两张以上不同照片彼此过线时可安装头像；只有两张而且是同一张照片的两份（余弦 ≥ 0.9）
-  仍装不上，与 ADR-0057 第二条一致。
-- 短单名命中一堆人的仍靠多数那一条挡；名字链里的短单名本来就不拿去检索（ADR-0055 第四条），
-  图库那边按 `gfriends.candidates` 的名字链找，链上若有这种别名，多数那一条是最后一道。
-- 装错的可能仍在：某家目录把别人的照片挂在她名下、另一家照抄，两张就会互证。头像选择器里
-  一点就换，边车留着两张各是哪一目录哪一张。
-- 片商资料页人像、抽帧作参照不在本 ADR 内。
+**4. Criterion version.** `MATCH_RULE` goes up to 3 and enters the fingerprint. Actresses in the backlog who are missing an image or have a face cropped from a cover installed are each compared once more under the new criterion.
+
+## Consequences
+
+- An avatar can be installed when two or more different photos pass the threshold against each other; when there are only two and they're two copies of the same photo (cosine ≥ 0.9),
+  it still can't be installed, consistent with point 2 of ADR-0057.
+- A short single name that matches a crowd of people is still blocked by the majority rule. Short single names in the name chain aren't used for lookups in the first place (point 4 of ADR-0055);
+  the gallery side searches by the name chain in `gfriends.candidates`, and if the chain contains such an alias, the majority rule is the last line of defense.
+- Wrong installs are still possible: if one directory files someone else's photo under her name and another directory copies it, the two photos will vouch for each other. In the avatar picker,
+  one click swaps it, and the sidecar keeps which directory and which photo each of the two came from.
+- Portraits from label profile pages and sampled frames as references are outside the scope of this ADR.

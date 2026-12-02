@@ -1,47 +1,51 @@
-# ADR-0057：图库两张照片可以替一张封面参照作证
+<!-- translated-from: docs/zh-CN/adr/0057-gallery-pictures-corroborate-each-other.md sha256:728e59972280 -->
 
-- 状态：已采纳
-- 日期：2026-09-24
-- 修订：[ADR-0056](0056-gallery-avatars-are-matched-by-cover-faces.md)（第二条「判据」：图库两张照片可以替一张封面参照作证）
-- 被修订：[ADR-0062](0062-gallery-pictures-vouch-for-each-other-without-a-cover.md)（第三条「仍要封面」：没有封面参照时图库两家目录的照片互相作证）
+# ADR-0057: Two gallery photos can vouch in place of a cover reference
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0057-gallery-pictures-corroborate-each-other.md)
 
-ADR-0056 要求图库候选和两张封面参照都过 SFace 阈值 0.363，才算她本人。一张参照就能过，
-等于一张认错人的封面就能让她装上别人的脸。
+- Status: Accepted
+- Date: 2026-09-24
+- Revises: [ADR-0056](0056-gallery-avatars-are-matched-by-cover-faces.md) (point 2, "criterion": two gallery photos can vouch in place of one cover reference)
+- Revised by: [ADR-0062](0062-gallery-pictures-vouch-for-each-other-without-a-cover.md) (point 3, "a cover is still required": without a cover reference, photos from two gallery directories vouch for each other)
 
-石川祐奈（实体 9107）按这条装不上。她的两张单人 FC2 封面截出的脸彼此余弦 0.005：
-4159457 那张截到的不是她，和三张图库图各只有 0.008～0.070。另一张 3347918 和 Digigra、
-Moodyz、DAS 三家的图各 0.548～0.606，三张图库图两两之间 0.591～0.663。规则因为一张截错的
-参照，把清楚的正脸挡在外面，最后退到封面截脸，装上的是一张糊图（截图清晰度 12.8）。
+## Context
 
-## 决策
+ADR-0056 requires a gallery candidate to pass the SFace threshold of 0.363 against two cover references to count as her. If one reference were enough,
+a single cover showing the wrong person could get someone else's face installed for her.
 
-**一、互证。** 没有一张候选过够参照时，再找这样一对候选：
+石川祐奈 (entity 9107) couldn't be installed under this rule. The faces cropped from her two solo FC2 covers have a cosine of 0.005 with each other:
+the one cropped from 4159457 isn't her, scoring only 0.008–0.070 against each of the three gallery images. The other, 3347918, scores 0.548–0.606 against each of the images from Digigra,
+Moodyz, and DAS, and the three gallery images score 0.591–0.663 against each other. Because of one wrongly cropped
+reference, the rule kept out a clear frontal face, finally fell back to cover face cropping, and installed a blurry image (crop sharpness 12.8).
 
-- 两张都和同一张参照过线；
-- 两张彼此也过线；
-- 两张彼此的余弦低于 `NEAR_DUPLICATE`（0.9），即它们不是同一张照片。
+## Decision
 
-找到就认定是她，按图库先后装排在前面的那一张。一张封面加上两张不同的照片三方互相认得，
-证据和「一张候选对上两张封面」同样多。两张候选都挂在她的名字链下，一张截错人的封面
-要凑出这样一对，得图库里恰好有那个人的两张照片挂在她的名下。
+**1. Corroboration.** When no candidate passes against enough references, look for a pair of candidates such that:
 
-**二、近重复不算两份。** 同一张照片在几个目录各存一份（缩放、重压、AI 放大）很常见，
-只是一份证据。2026-09-24 实测：同一张图缩到一半或三分之一再放大、按 JPEG 80 重压，
-SFace 给 0.942～0.974；石川祐奈三张不同照片两两 0.59～0.66。线取 0.9。
+- both pass against the same reference;
+- the two also pass against each other;
+- their cosine with each other is below `NEAR_DUPLICATE` (0.9), meaning they aren't the same photo.
 
-**三、仍要封面。** 没有单人封面参照时照旧不装：`ななみ` 这种单名命中的二十几张里，同一个
-别人的两张照片也会彼此过线。无封面参照的图库互证见 ADR-0062。
+If such a pair is found, it's taken as her, and the one ranked earlier in gallery order is installed. One cover plus two different photos all recognizing each other
+is as much evidence as "one candidate matching two covers". Both candidates hang under her name chain, so for a cover showing the wrong person
+to produce such a pair, the gallery would have to happen to have two photos of that other person under her name.
 
-**四、留证据。** 边车的 `face_match` 多一个 `corroborated_by`：作证那张候选的 `ref` 与
-两张之间的分数。`required` 照旧记 2，`covers` 里只有一张过线，靠 `corroborated_by` 读出
-这张是互证认定的。
+**2. Near duplicates don't count as two.** It's common for the same photo to be stored in several directories (resized, recompressed, AI-upscaled),
+which is only one piece of evidence. Measured on 2026-09-24: the same image shrunk to a half or a third and enlarged again, or recompressed at JPEG 80,
+gets 0.942–0.974 from SFace; three different photos of 石川祐奈 score 0.59–0.66 against each other. The line is set at 0.9.
 
-## 后果
+**3. A cover is still required.** Without a solo cover reference, nothing is installed, as before: among the twenty-odd hits for a single name like `ななみ`, two photos
+of the same other person will also pass against each other. Gallery corroboration without a cover reference is covered in ADR-0062.
 
-- 只读重跑 9107：装上 Digigra 那张，作证的是 Moodyz 或 DAS 中的一张。
-- 参照只有一张时第一条用不上：那时一张参照过线就已经够了（ADR-0056 第二条）。
-- 指纹多一段判据版本（`作品数:别名数:r2`，`MATCH_RULE`）。旧记号全部不再匹配，存量里缺图
-  或装着封面截脸的女优按新判据各重比一次，包括 ADR-0056 估计里「比过但没有一张过线」的 19 位。
-  以后再改认人判据，把 `MATCH_RULE` 加一即可。
+**4. Keep the evidence.** The sidecar's `face_match` gains a `corroborated_by`: the `ref` of the vouching candidate and
+the score between the two. `required` still records 2, and only one entry in `covers` passes; `corroborated_by` shows that
+this one was identified by corroboration.
+
+## Consequences
+
+- A read-only rerun for 9107: the Digigra image is installed, vouched for by either the Moodyz or the DAS image.
+- With only one reference, point 1 doesn't apply: then passing against one reference is already enough (ADR-0056 point 2).
+- The fingerprint gains a criterion version segment (`video count:alias count:r2`, `MATCH_RULE`). Old markers no longer match at all, so each actress in the backlog missing an image
+  or with a cover face crop installed is compared once more under the new criterion, including the 19 that ADR-0056 estimated as "compared, but none passed".
+  When the identification criterion changes again later, just increment `MATCH_RULE`.

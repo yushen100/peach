@@ -1,23 +1,27 @@
-# ADR-0117：公共实体事实种子随应用分发
+<!-- translated-from: docs/zh-CN/adr/0117-public-entity-seed-distribution.md sha256:da4b6abf9f7e -->
 
-- 状态：已采纳
-- 日期：2026-10-23
-- 修订：[ADR-0111](0111-private-context-and-seed-exports-stay-outside-git.md)（实体事实种子的分发位置；私有上下文、账本与媒体的边界继续适用）
+# ADR-0117: The public entity fact seed ships with the app
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0117-public-entity-seed-distribution.md)
 
-用户明确接受实体组合可能反映维护者馆藏，要求保留厂牌与事务所标识，并恢复种子更新路径。隐私清理中的账本、媒体、凭据和私有上下文约束仍然成立。
+- Status: Accepted
+- Date: 2026-10-23
+- Revises: [ADR-0111](0111-private-context-and-seed-exports-stay-outside-git.md) (distribution location of the entity fact seed; the boundaries for private context, the ledger, and media still apply)
 
-## 决策
+## Context
 
-公共实体种子保存于 `resources/seed/entities.json`，由维护者只读导出、复核、提交，随应用版本更新。每次更新使用递增版本与修订号，继承累计精确撤销。普通刮削不自动导出或推送；发布时携带已复核的包，用户无需额外下载器或维护一套私有种子。
+The user explicitly accepted that the combination of entities may reflect the maintainer's collection, and asked to keep label and agency identifiers and restore the seed update path. The constraints on the ledger, media, credentials, and private context from the privacy cleanup still hold.
 
-种子只包含既有格式允许的公开文字事实，不包含媒体、头像、封面字节、真实账本、本机路径、敏感链接或原始刮削快照。实体组合的公开属于维护者接受的分发边界，不把其他字段的保密约束一并取消。厂牌与事务所标识继续按 ADR-0026 分发并记录来源。
+## Decision
 
-运行时从源码、wheel 或 PyInstaller 共用的资源根读取种子。扫描与采集结算后自动导入，只匹配本机已有实体；保留人工与其他来源的资料归属，不创建一套维护者实体库。缺少种子的安装不能完成发行资源验收，内容损坏由格式与摘要校验拒绝。
+The public entity seed is stored in `resources/seed/entities.json`; the maintainer exports it read-only, reviews it, and commits it, and it's updated with app versions. Each update uses an increasing version and revision number and inherits the cumulative exact withdrawals. Ordinary scraping doesn't export or push it automatically; releases carry the reviewed pack, and users don't need an extra downloader or have to maintain a private seed.
 
-公共种子使用明文 JSON。所有用户均需读取时，随客户端公开解密密钥无法提供有效保密性；加密不替代第三方内容的授权。私人备份可以另用私人密钥加密，但不进入公共种子分发流程。SHA-256 用于内容完整性与版本绑定，不等同于独立数字签名；来源真实性依赖既有受信发布渠道。
+The seed only contains public text facts allowed by the existing format, and no media, avatars, cover bytes, real ledger, local paths, sensitive links, or raw scraping snapshots. Making the entity combination public is a distribution boundary the maintainer accepts, and it doesn't lift the confidentiality constraints on other fields. Label and agency identifiers keep being distributed per ADR-0026, with their sources recorded.
 
-## 后果
+At runtime, the seed is read from the resource root shared by source, wheel, and PyInstaller. It's imported automatically after scans and collection settle, and only matches entities already on the local computer; metadata ownership by people and other sources is kept, and no copy of the maintainer's entity library is created. An install missing the seed can't pass release resource acceptance, and damaged content is refused by format and digest checks.
 
-应用升级携带新版包，扫描结算消费该包；维护者仍须显式刷新、核对差异和发布。没有维护者账本的 CI 只校验、打包仓库内种子，不自行采集或导出数据。Git 历史中的公开种子按公开发布物处理，不进行隐私历史清理。
+The public seed uses plain-text JSON. When every user needs to read it, a decryption key published with the client can't provide real confidentiality, and encryption doesn't replace authorization for third-party content. Private backups can be encrypted separately with a private key, but they don't go into the public seed distribution process. SHA-256 is used for content integrity and version binding, and isn't equivalent to an independent digital signature; source authenticity relies on the existing trusted release channel.
+
+## Consequences
+
+App upgrades carry the new pack, and scan settlement consumes it; the maintainer still has to refresh explicitly, check differences, and release. CI without the maintainer's ledger only validates and packages the seed in the repository, without collecting or exporting data itself. Public seeds in Git history are treated as public release artifacts and don't get privacy history cleanup.

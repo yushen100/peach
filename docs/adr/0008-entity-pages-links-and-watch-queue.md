@@ -1,30 +1,34 @@
-# ADR-0008：实体资料页、链接来源与稍后看队列
+<!-- translated-from: docs/zh-CN/adr/0008-entity-pages-links-and-watch-queue.md sha256:3014b06b9336 -->
 
-- 状态：已采纳
-- 日期：2026-08-14
+# ADR-0008: Entity profile pages, link sources, and the Watch later queue
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0008-entity-pages-links-and-watch-queue.md)
 
-Peach 需要长期稳定的女优、厂牌、创作者和系列资料页，不能继续把每次名称点击都当成临时列表筛选。资料页需要简介、别名、官方/社交/目录链接、个人来源证据和搜索词。「稍后看」表达队列意图，不是喜欢、不喜欢或看过判断。自动 Mix 是一次临时推荐，用户保存后才成为有名称和稳定顺序的播放列表。
+- Status: Accepted
+- Date: 2026-08-14
 
-## 决策
+## Context
 
-- 规范身份继续保存在 `entity`；简介和低基数描述字段保存在 `metadata_json`。
-- `entity_link` 保存带类型的链接。官方、社交和目录链接可点击；`source_reference` 是私有来源证据：API 只向 Web 暴露标签/主机名，不暴露完整 URL。
-- `entity_search_term` 保存用户维护的发现或来源检索词。Peach 不自动搜索或下载侵权副本。
-- `watch_queue` 按 profile 隔离，和作品反馈分开。首个部署使用单用户本地默认 profile。
-- `playlist` 和 `playlist_item` 按 profile 保存名称、来源、稳定顺序和当前项。保存 Mix 复制当时的队列，不在以后重新生成；改名、增删、排序和续播都走同一事务边界。
-- 实体头像使用带来源记录的本地缓存文件。经验证的联网图片优先；代表作品的九宫格裁图只作回退。Stash 默认剪影不能作为头像来源。
-- 明确的重复厂牌由「先预览、后复核」的脚本合并。旧名称保留为别名；扁平 `asset.studio` 继续作为兼容投影。
-- Web 公共 URL 使用领域名词，不暴露内部 `entity` 表：`/performers/{name}`、`/studios/{name}`、`/creators/{name}`、`/series/{name}`。JSON 契约暂时保留 `/api/entity` 作为不绑定实现的兼容端点，直到另行拆分。
+Peach needs long-lived, stable profile pages for actresses, labels, creators, and series, instead of treating every click on a name as a temporary list filter. Profile pages need a bio, aliases, official/social/directory links, personal source evidence, and search terms. "Watch later" expresses the intent to queue something; it is not a like, dislike, or watched judgment. An automatic Mix is a one-off recommendation; it becomes a playlist with a name and a stable order only after the user saves it.
 
-## 否决方案
+## Decision
 
-- 把「稍后看」编码为 `feedback='seen'` 或其他复用过度的作品标记。
-- 在 Web 界面中直接开放私有获取/来源 URL。
-- 仅因去标点后的名称碰撞就自动合并厂牌。
-- 把 Stash 占位图或搜索结果缩略图当成高清女优头像。
+- Canonical identities stay in `entity`; the bio and low-cardinality descriptive fields are stored in `metadata_json`.
+- `entity_link` stores typed links. Official, social, and directory links are clickable; `source_reference` is private source evidence: the API only exposes the label/host name to the web page, never the full URL.
+- `entity_search_term` stores discovery or source search terms that the user maintains. Peach does not automatically search for or download infringing copies.
+- `watch_queue` is isolated per profile and kept separate from video feedback. The first deployment uses the single-user local default profile.
+- `playlist` and `playlist_item` store the name, source, stable order, and current item per profile. Saving a Mix copies the queue as it was at that moment and is not regenerated later; renaming, adding, removing, reordering, and resuming playback all go through the same transaction boundary.
+- Entity avatars use locally cached files with a recorded source. Verified online images take priority; crops from the contact sheet of a representative video are only a fallback. Stash's default silhouette can't be used as an avatar source.
+- Clear duplicate labels are merged by a "preview first, then review" script. The old name is kept as an alias; the flat `asset.studio` continues as a compatibility projection.
+- Public web URLs use domain nouns and don't expose the internal `entity` table: `/performers/{name}`, `/studios/{name}`, `/creators/{name}`, `/series/{name}`. The JSON contract keeps `/api/entity` for now as a compatibility endpoint not tied to the implementation, until it is split separately.
 
-## 影响
+## Rejected alternatives
 
-实体资料可以在不改变作品模型的前提下累积可信元数据，未来不同 profile 也能拥有独立队列和播放列表。自动 Mix 保存后不受推荐重算影响；永久删除媒体时必须同步移除播放列表条目并清空续播引用。链接和头像导入器必须记录来源并经过复核；代价是多一层审核，但避免把私人来源历史变成自动侵权获取流程或低质量图片缓存。
+- Encoding "Watch later" as `feedback='seen'` or another overloaded video marker.
+- Exposing private retrieval/source URLs directly in the web interface.
+- Merging labels automatically just because their names collide after punctuation is removed.
+- Treating Stash placeholder images or search result thumbnails as high-resolution actress avatars.
+
+## Impact
+
+Entity profiles can accumulate trustworthy metadata without changing the video model, and different profiles can have their own queues and playlists in the future. A saved automatic Mix isn't affected when recommendations are recalculated; when media is permanently deleted, its playlist entries must be removed and resume-playback references cleared at the same time. Link and avatar importers must record their sources and go through review; the cost is an extra layer of review, but it keeps private source history from turning into an automatic infringing retrieval flow or a cache of low-quality images.

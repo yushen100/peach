@@ -2,202 +2,206 @@
 kind: howto
 ---
 
-# 开发上手
+<!-- translated-from: docs/zh-CN/dev/DEVELOPING.md sha256:50ca258f027d -->
 
-这份文档带第一次改 Peach 代码的人走一遍：准备工具、在本机跑起来、改后端或前端时要守的规则、跑测试、提交并开 PR。每一步给出命令和预期结果，细节链接到专门的文档。怎么开 issue、PR 评审看什么见 [参与 Peach](../../CONTRIBUTING.zh-CN.md)；文中的项目术语见 [术语表](GLOSSARY.md)。
+# Getting started with development
 
-不用 AI 智能体也能照这份文档完成一次贡献。[`AGENTS.md`](../../AGENTS.md) 和 `.claude/skills/` 是写给智能体的工作约定，用法见最后一节。
+**English** · [简体中文](../zh-CN/dev/DEVELOPING.md)
 
-## 准备
+This guide walks you through your first change to the Peach code: preparing tools, running Peach locally, the rules to follow when you change the backend or frontend, running tests, and committing and opening a PR. Each step gives the commands and expected results, and links to dedicated documents for details. For how to open an issue and what PR review looks at, see [Contributing to Peach](../../CONTRIBUTING.md). For the project terms used here, see the [Glossary](GLOSSARY.md).
 
-| 工具 | 要求 | 说明 |
+You can complete a contribution with this guide without an AI agent. [`AGENTS.md`](../../AGENTS.md) and `.claude/skills/` are working conventions written for agents; the last section explains how to use them.
+
+## Prerequisites
+
+| Tool | Requirement | Notes |
 | --- | --- | --- |
-| Git | 任意现行版本 | 提交用你自己的 `user.name` 与 `user.email` |
-| [uv](https://docs.astral.sh/uv/getting-started/installation/) | 不低于 `pyproject.toml` 里 `[tool.uv] required-version` 的下限 | 管理 Python 解释器、虚拟环境与锁文件 |
-| Python | 3.14（`.python-version` 固定） | 不用单独装，uv 会自动下载 |
-| Node.js | 24 或更高（`frontend/package.json` 的 `engines`） | 只在改前端或跑前端测试时需要；运行 Peach 本身不需要 |
-| FFmpeg | 可选 | 生成预览、转码、演示数据和浏览器测试会用到；查找顺序见 [配置参考](../deploy/CONFIGURATION.md) |
-| Google Chrome | 可选 | 浏览器测试使用；本机缺少时这些用例显式跳过，CI 里会判失败 |
+| Git | Any current version | Commit with your own `user.name` and `user.email` |
+| [uv](https://docs.astral.sh/uv/getting-started/installation/) | At least the lower bound of `[tool.uv] required-version` in `pyproject.toml` | Manages the Python interpreter, virtual environment, and lock file |
+| Python | 3.14 (pinned by `.python-version`) | You don't need to install it separately; uv downloads it automatically |
+| Node.js | 24 or later (`engines` in `frontend/package.json`) | Needed only to change the frontend or run frontend tests; running Peach itself doesn't need it |
+| FFmpeg | Optional | Used for previews, transcoding, demo data, and browser tests; for the lookup order, see [Configuration reference](../deploy/CONFIGURATION.md) |
+| Google Chrome | Optional | Used by browser tests; when it's missing locally, these tests are explicitly skipped, but CI treats that as a failure |
 
-Windows 上的命令在 PowerShell 7 里执行，macOS 与 Linux 在 zsh 或 bash 里执行。下文命令都在仓库根目录执行。
+On Windows, run commands in PowerShell 7; on macOS and Linux, run them in zsh or bash. Run all commands below from the repository root.
 
-## 第一次跑起来
+## Run Peach for the first time
 
-使用者从源码安装的完整步骤见 [从源码运行](../deploy/INSTALL_SOURCE.md)。开发时走下面这条最短路径，并且用一个单独的数据目录，避免碰到你自己正在用的 Peach 数据。
+For the full steps users follow to install from source, see [Run from source](../deploy/INSTALL_SOURCE.md). For development, take the shortest path below and use a separate data directory so you don't touch the Peach data you use day to day.
 
-1. 克隆仓库并进入目录（贡献者通常克隆自己的 fork）：
+1. Clone the repository and go to its folder (contributors usually clone their own fork):
 
    ```text
    git clone https://github.com/peach-mitao/peach.git peach-app
    cd peach-app
    ```
 
-2. 安装全部 Python 依赖，包括开发与测试用的可选依赖：
+2. Install all Python dependencies, including the optional development and test dependencies:
 
    ```text
    uv sync --locked --all-extras
    ```
 
-   预期：仓库根目录出现 `.venv/`。`--locked` 会拒绝过期的锁文件；不要用 `uv pip install` 维护项目依赖。
+   Expected: `.venv/` appears in the repository root. `--locked` refuses an outdated lock file. Don't use `uv pip install` to maintain project dependencies.
 
-3. 安装前端依赖（只改后端也建议装，前端测试会用到）：
+3. Install the frontend dependencies (recommended even if you only change the backend, because frontend tests use them):
 
    ```text
    npm --prefix frontend ci
    ```
 
-   预期：出现 `frontend/node_modules/`。
+   Expected: `frontend/node_modules/` appears.
 
-4. 指定一个单独的开发数据目录。Peach 按「环境变量 `PEACH_DATA_ROOT` → 项目目录旁边的 `peach-data/`」的顺序找数据目录，设置环境变量后就不会用到别处的数据：
+4. Set a separate development data directory. Peach looks for the data directory in this order: the `PEACH_DATA_ROOT` environment variable, then `peach-data/` next to the project folder. After you set the environment variable, Peach doesn't use data from anywhere else:
 
    ```powershell
-   $env:PEACH_DATA_ROOT = "$HOME\peach-dev-data"   # Windows（只对当前终端有效）
+   $env:PEACH_DATA_ROOT = "$HOME\peach-dev-data"   # Windows (applies to the current terminal only)
    ```
 
    ```sh
    export PEACH_DATA_ROOT="$HOME/peach-dev-data"   # macOS / Linux
    ```
 
-5. 准备几段测试用的视频。手上没有时，用演示数据生成器写一个虚构的小馆藏（只写目标目录，不碰任何数据库；`synthetic` 模式不联网，需要 FFmpeg）：
+5. Prepare a few videos for testing. If you don't have any, use the demo data generator to write a small fictional collection (it writes only to the target folder and doesn't touch any database; `synthetic` mode doesn't go online and needs FFmpeg):
 
    ```powershell
    & .\.venv\Scripts\python.exe -X utf8 scripts\demo_dataset.py --output "$HOME\peach-dev-media" --count 12 --art synthetic
    ```
 
-   macOS / Linux 把解释器换成 `./.venv/bin/python`，路径分隔符换成 `/`。
+   On macOS / Linux, change the interpreter to `./.venv/bin/python` and the path separator to `/`.
 
-6. 初始化数据目录。问答里媒体目录填上一步的目录，访问范围选「只有这台电脑」，其余直接回车：
+6. Initialize the data directory. In the prompts, enter the folder from the previous step as the media folder, choose "This device only" for access, and press Enter for the rest:
 
    ```powershell
-   & .\.venv\Scripts\peach.exe init        # macOS / Linux：./.venv/bin/peach init
+   & .\.venv\Scripts\peach.exe init        # macOS / Linux: ./.venv/bin/peach init
    ```
 
-   预期：数据目录里生成 `config.toml` 和数据库；答「现在扫描」后打印扫描摘要。
+   Expected: `config.toml` and the database are created in the data directory. If you answer yes to scanning now, a scan summary is printed.
 
-7. 启动服务：
+7. Start the service:
 
    ```powershell
    & .\.venv\Scripts\peach.exe serve --host 127.0.0.1 --port 8900 --no-auth
    ```
 
-   `--no-auth` 只在监听本机回环地址时可用，作用是本机开发时跳过登录页，不读也不改口令文件。
+   `--no-auth` works only when Peach listens on the loopback address. It skips the sign-in page during local development and doesn't read or change the password file.
 
-8. 浏览器打开 `http://127.0.0.1:8900/`，应能看到馆藏首页。`http://127.0.0.1:8900/healthz` 返回服务状态，其中 `configured` 为 `true` 表示读到了设置文件。
+8. Open `http://127.0.0.1:8900/` in a browser. You should see the collection home page. `http://127.0.0.1:8900/healthz` returns the service status; `configured` set to `true` means the settings file was read.
 
-日常使用的托盘、HTTPS 和局域网访问见 [从源码运行](../deploy/INSTALL_SOURCE.md) 与 [网络访问](../deploy/NETWORK_ACCESS.md)，开发时不需要。
+For the tray, HTTPS, and LAN access used day to day, see [Run from source](../deploy/INSTALL_SOURCE.md) and [Network access](../deploy/NETWORK_ACCESS.md). You don't need them for development.
 
-## 改后端：数据规则
+## Change the backend: data rules
 
-后端源码在 `src/peach/`，按能力找文件见 [代码导航](CODEBASE_MAP.md)，检索方法见 [开发检索指南](CODE_SEARCH.md)，整体结构见 [总体架构](ARCHITECTURE.md)。下面这些规则由测试或评审把关，违反了会造成难以恢复的数据问题。
+The backend source is in `src/peach/`. To find files by capability, see the [Codebase map](CODEBASE_MAP.md); for search techniques, see the [Code search guide](CODE_SEARCH.md); for the overall structure, see [Architecture](ARCHITECTURE.md). The following rules are enforced by tests or review. Breaking them causes data problems that are hard to recover from.
 
-**媒体路径**
+**Media paths**
 
-- 数据库里媒体文件的路径（`asset.path`）一律保持 Windows 形态。macOS 与 Linux 读取时由 [`src/peach/platform.py`](../../src/peach/platform.py) 按设置里的路径映射转换，映射写法见 [配置参考](../deploy/CONFIGURATION.md)。
-- 不要把这列改写成 POSIX 路径，也不要从 macOS 一侧写入它。
+- Paths of media files in the database (`asset.path`) always stay in Windows form. On macOS and Linux, [`src/peach/platform.py`](../../src/peach/platform.py) converts them on read according to the path mapping in the settings. For how to write the mapping, see [Configuration reference](../deploy/CONFIGURATION.md).
+- Don't rewrite this column as POSIX paths, and don't write it from the macOS side.
 
-**资料写入**
+**Writing metadata**
 
-- 作品的[真相字段](GLOSSARY.md)（`catalog_title`、`original_title`、`release_date`、`studio`、`series`、`creator`、`code`）只经 `peach.field_owners.write_owned_fields` 写入，并用归属串署名：`user:manual`、`review:<来源>`、`auto:<来源>`、`scan:filename`、`script:<脚本名>`。自己拼 `UPDATE asset SET …` 会绕过覆盖规则，让自动写入悄悄改掉用户的判断。
-- 自动写入只在三个条件同时成立时进行：代码判据给出确定结论、只填空不覆盖人的判断、能按来源或批次整批撤回。依据见 [ADR-0052](../adr/0052-entity-results-land-when-evidence-is-sufficient.md)。
-- LLM 输出、打分、多个候选和来源之间的冲突只产生[候选](GLOSSARY.md)，经人复核后才算确认；代码不能把它们自动标成 `approved`。
-- 合并人物、厂牌等[实体](GLOSSARY.md)走 `peach.entities.merge_entity`，不要另写合并逻辑；合并不可逆。
-- 物理删除顺序固定：先删媒体文件，再删数据库行。删不掉的文件整条跳过，并报告给界面。实现见 `peach.web_batch` 的 `stage_purge` 与 `commit_purge`。
+- A video's [source-of-truth fields](GLOSSARY.md) (`catalog_title`, `original_title`, `release_date`, `studio`, `series`, `creator`, `code`) are written only through `peach.field_owners.write_owned_fields`, signed with an owner string: `user:manual`, `review:<source>`, `auto:<source>`, `scan:filename`, `script:<script name>`. Building your own `UPDATE asset SET …` bypasses the overwrite rules and lets automatic writes silently change the user's decisions.
+- Automatic writes happen only when all three conditions hold: a code-level rule gives a definite conclusion, the write only fills empty fields and doesn't overwrite a human decision, and the write can be rolled back as a whole by source or batch. For the rationale, see [ADR-0052](../adr/0052-entity-results-land-when-evidence-is-sufficient.md).
+- LLM output, scores, multiple candidates, and conflicts between sources only produce [candidates](GLOSSARY.md), which count as confirmed only after human review. Code must not mark them `approved` automatically.
+- To merge [entities](GLOSSARY.md) such as people and labels, use `peach.entities.merge_entity`; don't write separate merge logic. Merges are irreversible.
+- Physical deletion follows a fixed order: delete the media file first, then the database row. If a file can't be deleted, skip the whole entry and report it to the interface. The implementation is `stage_purge` and `commit_purge` in `peach.web_batch`.
 
-**数据库迁移**
+**Database migrations**
 
-- 迁移文件在 `migrations/`，按四位编号命名。已经应用过的迁移文件不能修改（会造成校验和不一致），任何后续变化都新增一个编号。
-- 改了迁移就跑全量测试（见下文「测试」）。
+- Migration files are in `migrations/`, named with four-digit numbers. Don't modify a migration file that has already been applied (it causes a checksum mismatch); every later change gets a new number.
+- If you change migrations, run the full test suite (see "Testing" below).
 
-**脚本与测试数据**
+**Scripts and test data**
 
-- `scripts/` 下的运维脚本被导入时不能产生文件、网络或数据库副作用。会写数据的脚本默认只预览，显式加 `--apply` 才写入，并先备份。
-- 测试只用临时数据库和临时媒体目录，不读写任何真实数据。临时目录先 `.resolve()` 再交给被测代码和断言，避免路径别名造成假差异。
+- Operations scripts under `scripts/` must not have file, network, or database side effects when imported. Scripts that write data only preview by default, write only when you explicitly add `--apply`, and back up first.
+- Tests use only temporary databases and temporary media folders, and never read or write real data. Call `.resolve()` on temporary directories before passing them to the code under test and to assertions, so path aliases don't cause false differences.
 
-升级后要对已有数据做一次性处理时，复用已有的升级补修机制，入口见 [代码导航](CODEBASE_MAP.md#后台任务与升级补修)；生效范围的要求见下文「修复对老用户的生效范围」。新增外部依赖前先读 [依赖政策](DEPENDENCY_POLICY.md)：优先复用现有实现，依赖精确固定版本。
+When an upgrade needs a one-time pass over existing data, reuse the existing upgrade repair mechanism; for the entry point, see the [Codebase map](CODEBASE_MAP.md#background-tasks-and-upgrade-repairs). For scope requirements, see "How fixes reach existing users" below. Before adding an external dependency, read the [Dependency policy](DEPENDENCY_POLICY.md): prefer reusing existing implementations, and pin dependencies to exact versions.
 
-## 改前端
+## Change the frontend
 
-前端源码在 `frontend/`，构建产物写到 `web/dist/` 并提交进 Git，因为 Python 服务和安装包直接读取它。
+The frontend source is in `frontend/`. Build output goes to `web/dist/` and is committed to Git, because the Python service and the installers read it directly.
 
 ```text
-npm --prefix frontend ci          # 首次或改了依赖之后
-npm --prefix frontend run dev     # 监视源码，存盘后重建 web/dist
-npm --prefix frontend run build   # 出一次正式产物，提交前必须跑
+npm --prefix frontend ci          # The first time, or after dependencies change
+npm --prefix frontend run dev     # Watch the source and rebuild web/dist on save
+npm --prefix frontend run build   # Produce a release build; required before committing
 ```
 
-没有单独的开发服务器：页面照常从 Peach 自己的端口打开，改完刷新即可看到效果。
+There's no separate development server: open pages from Peach's own port as usual, and refresh after a change to see the result.
 
-- 改了 `frontend/src` 就重新构建，把 `web/dist/` 和对应源码放在同一个提交里。CI 会重新构建并比对，不一致就失败。
-- Node 脚本与测试写成 `.ts`（前端源码另有 `.tsx` 与少量 `.js`），由 Node 24 直接运行；不新建 `.mjs`、`.cjs`，测试会拦下。本地模块按完整文件名导入，例如 `'../scripts/copy-check.ts'`。
-- 数据库里的资料不能插值进 inline JavaScript 事件属性：名称里的撇号会直接造成语法错误。
-- 调接口时先检查 HTTP 状态再读 JSON。写接口在只读冲突时返回 `409` 和错误 JSON，当成成功处理会让页面静默丢掉用户的操作。
-- 新增路由要登记进 `frontend/e2e/smoke.test.ts` 的 `ROUTES`，写明页面主体。
+- When you change `frontend/src`, rebuild and put `web/dist/` in the same commit as the matching source. CI rebuilds and compares; a mismatch fails.
+- Write Node scripts and tests as `.ts` (the frontend source also has `.tsx` and a few `.js` files); Node 24 runs them directly. Don't create new `.mjs` or `.cjs` files; tests block them. Import local modules by full file name, for example `'../scripts/copy-check.ts'`.
+- Don't interpolate database metadata into inline JavaScript event attributes: an apostrophe in a name causes a syntax error.
+- When calling an API, check the HTTP status before reading JSON. Write endpoints return `409` and an error JSON on a read-only conflict; treating that as success makes the page silently drop the user's action.
+- Register new routes in `ROUTES` in `frontend/e2e/smoke.test.ts`, with the page's main element.
 
-目录结构、挂载方式与新增页面的步骤见 [前端](FRONTEND.md)；控件选择与视觉规则见 [组件契约](UI_COMPONENT_CONTRACTS.md) 和 [设计准则](DESIGN_GUIDELINES.md)。
+For the folder structure, how the frontend is mounted, and the steps to add a page, see [Frontend](FRONTEND.md). For control choice and visual rules, see [Component contracts](UI_COMPONENT_CONTRACTS.md) and [Design guidelines](DESIGN_GUIDELINES.md).
 
-## 界面文字
+## Interface text
 
-界面上的文字写进 `resources/locales/<语言>/<命名空间>.json`，代码用 `t()` 取，同一个 PR 里写中文和英文，英文术语按 `resources/locales/glossary/en.tbx`。`frontend/src` 里写死的中文会被 `frontend/test/i18n.test.ts` 拦下；确实不是界面文案的中文（例如和服务端值比较），在同一行或上一行写 `// i18n-exempt: 理由`。完整做法见 [界面文字与翻译](I18N.md)，措辞规则见 [文档与界面文案](WRITING.md#界面文字)。
+Put interface text in `resources/locales/<language>/<namespace>.json` and read it in code with `t()`. Write the Chinese and English in the same PR, with English terms following `resources/locales/glossary/en.tbx`. Hard-coded Chinese in `frontend/src` is caught by `frontend/test/i18n.test.ts`. For Chinese that genuinely isn't interface copy (for example, a comparison with a server value), write `// i18n-exempt: <reason>` on the same line or the line above. For the full workflow, see [Interface text and translation](I18N.md); for wording rules, see [Documentation and interface copy](WRITING.md#interface-text).
 
-## 测试
+## Testing
 
-每个平台只有一个测试入口，自己拼的命令拿不到有效的测试记录：
+Each platform has exactly one test entry point. Commands you build yourself don't produce a valid test record:
 
 ```powershell
-& .\scripts\test.ps1                 # Windows：按改动的文件自动选范围
-& .\scripts\test.ps1 -Scope full     # Windows：全量
+& .\scripts\test.ps1                 # Windows: choose the scope from changed files
+& .\scripts\test.ps1 -Scope full     # Windows: full suite
 ```
 
 ```sh
-./scripts/test.sh                    # macOS / Linux：按改动的文件自动选范围
-./scripts/test.sh full               # macOS / Linux：全量
+./scripts/test.sh                    # macOS / Linux: choose the scope from changed files
+./scripts/test.sh full               # macOS / Linux: full suite
 ```
 
-预期：输出最后一行固定是 `Peach test exit: <退出码>`，`0` 为通过。
+Expected: the last line of output is always `Peach test exit: <exit code>`; `0` means passed.
 
-- 跨多个范围、改数据库迁移、改共享测试设施、改依赖或大面积改动时跑全量；其余用默认的自动选范围。
-- 在普通克隆里，入口只检查依赖是否与锁文件一致，不替你安装。缺包时以 `3` 退出，按提示重新执行「第一次跑起来」的第 2、3 步。
-- 修缺陷先写一条会失败的用例，看它失败了再修。
+- Run the full suite when a change spans several scopes, changes database migrations, changes shared test infrastructure, changes dependencies, or touches a large area. Otherwise, use the default automatic scope.
+- In an ordinary clone, the entry point only checks that dependencies match the lock file; it doesn't install them for you. If packages are missing, it exits with `3`; follow the prompt and repeat steps 2 and 3 of "Run Peach for the first time".
+- To fix a defect, first write a test that fails, watch it fail, then fix.
 
-测试范围清单、定向调试、该写什么测试见 [测试](TESTING.md)。
+For the list of test scopes, targeted debugging, and what tests to write, see [Testing](TESTING.md).
 
-## 提交与 PR
+## Commits and PRs
 
-1. 逐个文件暂存，再核对暂存区：
+1. Stage files one by one, then check the staging area:
 
    ```text
-   git add -- <文件1> <文件2>
+   git add -- <file1> <file2>
    git diff --cached --name-status
    ```
 
-   不用 `git add .`、`git add -A`、目录路径或通配符。
+   Don't use `git add .`, `git add -A`, directory paths, or wildcards.
 
-2. 提交主题写成 `type(scope): 中文描述`，例如 `fix(web): 修正列表滚动`；类型清单以 [`scripts/commit_subject.py`](../../scripts/commit_subject.py) 为准。
+2. Write the commit subject as `type(scope): <description in Chinese>`, for example `fix(web): 修正列表滚动`. [`scripts/commit_subject.py`](../../scripts/commit_subject.py) is the authoritative list of types.
 
-3. 一个提交只做一件能单独描述的事。实现和它的测试放在同一个提交；`web/dist/` 和对应的前端源码放在同一个提交。
+3. Each commit does one thing that can be described on its own. Put an implementation and its tests in the same commit, and `web/dist/` in the same commit as the matching frontend source.
 
-4. 改了使用者能感知的行为时，在同一个 PR 里给 `CHANGELOG.md` 的「Unreleased」段加一行，写法见 [参与 Peach](../../CONTRIBUTING.zh-CN.md#提交说明与变更日志)。
+4. When you change behavior that users notice, add a line to the "Unreleased" section of `CHANGELOG.md` in the same PR. For how to write it, see [Contributing to Peach](../../CONTRIBUTING.md#commit-messages-and-changelog).
 
-5. 推送到你的 fork 并开 PR，按 PR 模板逐节填写：改动内容、性质与行为边界、关联 issue（用 `Refs #编号`，不用 `Fixes`）、测试结果、AI 参与和影响面表。影响面表每行的含义见 [参与 Peach](../../CONTRIBUTING.zh-CN.md#影响面表怎么填)。
+5. Push to your fork and open a PR. Fill in the PR template section by section: what changed, nature and behavior boundaries, related issues (use `Refs #<number>`, not `Fixes`), test results, AI involvement, and the affected surfaces table. For what each row of the affected surfaces table means, see [Contributing to Peach](../../CONTRIBUTING.md#filling-in-the-affected-surfaces-table).
 
-来自 fork 的 PR 里，提交作者不能是维护者的身份，CI 会拒收并给出重写命令。
+In a PR from a fork, commit authors must not use the maintainer's identity; CI rejects such commits and gives you the commands to rewrite them.
 
-## 修复对老用户的生效范围
+## How fixes reach existing users
 
-修一个缺陷时，除了让新数据正确，还要说清已经升级的老用户能不能自动修好。在 PR 的「性质与行为边界」里写明：
+When you fix a defect, besides making new data correct, state whether users who have already upgraded get the fix automatically. Write this in the "Nature and behavior boundaries" section of the PR:
 
-- **替换代码或资源、刷新或重启后就生效的修复**：跑对应的行为测试即可，不需要额外的迁移或新装、升级两条路径的检查。
-- **已有数据、配置、断点、缓存或派生产物需要转换、补修、作废或重算的修复**：复用升级补修机制，用临时的旧样本验证；保留用户手工填的资料和个人记录。写明有问题的数据在哪、由哪项升级补修处理、能否不经人工复核自动修好。只拦住新数据不算修完，跳过几个版本升级的用户也要能修好。
-- **刮削解析、匹配或文字处理的修复**：核对旧的来源快照。旧结果会挡住修复时，在升级补修里按受影响的来源和规则定向作废，不清空正常缓存，并确认用户仍能重新采集。
-- **安装器、依赖分发、数据目录或升级方式的变化**：验证对应的安装包或镜像；源码和单元测试不能代替制品验收。
+- **Fixes that take effect once code or resources are replaced, or after a refresh or restart**: run the matching behavior tests. You don't need an extra migration or separate checks for the fresh-install and upgrade paths.
+- **Fixes where existing data, configuration, checkpoints, caches, or derived output need converting, repairing, invalidating, or recomputing**: reuse the upgrade repair mechanism, and verify with a temporary old sample. Keep metadata the user entered by hand and personal records. State where the bad data is, which upgrade repair handles it, and whether it's fixed automatically without manual review. Only blocking new bad data doesn't count as done; users who upgrade across several versions must also get the fix.
+- **Fixes to scraping parsers, matching, or text processing**: check old source snapshots. When old results would block the fix, invalidate them in the upgrade repair, targeted by the affected sources and rules. Don't clear normal caches, and confirm that users can still fetch metadata again.
+- **Changes to the installer, dependency distribution, data directory, or upgrade method**: verify the matching installer or image. Source code and unit tests don't replace acceptance of the built artifacts.
 
-## 用 AI 智能体开发
+## Developing with AI agents
 
-这一节可选。[`AGENTS.md`](../../AGENTS.md) 与 `.claude/skills/` 是给 AI 智能体的工作约定：授权边界、按任务读取的技能、交付格式。Claude Code 另读 [`CLAUDE.md`](../../CLAUDE.md)。你让智能体按它们工作时：
+This section is optional. [`AGENTS.md`](../../AGENTS.md) and `.claude/skills/` are working conventions for AI agents: authorization boundaries, skills read per task, and delivery format. Claude Code also reads [`CLAUDE.md`](../../CLAUDE.md). When you have an agent work by them:
 
-- 文中的「我／用户」、[数据库](GLOSSARY.md)、生产和[主检出](GLOSSARY.md)都指你自己的环境。
-- 代码任务在隔离的[工作树](GLOSSARY.md)里做：`scripts/agent_worktree.py create --agent <智能体> --task <任务>` 创建，`preflight`、`ready` 自查，`integrate --branch <分支>` 合入。你的 `integrate` 只合进你自己的 master，进上游仍要开 PR。
-- 走这套流程时，提交会经过署名检查，要求写明智能体工具与模型：`Co-Authored-By: 工具 (模型) <厂商 noreply 地址>`，块内不空行，块前空一行。
-- 所用工具不在 [`scripts/co_author.py`](../../scripts/co_author.py) 的 `VENDORS` 名单里时，先单独提交一次登记（工具名加厂商公开的 noreply 地址，不用个人邮箱），并在 PR 里说明。
+- "I / the user", the [database](GLOSSARY.md), production, and the [main checkout](GLOSSARY.md) in those files all refer to your own environment.
+- Do code tasks in an isolated [worktree](GLOSSARY.md): create one with `scripts/agent_worktree.py create --agent <agent> --task <task>`, self-check with `preflight` and `ready`, and merge with `integrate --branch <branch>`. Your `integrate` merges only into your own master; getting changes upstream still requires a PR.
+- When you use this workflow, commits go through an attribution check that requires the agent tool and model: `Co-Authored-By: <tool> (<model>) <vendor noreply address>`, with no blank lines inside the block and one blank line before it.
+- If the tool you use isn't in the `VENDORS` list in [`scripts/co_author.py`](../../scripts/co_author.py), first make a separate commit that registers it (the tool name plus the vendor's public noreply address, not a personal email), and mention it in the PR.
 
-直接用 Git 提交、不走工作树流程时，不需要加 AI 署名，只在 PR 的「AI 参与」一节说明。
+When you commit directly with Git without the worktree workflow, you don't need an AI attribution; just describe it in the "AI involvement" section of the PR.

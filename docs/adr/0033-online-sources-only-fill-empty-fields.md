@@ -1,46 +1,50 @@
-# ADR-0033：联网来源只补账本没有值的字段
+<!-- translated-from: docs/zh-CN/adr/0033-online-sources-only-fill-empty-fields.md sha256:3f369fdd31d2 -->
 
-- 状态：已采纳
-- 日期：2026-09-15
-- 被修订：[ADR-0035](0035-javbus-is-a-fallback-and-official-replaces.md)（「联网来源只补空」：只剩官方来源时直接替换账本现值）
+# ADR-0033: Online sources only fill fields that have no value in the ledger
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0033-online-sources-only-fill-empty-fields.md)
 
-采集可能只缺少某个字段，却取得完整资料。候选生成若不检查现值，会同时产生同值、不同语言写法和真正补空的候选，让无需判断的重复项进入复核队列。
+- Status: Accepted
+- Date: 2026-09-15
+- Revised by: [ADR-0035](0035-javbus-is-a-fallback-and-official-replaces.md) ("online sources only fill empty fields": when only official sources remain, they replace the current ledger value directly)
 
-ADR-0029 已经为本地 NFO 判过同一件事：英文机翻与日文原题的差异是写法，不是事实分歧。
-那条规则只覆盖 NFO 给出的字段，账本自己已有的值不在其内。
+## Context
 
-## 决策
+Scraping may be missing only one field but still get the full record. If candidate generation doesn't check the current value, it produces candidates with the same value, candidates that differ only in language or spelling, and candidates that genuinely fill an empty field, all at once, and duplicates that need no judgment end up in the review queue.
 
-**一、账本已有值的字段，联网来源不再产生候选。** 联网来源只补空字段，与 ADR-0029 给
-本地 NFO 定的边界一致。
+ADR-0029 already decided the same question for local NFO files: the difference between an English machine translation and the original Japanese title is wording, not a factual disagreement.
+That rule only covers fields the NFO provides; values the ledger already has fall outside it.
 
-**二、演员与标签按账本里的关联判空。** 这两个字段不在 `asset` 表上，取行时从
-`asset_entity`、`asset_tag` 一并读出来，避免已有规范关系被误判为空。
+## Decision
 
-**三、取值与现值相同的候选一律不进队列，本地 NFO 也一样。** 值相同时没有可判断的内容。
+**1. Online sources no longer produce candidates for fields that already have a value in the ledger.** Online sources only fill empty fields, consistent with the boundary ADR-0029
+set for local NFO files.
 
-要把已有值换成来源的写法，仍走详情页手动编辑，或先清空该字段再采集。
+**2. Performers and tags are judged empty by their associations in the ledger.** These two fields aren't on the `asset` table; when a row is fetched, they're read from
+`asset_entity` and `asset_tag` at the same time, so existing canonical relationships aren't mistaken for empty.
 
-## 理由
+**3. Candidates whose value equals the current value never enter the queue, local NFO files included.** When the values are the same, there's nothing to judge.
 
-- 复核的价值在于人替机器判断分歧。同值题与写法题只消耗注意力，还把真正要判断的几十条
-  淹在几千条里。
-- 判据放在候选生成这一步，而不是复核页的过滤器：不生成就不会写进 CSV，也不会被自动落库
-  的路径看见，一处管住全部下游。
-- 账本已有值的来路（旧导入、扫描、用户编辑）在这里不需要区分。单人自托管的库里，用户要
-  改哪个字段自己知道，清空再采集比维护一套「谁能顶掉谁」的分级简单得多。
+To replace an existing value with a source's wording, still edit it manually on the details page, or clear the field first and then scrape again.
 
-## 被否决的方案
+## Rationale
 
-- **只过滤判定为英文的候选。** 语言判定要维护一套阈值，而且解决不了同值候选。
-- **只在复核页隐藏。** 候选照样写进 CSV 与自动落库路径，问题只是看不见。
-- **按字段归属决定要不要出候选（无主字段才出）。** 缺少历史归属的非空字段仍会产生候选，不能解决重复复核。
+- The value of review lies in a person judging disagreements in place of the machine. Same-value and wording questions only use up attention, and they bury the few dozen items that really need judging
+  among thousands.
+- The criterion sits at the candidate generation step rather than in a review page filter: what isn't generated isn't written to the CSV and isn't seen by the automatic landing
+  path, so one place controls everything downstream.
+- Where a value already in the ledger came from (an old import, a scan, a user edit) doesn't need to be distinguished here. In a single-user self-hosted library, the user knows which field
+  they want to change, and clearing it and scraping again is far simpler than maintaining a "who can override whom" ranking.
 
-## 后果
+## Rejected alternatives
 
-- 采集只为空字段产生候选。
-- 每部片都问一次 r18 的行为跟着消失：演员和标签齐全的片不再触发联网请求。
-- 已经写错的值不会再由采集提出更正，要用户自己清空字段或在详情页改。
-- ADR-0018/0025 的自动落库与分歧判定不变，只是进入它们的候选少了。
+- **Only filter candidates judged to be English.** Language detection needs its own set of thresholds, and it doesn't solve same-value candidates.
+- **Only hide them on the review page.** Candidates are still written to the CSV and the automatic landing path; the problem is just hidden.
+- **Decide whether to produce candidates by field ownership (only for unowned fields).** Non-empty fields without historical ownership still produce candidates, so duplicate review isn't solved.
+
+## Consequences
+
+- Scraping only produces candidates for empty fields.
+- The behavior of asking r18 once for every video goes away with it: videos with complete performers and tags no longer trigger online requests.
+- Values that were already written wrongly won't get corrections proposed by scraping anymore; the user has to clear the field or change it on the details page.
+- The automatic landing and disagreement rules of ADR-0018/0025 are unchanged; only fewer candidates reach them.

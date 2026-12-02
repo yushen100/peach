@@ -1,54 +1,58 @@
-# ADR-0088：实体合并留墓碑，旧 id 按墓碑跳到现在那一条
+<!-- translated-from: docs/zh-CN/adr/0088-entity-merge-leaves-a-redirect.md sha256:c642a45c43eb -->
 
-- 状态：已采纳
-- 日期：2026-10-01
-- 相关：ADR-0005、ADR-0052、ADR-0064、ADR-0067
+# ADR-0088: Entity merges leave a tombstone, and old ids redirect through it to the current entry
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0088-entity-merge-leaves-a-redirect.md)
 
-`entities.merge_entity` 把 source 的作品、别名与引用搬到 target 后删掉 source。账本之外还有按实体
-id 记下的东西：头像文件 `<kind>-<id>.img`、复核 CSV 的 `entity_id` 列、页面与书签里的
-`/entity-image?id=`。source 一删，这些旧 id 什么都解析不到，孤立头像就是这个症状。账本内部也漏搬了
-三处：`follow_source.entity_id`、`feed_source.entity_id` 与 `feed_discovery_entity`。
+- Status: Accepted
+- Date: 2026-10-01
+- Related: ADR-0005, ADR-0052, ADR-0064, ADR-0067
 
-SakuraMedia 在被并实体上留 `merged_into` 指针，旧 id 照样能找到新实体。
+## Context
 
-## 决策
+`entities.merge_entity` moves the source's videos, aliases, and references to the target, then deletes the source. Outside the ledger there are also things recorded by entity
+id: avatar files `<kind>-<id>.img`, the `entity_id` column in review CSVs, and `/entity-image?id=` in pages and bookmarks.
+Once the source is deleted, these old ids resolve to nothing, and orphaned avatars are the symptom. Inside the ledger, three places were also missed during the move:
+`follow_source.entity_id`, `feed_source.entity_id`, and `feed_discovery_entity`.
 
-**一、墓碑放侧表 `entity_redirect(old_id, target_id, source, merged_at)`（迁移 0040）。** `entity`
-里只有活实体：被并的行不留在 `entity`，`UNIQUE(kind, normalized_name)` 与按规范名匹配的
-`upsert_asset_entity` 才不会把下一次刮削到的同名作品挂回死实体，几十处 `FROM entity` 的查询也不用加
-条件。
+SakuraMedia leaves a `merged_into` pointer on the absorbed entity, so the old id can still find the new entity.
 
-**二、`merge_entity` 仍然删行，墓碑在写入时压平。** 删 source 前把指向 source 的墓碑改指 target，
-再写 `source → target`，解析只查一跳。合并一并搬走关注、订阅与 Feed 发现的实体引用；并入自己或并入
-不存在的目标直接拒绝。
+## Decision
 
-**三、解析先认活实体，再认墓碑**（`entities.resolve_entity_id`）。`entity.id` 没有 AUTOINCREMENT，
-被删的最大 id 会发给新实体，新实体占用某个墓碑的 id 时触发器删掉那条墓碑；目标实体被删时触发器删掉
-指向它的墓碑。服务与脚本的连接不开外键，这两件事只能交给触发器。重建 `entity` 表的迁移要原样补回
-这两个触发器。
+**1. Tombstones go in a side table `entity_redirect(old_id, target_id, source, merged_at)` (migration 0040).** `entity`
+holds only live entities: absorbed rows don't stay in `entity`, so that `UNIQUE(kind, normalized_name)` and `upsert_asset_entity`, which matches by canonical name,
+don't attach the next scraped video with the same name back to a dead entity, and dozens of `FROM entity` queries don't need an extra
+condition.
 
-**四、按旧 id 进来的入口跳到现在那一条。** `/entity-image` 回 307 到同一地址、只换 id；换头像、
-头像候选、Feed 关注与发现筛选、复核候选的规范名都按墓碑落到目标。实体页按名字路由，旧名已是目标的
-别名，不需要跳转。
+**2. `merge_entity` still deletes the row, and tombstones are flattened on write.** Before deleting the source, tombstones pointing to the source are repointed to the target,
+then `source → target` is written, so resolution only looks up one hop. A merge also moves entity references from follows, subscriptions, and feed discovery; merging into itself or into
+a target that doesn't exist is refused outright.
 
-**五、ADR-0064 第四条的留痕多一行墓碑。** 自动合并照旧以 `merge:auto:performer-alias@<任务行 id>`
-写别名，同时写一条墓碑，`source` 记同一个来源。
+**3. Resolution checks live entities first, then tombstones** (`entities.resolve_entity_id`). `entity.id` has no AUTOINCREMENT,
+so the largest deleted id can be issued to a new entity; when a new entity takes a tombstone's id, a trigger deletes that tombstone; when a target entity is deleted, a trigger deletes
+the tombstones pointing to it. Connections from the service and scripts don't enable foreign keys, so both of these can only be left to triggers. Migrations that rebuild the `entity` table must add
+these two triggers back exactly as they are.
 
-## 理由
+**4. Entry points that come in with an old id redirect to the current entry.** `/entity-image` returns 307 to the same address with only the id changed; changing avatars,
+avatar candidates, feed follow and discovery filters, and canonical names for review candidates all resolve to the target through tombstones. Entity pages are routed by name, and the old name is already an alias
+of the target, so no redirect is needed.
 
-- 墓碑不是还原：ADR-0052「未决」里合并不可逆那句仍然成立，但旧 id 的外部引用不再断。
-- 侧表让「`entity` 只有活实体」这条不变量保持成立，合并之外的代码不用知道墓碑存在。
+**5. The trail in point 4 of ADR-0064 gains a tombstone row.** Automatic merges still write aliases with `merge:auto:performer-alias@<task row id>`,
+and also write a tombstone whose `source` records the same source.
 
-## 被否决的方案
+## Rationale
 
-- **在 `entity` 上加 `merged_into` 列、保留被并的行。** 名字唯一约束与按名匹配会把作品挂回死实体，
-  每个列实体的查询都得过滤墓碑。
-- **解析时沿链条逐跳追。** 写入时压平更简单，也不会有环。
+- A tombstone isn't a restoration: the statement in ADR-0052's "open questions" that merges are irreversible still holds, but external references to old ids no longer break.
+- The side table keeps the invariant "`entity` holds only live entities" true, so code outside merging doesn't need to know tombstones exist.
 
-## 后果
+## Rejected alternatives
 
-- 迁移前完成的合并需要按来源与复核产物判断是否回填墓碑；真实写入按 `peach-ledger-write` 单独授权执行。
-- 孤立头像 relink 按墓碑反查。
-- `review_decision.item_key` 的 `code_creators` 类别与多数复核 CSV 的 `entity_id` 列尚未按墓碑映射。
+- **Add a `merged_into` column to `entity` and keep the absorbed rows.** The unique name constraint and name matching would attach videos back to dead entities,
+  and every query that lists entities would have to filter out tombstones.
+- **Follow the chain hop by hop at resolution time.** Flattening on write is simpler and can't produce cycles.
+
+## Consequences
+
+- For merges completed before the migration, whether to backfill tombstones has to be judged from sources and review artifacts; real writes are carried out with separate authorization under `peach-ledger-write`.
+- Relinking orphaned avatars looks up tombstones in reverse.
+- The `code_creators` category of `review_decision.item_key` and the `entity_id` column of most review CSVs aren't mapped through tombstones yet.

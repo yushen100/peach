@@ -1,87 +1,64 @@
-# ADR-0135：JAV 订阅加 DMM 按女优编号的片单，作第二个发现源
+<!-- translated-from: docs/zh-CN/adr/0135-dmm-actress-catalogue-as-second-feed-source.md sha256:a793b8855fc1 -->
 
-- 状态：已采纳
-- 日期：2026-11-04
-- 修订：[ADR-0047](0047-feed-subscriptions-enter-from-the-performer-page.md)（放宽决策二「订阅源只有 JavDB 演员页一类」：加入 DMM 按女优编号的片单）
-- 关系：[ADR-0042](0042-feeds-discover-codes-not-files.md) 的「只发现番号」「两层去重」不变，其「未决：同一番号的多源证据」仍不做。拉取与冷却沿用 ADR-0042 第八条，DMM 接口同 [ADR-0059](0059-dmm-graphql-backs-up-r18dev-on-the-censored-chain.md)。
+# ADR-0135: JAV subscriptions add DMM's per-actress catalog as a second discovery source
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0135-dmm-actress-catalogue-as-second-feed-source.md)
 
-JAV 订阅只抓 JavDB 演员页。这一页按出口 IP 计配额，被限流或要求登录时整轮落空；一页只列 40 部，
-隐退的人主页全是合集，要靠「單體作品」页补拉。新作有没有出、什么时候出，只有一家说了算。
+- Status: Accepted
+- Date: 2026-11-04
+- Revises: [ADR-0047](0047-feed-subscriptions-enter-from-the-performer-page.md) (relaxes decision 2, "the only kind of subscription source is the JavDB actor page": adds DMM's catalog by actress ID)
+- Relations: "Discover codes only" and "two-layer deduplication" from [ADR-0042](0042-feeds-discover-codes-not-files.md) don't change, and its "Unresolved: multi-source evidence for the same code" is still not done. Pulling and cooldown follow point 8 of ADR-0042, and the DMM API is the same as in [ADR-0059](0059-dmm-graphql-backs-up-r18dev-on-the-censored-chain.md).
 
-DMM 的 GraphQL（`api.video.dmm.co.jp/graphql`，刮削链已在用）能按女优编号列她的全部配信商品。
-OpenAver 9c35d043 用 `legacySearchPPV` 的 `filter.actressIds` 列片单（只借行为，代码未取用）。2026-11-04
-用 Peach 自己的 `SourceTransport` 实测：
+## Context
 
-| 女优（DMM 编号） | 接口自报部数 | 第一页（100 部）里的预购 |
+JAV subscriptions only fetched the JavDB actor page. That page is subject to a quota per egress IP, and when it's rate-limited or requires sign-in, the whole round comes up empty; a page only lists 40 videos, and a retired person's main page is all compilations, so the "單體作品" (solo works) page has to be pulled to make up for it. Whether a new release is out, and when, depended on a single site.
+
+DMM's GraphQL (`api.video.dmm.co.jp/graphql`, already used by the scraping chain) can list all of an actress's distributed products by actress ID. OpenAver 9c35d043 uses `filter.actressIds` of `legacySearchPPV` to list the catalog (only the behavior was borrowed; no code was taken). Tested on 2026-11-04 with Peach's own `SourceTransport`:
+
+| Actress (DMM ID) | Count reported by the API | Pre-orders on the first page (100 videos) |
 | --- | --- | --- |
-| 森日向子（1061586） | 962 | 8 |
-| 篠田ゆう（1008785） | 2066 | 4 |
-| 楓カレン（1049284） | 257 | 2 |
-| 涼森れむ（1051912） | 11 | 0（Prestige 专属，主力作品不在 FANZA） |
+| 森日向子 (1061586) | 962 | 8 |
+| 篠田ゆう (1008785) | 2066 | 4 |
+| 楓カレン (1049284) | 257 | 2 |
+| 涼森れむ (1051912) | 11 | 0 (Prestige exclusive; her main videos aren't on FANZA) |
 
-- 按发售日倒序，`releaseStatus` 为 `PRE_ORDER` 的预购排在最前，`deliveryStartAt` 是预定日期。
-- 列表型 `PPVContentSearchContent` 没有 `makerContentId`，问它回 422 `GRAPHQL_VALIDATION_FAILED`。
-  官方番号要按 cid 用别名批量再问一次 `ppvContent`，一页 100 部一次问完。
-- cid 推出来的番号不可靠：分卷 `h_1454mcsr64002` 推成 `MCSR-64002`（官方 `MCSR-640-02`），
-  `13dsvr01234` 的数字头被当成发行目录，推成另一个厂牌的 `DSVR-1234`。300 条样本里官方番号一条都不缺。
-- 片单头部多是几十人的合集：森日向子 前 200 部里 175 部、楓カレン 199 部里 130 部，按现有合集判据
-  （出演到 8 人）属于默认收起的大合集。
+- Sorted by release date descending, with pre-orders whose `releaseStatus` is `PRE_ORDER` first, and `deliveryStartAt` as the scheduled date.
+- The list type `PPVContentSearchContent` has no `makerContentId`, and asking for it returns 422 `GRAPHQL_VALIDATION_FAILED`. The official code has to be fetched with one more batched `ppvContent` query by cid using aliases, which asks for a whole page of 100 videos at once.
+- Codes derived from the cid aren't reliable: the multi-part `h_1454mcsr64002` is derived as `MCSR-64002` (officially `MCSR-640-02`), and the leading digits of `13dsvr01234` are taken as a release catalog, deriving another label's `DSVR-1234`. In a sample of 300 items, the official code was never missing.
+- The head of the catalog is mostly compilations with dozens of people: 175 of the first 200 for 森日向子 and 130 of 199 for 楓カレン, which by the existing compilation criterion (up to 8 performers) are large compilations that are collapsed by default.
 
-女优的 DMM 编号已在账本里：刮削时 DMM 详情与 r18.dev（DMM 目录的镜像，同一套编号）给出的出演编号
-写进 `entity_external_ref`，provider 分别是 `dmm` 与 `r18dev`。2026-11-04 只读核对账本：530 位女优有编号，
-正在订阅的 9 位都有。
+Actresses' DMM IDs are already in the ledger: during scraping, the performer IDs from DMM details and r18.dev (a mirror of the DMM catalog, with the same ID system) are written into `entity_external_ref` with provider `dmm` and `r18dev` respectively. A read-only check of the ledger on 2026-11-04: 530 actresses have IDs, including all 9 currently subscribed.
 
-## 决策
+## Decision
 
-**一、新增订阅类型 `dmm-actress`，按人挂，和 JavDB 演员页并列。** 地址是女优片单页
-`https://video.dmm.co.jp/av/list/?actress=<编号>`，只作去重键与给人点开的链接；拉取按地址里的编号
-问 GraphQL，不 GET 这个地址。类型标签「JAV 订阅 · DMM」，由服务端下发。
+**1. Add a new subscription type `dmm-actress`, attached per person, alongside the JavDB actor page.** The address is the actress catalog page `https://video.dmm.co.jp/av/list/?actress=<number>`, used only as the deduplication key and as a link for people to open; pulling queries GraphQL by the ID in the address and doesn't GET this address. The type label is "JAV subscription · DMM", sent by the server.
 
-**二、编号只取账本里已刮到的 DMM 证据，没有编号的人不发请求。** 读 `entity_external_ref` 里
-provider 为 `dmm`、`r18dev`，`external_kind='performer'`，纯数字的编号；一个人几个编号各订一条
-（DMM 给改名后的艺名另开一号：坂道みる `1047128` 与 miru `1069632`）。不新建表或列，不按名字猜编号。
+**2. IDs only come from DMM evidence already scraped into the ledger, and no requests are sent for people without an ID.** It reads pure-numeric IDs from `entity_external_ref` with provider `dmm` or `r18dev` and `external_kind='performer'`; a person with several IDs gets one subscription per ID (DMM opens a new ID for a changed stage name: 坂道みる `1047128` and miru `1069632`). No new tables or columns are created, and IDs aren't guessed from names.
 
-**三、订阅仍按人开关。** 人物页开关打开时 JavDB 演员页与 DMM 片单一起订，关掉时一起停；有其一就出开关。
-编号常在开关打开之后才由刮削写进来，所以每轮拉取前给已在订阅的人补上还没登记的 DMM 片单源。
-已登记过的地址不动：用户在设置页单独停掉的那一条不会被重新打开。
+**3. Subscriptions are still turned on and off per person.** When the switch on the person page is on, the JavDB actor page and the DMM catalog are subscribed together, and turning it off stops both; the switch appears if either one exists. IDs are often written by scraping only after the switch is turned on, so before each pull, people already subscribed get any DMM catalog sources not yet registered. Addresses already registered aren't touched: a single source the user stopped on the settings page isn't turned back on.
 
-**四、番号只认官方 `makerContentId`，过 `catalog_rules.release_code_from_product`。** 和 JavDB 那一路
-落成同一种写法（`MXDLP-0343` → `MXDLP-343`），`feed_discovery.code` 的唯一约束就把两个来源报的同一部
-并成一个壳，两条 `feed_item` 各留在各自的源下。认不出的（分卷）照样记条目、不建壳；接口没答官方番号的
-不拿 cid 回推。
+**4. Codes only accept the official `makerContentId`, passed through `catalog_rules.release_code_from_product`.** This lands in the same spelling as the JavDB path (`MXDLP-0343` → `MXDLP-343`), so the unique constraint on `feed_discovery.code` merges the same video reported by both sources into one shell, while the two `feed_item` rows each stay under their own source. Unrecognized ones (multi-part) are still recorded as items without creating a shell; when the API doesn't answer with an official code, the cid isn't used to derive one.
 
-**五、翻页有界。** 一页 100 部，只有一整页全是没见过的才翻下一页，首轮最多 200 部（`feeds.MAX_ENTRIES`）。
-稳定之后每轮一次列表加一次官方番号，不是每六小时把上千部的片单翻一遍。
+**5. Paging is bounded.** A page has 100 videos, and the next page is fetched only when a whole page is entirely unseen, with at most 200 videos in the first round (`feeds.MAX_ENTRIES`). Once stable, each round is one list query plus one official code query, instead of paging through a catalog of over a thousand videos every six hours.
 
-**六、出演名单里认出的收起合集只记条目、不建壳。** 片单自带出演与厂牌，`feeds.poll` 按
-`compilation_kind` 判，属于设置里收起的那类就跳过建壳；建了的壳先写上出演与厂牌。否则每轮
-`MAX_NEW_PER_POLL` 的 20 个名额和取资料的配额都花在不显示的合集上，她自己的新片排不进来。
+**6. Collapsed compilations recognized from the cast list are only recorded as items, without creating shells.** The catalog carries cast and label, and `feeds.poll` judges by `compilation_kind`; when it's the kind collapsed in settings, shell creation is skipped, and shells that are created get cast and label written first. Otherwise the 20 slots of `MAX_NEW_PER_POLL` and the metadata fetching quota in each round would all go to compilations that aren't shown, and her own new videos couldn't get in.
 
-**七、请求、限流与失败分类沿用刮削链。** 走同一条 `SourceTransport` 加主机限流，包在 `SiteSource.holding` 里：
-验证页、封禁、地区限制与限流让 DMM 整站进冷却；任何失败按原因写进那一行的 `last_error`，下次时间照写。
-[ADR-0134](0134-feed-and-follow-checks-stagger-by-source.md) 的错峰与冷却顺延照用，只是顺延按来源分：
-一轮里 JavDB 在冷却，只顺延 JavDB 演员页那几条，DMM 片单照拉，反过来也一样。
-片单为零是正常结果（这位在 DMM 上没有配信作品），不当失败。结果只产生番号壳，取资料、落库规则不变（ADR-0052）。
+**7. Requests, rate limiting, and failure classification follow the scraping chain.** It goes through the same `SourceTransport` plus host rate limiting, wrapped in `SiteSource.holding`: verification pages, bans, region restrictions, and rate limiting put the whole DMM site into cooldown; any failure is written by reason into that row's `last_error`, and the next time is still written. The staggering and cooldown postponement of [ADR-0134](0134-feed-and-follow-checks-stagger-by-source.md) still apply, except that postponement is per source: when JavDB is cooling down in a round, only the JavDB actor page entries are postponed and the DMM catalog is still pulled, and vice versa. An empty catalog is a normal result (this person has no distributed videos on DMM) and isn't treated as a failure. Results only produce code shells; metadata fetching and landing rules don't change (ADR-0052).
 
-## 被否决的方案
+## Rejected alternatives
 
-**按 cid 推番号，省掉第二次请求。** 推错时不是认不出，而是产出一个看上去正常的别的番号（`MCSR-64002`、`DSVR-1234`），
-会建出假壳、派出白跑的刮削。
+**Derive codes from the cid to save the second request.** When the derivation is wrong, it doesn't fail to recognize; it produces a different code that looks normal (`MCSR-64002`, `DSVR-1234`), which would create fake shells and dispatch wasted scraping.
 
-**每轮翻完整份片单。** 新作只出现在最前面；翻完 2066 部要 42 次请求，换来的只是确认旧作还在。
+**Page through the whole catalog every round.** New releases only appear at the front; paging through 2066 videos takes 42 requests, and all it buys is confirming that old videos are still there.
 
-**合集也建壳，靠读时的开关藏起来。** 读时判据要等取完资料才有出演名单，名额和配额在那之前已经花掉；
-DMM 片单在列表里就给了名单，没有理由先建再藏。
+**Create shells for compilations too, and hide them with a read-time switch.** The read-time criterion needs the cast list, which only exists after metadata is fetched, and by then the slots and quota have already been spent; the DMM catalog gives the cast in the list itself, so there's no reason to create first and hide later.
 
-**把 DMM 编号另存一列或一张表。** 账本已经有，来源可按 `metadata_json.source` 整批撤回；再存一份就要同步两处。
+**Store DMM IDs in a separate column or table.** The ledger already has them, and the source can be withdrawn as a batch by `metadata_json.source`; storing another copy would mean keeping two places in sync.
 
-## 后果
+## Consequences
 
-- 订阅源表里一个人可能有三四行（JavDB 本名页、旧艺名页、DMM 一两个编号），靠「页名」一列区分。
-- 合集开关之后打开时，DMM 那一路已记条目的合集不会补建壳；JavDB 那一路仍按原样建。
-- 合集判据日后改动，只影响之后新列到的条目。
-- 实体上挂错的 DMM 编号会订到别人的片单。2026-11-04 账本里 14 位女优挂着不止一个编号，多数是改名另开号；
-  森彩美 挂着 早瀬すみれ（`1107861`）与 森あやみ（`1089485`）两号，是否同一人未核实，属实体绑定问题，不在这里修。
-- 女优片单页地址 `video.dmm.co.jp/av/list/?actress=` 在浏览器里能否直接打开未取得核实，它只是展示链接，拉取不依赖它。
+- In the subscription source table, one person may have three or four rows (the JavDB real-name page, an old stage name page, and one or two DMM IDs), distinguished by the "page name" column.
+- When the compilation switch is turned on later, compilations already recorded as items on the DMM path don't get shells created retroactively; the JavDB path still creates them as before.
+- Later changes to the compilation criterion only affect items listed after that.
+- A DMM ID wrongly attached to an entity subscribes to someone else's catalog. On 2026-11-04, 14 actresses in the ledger had more than one ID attached, mostly from name changes that opened new IDs; 森彩美 has two IDs, 早瀬すみれ (`1107861`) and 森あやみ (`1089485`), and whether they're the same person is unverified. That's an entity binding problem and isn't fixed here.
+- Whether the actress catalog page address `video.dmm.co.jp/av/list/?actress=` opens directly in a browser was not verified; it's only a display link, and pulling doesn't depend on it.

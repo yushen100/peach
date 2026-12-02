@@ -715,7 +715,7 @@ html.board-high-contrast [data-notification-menu][data-notification-menu]{backgr
 .board-library-menu footer{border-color:var(--glass-low)}
 .card:hover .pic::after,.card.selected .pic::after{box-sizing:border-box;border-radius:var(--pic-radius)}.card.selected .pic::after{content:"";position:absolute;inset:0;z-index:6;pointer-events:none;border:2px solid var(--on-media)}.card.selected .pic,.card.selected:hover .pic{box-shadow:none}
 
-/* Board 公开基础控件：尺寸与来源登记在 docs/dev/BOARD_UI.md。 */
+/* Board 公开基础控件：尺寸与来源登记在 docs/zh-CN/dev/BOARD_UI.md。 */
 body .vjs-peach-speed-range::-webkit-slider-thumb{appearance:none;width:20px;height:20px;border:1px solid var(--color-border-button-default);border-radius:50%;background:radial-gradient(circle at center,#fff 3px,#e5e5e5 3.5px,#fff 4px);box-shadow:0 2px 4px light-dark(#0000001a,#00000080),inset 0 1px 0 #ffffffcc;cursor:grab;transition:scale calc(var(--spring-press-ms) * 1ms) var(--spring-press),box-shadow .15s}
 /* 抓住的时候手柄涨一圈，松开按同一条弹簧收回去。位置不参与任何过渡——手柄要贴着
    指针走，给它加一段缓动就是让它落在指针后面，滑块立刻变成拖不准的东西。 */

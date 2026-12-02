@@ -1,43 +1,47 @@
-# ADR-0063：补别名后继的 av_neme 入口、「未取得」重派与存量名额
+<!-- translated-from: docs/zh-CN/adr/0063-alias-followups-enter-av-neme-by-page-name-and-retry-unfetched.md sha256:04ccace5a5d2 -->
 
-- 状态：已采纳
-- 日期：2026-09-24
-- 修订：[ADR-0053](0053-followups-dispatch-when-a-run-settles.md)（第三条「试过又没变的不再派」：「未取得」可以重派）
-- 修订：[ADR-0055](0055-performer-aliases-land-from-two-name-sites.md)（第一条「av_neme 入口」与第二段「存量名额 16 条」）
-- 被修订：[ADR-0064](0064-name-columns-listing-two-entities-merge-them.md)（「后果」第一条）
+# ADR-0063: Alias follow-ups: entering av_neme by page name, redispatching "not obtained", and quotas for the backlog
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0063-alias-followups-enter-av-neme-by-page-name-and-retry-unfetched.md)
 
-来源冷却期间的「未取得」不能当作永久结论，否则名字链不变就不会再次派发。
+- Status: Accepted
+- Date: 2026-09-24
+- Revises: [ADR-0053](0053-followups-dispatch-when-a-run-settles.md) (point 3, "items tried without change aren't dispatched again": "not obtained" can be redispatched)
+- Revises: [ADR-0055](0055-performer-aliases-land-from-two-name-sites.md) (point 1, "the av_neme entry point", and the second paragraph, "a backlog quota of 16")
+- Revised by: [ADR-0064](0064-name-columns-listing-two-entities-merge-them.md) (the first point under "Consequences")
 
-av_neme 那一站按账本名字站内检索、只读前三条结果。`叶芽ゆきな` 搜出八页，她的人物页
-`桜美ゆきな`（名字栏列着 `叶芽ゆきな`、`夢原まみ`、`尾上さら`）排第六，前五页是 `ガチ素人`、
-`Girl's Blue` 这些厂牌页与月份页，每页几十部作品、搜谁都命中。`初川みなみ` 的人物页在二十条
-结果里根本排不进去，前面全是提到她的别人的人物页与月份页。两位都判成「没有人物页列着」。
-而这个 Wiki 的页面按页名寻址，人物页就叫她的名字，`d/初川みなみ` 一次就到。
+## Context
 
-## 决策
+A "not obtained" result during a source cooldown can't be treated as a permanent conclusion; otherwise, as long as the name chain doesn't change, it would never be dispatched again.
 
-**一、av_neme 先按页名直取，检索结果按摘要排序。** 每个检索键先取 `d/<名字>`：是人物页且
-列着她就用；是改名页（`女優名が【旧】から【新】へ変更`）跟一跳到现页；页不存在再站内检索。
-检索结果先去掉页名明显不是人物的（月份、番号、一览、厂牌），再按摘要分三档：像资料栏的
-（`旧名義`、`別名`、`生年月日`、`身長`、`プロフィール`）在前，像作品小节的（`名前(女優名)`）
-在后，其余按站给的顺序；仍只读前 `MAX_PERSON_PAGES` 页。
+The av_neme site was searched within the site by the ledger name, reading only the top three results. A search for `叶芽ゆきな` returns eight pages; her person page
+`桜美ゆきな` (whose name column lists `叶芽ゆきな`, `夢原まみ`, and `尾上さら`) ranks sixth, and the first five are label pages and month pages such as `ガチ素人` and
+`Girl's Blue`, each with dozens of videos, which match whoever you search for. The person page for `初川みなみ` doesn't make it into the twenty
+results at all; everything ahead of it is other people's person pages that mention her, and month pages. Both were judged as "no person page lists her".
+Yet this wiki addresses pages by page name, and a person page is named after the person, so `d/初川みなみ` gets there in one request.
 
-**二、「未取得」的记号带有效期。** `followups.Attempts.record` 多一个 `retry_after`，记号里写
-`retry_until`；`settled` 在过期后当没跑过。补别名的「未取得」传 `RETRY_UNFETCHED`（24 小时），
-其余结论（登记了、没有新写法、都没对上）照旧只看指纹。补头像与补厂牌不传，行为不变。
+## Decision
 
-**三、存量名额是一轮的一半。** `STOCK_SHARE` 为 32。一条要问两三站、十来秒，
-走写账本那条串行通道；32 条五分钟，补厂牌那几条仍排在后面，只是晚几分钟。
+**1. av_neme is fetched directly by page name first, and search results are sorted by snippet.** For each search key, `d/<name>` is fetched first: if it's a person page
+that lists her, it's used; if it's a rename page (`女優名が【旧】から【新】へ変更`), it follows one hop to the current page; only if the page doesn't exist does it search within the site.
+Search results first drop pages whose names are clearly not people (months, codes, lists, labels), then are sorted into three tiers by snippet: snippets that look like a profile section
+(`旧名義`, `別名`, `生年月日`, `身長`, `プロフィール`) come first, snippets that look like a video section (`名前(女優名)`)
+come after, and the rest keep the site's order; still only the first `MAX_PERSON_PAGES` pages are read.
 
-**四、指纹带入口判据的版本。** `ENTRY_RULE` 进 `fingerprint`，与补头像的 `MATCH_RULE` 同一做法：
-入口换了，同一条名字链在站上能到的页就不一样，跑过的女优全部按新入口再问一次。本 ADR 把它定为 2。
+**2. The "not obtained" marker has an expiry.** `followups.Attempts.record` gains a `retry_after`, and the marker records
+`retry_until`; after it expires, `settled` treats the item as never run. The alias follow-up passes `RETRY_UNFETCHED` (24 hours) for "not obtained";
+other conclusions (registered, no new spellings, nothing matched) still depend only on the fingerprint. The avatar and label follow-ups don't pass it, so their behavior doesn't change.
 
-## 后果
+**3. The backlog quota is half a round.** `STOCK_SHARE` is 32. One item asks two or three sites and takes about ten seconds,
+going through the serial channel that writes the ledger; 32 items take five minutes, and the label follow-ups still queue behind them, just a few minutes later.
 
-- 别名已被另一实体占用时，按 ADR-0055 第六条记「占用」进复核产物，合并仍由人决定。
-- 直取多花一次请求（改名再一次），一条后继 8 次的预算里一个检索键至多用 5 次；第三个键常轮不到。
-- 冷却期间跑到的女优第二天再派；站长期挡着的话，每天这一批各多一次请求，然后再等一天。
-- 缺少入口版本的记号不匹配新指纹，按存量名额逐批重派。
-- `Attempts` 多一个可注入的时钟，测试不必真等一天。
+**4. The fingerprint carries the version of the entry criterion.** `ENTRY_RULE` goes into `fingerprint`, the same approach as `MATCH_RULE` for avatars:
+when the entry point changes, the same name chain reaches different pages on the site, so every actress already processed is asked again through the new entry point. This ADR sets it to 2.
+
+## Consequences
+
+- When an alias is already held by another entity, a "held" entry is recorded in the review artifact per point 6 of ADR-0055, and merging is still decided by a person.
+- Fetching directly costs one more request (one more for a rename), so within one follow-up's budget of 8 requests, a search key uses at most 5; the third key often doesn't get a turn.
+- Actresses processed during a cooldown are dispatched again the next day; if the site keeps blocking for a long time, this batch costs one more request each per day and then waits another day.
+- Markers without an entry version don't match the new fingerprint and are redispatched batch by batch under the backlog quota.
+- `Attempts` gains an injectable clock, so tests don't have to actually wait a day.

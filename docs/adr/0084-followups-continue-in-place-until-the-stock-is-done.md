@@ -1,39 +1,43 @@
-# ADR-0084：存量后继推进了又没做完，就原地接一条
+<!-- translated-from: docs/zh-CN/adr/0084-followups-continue-in-place-until-the-stock-is-done.md sha256:1c36bf00e232 -->
 
-- 状态：已采纳
-- 日期：2026-09-28
-- 修订：[ADR-0040](0040-tasks-declare-followups-at-the-end.md)（第一条：存量后继推进了却没做完时原地再接一条）
-- 修订：[ADR-0068](0068-code-sample-images-group-the-photo-tab.md)（第三条「抓取挂成后继」）
+# ADR-0084: A backlog follow-up that made progress but isn't done continues in place
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0084-followups-continue-in-place-until-the-stock-is-done.md)
 
-补番号样张（ADR-0068）只在处理链结算时派一条，一条最多问 30 部。处理链靠手动触发，
-上线三天跑了 7 轮就停了：1692 个番号里 70 个有样张，845 位有番号作品的女优里 763 位的照片档是空的。
-排着的 760 多部按 30 部一轮，要几十次处理才补得完。
+- Status: Accepted
+- Date: 2026-09-28
+- Revises: [ADR-0040](0040-tasks-declare-followups-at-the-end.md) (point 1: when a backlog follow-up makes progress but isn't finished, another one is queued in place)
+- Revises: [ADR-0068](0068-code-sample-images-group-the-photo-tab.md) (point 3, "fetching runs as a follow-up")
 
-直接往下再派一层也不行：`enqueue_followups` 每派一层深度加一，`MAX_FOLLOWUP_DEPTH` 是 2，
-存量要跑的是几十轮。
+## Context
 
-## 决策
+Filling in code sample images (ADR-0068) dispatched only one follow-up when the processing chain settled, and one follow-up asked about at most 30 videos. The processing chain is triggered manually,
+and it stopped after 7 rounds in three days live: of 1692 codes, 70 had sample images, and of 845 actresses with coded videos, 763 had an empty photo tab.
+The 760-plus videos queued, at 30 per round, would take dozens of processing runs to fill in.
 
-**一、后继可以在结算时说「还没做完」。** 处理器的摘要带 `continue: true`，调度器在这一条结算之后
-调 `TaskRunStore.continue_followup`，在同一个父任务、同一层、同一个键下再排一条 `pending`。
-这仍是「由任务结果声明」（ADR-0040 第一条），只是不往下加深。新行的 id 最大，同一通道里已经在排的
-别的后继先跑，写账本那条通道不会被它独占。
+Dispatching another level further down doesn't work either: each level `enqueue_followups` dispatches adds one to the depth, `MAX_FOLLOWUP_DEPTH` is 2,
+and the backlog needs dozens of rounds.
 
-**二、会不会停由处理器保证。** 只在「这一轮推进了、又还有要补的」时才说接着跑。
-补样张的推进是落了一部、站点说没有（记 7 天），或快照第一次看过没有样张（记 7 天，下一轮改为联网问）；
-每推进一部，待补里就少一部或降到联网那一档，所以接续一定会停。快照看过只算一次：每轮都算的话，
-那一站冷却时每轮都「推进」，接续停不下来。一轮全被冷却挡住、什么都没推进，
-就不接，等下一次处理链结算再派。
+## Decision
 
-**三、快照里现成的不占联网名额。** 补样张一条最多看 500 部（`SCAN`），其中联网问的最多 30 部（`BATCH`）、
-限时 150 秒；名额或时间用完的那几部记「留到下一轮」，后面快照里现成的照样落完。
+**1. A follow-up can say "not done yet" when it settles.** The handler's summary carries `continue: true`, and after this follow-up settles, the scheduler
+calls `TaskRunStore.continue_followup`, which queues another `pending` under the same parent task, at the same level, with the same key.
+This is still "declared by the task result" (point 1 of ADR-0040); it just doesn't go deeper. The new row has the largest id, so other follow-ups already queued
+in the same channel run first, and the channel that writes the ledger isn't monopolized by it.
 
-## 后果
+**2. The handler guarantees that it stops.** It only says to continue when "this round made progress and there's still more to fill in".
+Progress for sample images means one video landed, a site said it has none (recorded for 7 days), or a snapshot was checked for the first time and had no sample images (recorded for 7 days, with the next round asking over the network instead);
+each unit of progress removes one video from the queue or moves it down to the network tier, so continuation always stops. Checking a snapshot counts only once: if it counted every round,
+then while that site was in cooldown every round would "make progress", and continuation would never stop. If a round is entirely blocked by cooldowns and makes no progress,
+it doesn't continue, and waits for the next processing chain settlement to dispatch again.
 
-- 下一次处理链结算后，补样张一轮接一轮跑到存量补完。2026-09-28 实测第一轮约一分钟、补上 32 部；
-  待补的 762 部里快照直接给得出样张的只有 3 部，565 部的快照是 r18dev 资料、没有样张字段，
-  所以存量主要靠联网，按每轮 30 部约二十几轮。活动页每一轮的摘要写「还有 N 部待补，接着排下一轮」或「等下一次处理」。
-- FC2、KMIB 与无码档没有官方样张站（ADR-0068 第二条），不进待补，接续不会为它们空转。
-- 别的后继要用接续，照这两条写：摘要带 `continue`，并且只在确实推进时带。
+**3. Items already in snapshots don't use network quota.** One sample image follow-up looks at up to 500 videos (`SCAN`), of which at most 30 are asked over the network (`BATCH`),
+within 150 seconds; the videos left when quota or time runs out are recorded as "left for the next round", and the ones further on that are already in snapshots still land.
+
+## Consequences
+
+- After the next processing chain settlement, sample image follow-ups run round after round until the backlog is filled. Measured on 2026-09-28: the first round took about a minute and filled in 32 videos;
+  of the 762 videos queued, snapshots could directly give sample images for only 3, and 565 snapshots were r18dev metadata without a sample image field,
+  so the backlog depends mainly on the network, about twenty-odd rounds at 30 videos per round. Each round's summary on the activity page reads "N videos still to fill in; queuing the next round" or "waiting for the next processing run".
+- FC2, KMIB, and uncensored categories have no official sample image site (point 2 of ADR-0068), so they aren't queued, and continuation doesn't spin idly on them.
+- Other follow-ups that want continuation should follow these two points: the summary carries `continue`, and only when there was real progress.

@@ -1,20 +1,24 @@
-# ADR-0123：SMB 媒体读写与工具输入
+<!-- translated-from: docs/zh-CN/adr/0123-smb-media-access.md sha256:be7f2a64971a -->
 
-- 状态：已采纳
-- 日期：2026-10-25
-- 备注：真实 NAS 兼容性待验证
-- 关系：补充 ADR-0021、ADR-0115
+# ADR-0123: SMB media read/write and tool input
 
-## 决策
+**English** · [简体中文](../zh-CN/adr/0123-smb-media-access.md)
 
-使用 `smbprotocol==1.17.0` 按共享账号权限读写明确声明的共享。存储根目录记录 `transport = 'smb'` 与不含凭据的 `mount`；媒体库、根目录身份和账本前缀保持稳定。凭据按根目录身份单独保存到本机 CredentialStore。
+- Status: Accepted
+- Date: 2026-10-25
+- Notes: Compatibility with real NAS devices is still to be verified
+- Relations: Supplements ADR-0021 and ADR-0115
 
-显式 `SmbResource` 不实现操作系统路径协议。扫描消费目录响应元数据，解析器消费可 seek 的只读句柄；浏览器使用 Peach 鉴权下的字节范围响应。FFmpeg 和 ffprobe 使用仅监听回环地址、携带进程内随机访问凭据的 HTTP Range 入口，该入口独立于公开播放端点与 Web 服务生命周期。
+## Decision
 
-传输实例独占连接，请求期限覆盖协商、认证和文件操作。超时取消并断开所属 socket。共享根固定，拒绝 DFS 与重解析点；祖先目录的共享只读句柄在子操作期间保留。写入前检查句柄类型，改名不覆盖目标、不跨声明根；整理和永久删除沿用既有事务与恢复入口。工具输入 HTTP 入口只读，原件修复不自动下载远程媒体。离线和目录读取失败不能产生文件已删除的断言。
+Use `smbprotocol==1.17.0` to read and write explicitly declared shares with the share account's permissions. Storage root directories record `transport = 'smb'` and a `mount` that contains no credentials; the library, root directory identity, and ledger prefix stay stable. Credentials are saved separately per root directory identity in the local CredentialStore.
 
-## 取舍
+The explicit `SmbResource` doesn't implement the operating system path protocol. Scans consume directory response metadata, and parsers consume seekable read-only handles; browsers use byte range responses under Peach authentication. FFmpeg and ffprobe use an HTTP Range entry that only listens on the loopback address and carries an in-process random access credential; this entry is independent of the public playback endpoint and the Web service lifecycle.
 
-独立连接会增加认证次数；连接池须另行证明单次取消不会影响其他消费者。普通管道不能提供通用随机 seek，完整暂存大文件增加等待和磁盘占用；FFmpeg 原生 SMB 依赖各平台二进制构建，因此工具输入使用 HTTP 桥。fsspec 的 SMB 封装不能替代请求取消和工具输入，未引入。
+Each transport instance has its own connection, and the request deadline covers negotiation, authentication, and file operations. A timeout cancels and closes the owning socket. Share roots are fixed, and DFS and reparse points are refused; shared read-only handles on ancestor directories are held during child operations. Handle types are checked before writing, and renames don't overwrite the target or cross declared roots; organizing and permanent deletion keep the existing transaction and recovery entry points. The HTTP entry for tool input is read-only, and repairing originals doesn't download remote media automatically. Being offline or failing to read a directory can't produce an assertion that a file was deleted.
 
-隔离回归覆盖传输、配置、扫描和实际媒体工具。真实 NAS 的兼容性与吞吐尚待目标环境验证。
+## Trade-offs
+
+Separate connections increase the number of authentications; a connection pool would first need proof that cancelling one request doesn't affect other consumers. Plain pipes can't provide general random seeks, and fully staging large files adds waiting time and disk usage; FFmpeg's native SMB depends on per-platform binary builds, so tool input uses an HTTP bridge. fsspec's SMB wrapper can't replace request cancellation and tool input, so it wasn't introduced.
+
+Isolated regression tests cover transport, configuration, scanning, and real media tools. Compatibility and throughput with real NAS devices still need verification in the target environment.

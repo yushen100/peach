@@ -1,241 +1,245 @@
-# 界面：通知、新手教程与自定义
+<!-- translated-from: docs/zh-CN/guide/INTERFACE.md sha256:47eecac7f90c -->
 
-本文写给日常使用 Peach 网页界面的使用者：怎样查看通知中心、设置提醒，怎样使用新手教程，以及怎样按自己的习惯调整工具栏、导航、表格、选择方式和查找框。作品区的卡片与列表切换见 [目录浏览](DIRECTORY_BROWSING.md#卡片与列表)，AI 助手见 [AI 功能](AI.md)，首次设置页见 [日常使用与维护](../deploy/OPERATIONS.md#首次设置页)。
+# Interface: notifications, the guided tour, and customization
 
-各项设置保存在哪里、换一台设备后是否还在，统一列在文末的 [设置保存在哪里](#设置保存在哪里)。
+**English** · [简体中文](../zh-CN/guide/INTERFACE.md)
 
-## 通知中心
+This document is for people who use the Peach web interface day to day. It covers how to check notifications and set up alerts, how to use the guided tour, and how to adjust the toolbar, navigation, tables, selection, and find boxes to suit you. For switching between cards and list in the video area, see [Directory browsing](DIRECTORY_BROWSING.md#cards-and-list). For the AI Assistant, see [AI features](AI.md). For the first-time setup page, see [Daily use and maintenance](../deploy/OPERATIONS.md#first-time-setup-page).
 
-顶部工具栏的铃铛按钮打开「通知中心」。有未读通知时，按钮上显示一个圆点。
+Where each setting is saved, and whether it carries over to another device, is listed in [Where settings are saved](#where-settings-are-saved) at the end.
 
-通知分成「全部」「待处理」「更新」「观看」几类：
+## Notifications
 
-| 分类 | 显示什么 | 卡片上的操作 |
+The bell button in the top toolbar opens **Notifications**. When there are unread notifications, the button shows a dot.
+
+Notifications are grouped into **All**, **Needs attention**, **Updates**, and **Watch**:
+
+| Category | What it shows | Actions on the card |
 | --- | --- | --- |
-| 待处理 | 需要你处理的后台问题，例如云下载、网络、媒体目录、来源登录状态或定时任务出错；局域网设备不用密码就能访问 Peach 时，另有一条「设置建议」 | 打开对应的设置或页面；能直接重试的问题带「立即重试」 |
-| 更新 | 最近的入库结果、你手动发起的任务结果、关注来源的最新动态、最近一次启动诊断的结果 | 「查看作品」「查看任务」「打开任务中心」「查看帖子」「查看诊断」 |
-| 观看 | 播放到一半的作品和关注动态，以及根据馆藏口味推荐的作品 | 「继续观看」从上次的位置接着播放；推荐卡片点「查看作品」 |
+| Needs attention | Background problems that need you, such as errors with cloud downloads, the network, media folders, source sign-in, or scheduled tasks. If devices on your local network can open Peach without a password, there is also a **Settings suggestion** | Open the related settings or page; problems that can be retried in place have **Retry now** |
+| Updates | Recent import results, results of tasks you started manually, the latest posts from sources you follow, and the result of the most recent startup diagnostics | **View video**, **View task**, **Open tasks**, **View post**, **View diagnostics** |
+| Watch | Works and follow posts you stopped partway through, and works recommended from your library's taste | **Resume** continues from where you left off; on a recommended card, click **View video** |
 
-部分内容没能读取时，列表里出现「部分结果未能加载。」，点「立即重试」再读一次。
+If part of the content can't be loaded, the list shows "Some updates could not be loaded." Click **Retry now** to load it again.
 
-### 标为已读、隐藏与撤销
+### Mark as read, hide, and undo
 
-- 点卡片上的链接打开对应页面，这条通知同时标为已读。
-- 卡片上的按钮处理单条：未读通知是「将这条标为已读」，继续观看和推荐卡片是「隐藏这条」。
-- 「全部标为已读」作用于所有分类，同时隐藏继续观看和推荐卡片。
-- 操作后出现的提示里点「撤销」，恢复这一次标为已读或隐藏的全部通知。提示消失后不能再撤销。
+- When you click a link on a card to open its page, that notification is marked as read too.
+- The button on a card handles that one card: **Mark this as read** for unread notifications, and **Hide this card** for resume and recommendation cards.
+- **Mark all as read** applies to every category, and also hides resume and recommendation cards.
+- In the message that appears after the action, click **Undo** to restore every notification that this action marked as read or hid. Once the message is gone, you can't undo.
 
-标为已读只是收起卡片，不会处理问题本身。已读和隐藏只记在当前浏览器，换一台设备或浏览器打开时仍显示为未读。同一件事有了新进展时会作为新通知出现，例如继续播放后进度变了，或者一个问题解决后再次出现。
+Marking a notification as read only clears the card; it doesn't fix the problem itself. Read and hidden states are kept only in the current browser, so the notifications still show as unread on another device or browser. When something changes again, it appears as a new notification, for example when your playback position moves after you keep watching, or when a problem comes back after it was resolved.
 
-### 调整通知中心的内容
+### Choose what the notification center shows
 
-点通知中心顶部的「通知设置」按钮，或打开「设置 → 外观与导航」，找到「通知设置」。
+Click the **Notification settings** button at the top of the notification center, or open **Preferences → Appearance** and find **Notification settings**.
 
-| 设置 | 作用 |
+| Setting | What it does |
 | --- | --- |
-| 继续观看条数、推荐条数、关注更新条数、手动任务结果条数 | 每类最多显示几张卡片；设为 0 时不显示这一类 |
-| 通知中心显示入库记录 | 关闭后，「更新」里不再显示新文件和下载的入库结果 |
+| Continue watching limit, Recommendation limit, Follow update limit, Manual task result limit | The most cards shown for each kind; set it to 0 to hide that kind |
+| Import history in Notification Center | When off, **Updates** no longer shows import results for new files and downloads |
 
-## 提醒方式
+## Notification delivery
 
-「通知设置 → 提醒方式」里有三种提醒，各自单独开关，互不影响，也不影响通知中心里显示的内容：
+**Notification settings → Notification delivery** has three kinds of alerts. Each has its own switch. They don't affect each other or what the notification center shows:
 
-| 提醒 | 什么时候出现 | 需要什么 |
+| Alert | When it appears | What it needs |
 | --- | --- | --- |
-| 网页入库提示 | 正在看 Peach 页面时，新文件或下载入库 | 无 |
-| 浏览器任务提醒 | Peach 标签页还开着但在后台时，下载已入库、手动发起的长任务完成或手动任务失败 | 浏览器支持通知；通过 HTTPS 或本机回环地址打开 Peach；允许这个站点发通知 |
-| 桌面故障提醒 | 启动遇到问题、服务持续不可用、无法读取媒体库数据库、媒体库目录持续无法访问、容量保护暂停了部分后台处理 | Windows 托盘版或 Mac 菜单栏版 Peach；在运行 Peach 的电脑上设置 |
+| Import toasts | A new file or download is imported while you're looking at a Peach page | Nothing |
+| Browser task notifications | While a Peach tab is open in the background: a download is imported, a long manual task completes, or a manual task fails | A browser that supports notifications; Peach opened over HTTPS or on a local loopback address; notifications allowed for the site |
+| Desktop fault alerts | Startup runs into a problem, the service stays unavailable, the library database can't be read, a library directory stays unavailable, or storage limits paused some background processing | The Windows tray or Mac menu bar version of Peach; set on the computer running Peach |
 
-### 网页入库提示
+### Import toasts
 
-打开「网页入库提示」后，页面右下角会短暂提示刚入库的作品，点「打开」进入作品。哪些入库会提示、什么时候合成一条，见 [新文件自动发现](../deploy/OPERATIONS.md#新文件自动发现)。
+With **Import toasts** on, a brief message in the bottom-right corner of the page shows a work that was just imported. Click **Open** to go to the work. Which imports show a message, and when several are combined into one, is described in [Automatic discovery of new files](../deploy/OPERATIONS.md#automatic-discovery-of-new-files).
 
-### 浏览器任务提醒
+### Browser task notifications
 
-1. 打开「浏览器任务提醒」。浏览器第一次会询问是否允许通知，选择允许。
-2. 开关不能打开、下方提示「请使用支持通知的浏览器，通过 HTTPS 或本机回环地址打开 Peach。」时，说明当前打开方式不支持网页通知。在局域网里用 HTTP 地址访问时常见这种情况，改用 HTTPS 地址，见 [让其他设备信任 HTTPS 证书](../deploy/NETWORK_ACCESS.md#让其他设备信任-https-证书)。
-3. 提示「请在浏览器的站点权限中允许通知。」时，说明之前拒绝过通知。到浏览器的站点设置里改为允许，再打开开关。
+1. Turn on **Browser task notifications**. The first time, your browser asks whether to allow notifications. Allow them.
+2. If the switch can't be turned on and the message below it says "Open Peach in a browser that supports notifications, over HTTPS or on a local loopback address.", the way you opened Peach doesn't support web notifications. This is common when you use an HTTP address on your local network. Use the HTTPS address instead; see [Trust the HTTPS certificate on other devices](../deploy/NETWORK_ACCESS.md#trust-the-https-certificate-on-other-devices).
+3. If the message says "Allow notifications in your browser's site settings.", you blocked notifications earlier. Allow them in your browser's site settings, then turn the switch on again.
 
-提醒只在 Peach 页面处于后台时出现；页面在前台时，看网页内的提示和通知中心。几项结果同时就绪时合成一条提醒。点击提醒回到 Peach，打开对应的作品或任务；合成的那条打开任务中心。同一浏览器开着几个 Peach 标签页时，同一项结果只提醒一次。
+Notifications appear only while the Peach page is in the background. While the page is in front, use the in-page messages and the notification center. When several results are ready at once, they're combined into one notification. Clicking a notification brings you back to Peach and opens the related work or task; a combined notification opens the task center. If you have several Peach tabs open in the same browser, each result is announced only once.
 
-不想再收到时，关闭「浏览器任务提醒」，或者在浏览器的站点设置里撤销通知权限。开关只对当前浏览器有效，每个浏览器分别设置。
+To stop them, turn off **Browser task notifications**, or revoke the notification permission in your browser's site settings. The switch only applies to the current browser, so set it in each browser separately.
 
-### 桌面故障提醒
+### Desktop fault alerts
 
-「桌面故障提醒」只在 Windows 托盘版和 Mac 菜单栏版中提供，而且只有在运行 Peach 的电脑上打开设置时才显示这一项；Docker 等其他部署方式没有这项设置。它默认开启，由托盘或菜单栏弹出系统通知。
+**Desktop fault alerts** is available only in the Windows tray and Mac menu bar versions, and the setting appears only when you open settings on the computer running Peach. Docker and other deployments don't have this setting. It's on by default, and the tray or menu bar shows a system notification.
 
-故障持续一段时间后才提醒，同一个故障在恢复之前只提醒一次。提醒文字会指向该查看的地方，例如启动诊断、系统诊断、挂载状态或容量设置。关闭开关后，托盘或菜单栏不再弹出故障通知。
+An alert appears only after a fault has lasted for a while, and each fault is announced only once until it recovers. The alert tells you where to look, such as startup diagnostics, system diagnostics, mount status, or storage settings. When you turn the switch off, the tray or menu bar stops showing fault notifications.
 
-## 新手教程
+## Guided tour
 
-新手教程用页面上的高亮和说明框，一步步带你认识 Peach 的入口和设置。导览只高亮和说明，不会替你修改设置或数据。
+The guided tour uses highlights and callouts on the page to walk you through Peach's entry points and settings, one step at a time. A tour only highlights and explains; it doesn't change your settings or data for you.
 
-### 打开教程
+### Open the tour
 
-顶部工具栏的指南针按钮打开「新手教程」窗口。第一次进入 Peach 时，指南针旁会出现「从这里打开新手教程」提示：
+The compass button in the top toolbar opens the **Guided tour** window. The first time you open Peach, a tip next to the compass says **Open the guided tour here**:
 
-- 「打开教程」：打开教程窗口。
-- 「稍后再说」或关闭按钮：收起这次提示，指南针仍在。
-- 「结束教程」：直接结束整套教程，见 [结束教程与重新打开](#结束教程与重新打开)。
+- **Open tour**: opens the tour window.
+- **Not now** or the close button: dismisses the tip for now. The compass stays.
+- **Finish tour**: ends the whole tour right away; see [Finish and reopen the tour](#finish-and-reopen-the-tour).
 
-### 选择导览
+### Choose a tour
 
-教程窗口上方有三个页签：
+The tour window has three tabs at the top:
 
-| 页签 | 内容 |
+| Tab | Contents |
 | --- | --- |
-| 开始使用 | 连接媒体目录、查看首次扫描、打开馆藏；「更多接入方式」里还有关注创作者、口味与记录、云下载与浏览器添加、手机访问，有待复核资料时也列出人工复核 |
-| 界面导览 | 「先认识 Peach」快速导览，几步介绍搜索、导航、作品详情和设置；其余章节按主题分组 |
-| 设置导览 | 「按习惯调整 Peach」从外观与导航讲起；其余设置按主题分组 |
+| Get started | Connect media directories, check the first scan, and open your collection. **More ways to connect** adds Follow creators, Taste and history, Cloud download and browser add, and Phone access, plus Review when there are items to review |
+| Interface tour | The **Get to know Peach** quick tour, a few steps covering search, navigation, work details, and preferences; the remaining chapters are grouped by topic |
+| Settings tour | **Make Peach your own** starts with appearance and navigation; the remaining settings are grouped by topic |
 
-两类导览的主题和章节：
+Topics and chapters in the two tours:
 
-| 页签 | 主题 | 章节 |
+| Tab | Topic | Chapters |
 | --- | --- | --- |
-| 界面导览 | 查找与发现 | 找到并播放（含文件夹模式、播放器、字幕、外部播放器）、AI 助手、按人物与主题浏览、JAV 与追新 |
-| 界面导览 | 收藏与关注 | 保存喜欢的内容、关注创作者、了解自己的馆藏 |
-| 界面导览 | 观看与设备 | 专注观看、手机与其他设备 |
-| 界面导览 | 导入与整理 | 从外部加入内容、整理与维护 |
-| 设置导览 | 外观与播放 | 外观与导航、浏览与播放、内容显示 |
-| 设置导览 | 搜索与来源 | 搜索与推荐、JAV 与新作、来源与订阅 |
-| 设置导览 | 媒体与下载 | 媒体库与入库、下载渠道 |
-| 设置导览 | 连接与维护 | 网络与访问、应用与维护、系统诊断 |
+| Interface tour | Find and discover | Find and play (including directory mode, the player, subtitles, and external players), AI Assistant, Browse by people and topics, JAV and new releases |
+| Interface tour | Save and follow | Save what you like, Follow creators, Know your collection |
+| Interface tour | Watching and devices | Focused viewing, Phones and other devices |
+| Interface tour | Import and organize | Add videos from outside, Organize and maintain |
+| Settings tour | Appearance and playback | Appearance, Playback, Content |
+| Settings tour | Search and sources | Search, JAV, Feeds |
+| Settings tour | Media and downloads | Library, Downloads |
+| Settings tour | Connection and maintenance | Network, Maintenance, Diagnostics |
 
-- 在「搜索教程」框里输入功能名或设置名称，可以直接找到章节。
-- 「按需了解」旁的「当前页面：……」按钮，开始与当前页面对应的章节。在 JAV 页面打开教程时，它指向「JAV 与追新」；在文件夹模式里打开时，指向「找到并播放」。
-- 每个章节旁显示步数。看过一部分的显示「继续 · N 步」，从上次的位置接着看；看完的标「已完成」，点它可以重新看。
+- To jump to a chapter, type a feature or setting name in **Search tours**.
+- The **This page: …** button next to **Explore by topic** starts the chapter for the current page. If you open the tour on a JAV page, it points to **JAV and new releases**; in directory mode, it points to **Find and play**.
+- Each chapter shows its step count. A chapter you've partly read shows **Resume · N steps** and continues from where you stopped. A finished chapter is marked **Completed**; click it to go through it again.
 
-开始导览前，先关闭打开着的详情或对话框；播放器相关的章节还要先关闭正在播放的小窗。配置页有未保存的修改时，先保存或放弃，再开始需要切换页面的章节。
+Before you start a tour, close any open details or dialog. For chapters about the player, also close the mini player. If a settings form has unsaved changes, save or discard them before you start a chapter that switches pages.
 
-### 导览中
+### During a tour
 
-- 说明框里的「打开方式」写明这个入口平时从哪里打开。
-- 「上一步」「下一步」逐步前进，最后一步是「完成本章」。
-- 当前页面没有显示某个入口时（例如还没有内容、没有权限或仍在加载），说明框会提示；点「下一步」跳过它，这一步记为未完成，之后可以再看。
-- 「跳过本章」、关闭按钮（「结束导览」）、按 Esc 或点高亮区域以外，都会结束这一章并回到教程窗口，已看的进度保留。
-- 导览途中你自己切换到别的页面时，导览结束，不再回到教程窗口。
+- **How to get there** in the callout tells you where you normally open that entry point.
+- Use **Back** and **Next** to move through the steps. The last step is **Finish chapter**.
+- If an entry point isn't shown on the current page (for example, there's no content yet, you don't have permission, or it's still loading), the callout says so. Click **Next** to skip it. The step is recorded as unfinished, and you can come back to it later.
+- **Skip chapter**, the close button (**End tour**), pressing Esc, or clicking outside the highlighted area all end the chapter and return you to the tour window. Your progress is kept.
+- If you go to another page on your own during a tour, the tour ends and doesn't return to the tour window.
 
-### 结束教程与重新打开
+### Finish and reopen the tour
 
-整套教程在以下两种情况下结束：
+The whole tour ends in either of these cases:
 
-- 看完「先认识 Peach」快速导览的全部步骤。
-- 在教程窗口底部或首次提示里点「结束教程」。
+- You finish every step of the **Get to know Peach** quick tour.
+- You click **Finish tour** at the bottom of the tour window or in the first-time tip.
 
-结束后，所有设备上的指南针按钮都会收起。要再看，打开「设置 → Peach 配置 → 应用与维护」，在「新手教程」一行点「重新打开」：所有设备上恢复指南针按钮，已读进度保留，教程窗口随即打开。
+After that, the compass button is hidden on all devices. To see the tour again, open **Preferences → Settings → Maintenance** and click **Reopen** in the **Guided tour** row. The compass button comes back on all devices, your progress is kept, and the tour window opens.
 
-教程进度保存在 Peach 里，连接到同一个 Peach 的设备共用一份。进度没能保存时，窗口里提示「教程进度未保存，其他设备不会同步。」，点「重新读取」后继续。
+Tour progress is saved in Peach, and all devices connected to the same Peach share it. If progress can't be saved, the window says "Couldn't save tour progress, so other devices won't see it." Click **Reload** to continue.
 
-## 调整工具栏与导航
+## Customize the toolbar and navigation
 
-工具栏与导航的设置都在「设置 → 外观与导航 → 导航入口与顺序」。各列表里可以拖动行调整顺序，也可以用行上的上移、下移按钮；用键盘时，选中一行后按 Alt 加方向键移动它。
+Toolbar and navigation settings are in **Preferences → Appearance → Navigation items and order**. In each list, drag a row to change the order, or use the move up and move down buttons on the row. With a keyboard, select a row and press Alt with an arrow key to move it.
 
-### 顶部工具栏
+### Top toolbar
 
-「顶部工具栏」列出「沉浸模式」「播放墙」「多选」「卡片密度」「通知中心」「新手教程」几个按钮：
+**Top toolbar** lists the **Immersive mode**, **Video wall**, **Select mode**, **Card density**, **Notifications**, and **Guided tour** buttons:
 
-- 拖动或上移、下移调整按钮的顺序；「隐藏」把按钮从顶部工具栏移走，可以全部隐藏。
-- 在「选择要添加的按钮」里选一个已隐藏的按钮，点「添加」放回顶部工具栏。
-- 列表旁的更多按钮里有「恢复顶部工具栏默认顺序」，把现有按钮排回默认顺序，已隐藏的按钮不会自动放回。
+- Drag, or move up and down, to change the order of the buttons. **Hide** removes a button from the top toolbar; you can hide all of them.
+- To put a hidden button back, choose it in **Choose a button to add** and click **Add**.
+- The more button next to the list has **Restore default order for Top toolbar**, which puts the shown buttons back in their default order. Hidden buttons aren't added back.
 
-隐藏「通知中心」按钮后，通知仍照常产生，各种提醒也不受影响；「通知设置」仍在「外观与导航」里。隐藏「新手教程」按钮后，[重新打开教程](#结束教程与重新打开) 也不会让它出现，需要回到这里重新显示。
+If you hide the **Notifications** button, notifications are still created and alerts are unaffected; **Notification settings** is still in **Appearance**. If you hide the **Guided tour** button, [reopening the tour](#finish-and-reopen-the-tour) won't bring it back; show it again here.
 
-### 左侧导航
+### Sidebar
 
-「左侧导航」列出侧栏里的页面：
+**Sidebar** lists the pages in the sidebar:
 
-- 拖动或上移、下移调整顺序；「隐藏」把页面从侧栏移走，至少保留一项。
-- 在「选择要添加的页面」里选一个已隐藏的页面，点「添加」放回侧栏。
-- 列表旁的更多按钮里有「恢复左侧导航默认顺序」，把侧栏里现有的页面排回默认顺序，已隐藏的页面不会自动放回；随后的提示里可以「撤销」。
+- Drag, or move up and down, to change the order. **Hide** removes a page from the sidebar; at least one page stays.
+- To put a hidden page back, choose it in **Choose a page to add** and click **Add**.
+- The more button next to the list has **Restore default order for Sidebar**, which puts the pages currently in the sidebar back in their default order. Hidden pages aren't added back. You can **Undo** in the message that follows.
 
-也可以直接在侧栏里拖动入口。顺序改过之后，侧栏会出现一个更多按钮，菜单里同样有恢复默认顺序。
+You can also drag entries directly in the sidebar. After you change the order, a more button appears in the sidebar, and its menu also restores the default order.
 
-### 侧栏筛选
+### Sidebar filters
 
-「侧栏筛选」分「馆藏」和「关注」两张卡片，决定馆藏页与关注页侧栏里显示哪些筛选维度（例如存储位置、时长、标签），以及它们的先后：
+**Sidebar filters** has two cards, **Library** and **Following**. They decide which filters appear in the sidebar of the library and following pages (for example storage location, duration, and tags) and in what order:
 
-- 拖动或上移、下移调整顺序；「隐藏」把一个维度从侧栏移走。
-- 在「选择要添加的筛选维度」里选一个已隐藏的维度，点「添加」放回侧栏。
-- 更多按钮里有恢复默认顺序，只重排现有的维度。
+- Drag, or move up and down, to change the order. **Hide** removes a filter from the sidebar.
+- To put a hidden filter back, choose it in **Choose a filter to add** and click **Add**.
+- The more button restores the default order, rearranging only the filters that are shown.
 
-### 菜单与页签
+### Menus and tabs
 
-「菜单与页签」先在「导航分组」里选一组，再调整这一组的顺序：「管理顶部菜单」「媒体库」「复核分类」「Peach 配置」「我的收藏」「JAV 分区」「关注管理」「标签词表」「个人设置」。更多按钮里的恢复默认顺序只恢复当前这一组。
+In **Menus and tabs**, first pick a group in **Navigation group**, then change that group's order: **Manage menu**, **Library**, **Review categories**, **Settings**, **Favorites**, **JAV**, **Subscriptions**, **Tag vocabulary**, or **Preferences**. Restoring the default order from the more button resets only the current group.
 
-多数页面上的页签和管理菜单也可以直接拖动。改过顺序的页签旁会出现更多按钮，菜单里同样有恢复默认顺序。「我的收藏」里的「全部」固定在最前。
+You can also drag most tabs and the manage menu directly on their pages. Tabs whose order you changed get a more button next to them, whose menu also restores the default order. **All** in **Favorites** stays first.
 
-### 筛选与排序项
+### Filters and sorting
 
-作品列表、人物与厂牌等资料页、JAV 页面和关注动态的筛选栏里，筛选与排序按钮可以调整顺序和显隐，按页面类型分别保存：
+In the filter bar of work lists, profile pages for people and studios, JAV pages, and Following, you can reorder the filter and sort buttons and show or hide them. Each kind of page keeps its own settings:
 
-- 直接拖动按钮调整顺序。
-- 点筛选栏末尾的更多按钮（「自定义筛选与排序」），在「筛选与排序项」里勾选要显示的项，拖动或上移、下移调整顺序。正在使用的筛选条件始终显示，不能取消勾选。
-- 「恢复默认顺序」恢复这类页面的默认顺序，并重新显示全部项。
+- Drag a button to change the order.
+- Click the more button at the end of the filter bar (**Customize filters and sorting**). In **Filters and sorting**, check the items to show, and drag or move them up and down to change the order. Filters that are in use are always shown and can't be unchecked.
+- **Restore default order** restores the default order for this kind of page and shows all items again.
 
-## 调整表格的列
+## Customize table columns
 
-馆藏列表、浏览文件、JAV 新作与在线目录、关注来源，以及管理页面中的多数表格，都可以按表调整列：
+The collection list, Browse files, JAV new releases and Online catalog, follow sources, and most tables on the manage pages let you adjust columns per table:
 
-- **列宽**：拖动表头右边缘。
-- **显示哪些列**：点表格上方的「显示列」勾选。「显示全部列」打开全部，「恢复默认显示」回到默认组合。必需的列不能隐藏。
-- **列顺序**：点「列布局」，拖动或上移、下移排列；部分表格也可以直接拖动表头。
-- **恢复**：「列布局」里的「重置列宽」「重置列顺序」分别恢复默认宽度和顺序。
+- **Column width**: drag the right edge of a column header.
+- **Which columns to show**: click **Columns** above the table and check the columns. **Show all columns** turns them all on, and **Reset** returns to the default set. Required columns can't be hidden.
+- **Column order**: click **Column layout**, then drag or move columns up and down. Some tables also let you drag the column header directly.
+- **Restore**: in **Column layout**, **Reset widths** and **Reset column order** restore the default widths and order.
 
-每张表单独保存，在一张表里调整不影响其他表。窗口很窄时，列宽会临时收窄，窗口变宽后恢复保存的宽度。保存失败时提示「未能把列布局保存到实例（……）」，这次调整没有保存。
+Each table is saved separately, so changes to one table don't affect others. In a very narrow window, columns are temporarily narrowed, and the saved widths come back when the window is wider. If saving fails, Peach shows "Could not save the column layout to this instance (…)", and that change isn't saved.
 
-## 选择多个项目
+## Select multiple items
 
-除了顶部工具栏的「多选」按钮，还可以用鼠标直接选择卡片或列表行：
+Besides the **Select mode** button in the top toolbar, you can select cards or list rows directly with the mouse:
 
-- **框选**：在卡片区或列表里按住鼠标左键拖动，拖出的框碰到的项目都会被选中，并进入多选。拖动途中按 Esc 取消。
-- **加入已有选择**：直接框选会替换当前的选择。按住 Shift 或 Ctrl 再框选（Mac 上按住 Shift 或 Command），新框到的项目加入当前选择。
-- **逐个加入**：按住同样的键，点项目本身（不是上面的按钮或链接），把它加入选择。
+- **Drag to select**: in a card area or list, hold the left mouse button and drag. Every item the box touches is selected, and selection mode starts. Press Esc while dragging to cancel.
+- **Add to the current selection**: a plain drag replaces the current selection. Hold Shift or Ctrl while dragging (on a Mac, Shift or Command) to add the newly boxed items to the current selection.
+- **Add one at a time**: hold the same keys and click the item itself (not a button or link on it) to add it to the selection.
 
-选中后，页面底部出现批量操作栏。框选只响应鼠标；触屏上用「多选」按钮，或长按项目打开[右键菜单](#右键菜单)选择。
+When items are selected, a batch action bar appears at the bottom of the page. Drag to select works with a mouse only. On a touch screen, use the **Select mode** button, or long-press an item to open its [context menu](#context-menus) and select it there.
 
-可以框选的地方包括馆藏首页和人物、厂牌等资料页的作品卡片与列表、首页与资料页的横排新作、JAV 页面、关注动态与关注来源、人物和标签列表、想要、重复文件、垃圾文件、复核和高清版。列表分页时选择怎样跨页保留，见 [卡片与列表](DIRECTORY_BROWSING.md#卡片与列表)。
+You can drag to select in places such as work cards and lists on the collection home page and on profile pages for people, studios, and so on; the new release rows on the home page and profile pages; JAV pages; Following and follow sources; people and tag lists; Wanted; duplicate files; junk files; review; and HD upgrades. For how selection carries across pages in a paged list, see [Cards and list](DIRECTORY_BROWSING.md#cards-and-list).
 
-## 右键菜单
+## Context menus
 
-在作品卡片或表格行上点鼠标右键，打开这个项目的操作菜单。触屏上长按项目；用键盘时，选中项目后按菜单键或 Shift+F10。卡片和行以外的地方保留浏览器自己的右键菜单。
+Right-click a work card or table row to open the actions menu for that item. On a touch screen, long-press the item. With a keyboard, select the item and press the menu key or Shift+F10. Outside cards and rows, the browser's own context menu is kept.
 
-馆藏作品的菜单：
+The menu for a work in your collection:
 
-| 菜单项 | 作用 |
+| Menu item | What it does |
 | --- | --- |
-| 打开详情 | 打开作品详情 |
-| 稍后看／移出稍后看 | 加入或移出稍后看 |
-| 选择作品／取消选择 | 把这部作品加入或移出当前选择 |
-| 删除 | 移入回收站，提示里可以「撤销」；在回收站里显示为「还原作品」 |
+| Open details | Opens the work details |
+| Watch later / Remove from watch later | Adds the work to, or removes it from, Watch later |
+| Select work / Deselect work | Adds the work to, or removes it from, the current selection |
+| Delete | Moves the work to the trash; you can **Undo** in the message. In the trash it shows as **Restore video** |
 
-馆藏列表的操作栏提供同样的按钮（选择除外）。在回收站里彻底删除才会删掉媒体文件，见 [回收站](../deploy/OPERATIONS.md#回收站)。
+The action column in the collection list has the same buttons, except selection. Media files are deleted only when you permanently delete them from the trash; see [Trash](../deploy/OPERATIONS.md#trash).
 
-关注、复核、想要、播放列表等页面的卡片和表格行也有右键菜单，菜单项随页面不同。
+Cards and table rows on other pages, such as following, review, Wanted, and playlists, also have context menus. The menu items depend on the page.
 
-## 查找框与输入建议
+## Find boxes and suggestions
 
-很多列表页面有自己的查找框，只在当前列表里查找，例如关注动态、关注来源、JAV 订阅源、播放列表、人物与厂牌名下的作品、重复文件、垃圾文件、待复核项目、云下载和任务历史。
+Many list pages have their own find box that searches only within that list, for example Following, follow sources, JAV feeds, playlists, works credited to a person or studio, duplicate files, junk files, items to review, cloud downloads, and task history.
 
-- 输入后稍停片刻，列表就按查找词筛选，不用点按钮；按回车立即筛选。
-- 用拼音等输入法时，选定字词后才开始筛选。
-- 点框内的清除按钮（「清除查找词」）或按 Esc，清空查找词。
+- After you type and pause briefly, the list is filtered by your search term. You don't need to click a button; press Enter to filter right away.
+- With an input method such as pinyin, filtering starts after you confirm the characters.
+- To clear the search term, click the clear button in the box (**Clear search**) or press Esc.
 
-名册与 JAV 页面的筛选、播放墙、在线目录和资源查找的输入框，会在你输入时列出匹配的建议：
+The input boxes for roster and JAV filters, the video wall, the online catalog, and resource search list matching suggestions as you type:
 
-- 用上下方向键选择建议，按回车或点一下，把它填进框里并立即筛选。
-- 按 Esc 收起这一次的建议列表，继续输入时重新出现。
-- 部分输入框使用浏览器自带的建议列表，选择方式随浏览器而定。
+- Use the up and down arrow keys to pick a suggestion, then press Enter or click it to fill it in and filter right away.
+- Press Esc to close the suggestion list for now; it comes back when you keep typing.
+- Some input boxes use the browser's built-in suggestion list, and how you pick a suggestion depends on the browser.
 
-## 设置保存在哪里
+## Where settings are saved
 
-Peach 没有个人账号。下表中「当前浏览器」指只保存在正在使用的这个浏览器里，换一台设备或另一个浏览器时需要重新设置；「所有设备共用」指连接到同一个 Peach 的所有设备和浏览器看到同一份设置。
+Peach has no personal accounts. In the table below, "Current browser" means the setting is saved only in the browser you're using, so you need to set it again on another device or in another browser. "Shared by all devices" means every device and browser connected to the same Peach sees the same settings.
 
-| 设置 | 保存位置 | 换设备或浏览器后 |
+| Setting | Saved in | On another device or browser |
 | --- | --- | --- |
-| 通知中心的已读与隐藏 | 当前浏览器 | 不保留 |
-| 通知中心内容、网页入库提示、浏览器任务提醒 | 当前浏览器 | 不保留 |
-| 桌面故障提醒 | 运行 Peach 的电脑 | 只作用于这台电脑的托盘或菜单栏 |
-| 新手教程的进度、是否已结束 | Peach 数据库 | 所有设备共用 |
-| 顶部工具栏 | 当前浏览器 | 不保留 |
-| 左侧导航、侧栏筛选、菜单与页签、媒体库顺序、筛选与排序项 | Peach 数据库，当前浏览器另存一份 | 所有设备共用；同步失败时只在当前浏览器生效 |
-| 表格的列宽、显示列、列顺序 | Peach 数据库，按表分别保存 | 所有设备共用 |
+| Read and hidden notifications | Current browser | Not kept |
+| Notification center content, Import toasts, Browser task notifications | Current browser | Not kept |
+| Desktop fault alerts | The computer running Peach | Applies only to that computer's tray or menu bar |
+| Guided tour progress and whether it's finished | Peach database | Shared by all devices |
+| Top toolbar | Current browser | Not kept |
+| Sidebar, sidebar filters, menus and tabs, library order, filters and sorting | Peach database, with a copy in the current browser | Shared by all devices; if syncing fails, the change applies only in the current browser |
+| Table column widths, visible columns, column order | Peach database, saved per table | Shared by all devices |

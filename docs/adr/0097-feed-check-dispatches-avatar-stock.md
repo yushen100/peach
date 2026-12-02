@@ -1,24 +1,24 @@
-# ADR-0097：定时拉取订阅每一轮都派补头像存量
+<!-- translated-from: docs/zh-CN/adr/0097-feed-check-dispatches-avatar-stock.md sha256:70783b69be44 -->
 
-- 状态：已采纳
-- 日期：2026-10-09
-- 修订：[ADR-0053](0053-followups-dispatch-when-a-run-settles.md)（第二条「存量补派的入口」：定时拉取订阅每一轮都派补头像存量）
+# ADR-0097: Each scheduled subscription pull dispatches the avatar backlog
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0097-feed-check-dispatches-avatar-stock.md)
 
-缺头像的既有实体依赖存量补派。存量补派只在资料处理收尾时进行（ADR-0053 第二条）；没有新文件入库、长期不运行资料处理时，即使图库已有可用候选，也不会产生补头像任务。
+- Status: Accepted
+- Date: 2026-10-09
+- Revises: [ADR-0053](0053-followups-dispatch-when-a-run-settles.md) (point 2, "the entry point for backlog dispatch": each scheduled subscription pull dispatches the avatar backlog)
 
-## 决策
+## Context
 
-**`feed-check` 结算时也派补头像存量。** 订阅自己的后继排在前面，`MAX_FOLLOWUPS` 剩下的名额全给
-`avatar_followup.stock`。排序和「试过又没变的不再派」（ADR-0053 第三条）都和资料处理收尾那一份
-一样，两处派的是同一份存量，指纹记号也是同一份，同一个实体不会因为有两个入口就被试两次。
+Existing entities missing avatars depend on backlog dispatch. Backlog dispatch only happens when metadata processing wraps up (ADR-0053 point 2). When no new files enter the library and metadata processing doesn't run for a long time, no avatar tasks are created, even if the gallery already has usable candidates.
 
-补头像不写账本，走自己的通道，和取资料、补别名那条写账本的通道不抢。补别名、补女优资料、
-补厂牌这三份存量仍然只在资料处理收尾时派：它们要写账本，每条要问两三个站，配额由 ADR-0053 定。
+## Decision
 
-## 后果
+**`feed-check` also dispatches the avatar backlog when it settles.** The subscription's own follow-ups come first, and all the slots left in `MAX_FOLLOWUPS` go to `avatar_followup.stock`. The ordering and "items tried without change aren't dispatched again" (ADR-0053 point 3) are the same as in the metadata processing wrap-up. Both places dispatch the same backlog with the same fingerprint markers, so the same entity isn't tried twice just because there are two entry points.
 
-- 没有资料处理的日子，补头像存量也由定时拉取推进；每轮受 `MAX_FOLLOWUPS` 的剩余额度限制。
-- 判据一个字没变：图库唯一命中、按脸比对、图库互证、封面截脸、馆外封面、小图兜底，各档照旧。
-  试过却没装上的那些，指纹不变就不会被再派。
+Avatar filling doesn't write to the ledger and runs in its own lane, so it doesn't compete with the ledger-writing lane used for fetching metadata and filling aliases. The other three backlogs, filling aliases, filling actress profiles, and filling labels, are still dispatched only when metadata processing wraps up: they write to the ledger, each item asks two or three sites, and their quotas are set by ADR-0053.
+
+## Consequences
+
+- On days without metadata processing, the avatar backlog is also advanced by the scheduled pull; each round is limited by the remaining quota of `MAX_FOLLOWUPS`.
+- The criteria haven't changed at all: the unique gallery hit, face matching, gallery corroboration, cropping faces from covers, covers outside the library, and the small-image fallback all work as before. Items tried but not installed aren't dispatched again as long as their fingerprint doesn't change.

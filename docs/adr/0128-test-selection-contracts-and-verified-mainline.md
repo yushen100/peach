@@ -1,24 +1,28 @@
-# ADR-0128：按直接消费者与已验证主线选择回归
+<!-- translated-from: docs/zh-CN/adr/0128-test-selection-contracts-and-verified-mainline.md sha256:d0a9eac59bef -->
 
-- 状态：已采纳
-- 日期：2026-10-27
-- 被修订：[ADR-0172](0172-machine-wide-test-slots.md)（第 4 条「正式入口不取得机器级资源锁」：正式测试入口按整机名额排队）
-- 关系：将 ADR-0119 的已验证基线用于 GitHub Test；不改变 ADR-0127 的发行制品验收与晋级
+# ADR-0128: Select regression tests by direct consumers and the verified mainline
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0128-test-selection-contracts-and-verified-mainline.md)
 
-README 修改固定选择整个 tooling 域，双语文件改名还需修改调度器并触发全量。运行模块按名称取得功能域后，不再补入直接测试消费者，导致 HTTP 逻辑变化选不到已有的下载流量统计回归。未提交的删除状态在提交后退出快照，也会使内容相同的已验证结果无法直接交付。
+- Status: Accepted
+- Date: 2026-10-27
+- Revised by: [ADR-0172](0172-machine-wide-test-slots.md) (point 4, "the official entry point doesn't take a machine-level resource lock": the official test entry point queues by machine-wide slots)
+- Relations: Applies the verified baseline of ADR-0119 to GitHub Test; doesn't change the release artifact acceptance and promotion of ADR-0127
 
-## 决策
+## Context
 
-1. README 的 Python 下限与双语入口由 checks 中的安装契约核对。文档改动不选择整个 tooling；工具实现与工作流仍按其真实影响选测。
-2. 已知运行模块的功能域与直接导入它的测试所属域取并集；未知范围、依赖、迁移、共享验证设施和执行模式变化保留全量。不无界遍历所有间接源码导入。
-3. 测试文件的静态路径依赖以仓库根和已知别名为依据，不把临时仓库的同名写入当成真实输入。缺失文件不进入当前内容快照，删除仍由前后文件集合差异识别。
-4. 正式入口不取得机器级资源锁。保留仓库全量证明与 Git 集成互斥、单轮分片及容器阶段，保护代码一致性与其他任务。2026-11-16 起改为按整机名额排队，见 [ADR-0172](0172-machine-wide-test-slots.md)。
-5. GitHub push 从最近成功且属于当前提交祖先的主线 Test 取基线，并把同一基线传给全部选测任务。失败后尚未验证的区间继续纳入差异；取证失败、无可用基线、未知影响和手动验证均全量。PR 继续相对其基线选测；发布演练与制品验收不缩减。
+A README change always selected the whole tooling domain, and renaming a bilingual file also required changing the scheduler and triggered the full suite. After a runtime module got its functional domain by name, its direct test consumers were no longer added, so a change to HTTP logic didn't select the existing download traffic statistics regression tests. An uncommitted deletion state also dropped out of the snapshot after committing, so a verified result with identical content couldn't be delivered directly.
 
-## 后果
+## Decision
 
-普通文档提交仍检查文档契约、仓库规范和链接，不运行无关媒体与浏览器回归。共享模块可能选择更多业务域，这是补齐真实消费者的必要成本。直接导入分析不替代动态调用的显式登记；后续新增动态消费者须在对应回归中核对选测。
+1. The Python minimum version and the bilingual entries in the README are checked by the install contract in checks. Documentation changes don't select the whole tooling domain; tool implementations and workflows are still tested by their real impact.
+2. The functional domain of a known runtime module is unioned with the domains of the tests that import it directly; unknown scope, dependencies, migrations, shared verification infrastructure, and execution mode changes keep the full suite. All indirect source imports aren't traversed without bound.
+3. Static path dependencies of test files are based on the repository root and known aliases, and writes with the same name in a temporary repository aren't treated as real inputs. Missing files don't enter the current content snapshot, and deletions are still identified by the difference between the before and after file sets.
+4. The official entry point doesn't take a machine-level resource lock. It keeps mutual exclusion between repository full-suite proof and Git integration, single-round sharding, and the container stage, protecting code consistency and other tasks. Starting 2026-11-16, it queues by machine-wide slots instead; see [ADR-0172](0172-machine-wide-test-slots.md).
+5. GitHub pushes take the baseline from the most recent successful mainline Test that is an ancestor of the current commit, and pass the same baseline to all test selection jobs. Ranges not yet verified after a failure stay in the diff; failed evidence gathering, no usable baseline, unknown impact, and manual verification all run the full suite. PRs keep selecting tests relative to their baseline; release rehearsal and artifact acceptance aren't reduced.
 
-实现本 ADR 的测试框架改动本身仍须跑全量测试验证；README 内容维护按现行维护文档执行。已公开提交保留历史，不为补充格式或来源关联改写远端。
+## Consequences
+
+Ordinary documentation commits still check the documentation contract, repository conventions, and links, without running unrelated media and browser regression tests. Shared modules may select more business domains, which is the necessary cost of covering real consumers. Direct import analysis doesn't replace explicit registration of dynamic calls; when dynamic consumers are added later, their test selection must be checked in the corresponding regression tests.
+
+The test framework changes that implement this ADR must still be verified with the full suite; README content maintenance follows the current maintenance documentation. Published commits keep their history, and the remote isn't rewritten to add formatting or source links.

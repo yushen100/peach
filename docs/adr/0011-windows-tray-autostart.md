@@ -1,39 +1,35 @@
-# ADR-0011：Windows 托盘拥有登录后运行态
+<!-- translated-from: docs/zh-CN/adr/0011-windows-tray-autostart.md sha256:b651c02845d4 -->
 
-- 状态：已采纳
-- 日期：2026-08-15
+# ADR-0011: The Windows tray owns the runtime after sign-in
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0011-windows-tray-autostart.md)
 
-Peach 是单用户本地自托管应用，但此前 HTTP/HTTPS 只能由终端手动启动。主机没有 Peach
-系统服务、计划任务、Startup 快捷方式或注册表 Run 项，重启或退出会话后自然不可用；用户也
-缺少直观的运行状态和退出入口。
+- Status: Accepted
+- Date: 2026-08-15
 
-Windows 服务运行在非交互会话，不能可靠承载通知区 UI。计划任务或另一个后台守护进程再
-启动托盘会形成双重生命周期和重复服务所有权。
+## Context
 
-## 决策
+Peach is a single-user, locally self-hosted application, but until now HTTP/HTTPS could only be started manually from a terminal. The host had no Peach system service, scheduled task, Startup shortcut, or registry Run entry, so Peach naturally became unavailable after a restart or after leaving the session; the user also lacked an intuitive view of the running state and a way to exit.
 
-- 使用当前用户 Startup 快捷方式，在登录后直接运行项目 venv 的
-  `pythonw.exe -m peach.tray`。
-- 复用 pystray 0.19.5 的 Windows 通知区实现；左键默认动作打开 Peach，右键显示原生菜单。
-- 托盘作为唯一日常进程所有者，同时启动 HTTP/mDNS 和 HTTPS 服务，输出写入运行数据日志；
-  文件锁阻止重复托盘。
-- 退出和重启只作用于托盘自己创建的子进程。已由其他入口启动的健康服务不会被托盘误杀。
-- 更新检查只读本地版本和更新通道；没有 Git remote 时明确报告「未配置更新源」，不自动拉取、
-  合并或覆盖本地修改。
-- 安装、检查和卸载 Startup 快捷方式统一走 `scripts/manage_tray_startup.ps1`。
+A Windows service runs in a non-interactive session and can't reliably host notification area UI. Having a scheduled task or another background daemon start the tray would create a double lifecycle and duplicate service ownership.
 
-## 已拒绝方案
+## Decision
 
-- **Windows 服务承载托盘**：会话隔离，不适合交互 UI。
-- **计划任务加独立托盘**：重复生命周期、退出语义不清。
-- **注册表 Run 项**：可见性和可检查性不如 Startup 快捷方式。
-- **自研 Win32 通知区协议**：pystray 已提供原生菜单和默认动作，重复实现没有产品价值。
-- **点击「检查更新」自动覆盖工作树**：个人项目仍有并行 agent 与未提交改动，必须先审核集成。
+- Use a Startup shortcut for the current user that runs the project venv's `pythonw.exe -m peach.tray` directly after sign-in.
+- Reuse pystray 0.19.5's Windows notification area implementation; the default left-click action opens Peach, and right-click shows a native menu.
+- The tray is the only everyday process owner. It starts both the HTTP/mDNS and HTTPS services and writes their output to logs in the runtime data; a file lock prevents duplicate trays.
+- Exiting and restarting only affect child processes the tray itself created. A healthy service started from another entry point isn't killed by mistake.
+- The update check only reads the local version and update channel; when there is no Git remote, it clearly reports "No update source is set", and doesn't automatically pull, merge, or overwrite local changes.
+- Installing, checking, and uninstalling the Startup shortcut all go through `scripts/manage_tray_startup.ps1`.
 
-## 后果
+## Rejected alternatives
 
-Peach 在用户登录后自动出现一个通知区入口，没有控制台窗口；退出语义明确且可回退。它不是
-无人登录也运行的系统级服务器。如果未来需要开机未登录即服务，必须另立后台服务 ADR，并把
-服务所有权和托盘控制协议拆开，不能并行启动第二套 Web 进程。
+- **Hosting the tray in a Windows service**: session isolation makes it unsuitable for interactive UI.
+- **A scheduled task plus a separate tray**: duplicate lifecycles and unclear exit semantics.
+- **A registry Run entry**: less visible and less checkable than a Startup shortcut.
+- **A self-built Win32 notification area protocol**: pystray already provides a native menu and default action, so reimplementing it has no product value.
+- **Clicking "Check for updates" automatically overwrites the worktree**: a personal project still has parallel agents and uncommitted changes, so integration must be reviewed first.
+
+## Consequences
+
+After the user signs in, Peach automatically shows a notification area entry, with no console window; exit semantics are clear and can be rolled back. It isn't a system-level server that runs when nobody is signed in. If a service that runs at boot without sign-in is needed in the future, a separate ADR for the background service must be written, and service ownership must be separated from the tray control protocol; a second set of web processes must not be started in parallel.

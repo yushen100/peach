@@ -1,69 +1,73 @@
-# ADR-0079：过期决定交自动落库重判，FC2 描述性称呼自动否决
+<!-- translated-from: docs/zh-CN/adr/0079-stale-decisions-rejudge-and-fc2-descriptive-names-auto-reject.md sha256:cd9d0143f751 -->
 
-- 状态：已采纳
-- 日期：2026-09-27
-- 修订：[ADR-0018](0018-narrow-auto-apply-for-empty-scraped-fields.md)（过期决定怎样重判）
-- 被修订：[ADR-0082](0082-collected-genres-union-tags-and-narrow-folder-identity.md)（决策二里人批准的标签只增不删，带 `pending_genres` 的行在词收录后按并集补标签）
-- 被修订：[ADR-0086](0086-fc2-honorific-and-bare-name-agree.md)（决策三里 `Xちゃん` 与另一家 `X` 并列的行算两家一致）
-- 相关：ADR-0018、ADR-0052、ADR-0054、ADR-0072
+# ADR-0079: Stale decisions are re-judged by automatic landing, and FC2 descriptive names are rejected automatically
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0079-stale-decisions-rejudge-and-fc2-descriptive-names-auto-reject.md)
 
-按 ADR-0052，已有确定结论的重复项无需再次交人：
+- Status: Accepted
+- Date: 2026-09-27
+- Revises: [ADR-0018](0018-narrow-auto-apply-for-empty-scraped-fields.md) (how stale decisions are re-judged)
+- Revised by: [ADR-0082](0082-collected-genres-union-tags-and-narrow-folder-identity.md) (in decision 2, tags approved by a person are only added, never removed, and rows with `pending_genres` get tags filled in by union once the terms are collected)
+- Revised by: [ADR-0086](0086-fc2-honorific-and-bare-name-agree.md) (in decision 3, rows where `Xちゃん` appears alongside another source's `X` count as two sources agreeing)
+- Related: ADR-0018, ADR-0052, ADR-0054, ADR-0072
 
-- **过期批准。** 用户批准过某个候选，后来来源给出新候选、原 `candidate_key` 不在
-  当前候选里，复核页就按过期把它摆回待定。可过期判据只写在复核页（`web_review`），自动
-  落库那一侧不认它：过期行既不重判也不落，只能等人再点一次。
-- **FC2 描述性称呼。** FC2 卖家在出演者栏写 `みおちゃん`、`神スタイルの現役グラドル`
-  这类称呼。ADR-0054 定了它们不建女优实体，但落不下的行仍然交人工，人能做的只有逐条否决。
+## Context
 
-## 决策
+Under ADR-0052, repeated items that already have a definite conclusion don't need to go to a person again:
 
-**一、过期判据只有一份，放在领域层。** `metadata_auto_apply.metadata_decision_is_stale`
-按状态分三种：approved 的 `candidate_key`（及追加的 `refreshed_candidate_key`）都不在当前
-候选里算过期；带 `auto_rejected` 的 rejected 在当前候选出现否决时没有的 key 算过期；用户手工
-否决、跳过与自由文本 note 一律不算过期。复核页与 `auto_apply_metadata` 调同一个函数。
+- **Stale approvals.** The user approved a candidate; later the source gives a new candidate, the original `candidate_key` is no longer among
+  the current candidates, and the review page puts it back as pending because it's stale. But the staleness criterion was written only in the review page (`web_review`), and the automatic
+  landing side didn't recognize it: stale rows were neither re-judged nor landed, and could only wait for a person to click again.
+- **FC2 descriptive names.** FC2 sellers write names like `みおちゃん` and `神スタイルの現役グラドル`
+  in the performer field. ADR-0054 decided they don't become actress entities, but rows that couldn't land still went to manual review, where all a person could do was reject them one by one.
 
-**二、过期的批准按下面的规则重判，不改写人的留痕。**
+## Decision
 
-| 重判结果 | 原决定 | 做法 |
+**1. There's only one staleness criterion, in the domain layer.** `metadata_auto_apply.metadata_decision_is_stale`
+distinguishes three cases by status: approved is stale when its `candidate_key` (and any appended `refreshed_candidate_key`) is no longer among the current
+candidates; rejected with `auto_rejected` is stale when the current candidates include a key that wasn't there at rejection; manual
+rejections by the user, skips, and free-text notes are never stale. The review page and `auto_apply_metadata` call the same function.
+
+**2. Stale approvals are re-judged by the following rules, without rewriting the person's trail.**
+
+| Re-judgment result | Original decision | Action |
 | --- | --- | --- |
-| 与账本现值相同（标签按集合、出演者与厂牌系列按实体身份比） | 任意 | 真相不写；status、updated_at 与 note 原项不动，只追加 `refreshed_candidate_key` |
-| 会改值 | 自动落库的（note 有 `auto_applied`） | 照常重落，覆盖那条决定 |
-| tags 是账本现值的真超集 | 人批准的 | 只插新增的标签，归属 `auto:metadata-tags@<时间>`；note 追加 `refreshed_candidate_key` 与 `added_tags` |
-| 其余会改值的 | 人批准的 | 不落，留在复核页交人 |
+| Same as the current ledger value (tags compared as sets, performers and label/series by entity identity) | Any | Truth isn't written; status, updated_at, and the original note items stay as they are, and only `refreshed_candidate_key` is appended |
+| Would change the value | Landed automatically (note has `auto_applied`) | Lands again as usual, overwriting that decision |
+| tags are a strict superset of the current ledger value | Approved by a person | Only the new tags are inserted, attributed to `auto:metadata-tags@<time>`; note appends `refreshed_candidate_key` and `added_tags` |
+| Others that would change the value | Approved by a person | Not landed; left on the review page for a person |
 
-note 带 `pending_genres` 的行照旧跳过。
+Rows whose note has `pending_genres` are still skipped.
 
-**三、FC2 番号的 performers，全部候选里每一位都剪不出艺名、企划名义也解不出时，自动写
-`rejected`。** note 记 `auto_rejected: true`、`rule: adr-0079-fc2-descriptive-performer`、
-`candidate_keys` 与 `rejected_values`；不建实体、不写真相字段。部分候选剪不出时剔掉那几条，
-剩下的照常判，被剔的记进落库 note 的 `descriptive_dropped`。以下情况仍交人工：一条候选里真名
-与称呼混写的；剔完只剩两字短名的（ADR-0072 所说的会命中别人）；人批准过的行。非 FC2 番号
-不适用本条。
+**3. For performers of an FC2 code, when no stage name can be trimmed out of any candidate and no project name can be resolved either, `rejected` is written
+automatically.** The note records `auto_rejected: true`, `rule: adr-0079-fc2-descriptive-performer`,
+`candidate_keys`, and `rejected_values`; no entity is created and no source-of-truth field is written. When some candidates can't be trimmed, those are removed,
+the rest are judged as usual, and the removed ones are recorded in `descriptive_dropped` in the landing note. These cases still go to manual review: a candidate that mixes a real name
+with a descriptive name; a candidate left with only a two-character short name after removal (which, per ADR-0072, would match others); and rows a person approved. Non-FC2 codes
+aren't covered by this point.
 
-**四、两类自动决定都能按来源整批撤回。** `revert_auto_landing.py --source
-adr-0079-fc2-descriptive-performer` 删掉这批否决、行回到复核页；`--source auto:metadata-tags`
-只删并集补进的那几行标签并去掉 note 里追加的两项。决定没有批次号，给了 `--batch` 时一条都
-不认。撤回前要先改判据，否则下一轮处理任务会原样再做一次。
+**4. Both kinds of automatic decision can be withdrawn by source in whole batches.** `revert_auto_landing.py --source
+adr-0079-fc2-descriptive-performer` deletes this batch of rejections, and the rows return to the review page; `--source auto:metadata-tags`
+deletes only the tag rows filled in by union and removes the two items appended to the note. Decisions have no batch id, so when `--batch` is given, none
+match. Before withdrawing, change the criterion first; otherwise the next processing task will do the same thing again.
 
-## 理由
+## Rationale
 
-- 判据分两份时，复核页说「过期」而落库说「已决定」，行就卡在两者之间，人再点一次也只是
-  重复来源已给出的结论。
-- 人批准的是当时那一个候选。来源更新后值没变，重写 note 只会抹掉「这是人确认过的」；值要变，
-  就是自动写入者要改人的判断，ADR-0052 不允许。标签只增不减是例外：人判过的标签一个不少，
-  新增的只是补空。
-- 描述性称呼没有可建的实体，也没有可落的值，交给人只有一个答案：否决。
+- With two copies of the criterion, the review page says "stale" while landing says "decided", and the row gets stuck between them; a person clicking again only
+  repeats a conclusion the source has already given.
+- What a person approved was that one candidate at that time. If the value hasn't changed after a source update, rewriting the note would only erase "a person confirmed this"; if the value would change,
+  that's an automatic writer changing a person's judgment, which ADR-0052 doesn't allow. Tags that are only added, never removed, are the exception: none of the tags a person judged are lost,
+  and the new ones only fill gaps.
+- A descriptive name has no entity to create and no value to land; handing it to a person has only one answer: reject.
 
-## 被否决的方案
+## Rejected alternatives
 
-- **过期批准一律重落。** 会把人工批准改写成 `auto_applied`，丢失人工留痕。
-- **账本一侧只拿同一来源的标签比超集。** 这需要额外的来源过滤，也无法保护其他来源或人工确认的标签。
-- **称呼也建实体、等以后合并。** ADR-0054 已否决：称呼不指向某一个人，合并时无从判断。
+- **Always re-land stale approvals.** This would rewrite manual approvals as `auto_applied`, losing the manual trail.
+- **On the ledger side, compare supersets only against tags from the same source.** This needs extra source filtering, and still can't protect tags from other sources or confirmed by a person.
+- **Create entities for descriptive names too, and merge later.** ADR-0054 already rejected this: a descriptive name doesn't point to any one person, so there's nothing to judge a merge by.
 
-## 后果
+## Consequences
 
-- 处理任务摘要多出 `auto_rejected` 与 `refreshed` 计数；界面卡片仍只显示自动落库数。
-- 两个批次先后给同一行补标签时，note 的 `added_tags` 只留最后一次；撤前一批会让行回到队列，
-  后一批补的标签仍在账本里。
+- The processing task summary gains `auto_rejected` and `refreshed` counts; interface cards still show only the number of automatic landings.
+- When two batches fill in tags on the same row one after the other, the note's `added_tags` keeps only the last one; withdrawing the earlier batch puts the row back in the queue,
+  while tags added by the later batch remain in the ledger.

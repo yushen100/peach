@@ -8,7 +8,7 @@
 默认不带这一站的 Cookie：登录态的页面带着账号编号与收藏入口。只有不登录就拿不到作品页的站才加
 `--with-credentials`，这时 Cookie 值、CSRF 令牌与 `uid`、`formhash` 一类账号标识都换成固定假值。
 落盘前去掉与解析无关的网页区块；脱敏与瘦身各回放一次，解析结局与联网那一次不一致就不采用这一步。
-录制格式见 `docs/dev/TESTING.md`「来源录制回放」。
+录制格式见 `docs/zh-CN/dev/TESTING.md`「来源录制回放」。
 
     python scripts/record_source_fixtures.py javbus:SSIS-001 avbase:SSIS-001
     python scripts/record_source_fixtures.py --update javbus:SSIS-001

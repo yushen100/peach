@@ -1,165 +1,169 @@
-# 诊断与数据分享
+<!-- translated-from: docs/zh-CN/guide/DIAGNOSTICS.md sha256:0f39e641123f -->
 
-这份文档写给使用 Peach 的人：遇到问题怎么反馈、诊断报告里有什么、Peach 默认发送哪些信息、可选遥测分享什么、怎么关闭，以及本机保存哪些记录。页面打不开、设置文件出错、导出诊断报告的步骤见[故障排查](TROUBLESHOOTING.md)；报告格式与上报实现见[诊断实现](../dev/DIAGNOSTICS_INTERNALS.md)。
+# Diagnostics and data sharing
 
-| 信息 | 默认 | 发到哪里 | 在哪里关 |
+**English** · [简体中文](../zh-CN/guide/DIAGNOSTICS.md)
+
+This document is for people who use Peach. It covers how to report a problem, what a diagnostics report contains, what Peach sends by default, what optional telemetry shares and how to turn it off, and which records stay on your computer. For steps when the page won't open, the settings file has errors, or you need to export a diagnostics report, see [Troubleshooting](TROUBLESHOOTING.md). For the report format and how reporting is implemented, see [Diagnostics internals](../dev/DIAGNOSTICS_INTERNALS.md).
+
+| Information | Default | Where it goes | Where to turn it off |
 | --- | --- | --- | --- |
-| 诊断报告（ZIP） | 只在你导出时生成 | 留在本机，由你决定发给谁 | 不导出即可 |
-| 反馈 | 你点「发送」时才发 | Sentry；部署方另配了存储时可能写入该存储 | 不发送即可；按钮可以隐藏 |
-| 版本统计与错误诊断 | 开启 | Sentry | 应用与维护 → 数据与隐私 → 基础诊断 |
-| 可选遥测：功能使用统计、馆藏与偏好研究、公开资料贡献 | 关闭 | 功能统计发到 PostHog，其余发到单独的 Sentry 项目 | 应用与维护 → 数据与隐私 → 可选遥测 |
+| Diagnostics report (ZIP) | Created only when you export it | Stays on your computer; you decide who gets it | Don't export it |
+| Feedback | Sent only when you click "Send" | Sentry; if the deployer set up extra storage, it may also be written there | Don't send it; you can also hide the button |
+| Version stats and error reports | On | Sentry | Maintenance → Data and privacy → Basic diagnostics |
+| Optional telemetry: feature usage statistics, collection and preference study, public metadata contributions | Off | Feature statistics go to PostHog; everything else goes to a separate Sentry project | Maintenance → Data and privacy → Optional telemetry |
 
-下文的设置路径都从「设置 → Peach 配置」开始。
+All settings paths below start from **Preferences → Settings**.
 
-## 反馈入口
+## Feedback
 
-点击页面右下角的「反馈」。灯箱、浏览器全屏和引导提示打开时，入口在右上角。
+Click **Feedback** in the lower-right corner of the page. When the lightbox, browser full screen, or a tour tip is open, the button is in the upper-right corner.
 
-截图：
+Screenshots:
 
-- 浏览器支持标签页捕获时，Peach 会立即请求共享屏幕，在提示中选择当前 Peach 标签页即可截取实际画面。Peach 截取一帧后停止共享。
-- 桌面应用窗口使用自身的截图功能。
-- 浏览器不支持标签页捕获或截图失败时，Peach 按当前视口重绘页面，输入框、视频画面和嵌入页面不会出现在截图里。
-- 截图长边最多保留 4096 像素。取消共享或截图失败时，仍可提交文字或手动补图。
+- If your browser supports tab capture, Peach immediately asks to share your screen. In the prompt, choose the current Peach tab to capture what is actually on screen. Peach captures one frame and then stops sharing.
+- The desktop app window uses its own screenshot feature.
+- If the browser doesn't support tab capture or the capture fails, Peach redraws the page at the current viewport. Input fields, video frames, and embedded pages don't appear in that screenshot.
+- Screenshots keep at most 4096 pixels on the long edge. If you cancel sharing or the capture fails, you can still submit text or add an image yourself.
 
-填写内容：
+What to fill in:
 
-- 缺陷报告需要问题描述、复现步骤和运行环境。Peach 自动填入版本、服务端系统版本及架构和安装方式，源码部署还会填入 Python 版本。表单同时附上服务状态摘要，以及最近 30 分钟内至多三条错误的时间、阶段、类型和代码位置。这些内容可以修改或补充，也可以取消默认勾选的「附上诊断信息」。
-- 功能建议需要使用场景和期望的行为。
-- 截图对两类反馈都是可选的。每份反馈最多附 4 张图，可以从设备选取、粘贴或拖入；点击附件可以查看大图或原始尺寸，也可以移除。
+- A bug report needs a description of the problem, steps to reproduce, and the environment. Peach fills in the version, the server's OS version and architecture, and the installation method; source deployments also get the Python version. The form also attaches a summary of the service status and up to three errors from the last 30 minutes, with their time, stage, type, and code location. You can edit or add to all of this, or clear **Include diagnostics**, which is selected by default.
+- A feature request needs the use case and the behavior you expect.
+- Screenshots are optional for both kinds of feedback. You can attach up to 4 images per submission by choosing them from your device, pasting, or dragging them in. Click an attachment to view it larger or at original size, or to remove it.
 
-公开到 GitHub：
+Publishing to GitHub:
 
-- 勾选「同时发布为 GitHub Issue」后，Peach 按仓库模板生成公开 Issue。
-- 诊断信息只有另行勾选「在 GitHub Issue 中公开诊断信息」才会写进 Issue。
-- 图片只有单独勾选公开的才会附在 Issue 评论里。公开图片会永久留在仓库历史中，勾选前核对画面内容。
+- If you select **Also publish as a GitHub issue**, Peach creates a public issue from the repository template.
+- Diagnostics go into the issue only if you also select **Publish diagnostics in the GitHub issue**.
+- Only images you individually mark as public are attached in an issue comment. Public images stay in the repository history permanently, so check what they show before you select them.
 
-隐藏按钮：在「设置 → 外观与导航」关闭「显示反馈按钮」。这项偏好只保存在当前浏览器。
+To hide the button, turn off **Show feedback button** in **Preferences → Appearance**. This preference is saved only in the current browser.
 
-### 点击「发送」之后
+### After you click "Send"
 
-Peach 把描述、保留的图片和应用版本发送到 Sentry 的用户反馈。Sentry 明确拒收，且部署方配置了私有存储时，这份反馈完整写入该存储。
+Peach sends the description, the images you kept, and the app version to Sentry user feedback. If Sentry explicitly rejects it and the deployer configured private storage, the complete feedback is written to that storage.
 
-- 图片会重新编码，去掉原文件名和元数据。长边不超过 4096 像素的截图保留原尺寸；PNG 超过单张 4 MiB 的上限时改用 JPEG。
-- 发送反馈与「版本统计与错误诊断」开关相互独立：关闭诊断也能发反馈。
-- 从其他设备访问 Peach 时，须先登录才能发送。
-- 部署方如何配置反馈接收，见[遥测与反馈后台](../maintain/TELEMETRY_BACKEND.md#反馈接收)。
+- Images are re-encoded, which removes the original file names and metadata. Screenshots whose long edge is 4096 pixels or less keep their original size. A PNG over the 4 MiB per-image limit is converted to JPEG.
+- Sending feedback is independent of the "Version stats and error reports" setting: you can send feedback with diagnostics turned off.
+- When you access Peach from another device, you must sign in before you can send.
+- For how a deployer configures feedback delivery, see [Telemetry and feedback backend](../maintain/TELEMETRY_BACKEND.md#receiving-feedback).
 
-### 馆藏处理失败时
+### When collection processing fails
 
-先在系统诊断页重试失败项。问题仍在时，按[导出诊断报告](TROUBLESHOOTING.md#导出诊断报告)取得一个 ZIP，随反馈一起提供。只需提供一个 ZIP。
+First, retry the failed items on the Diagnostics page. If the problem persists, follow [Export a diagnostics report](TROUBLESHOOTING.md#export-a-diagnostics-report) to get a ZIP and include it with your feedback. One ZIP is enough.
 
-## 诊断报告里有什么
+## What a diagnostics report contains
 
-诊断报告是一个脱敏的 ZIP，用于帮助定位问题。只有你导出时才会生成，生成后留在本机。
+A diagnostics report is a redacted ZIP that helps locate a problem. It is created only when you export it, and it stays on your computer.
 
-包含：
+It includes:
 
-- Peach 版本、分发方式、系统与硬件概况、数据盘空间。
-- 系统检查结果：数据库、迁移、配置、访问保护、端口、媒体工具和挂载状态。
-- 托盘、服务、启动、更新、隧道和错误日志的末尾部分，以及最近一次启动诊断。
-- 馆藏处理状态、近期失败项、封面处理结果和来源的连接状态。
-- 你在系统诊断页下载时，当前浏览器的版本、语言、时区、屏幕和播放能力。
+- Peach version, distribution type, a system and hardware overview, and free space on the data drive.
+- System check results: database, migrations, configuration, access protection, ports, media tools, and mount status.
+- The tail of the tray, service, startup, update, tunnel, and error logs, plus the most recent startup diagnostics.
+- Collection processing status, recent failed items, cover processing results, and connection status for each source.
+- If you download it from the Diagnostics page: the current browser's version, language, time zone, screen, and playback capabilities.
 
-不包含：
+It doesn't include:
 
-- 数据库、设置文件、证书私钥、登录 Cookie、账号和凭据。
-- 媒体文件、媒体名称、完整媒体地址和馆藏清单。
-- 网址查询串。日志中的网址、本机路径、IP、邮箱和常见凭据字段会被替换掉。
+- The database, settings file, certificate private keys, sign-in cookies, accounts, or credentials.
+- Media files, media names, full media addresses, or a list of your collection.
+- URL query strings. URLs, local paths, IP addresses, email addresses, and common credential fields in logs are replaced.
 
-发送前仍应打开报告检查一遍，去掉你不想分享的内容。
+Before you send a report, open it and check it anyway. Remove anything you don't want to share.
 
-## 版本统计与错误诊断
+## Version stats and error reports
 
-安装器、首次设置和设置页都有「发送版本统计与错误诊断（推荐）」这一个选项，默认勾选，同时控制版本统计和错误诊断。
+The installer, first-time setup, and the settings page all have a single option, **Send version stats and error reports (recommended)**. It is selected by default and controls both version stats and error reports.
 
-- 关闭：在「应用与维护 → 数据与隐私 → 基础诊断」取消勾选。改动立即生效，不用重启；尚未发出的事件随之作废。
-- 静默安装保留已有选择。
-- 选择保存在本机 `state/remote-reporting.json`。没有这个文件时两项默认开启；保存过的关闭选择一直有效；文件损坏或只开启其中一项时，什么都不发送。
-- 自行构建、没有配置接收服务时，设置页会提示不会发送，选择仍可保存。
+- To turn it off, clear it in **Maintenance → Data and privacy → Basic diagnostics**. The change takes effect immediately without a restart, and events not yet sent are discarded.
+- A silent install keeps your existing choice.
+- The choice is saved locally in `state/remote-reporting.json`. Without this file, both are on by default. A saved "off" choice stays in effect. If the file is damaged or only one of the two is on, nothing is sent.
+- If you built Peach yourself and no receiving service is configured, the settings page tells you nothing will be sent. You can still save the choice.
 
-发送的内容：
+What is sent:
 
-| 类别 | 内容 |
+| Category | Content |
 | --- | --- |
-| 版本统计 | Peach 版本、分发方式（Windows 应用、macOS 应用、Docker、wheel 或源码）、系统类型与版本、CPU 架构与逻辑核数、内存档位、Python 版本、运行环境、公开构建提交号和一个随机技术标识。每台电脑每个 UTC 日最多一条 |
-| 程序错误 | 出错的环节、异常类型链、Peach 代码的文件名、函数名和行号、错误码 |
-| 服务端 5xx 错误 | 另加请求方法、路由模板和错误编号 |
-| 媒体工具错误 | 另加退出码和故障类别，例如缺少 AV1 解码器、媒体损坏、读写错误、权限或磁盘空间不足 |
-| 浏览器错误 | 异常类型、Peach 脚本的行列位置、浏览器品牌与主版本、系统大类 |
+| Version stats | Peach version, distribution type (Windows app, macOS app, Docker, wheel, or source), OS type and version, CPU architecture and logical core count, memory tier, Python version, runtime environment, public build commit, and a random technical ID. At most one per computer per UTC day |
+| Program errors | The stage that failed, the exception type chain, file names, function names, and line numbers in Peach code, and the error code |
+| Server 5xx errors | Also the request method, route template, and error number |
+| Media tool errors | Also the exit code and failure category, for example a missing AV1 decoder, damaged media, a read/write error, permissions, or insufficient disk space |
+| Browser errors | Exception type, line and column in the Peach script, browser brand and major version, and OS family |
 
-不发送：错误原文、变量值、源码片段、用户目录、文件名与路径、媒体名称、网址与查询参数、请求正文、登录凭据、工具输出原文，以及馆藏、容量和播放活动。
+Not sent: error message text, variable values, source code snippets, user directories, file names and paths, media names, URLs and query parameters, request bodies, sign-in credentials, raw tool output, or anything about your collection, storage usage, or playback activity.
 
-- 正常取消、来源未找到或暂不可用、请求被拒（4xx）、任务互斥和普通警告不发送。
-- 磁盘、锁、媒体缺失或损坏、权限、空间不足和超时这类环境问题只记次数，不发送详情。
-- 同一个故障每台电脑只上传一次详情，之后只汇总次数；每天的上传数量有上限。
-- 随机技术标识只用于把同一台电脑的事件归在一起。关闭后本机标识被删除，再次开启会生成新的。
-- 数据发到 Sentry 的托管服务，接收服务会看到连接 IP。
+- Normal cancellations, a source not finding something or being temporarily unavailable, rejected requests (4xx), task conflicts, and ordinary warnings are not sent.
+- Environment problems such as disks, locks, missing or damaged media, permissions, insufficient space, and timeouts are only counted. Their details are not sent.
+- Each computer uploads details for the same failure only once; after that, only counts are summarized. The number of uploads per day is capped.
+- The random technical ID is used only to group events from the same computer. Turning reporting off deletes the local ID; turning it on again creates a new one.
+- Data goes to Sentry's hosted service, which sees the connecting IP address.
 
-设置页可以展开查看完整的字段和规则，并显示最近一次发送日期。
+On the settings page, you can expand the full list of fields and rules. The page also shows the date of the most recent send.
 
-## 可选遥测
+## Optional telemetry
 
-可选遥测默认关闭。在「应用与维护 → 数据与隐私 → 可选遥测」打开「发送可选遥测」，查看发送范围后选择「同意并开启」。一次确认覆盖三项：功能使用统计、馆藏与偏好研究、公开资料贡献。
+Optional telemetry is off by default. In **Maintenance → Data and privacy → Optional telemetry**, turn on **Send optional telemetry**, review what will be sent, and then choose **Agree and enable**. One confirmation covers all three items: feature usage statistics, the collection and preference study, and public metadata contributions.
 
-- 升级保留已有授权。只授权过其中一部分的安装会显示当前状态，可以查看完整范围后开启其余项目。
-- 关闭会停止三项上传，并清除本机还没发出的功能统计。
-- 已经发出的数据无法通过本机开关撤回。
+- Upgrades keep your existing consent. If an installation consented to only some of the items, it shows the current status, and you can review the full scope and turn on the rest.
+- Turning it off stops uploads for all three items and deletes feature statistics on this computer that haven't been sent yet.
+- Data that was already sent can't be withdrawn with the local switch.
 
-### 功能使用统计
+### Feature usage statistics
 
-Peach 在本机按 UTC 日、版本和功能汇总尝试、成功和失败次数，每天以汇总形式发到 PostHog。
+Peach totals attempts, successes, and failures on your computer by UTC day, version, and feature, and sends the totals to PostHog once a day.
 
-| 功能 | 怎么计数 |
+| Feature | How it is counted |
 | --- | --- |
-| 馆藏搜索、筛选 | 只计每次查询的第一批结果，翻页和汇总不计；搜索和筛选可以同时计数；没有结果也算成功 |
-| 入库扫描、资料采集 | 只计手动发起并得出结果的任务；部分完成计失败，取消与自动续跑不计 |
-| 网页播放 | 计开始播放的次数，播放过程中的心跳不计 |
-| 外部播放 | 计启动本机播放器或签发短期播放链接的次数及结果 |
-| 添加订阅 | 计添加关注来源和订阅新作的次数，移除和停用不计 |
+| Collection search and filters | Only the first page of results for each query counts; paging and totals don't. Search and filters can both be counted. A query with no results still counts as a success |
+| Import scans and metadata fetching | Only tasks you start manually that produce a result. A partial result counts as a failure; cancellations and automatic resumes don't count |
+| Web playback | The number of times playback starts. Heartbeats during playback don't count |
+| External playback | The number of times a local player is launched or a short-lived playback link is issued, and the result |
+| Adding subscriptions | The number of times you add a followed source or subscribe to new releases. Removing and disabling don't count |
 
-- 事件带统计日期、版本、运行环境、功能与次数，使用一个独立的随机安装标识，关闭后再开启会更换。
-- 接收端关闭了人物档案与 IP 地理推断，但仍会看到网络连接。
-- 搜索词、作品编号、来源地址、文件路径和每次操作的时间留在本机。
-- 本机最多保留过去 7 天待发送的数据。发送结果不明时不重发，断网或限流可能造成统计缺口。
+- Events carry the statistics date, version, runtime environment, feature, and counts, and use a separate random installation ID. The ID changes if you turn telemetry off and on again.
+- The receiving end has person profiles and IP geolocation turned off, but it still sees the network connection.
+- Search terms, video codes (release IDs), source URLs, file paths, and the time of each action stay on your computer.
+- Your computer keeps at most the past 7 days of data waiting to be sent. If the result of a send is unclear, it isn't resent, so a lost connection or rate limiting can leave gaps in the statistics.
 
-### 馆藏与偏好研究
+### Collection and preference study
 
-开启前，设置页的研究预览会列出实际字段、内容、数量及原始和压缩后的大小。预览不是发送，也不会开启上传；内容较大时可以复制或下载完整的本机 JSON。
+Before you turn it on, the study preview on the settings page lists the actual fields, content, counts, and raw and compressed sizes. The preview doesn't send anything or turn on uploads. If the content is large, you can copy or download the complete local JSON.
 
-同意后，每台电脑每个 UTC 周最多发送一份最新快照，内容包括：
+After you agree, each computer sends at most one latest snapshot per UTC week. It contains:
 
-- 每部有番号的作品一条。存在你的评分、喜欢、不喜欢、已看、稍后看、播放次数、观看比例或手动标签时一并附上；没有反馈的作品只发番号。没有番号的条目不逐条列出。
-- 出演者、创作者、厂牌、系列、手动标签、发行年代和时长的分组统计，都在本机汇总好再发送。
-- 馆藏规模：文件数、有番号的文件与作品数、无番号条目数。
-- 容量：近 7 天、30 天的数据与缓存占用、增长量、缓存清理量，以及有播放的天数。
+- One entry for each video that has a code. If you have a rating, like, dislike, watched mark, watch-later mark, play count, watched percentage, or manual tags for it, those are included; videos without feedback send only the code. Entries without a code are not listed individually.
+- Grouped statistics for performers, creators, labels, series, manual tags, release era, and duration, all totaled on your computer before sending.
+- Collection size: the number of files, the number of files and videos with a code, and the number of entries without a code.
+- Storage: data and cache usage, growth, and cache cleanup over the last 7 and 30 days, plus the number of days with playback.
 
-不发送：账号、机器指纹、诊断标识、文件名、路径、媒体、网址、搜索词、逐条浏览或观看记录，以及你写的备注。
+Not sent: accounts, machine fingerprints, the diagnostics ID, file names, paths, media, URLs, search terms, item-by-item browsing or viewing history, or notes you wrote.
 
-- 研究使用另一个随机标识，与诊断标识无关；重新开启研究时更换。
-- 去掉直接身份信息不等于无法识别：作品组合、评分和偏好仍可能与其他资料对照后认出来源。Sentry 也会看到连接 IP。
-- 原始数据超过 100 MiB 或压缩后超过 18 MiB 时整份不发，不会发送截断的数据。
-- 开启期间，Peach 每个 UTC 日最多发一条参与状态，只含随机研究标识、状态、版本与日期。关闭时发一条同样内容的关闭通知，只尝试一次，不含馆藏、偏好或容量。
+- The study uses another random ID, unrelated to the diagnostics ID. It changes when you turn the study on again.
+- Removing direct identifiers doesn't make the data impossible to identify: the combination of videos, ratings, and preferences could still be matched against other data to identify the source. Sentry also sees the connecting IP address.
+- If the raw data exceeds 100 MiB or the compressed data exceeds 18 MiB, the whole snapshot is skipped. Truncated data is never sent.
+- While the study is on, Peach sends at most one participation status per UTC day, containing only the random study ID, the status, the version, and the date. When you turn it off, Peach sends one opt-out notice with the same content. It is attempted only once and contains no collection, preference, or storage data.
 
-### 公开资料贡献
+### Public metadata contributions
 
-开启后，Peach 把作品资料的原文、来源编号、字段来源、受控的人工标签、标签映射、公开封面地址与手动裁切、来源状态和耗时，作为待维护者复核的资料随每周快照发送。不上传图片或影片。完整字段以本机预览为准。
+When this is on, Peach sends video metadata as material for maintainers to review, along with the weekly snapshot: the original text, source IDs, field sources, controlled manual tags, tag mappings, public cover URLs and manual crops, source status, and timings. Images and videos are not uploaded. The local preview is the authoritative list of fields.
 
-人物页的名字菜单里有「贡献中文名」：选择来源已有的日文艺名，填写中文名即可提交，公开参考链接选填。提交的内容先保存在本机，开启可选遥测后才随每周快照发送。更改统称和添加个人别名只在本机生效，不会成为公共译名。
+The name menu on a person's page has **Contribute a Chinese name**: choose a Japanese stage name the source already has, enter the Chinese name, and submit. A public reference link is optional. Submissions are first saved on your computer and are sent with the weekly snapshot only after you turn on optional telemetry. Changing the display name or adding a personal alias takes effect only on your computer and doesn't become a public translation.
 
-收到的资料由维护者逐项复核，采纳的部分随后续版本分发给所有用户，见[随包资料包](../dev/SEED.md)。关闭分享不会撤回已经收到的数据。
+Maintainers review the submitted metadata item by item, and the accepted parts are distributed to all users in later releases. See [Bundled seed data](../dev/SEED.md). Turning sharing off doesn't withdraw data that was already received.
 
-## 本机保存什么
+## What stays on your computer
 
-以下记录都只在运行 Peach 的电脑上，不随遥测发送，也不进入数据库。
+The following records exist only on the computer running Peach. They are not sent with telemetry and are not stored in the database.
 
-| 位置 | 内容 |
+| Location | Content |
 | --- | --- |
-| 数据目录的 `logs` | 错误日志 `errors-*.log`、崩溃日志 `crash-*.log` 及其他运行日志；保存时长按「应用与维护 → 备份与保留 → 保留期限」，默认约半年。数据目录不可写时使用系统临时目录下的 `Peach/logs` |
-| `state/remote-reporting.json` | 版本统计与错误诊断的选择和随机技术标识 |
-| `state/remote-reporting-frequency.json` | 同类故障的次数汇总，等待合并发送 |
-| `state/remote-reporting-delivery.json` | 最近一次发送的结果，不含发送的内容 |
-| `state/library-sharing-attempt.json`、`state/research-participation.json` | 研究快照与参与状态的发送结果 |
-| `state/capacity-history.json` | 最多 90 天的容量数值、缓存清理量和有播放的日期，不含路径或作品 |
+| `logs` in the data directory | Error logs `errors-*.log`, crash logs `crash-*.log`, and other runtime logs. How long they are kept follows **Maintenance → Backups and retention → Retention**, about six months by default. If the data directory isn't writable, `Peach/logs` under the system temp directory is used |
+| `state/remote-reporting.json` | Your choice for version stats and error reports, and the random technical ID |
+| `state/remote-reporting-frequency.json` | Count summaries for repeated failures, waiting to be sent together |
+| `state/remote-reporting-delivery.json` | The result of the most recent send, without the content that was sent |
+| `state/library-sharing-attempt.json`, `state/research-participation.json` | Send results for study snapshots and participation status |
+| `state/capacity-history.json` | Up to 90 days of storage values, cache cleanup amounts, and dates with playback, with no paths or videos |
 
-浏览器错误、浏览器环境和播放失败的详细记录只写本机日志，不进入远程上报。运行 Peach 的电脑上的浏览器（包括首次设置页和登录页）可以直接写入这些记录，其他设备须先登录。
+Detailed records of browser errors, the browser environment, and playback failures are written only to local logs and are not included in remote reporting. Browsers on the computer running Peach (including the first-time setup page and the sign-in page) can write these records directly; other devices must sign in first.

@@ -40,7 +40,7 @@ def download_sections(version: str, *, lite_installer: bool = False,
               "version": version, "images": f"`longmeidao/peach:{version}`<br>`ghcr.io/peach-mitao/peach:{version}`",
               "face": f"{base}-tools-face-models.zip",
               "quarantine": '`sudo /usr/bin/xattr -rd com.apple.quarantine "/Applications/Peach.app"`'}
-    # 每种语言链到自己那一版文档：中文在 docs/，英文译本在 docs/en/。
+    # 每种语言链到自己那一版文档：英文版在 docs/，中文源在 docs/zh-CN/。
     english, chinese = (text.SECTION[language].format(
         **fields, docs=DOCS + text.DOCS_SUBDIRECTORY[language],
         macos_guide=f"{DOCS}{text.DOCS_SUBDIRECTORY[language]}/{text.MACOS_GUIDE_ANCHOR[language]}",

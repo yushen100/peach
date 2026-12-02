@@ -1,125 +1,98 @@
-# ADR-0026：法人实体标识随仓库分发
+<!-- translated-from: docs/zh-CN/adr/0026-legal-entity-marks-ship-with-repo.md sha256:6c7014a039d1 -->
 
-- 状态：已采纳
-- 日期：2026-09-11
-- 修订：[ADR-0024](0024-mark-manifest-not-bundled-bytes.md)（分层：法人实体标识随仓库分发，其余部分继续有效）
+# ADR-0026: Legal entity marks ship with the repository
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0026-legal-entity-marks-ship-with-repo.md)
 
-ADR-0024 定下「清单进 Git，字节不进」，给了四条理由：公开仓库对外再分发、体积、图会变、
-平台政策。当时把 `logos/`、`avatars/`、`covers/` 当成一批处理。按层拆开后，这四条理由的
-强度差得很远：
+- Status: Accepted
+- Date: 2026-09-11
+- Revises: [ADR-0024](0024-mark-manifest-not-bundled-bytes.md) (layering: marks of legal entities ship with the repository; the rest still applies)
 
-| 层 | 文件 | 体积 | 占比 | 被分发的是什么 |
+## Context
+
+ADR-0024 decided "the manifest goes into Git, the bytes don't", with four reasons: redistribution from a public repository, size, images change, and platform policy. At the time, `logos/`, `avatars/`, and `covers/` were treated as one batch. Split by layer, the strength of these four reasons varies widely:
+
+| Layer | Files | Size | Share | What's being distributed |
 | --- | --- | --- | --- | --- |
-| 厂牌与站点标识 | 222 | 4.5 MB | 0.3% | 法人实体的商标 |
-| 头像 | 695 | 83.9 MB | 5.6% | 自然人肖像 |
-| 封面 | 956 | 1393.5 MB | 94.1% | 作品版权 + 肖像 |
+| Label and site marks | 222 | 4.5 MB | 0.3% | Trademarks of legal entities |
+| Avatars | 695 | 83.9 MB | 5.6% | Portraits of natural persons |
+| Covers | 956 | 1393.5 MB | 94.1% | Copyright in works + portraits |
 
-体积那条几乎只说封面，平台政策那条也是。真正跨层成立的只有「对外再分发」，而它对三层
-的含义并不相同：商标的再分发属于指代该实体本身（nominative use），肖像和作品的再分发
-则触及人格权与著作权。日本 2022 年施行的 AV 出演被害防止・救済法给出演者要求停止流通
-的权利，GDPR 第 17 条给自然人删除权，这两样对法人的商标都不适用。
+The size reason is almost entirely about covers, and so is the platform policy reason. The only one that really holds across layers is "redistribution", and it means different things for the three layers: redistributing a trademark is a way of referring to that entity itself (nominative use), while redistributing portraits and works touches personality rights and copyright. Japan's AV Appearance Damage Prevention and Relief Act (AV出演被害防止・救済法), in force since 2022, gives performers the right to demand that distribution stop, and GDPR Article 17 gives natural persons the right to erasure; neither applies to a legal entity's trademark.
 
-把风险分界画在「本机缓存 vs 对外分发」这条线上是对的，ADR-0024 没画错；画错的是把三层
-当成同一种东西。
+Drawing the risk boundary on the line "local cache vs. external distribution" was right, and ADR-0024 didn't get that wrong; what it got wrong was treating the three layers as the same kind of thing.
 
-## 决策
+## Decision
 
-在 ADR-0024 的「字节不进 Git」上划一条窄例外：**归属于法人实体的标识类图像随仓库分发**。
-其余各层维持原决定，继续走运行时解析、下载与本机缓存。
+Carve a narrow exception out of ADR-0024's "bytes don't go into Git": **mark-type images belonging to legal entities ship with the repository**. The other layers keep the original decision and continue to go through runtime resolution, download, and local caching.
 
-收录判据五条，必须全部成立，由 `tests/test_brand_marks.py` 强制：
+There are five inclusion criteria, all of which must hold, enforced by `tests/test_brand_marks.py`:
 
-1. **有来源证据。** provenance 记着 `source_url`。没有来源的不收，不靠文件名推断归属。
-2. **归属是法人实体。** 厂牌、发行商、站点。自然人一律不收，包括创作者与演员。
-3. **用途是标识。** `variant` 为 `icon` 或 `logo`。作品封面、剧照、场景图不是标识。
-4. **单文件不超过 256 KB。** 超过的需要检查是否混入了非标识图像。
-5. **总量不超过 8 MB。** 越过就说明有别的东西混进来了，不是把上限调高。
+1. **There is source evidence.** provenance records `source_url`. Nothing without a source is included, and ownership isn't inferred from the file name.
+2. **The owner is a legal entity.** Labels, publishers, sites. Natural persons are never included, including creators and actresses.
+3. **The purpose is identification.** `variant` is `icon` or `logo`. Work covers, stills, and scene images aren't marks.
+4. **A single file is no larger than 256 KB.** Anything larger needs checking for non-mark images that slipped in.
+5. **The total is no more than 8 MB.** Going over means something else slipped in; the answer isn't raising the limit.
 
-只有满足判据且具备来源证据的标识可收录，未取证产物保存在部署数据根。
+Only marks that meet the criteria and have source evidence can be included; artifacts without gathered evidence are kept in the deployment's data root.
 
-## 为什么这不是「预存内容库」
+## Why this isn't a "pre-stocked content library"
 
-所以判据不是「生态里有没有人存」，而是**存的东西替代了什么**。分发封面等于替代用户去
-原站取得作品；分发头像等于替代用户去取得某个人的肖像；分发一枚 32 px 的厂牌圆标不替代
-任何东西，它只是让界面在断网时不显示一排灰底首字母，跟应用自己的 `peach.ico` 属于同一类。
+So the criterion isn't "does anyone in the ecosystem store it", but **what does the stored thing replace**. Distributing covers replaces the user fetching the works from the original site; distributing avatars replaces the user fetching a person's portrait; distributing a 32 px round label mark replaces nothing. It only keeps the interface from showing a row of initials on gray when offline, and it belongs to the same category as the application's own `peach.ico`.
 
-Gfriends 那种形态本 ADR 明确不采用：Peach 继续只按索引和单张 raw 把它当外部 Provider
-用，不克隆图库、不把头像放进 Git（[SOURCING](../dev/AVATARS_AND_LOGOS.md#取源方向与尺寸要求) 已定）。把 515 张转载进自己
-的仓库是采集方之外再加一个再分发方，而 Peach 一个真实用户都不为此受益。
+This ADR explicitly doesn't adopt the Gfriends form: Peach keeps using it only as an external provider through its index and single raw images, without cloning the gallery or putting avatars into Git (already decided in [SOURCING](../dev/AVATARS_AND_LOGOS.md#sourcing-direction-and-size-requirements)). Reposting 515 images into its own repository would add another redistributor on top of the collector, and not a single real Peach user would benefit from it.
 
-区别在于分发的东西替代了什么。分发封面等于替代用户去原站取得作品；分发一枚 32 px 的厂牌
-圆标不替代任何东西，它只是让界面在断网时不显示一排灰底首字母。
+The difference lies in what the distributed thing replaces. Distributing covers replaces the user fetching the works from the original site; distributing a 32 px round label mark replaces nothing. It only keeps the interface from showing a row of initials on gray when offline.
 
-这条例外也不构成「换个位置再分发」。Mega、Telegram 频道那类方案要绕开的是平台审查，而
-审查绕不开意图证据（MGM v. Grokster）；本决定不绕任何东西，收录的内容就是可以公开收录的
-内容，放在仓库里明面可查。
+This exception also isn't "redistribution from a different place". What schemes like Mega or Telegram channels are trying to get around is platform moderation, and moderation can't get around evidence of intent (MGM v. Grokster); this decision doesn't get around anything. What's included is content that can be included publicly, sitting in the repository where anyone can inspect it.
 
-## 为什么没有像素尺寸上限
+## Why there's no pixel size limit
 
-收录的 198 张长边中位数 270 px、p90 是 532 px，最大一张是 `LIGHT.logo.png` 的
-1862×1862；23 张超过 512 px。界面上最大的展示位是厂牌资料页那个 160 px 的格子，所以这
-23 张的文件分辨率确实远超任何显示需要。
+Of the 198 included images, the median long side is 270 px, p90 is 532 px, and the largest is `LIGHT.logo.png` at 1862×1862; 23 are larger than 512 px. The largest display slot in the interface is the 160 px cell on the label profile page, so the file resolution of these 23 images really does far exceed any display need.
 
-即使如此也不设上限，也不在收录时缩放。「合理必要限度」衡量的是使用方式，不是文件的技术
-属性：一张 1862 px 的图显示在 160 px 的位置上，使用限度就是 160 px。按文件分辨率判的话，
-同一张图存成 PNG 和存成 WebP 会得到不同结论，这说明那个判据量错了东西。原站对这些厂牌
-也只给出这一份资产，缩放只会让本机既存不到原图、又要为每次渲染多担一次质量损失。
+Even so, no limit is set, and images aren't scaled down when included. "Reasonably necessary extent" measures the manner of use, not a technical property of the file: when a 1862 px image is displayed in a 160 px slot, the extent of use is 160 px. Judging by file resolution, the same image saved as PNG and as WebP would reach different conclusions, which shows that criterion measures the wrong thing. The original site also offers only this one asset for these labels, so scaling down would only mean the local computer can't keep the original and has to take an extra quality loss on every render.
 
-用户 2026-09-11 决定不加这条判据，理由是非主体使用、实际呈现尺寸小、原站也只有这一份。
-记在这里是为了下次有人看到 1862 px 时不必重新推一遍。
+The user decided on 2026-09-11 not to add this criterion, on the grounds that the use isn't of the main subject, the actual display size is small, and the original site only has this one copy. It's recorded here so that the next person who sees 1862 px doesn't have to reason through it again.
 
-## 不包含什么
+## What's not included
 
-- 自然人头像，无论公开与否，无论来自资料页还是社媒。
-- 作品封面、预览图、抽帧与九宫格。
-- 合成产物。`link-marks/` 的圆标按 `sha256(RENDER_VERSION:host)` 寻址，渲染版本一升级
-  全部失效，收录它等于把一批注定过期的字节钉进 Git。要收的是它的**输入**，即站点自己
-  给出的原始图标，合成仍在本机做。
-- 任何需要用户会话才能取得的图像。
+- Avatars of natural persons, whether public or not, and whether from profile pages or social media.
+- Work covers, preview images, sampled frames, and contact sheets.
+- Composited artifacts. The round marks in `link-marks/` are addressed by `sha256(RENDER_VERSION:host)`, and all of them become invalid as soon as the render version is bumped, so including them would pin a batch of bytes destined to go stale into Git. What should be included is their **input**, the original icon the site itself provides; compositing still happens on the local computer.
+- Any image that requires a user session to obtain.
 
-## 实现
+## Implementation
 
-内置资源落 `resources/marks/`，与应用自身品牌资产同级：
+The built-in resources go into `resources/marks/`, alongside the application's own brand assets:
 
-    resources/marks/manifest.json      清单：归属、来源、sha256、体积、收录时间
+    resources/marks/manifest.json      manifest: owner, source, sha256, size, date added
     resources/marks/studios/<slug>.<ext>
     resources/marks/sites/<host>.<ext>
 
-provenance 集中在一份清单里，不为每个图像放边车，因为 222 个边车会让仓库文件数翻三倍，而这些
-字段本来就需要能一眼扫完。
+provenance is collected in one manifest rather than a sidecar per image, because 222 sidecars would triple the number of files in the repository, and these fields need to be scannable at a glance anyway.
 
-运行时查找顺序改成三级：**内置资源 → 本机缓存 → 网络解析**。内置命中时不发请求，也不因为
-TTL 过期去重取；本机缓存里已有的同名资源优先于内置，因为那是用户自己更新过的那一份。
+The runtime lookup order becomes three levels: **built-in resources → local cache → network resolution**. On a built-in hit, no request is sent, and the resource isn't fetched again because a TTL expired; a resource with the same name already in the local cache takes priority over the built-in one, because that's the copy the user updated themselves.
 
-采集走 `scripts/sync_brand_marks.py`，从 `peach-data/generated/` 读、按判据筛、归一化命名、
-写清单、落 `resources/`。可重复执行，同一输入产出逐字节一致，不产生无变化的改动。它只搬运
-本机已经取得的字节，不联网。
+Collection goes through `scripts/sync_brand_marks.py`, which reads from `peach-data/generated/`, filters by the criteria, normalizes names, writes the manifest, and lands the files in `resources/`. It can be run repeatedly, produces byte-for-byte identical output from the same input, and doesn't produce changes when nothing changed. It only moves bytes the local computer has already obtained and doesn't go online.
 
-## 收录前的内容核查
+## Content check before inclusion
 
-判据 2（归属法人实体）靠输入目录保证，而目录对了不等于内容对了，所以每批收录前另跑一次
-内容核查。2026-09-11 对这 198 张的结果：
+Criterion 2 (owned by a legal entity) is guaranteed by the input directory, but the right directory doesn't mean the right content, so each batch gets a separate content check before inclusion. Results for these 198 images on 2026-09-11:
 
-| 核查 | 方法 | 结果 |
+| Check | Method | Result |
 | --- | --- | --- |
-| 真人肖像 | `peach.face_detect` 的 YuNet 逐张检测 | 检出 2 张，均为 `Bambi_Promotion`，人工看图确认是头像角落贴的一张大猩猩照片，假阳性 |
-| 作品封面 | 长宽比 ≥1.6 的筛出来看 | 0 张 |
+| Portraits of real people | Per-image detection with YuNet in `peach.face_detect` | 2 detected, both `Bambi_Promotion`; on manual inspection, it was a photo of a gorilla pasted in the corner of the avatar, a false positive |
+| Work covers | Filter out those with an aspect ratio ≥1.6 and look at them | 0 |
 
-人脸检测只用来决定「哪几张要人看一眼」，不能当自动拒收门槛：0.68 分的大猩猩就是它会
-犯的错。反过来也成立：检出 0 不等于没有肖像，侧脸和低头它检不出来。
+Face detection is only used to decide "which images a person should glance at"; it can't serve as an automatic rejection gate: the gorilla at a score of 0.68 is exactly the kind of mistake it makes. The reverse also holds: detecting 0 doesn't mean there are no portraits, since it can't detect profiles or lowered heads.
 
-## 门槛
+## Gates
 
-- `tests/test_brand_marks.py` 逐条检查五项判据，并校验清单与目录内容一一对应、sha256 相符。
-- `tests/test_repo_hygiene.py` 补一条守卫：`resources/` 之外不出现图像二进制，`resources/marks/`
-  之内不出现清单没登记的文件。这补上了 ADR-0024 验收清单里一直没实现的那条。
+- `tests/test_brand_marks.py` checks the five criteria one by one and verifies that the manifest and the directory contents correspond one-to-one and that the sha256 values match.
+- `tests/test_repo_hygiene.py` adds a guard: no image binaries appear outside `resources/`, and no files unregistered in the manifest appear inside `resources/marks/`. This fills in the item in ADR-0024's acceptance list that was never implemented.
 
-## 后果
+## Consequences
 
-新机器首次运行不再为厂牌标识发 198 个请求，断网也能显示。代价是仓库多 4.13 MB，以及标识
-变更时需要跑一次同步脚本，厂牌改标的频率以年计，这个代价可以接受。
+On first run, a new machine no longer sends 198 requests for label marks, and they display even offline. The cost is 4.13 MB more in the repository, plus running the sync script once when marks change; labels change their marks on a scale of years, so this cost is acceptable.
 
-站点图标（`sites/`）这次为空：`follow-assets/icons/` 当前没有缓存，`link-marks/` 只有合成
-产物。判据、目录和脚本对它同样成立，本机抓过一次之后跑同步脚本即可收录。
+Site icons (`sites/`) are empty this time: `follow-assets/icons/` currently has no cache, and `link-marks/` only has composited artifacts. The criteria, directory, and script apply to them as well; once the local computer has fetched them, running the sync script includes them.

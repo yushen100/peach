@@ -1,210 +1,214 @@
-# CloudDrive 配置与调优
+<!-- translated-from: docs/zh-CN/guide/CLOUDDRIVE.md sha256:b0a8b30d1293 -->
 
-本文写给把网盘挂载成本机目录、再交给 Peach 扫描和播放的使用者：怎样添加网盘目录，CloudDrive2 的缓存与读取怎么调，怎样让网盘里的新文件自动入库，以及用「云下载」把磁力交给 115 或 PikPak 离线下载。qBittorrent 本地下载见[本地下载](LOCAL_DOWNLOAD.md)，Docker 里的挂载见 [Docker 部署](../deploy/DOCKER.md#数据与媒体)，设置文件里的路径对应关系见[路径映射](../deploy/CONFIGURATION.md#路径映射)。
+# CloudDrive setup and tuning
 
-Peach 支持已挂载的 115、PikPak、光鸭、OneDrive，以及「其他已挂载网盘」的文件读写。先用 CloudDrive2、OpenList 等挂载工具或系统文件系统把网盘接成本机目录，再由 Peach 扫描。平台账号、写入权限和实际网络连接由挂载工具负责；文件操作失败时，Peach 显示实际错误。
+**English** · [简体中文](../zh-CN/guide/CLOUDDRIVE.md)
 
-网盘看片卡不卡，几乎全取决于 CloudDrive2 的缓存和读取设置。配置页「媒体库与入库」里选了网盘来源后显示「CloudDrive 设置帮助」，只列起步值和填写位置；本文补充原理、换算和排查方法。
+This document is for people who mount a cloud drive as a local directory and let Peach scan and play from it. It covers how to add cloud drive directories, how to tune CloudDrive2 caching and reads, how to have new files on the cloud drive added to the library automatically, and how to use "Cloud download" to send magnet links to 115 or PikPak for offline download. For qBittorrent local downloads, see [Local download](LOCAL_DOWNLOAD.md). For mounts in Docker, see [Docker deployment](../deploy/DOCKER.md#data-and-media). For how paths map in the settings file, see [Path mapping](../deploy/CONFIGURATION.md#path-mapping).
 
-## 配置步骤
+Peach can read and write files on mounted 115, PikPak, Guangya Cloud (光鸭), and OneDrive, and on "Other mounted cloud drive". First use a mount tool such as CloudDrive2 or OpenList, or the system file system, to attach the cloud drive as a local directory, then let Peach scan it. The mount tool handles the platform account, write permissions, and the actual network connection. When a file operation fails, Peach shows the actual error.
 
-1. 在 CloudDrive2 里登录网盘、建立挂载点，并打开「启动时自动挂载」。具体操作见 [CloudDrive 官方帮助](https://www.clouddrive2.com/help.html)。
-2. 在 Peach 首次设置页，或配置页「媒体库与入库」里添加文件夹，选择实际网盘来源。未单列的网盘选「其他已挂载网盘」。同一个来源可以添加多个文件夹，但文件夹之间不能互相包含。
-3. 填写路径：
-   - Windows：直接填挂载出来的盘符路径，例如 `B:\`。
-   - macOS、Linux：只需填 Peach 实际读取的目录，例如 `/Volumes/CloudDrive/115`。Peach 自动保存数据库所需的路径配置；已有目录改位置时，修改这一行的媒体目录即可。
-   - Docker：只需填容器内目录，例如 `/media/115`，不能填容器访问不到的宿主机路径。还要在 Compose 里把实际目录挂进容器，见 [Docker 部署](../deploy/DOCKER.md#配置文件与路径)。
-4. 为新增网盘目录选择「读取策略」：「正常读取」或「流量保护」（见下一节）。PikPak 也由你选择；实际走哪条代理在挂载工具里配置。
-5. 点「保存配置」，Peach 重新读取设置。每个文件夹行右侧标着它在线还是离线，刷新页面重新读取。
-6. 勾选扫描再保存，Peach 会依次扫描所有在线的文件夹，离线的跳过。网盘重新挂上以后，再勾选一次扫描并保存即可。
+Whether cloud drive playback stutters depends almost entirely on CloudDrive2's cache and read settings. When you choose a cloud drive source under "Library" in Settings, "CloudDrive setup help" appears, listing only starting values and where to enter them. This document adds the reasoning, conversions, and troubleshooting.
 
-Windows 上，Peach 和 CloudDrive2 要在同一个普通用户下运行。用「以管理员身份运行」启动的程序，可能看不到普通用户挂载的盘。
+## Setup steps
 
-选择网盘来源时，首次设置页和配置页会检查这台电脑有没有装 CloudDrive2 和它需要的挂载驱动（Windows 是 WinFsp，macOS 是 macFUSE），没装会给出下载入口。便携版 CloudDrive2 放在 PATH 里也能被识别。「装了没有」和「挂上了没有」分开显示。
+1. In CloudDrive2, sign in to the cloud drive, create a mount point, and turn on "Auto mount on startup". For details, see the [CloudDrive official help](https://www.clouddrive2.com/help.html).
+2. On Peach's first-run setup page, or under "Library" in Settings, add a folder and choose the actual cloud drive source. For a cloud drive that isn't listed, choose "Other mounted cloud drive". You can add several folders for the same source, but folders can't contain each other.
+3. Enter the path:
+   - Windows: enter the mounted drive letter path directly, for example `B:\`.
+   - macOS, Linux: enter only the directory Peach actually reads, for example `/Volumes/CloudDrive/115`. Peach saves the path configuration the database needs automatically. When an existing directory moves, just change the library directory on that row.
+   - Docker: enter only the directory inside the container, for example `/media/115`; you can't enter a host path the container can't reach. You also need to mount the actual directory into the container in Compose; see [Docker deployment](../deploy/DOCKER.md#configuration-file-and-paths).
+4. Choose a "Read policy" for the new cloud drive directory: "Normal" or "Data saver" (see the next section). You also choose it for PikPak; which proxy is actually used is configured in the mount tool.
+5. Click "Save settings", and Peach reloads the settings. The right side of each folder row shows whether it's online or offline; refresh the page to read it again.
+6. Select the scan option and save, and Peach scans all online folders in turn, skipping offline ones. After a cloud drive is mounted again, select the scan option and save once more.
 
-其他规则：
+On Windows, Peach and CloudDrive2 must run as the same regular user. A program started with "Run as administrator" may not see drives mounted by the regular user.
 
-- 网盘离线时，它的配置照样保留。两个文件夹的盘符根或挂载点重叠时，会在对应那一行报错。
-- 保存配置不会改动已经入库的文件的来源和路径。
-- 终端里的 `peach init` 问答只能添加本地文件夹。网盘来源请在首次设置页或配置页添加，也可以直接写进设置文件。
-- 只有复用另一台 Peach 的数据库时，才需要在设置文件里对应数据库里的影片路径和本机媒体目录，写法见[路径映射](../deploy/CONFIGURATION.md#路径映射)。只搬动媒体目录时，修改配置页里这一行的目录即可。
+When you choose a cloud drive source, the first-run setup page and Settings check whether this computer has CloudDrive2 and the mount driver it needs (WinFsp on Windows, macFUSE on macOS), and show download links if they're missing. A portable CloudDrive2 on the PATH is also detected. "Installed or not" and "mounted or not" are shown separately.
 
-### 网盘的写入与已知限制
+Other rules:
 
-- 光鸭云盘的上传、建文件夹、改名和移动需要 CloudDrive2 v1.1.0 或更高版本、应用写入权限和有效会员；删除、复制暂不可用，见 [CloudDrive 官方更新记录](https://www.clouddrive2.com/download.html)。OneDrive 与其他挂载来源也需要相应的写入权限。
-- Linux 上的 115 挂载拒绝「浏览文件」的排他改名时，Peach 通过 CloudDrive2 确认并执行移动、重命名、移入回收站和还原。条件是：CloudDrive2 v1.1.0 或更新版本；在「下载渠道 → 云下载」保存了 CloudDrive2 地址和 API 令牌，令牌有列目录、重命名和移动权限。令牌能查看挂载点、两端路径相同时，Peach 自动关联；Docker 内外挂载路径不同时，在[自动发现新文件](#让网盘里的新文件自动入库)里给这个媒体目录设置对应的云端路径前缀。
-- OneDrive 的账号类型与访问路径不同，官网能打开不代表下载直连。请按运行挂载工具那台机器的实际路径选择读取策略。
+- When a cloud drive is offline, its configuration is still kept. When the drive letter roots or mount points of two folders overlap, the matching row shows an error.
+- Saving settings doesn't change the source or path of files already in the library.
+- The `peach init` prompts in the terminal can only add local folders. Add cloud drive sources on the first-run setup page or in Settings, or write them directly in the settings file.
+- You only need to map video paths in the database to local library directories in the settings file when you reuse another Peach's database; for the syntax, see [Path mapping](../deploy/CONFIGURATION.md#path-mapping). When you only move a library directory, just change that row's directory in Settings.
 
-Peach 的文件整理支持按模板预览、执行与回滚，网盘来源与本地目录用同一个入口，见 [文件整理](../deploy/OPERATIONS.md#文件整理)。PikPak 的执行与回滚要先经 CloudDrive2 核对云端目录，准备步骤见 [PikPak 文件](../deploy/OPERATIONS.md#pikpak-文件)。
+### Cloud drive writes and known limitations
 
-## 媒体读取策略与视频预览
+- Uploading, creating folders, renaming, and moving on Guangya Cloud need CloudDrive2 v1.1.0 or later, app write permission, and an active membership. Deleting and copying aren't available yet; see the [CloudDrive release notes](https://www.clouddrive2.com/download.html). OneDrive and other mounted sources also need the matching write permissions.
+- When a 115 mount on Linux rejects the exclusive rename used by "Browse files", Peach confirms and performs move, rename, move to trash, and restore through CloudDrive2. This requires CloudDrive2 v1.1.0 or later, and a CloudDrive2 URL and API token saved in "Downloads → Cloud download", where the token has list, rename, and move permissions. When the token can see the mount point and the paths match on both sides, Peach links them automatically. When the mount paths inside and outside Docker differ, set the cloud path prefix for this library directory in [Detect new files](#have-new-files-on-the-cloud-drive-added-automatically).
+- OneDrive account types and access paths vary, so being able to open the website doesn't mean downloads connect directly. Choose the read policy based on the actual path on the machine that runs the mount tool.
 
-读取策略选「流量保护」，适合读取有流量成本的挂载目录。Peach 不自动读取这个目录里的视频：同步时不抽帧、不生成预览，播放时才读取。要为其中的影片补全预览，在补全时单独确认，这会消耗该来源的流量；命令行批处理要显式加 `--allow-metered`。它不修改 CloudDrive2 或 OpenList 的代理。已有目录保持当前设置，可以在配置页逐个修改。
+Peach's file organizing supports previewing, running, and rolling back by template, and cloud drive sources use the same entry as local directories; see [File organizing](../deploy/OPERATIONS.md#file-organizing). For PikPak, running and rolling back first check the cloud directories through CloudDrive2; for the preparation steps, see [PikPak files](../deploy/OPERATIONS.md#pikpak-files).
 
-九宫格和时间轴另由「生成视频预览」控制。关闭后仍可登记文件、探测允许读取的普通媒体、采集本地 NFO 与在线资料；时间轴默认关闭，选择间隔后才生成。STRM 与 ISO 不参与后台探测或抽帧；STRM 只在播放时读取 HTTP(S) 目标，ISO 交给外部播放器。
+## Read policy and video previews
 
-## 三处缓存是三处设置
+Choose the "Data saver" read policy for mounted directories where reads cost data. Peach doesn't read videos in such a directory automatically: syncing doesn't extract frames or generate previews, and video data is read only during playback. To fill in previews for videos there, confirm it separately when filling in, which uses data from that source; command-line batch jobs must pass `--allow-metered` explicitly. This setting doesn't change CloudDrive2 or OpenList proxies. Existing directories keep their current setting, and you can change them one by one in Settings.
 
-CloudDrive2 有三种缓存，各自单独设置，改了一个不会影响另外两个。这是最容易白忙一场的地方。
+Previews and timeline thumbnails are controlled separately by "Generate previews". When it's off, Peach can still register files, probe ordinary media it's allowed to read, and fetch local NFO and online metadata. Timeline thumbnails are off by default and are generated only after you choose an interval. STRM and ISO aren't included in background probing or frame extraction. STRM reads its HTTP(S) target only during playback, and ISO is handed to an external player.
 
-| 名字 | 占用 | 作用 |
+## Three caches, three settings
+
+CloudDrive2 has three kinds of cache, each set separately; changing one doesn't affect the other two. This is where effort is most easily wasted.
+
+| Name | Uses | Purpose |
 | --- | --- | --- |
-| Buffer Cache | 内存 | 正在读的那几块数据在内存里留多久 |
-| 磁盘缓存 | 硬盘 | 读过的数据块存到硬盘，下次直接从硬盘读 |
-| 文件夹缓存 | 硬盘 | 把整个目录的文件内容提前下载下来 |
+| Buffer Cache | Memory | How long the blocks being read stay in memory |
+| Disk cache | Disk | Stores blocks already read on disk, so the next read comes from disk |
+| Folder cache | Disk | Downloads the content of a whole directory in advance |
 
-只有机械硬盘时，先只用按需读取；反复看同一批文件时，再打开文件夹缓存。
+If you only have hard disk drives, start with on-demand reads only. Turn on folder cache when you watch the same set of files repeatedly.
 
-文件管理器里显示的缓存大小是逻辑大小，不等于实际占用的硬盘空间。
+The cache size shown in your file manager is the logical size, not the disk space actually used.
 
-## 缓存上限与清理
+## Cache limits and cleanup
 
-缓存上限和清理方式在 CloudDrive2 的「设置」里填。清理方式选 LRU，空间不够时先删最久没用过的缓存。
+Set the cache limit and cleanup method in CloudDrive2's "Settings". Choose LRU as the cleanup method, so the least recently used cache is deleted first when space runs low.
 
-**上限不要填 0。** 填 0 时缓存可能占到数百 GB；填了上限也可能超出，所以要核对实际占用。
+**Don't set the limit to 0.** With 0, the cache can grow to hundreds of GB; it can also exceed the limit when one is set, so check the actual usage.
 
-系统盘至少留 40 GiB 空闲。填完后：
+Keep at least 40 GiB free on the system drive. After setting the values:
 
-1. 重新打开设置页，确认数值存住了。
-2. 过一段时间看硬盘实际少了多少。设置页上的数字不一定等于实际占用，超限往往就是这样没被发现的。
+1. Reopen the settings page and confirm the values were saved.
+2. After a while, check how much disk space actually went down. The number on the settings page doesn't always match actual usage, and that's often how overruns go unnoticed.
 
-## 读取长度与线程
+## Read length and threads
 
-读取长度和下载线程在每个网盘各自的下载设置里改。
+Change the read length and download threads in each cloud drive's own download settings.
 
-- 读取长度从 256 / 128 KB 起步，适合扫描、抽帧和拖动进度条。
-- 看高码率视频还在缓冲，就试 512 / 256 KB。如果打开速度、拖动、流量和播放都没有改善，就调回去。
-- 下载线程都从 2 开始。115 不要超过客户端标出的上限；PikPak 和 WebDAV 只有在带宽有富余、并且调到 4 确实更快时才用 4。
-- 能开直链就开，开完放一个视频确认还能播。走 WebDAV 时，先确认服务端允许直链。115 的连接方式不能照搬到 PikPak，PikPak 按 CloudDrive2 当前提供的接入方式配置。
+- Start with a read length of 256 / 128 KB, which suits scanning, frame extraction, and seeking.
+- If high-bitrate videos still buffer, try 512 / 256 KB. If opening speed, seeking, data usage, and playback don't improve, change it back.
+- Start download threads at 2 everywhere. For 115, don't exceed the limit the client shows. For PikPak and WebDAV, use 4 only when you have bandwidth to spare and 4 is actually faster.
+- Turn on direct links if you can, then play a video to confirm it still plays. For WebDAV, first confirm the server allows direct links. Don't copy 115's connection method to PikPak; configure PikPak with the access method CloudDrive2 currently offers.
 
-直链和代理是两个独立的开关。连接慢时，两种组合分别试一次再比较，不要只看开关开没开。
+Direct links and the proxy are two independent switches. When connections are slow, try both combinations and compare, rather than only checking whether the switch is on.
 
-调小读取长度能省多少流量，请按实际流量计数判断，不要按读取长度的比例去推算。
+To see how much data a smaller read length saves, judge by actual data counters, not by scaling the read length.
 
-## 码率与速度不是一个单位
+## Bitrate and speed use different units
 
-视频码率的单位是 Mbps，下载速度的单位是 MB/s，两者差 8 倍：
+Video bitrate is measured in Mbps and download speed in MB/s. They differ by a factor of 8:
 
-    需要的 MB/s = 码率 Mbps ÷ 8
+    Required MB/s = bitrate in Mbps ÷ 8
 
-例如 80 Mbps 的视频至少要 10 MB/s。留出余量，下载速度稳定在 15 MB/s 以上，才能说播放正常。
+For example, an 80 Mbps video needs at least 10 MB/s. Leave headroom: playback counts as normal only when download speed stays above 15 MB/s.
 
-看视频时，先暂停批量抽帧，关掉不用的播放页。Peach 同时读取的视频数量从 1–2 个起步。
+While you watch, pause batch frame extraction first and close playback pages you aren't using. Start with 1–2 videos read by Peach at the same time.
 
-## 起步值怎么来的
+## Where the starting values come from
 
-「CloudDrive 设置帮助」里的容量和并发数按缓存所在硬盘和内存估算，是起步值，不是测出来的最快设置，请按实际占用和播放效果再调。
+The capacities and concurrency in "CloudDrive setup help" are estimated from the disk the cache is on and from memory. They're starting values, not measured fastest settings; adjust them based on actual usage and playback.
 
-- 115 单条下载速度随时间和线路变化很大，单次测速不能当基准。
-- 自己当前填的值以 CloudDrive2 设置页为准。
+- A single 115 download's speed varies a lot with time and route, so one speed test can't serve as a baseline.
+- The values you currently use are whatever the CloudDrive2 settings page shows.
 
-直链和线程选项以所装 CloudDrive2 版本和服务端能力为准，见[官方帮助](https://www.clouddrive2.com/help.html)、[缓存说明](https://www.clouddrive2.com/features.html)与[版本记录](https://www.clouddrive2.com/download.html)。
+Direct link and thread options depend on your installed CloudDrive2 version and the server's capabilities; see the [official help](https://www.clouddrive2.com/help.html), [cache docs](https://www.clouddrive2.com/features.html), and [release notes](https://www.clouddrive2.com/download.html).
 
-## 让网盘里的新文件自动入库
+## Have new files on the cloud drive added automatically
 
-Peach 不实时监视网盘目录，因为每列一次目录都是一次网络请求。希望网盘里新存进去的文件立刻出现在 Peach，需要让 CloudDrive2 主动通知 Peach。目录与来源取自媒体库配置，不要求固定盘符。
+Peach doesn't watch cloud drive directories in real time, because every directory listing is a network request. If you want files newly saved to the cloud drive to appear in Peach right away, have CloudDrive2 notify Peach. Directories and sources come from the library settings; a fixed drive letter isn't required.
 
-这个通知（webhook）是 CloudDrive2 的会员功能。不配置也不影响其他功能：网盘里的新文件在「管理 → 数据管理 → 扫描与采集」点「同步新增文件」登记。
+This notification (webhook) is a CloudDrive2 membership feature. Leaving it unconfigured doesn't affect other features: register new files on the cloud drive by clicking "Sync new files" in "Manage → Library tools → Scan & fetch".
 
-1. 在配置页「媒体库与入库」的「自动发现新文件」里，打开「发现新文件后自动入库」和「接收 CloudDrive2 通知」。
-2. 在「云端路径前缀」里，把 CloudDrive2 里看到的目录和媒体目录对应起来，例如 `/115` 对应 `B:\`。
-3. 点「保存配置」。页面会生成一整段 CloudDrive2 配置，地址、端点和密钥都已经填好。
-4. 点「复制配置」，到 CloudDrive2 的「设置 → Webhooks」里新增一条，粘贴后保存。
+1. Under "Detect new files" in the "Library" section of Settings, turn on "Import new files automatically" and "Receive CloudDrive2 notifications".
+2. In "Cloud path prefixes", map the directory you see in CloudDrive2 to a library directory, for example `/115` to `B:\`.
+3. Click "Save settings". The page generates a complete CloudDrive2 configuration with the address, endpoint, and secret already filled in.
+4. Click "Copy config", then add an entry in CloudDrive2's "Settings → Webhooks", paste it, and save.
 
-注意事项：
+Notes:
 
-- 配置里的地址是 Peach 所在电脑的局域网地址，协议和端口与应用服务一致：Windows 包的局域网模式用 HTTP，启用 TLS 的服务用 HTTPS。Peach 只接受本机和私有网络发来的通知，来自公网的请求一律忽略。
-- Windows 版 CloudDrive2 的编辑框会把换行存坏，列表里显示「无效」。解决办法：把这段配置存成一个 `.toml` 文件，放进 `%LOCALAPPDATA%\CloudDrive.WinUI\webhooks\`，然后重启 CloudDrive2。Webhooks 页的「刷新」不会重新读取这个文件夹。
-- CloudDrive2 发通知时也走它自己的代理设置，代理要让局域网地址直连。
+- The address in the configuration is the LAN address of the computer running Peach, with the same scheme and port as the app service: the Windows package in LAN mode uses HTTP, and a service with TLS turned on uses HTTPS. Peach accepts notifications only from this computer and private networks; requests from the public internet are ignored.
+- The edit box in the Windows version of CloudDrive2 corrupts line breaks when saving, and the list shows "Invalid". To fix this, save the configuration as a `.toml` file in `%LOCALAPPDATA%\CloudDrive.WinUI\webhooks\`, then restart CloudDrive2. "Refresh" on the Webhooks page doesn't reread this folder.
+- CloudDrive2 sends notifications through its own proxy settings too, so the proxy must connect directly to LAN addresses.
 
-验证方法：往网盘里放一个视频，几秒后它应该出现在 Peach 里。没有出现时，看配置页上的状态：
+To verify, put a video on the cloud drive; it should appear in Peach within a few seconds. If it doesn't, look at the status in Settings:
 
-- 「已入库」计数不动：通知没有到达 Peach，检查地址或密钥。
-- 计数在动但文件没出现：「云端路径前缀」没对上。
-- CloudDrive2 列表显示有效，却一条通知都没发：先确认 CloudDrive2 账号是会员。
+- The "Imported" count doesn't change: the notification didn't reach Peach. Check the address or secret.
+- The count changes but the file doesn't appear: the "Cloud path prefixes" don't match.
+- The CloudDrive2 list shows it as valid but no notifications are sent at all: first confirm that the CloudDrive2 account has a membership.
 
-密钥泄露或想换一个，在同一处点「更换密钥」，然后重新复制配置并粘贴一次。
+If the secret leaks or you want a new one, click "Rotate secret" in the same place, then copy and paste the configuration again.
 
-## 云下载：把磁力交给网盘离线下载
+## Cloud download: send magnet links to the cloud drive for offline download
 
-云下载把磁力交给 115 或 PikPak 在网盘那头下载，文件不经过这台电脑。下载完的文件落进已挂载的目录，由上一节的自动发现登记入库；没配自动发现时，点「同步新增文件」登记。
+Cloud download sends magnet links to 115 or PikPak to download on the cloud drive side, so files don't pass through this computer. Downloaded files land in the mounted directory and are registered through automatic detection from the previous section. If automatic detection isn't set up, click "Sync new files" to register them.
 
-设置在配置页「下载渠道」的「云下载」和「PikPak 账号」两张卡里。令牌、refresh token 和保存的密码只存在这台电脑的凭据文件里，不进设置文件，不随设置同步，也不写进日志和 Peach 数据库。
+The settings are on two cards, "Cloud download" and "PikPak account", under "Downloads" in Settings. Tokens, refresh tokens, and saved passwords are stored only in the credentials file on this computer. They don't go into the settings file, aren't synced with settings, and aren't written to logs or the Peach database.
 
-### 准备 115：CloudDrive2 令牌与地址
+### Prepare 115: CloudDrive2 token and URL
 
-115 经 CloudDrive2 的接口提交。
+115 tasks are submitted through the CloudDrive2 API.
 
-1. 在 CloudDrive2「设置 → API 令牌」里生成一个令牌，权限按下表勾选。
-2. 在「云下载」卡填「CloudDrive2 地址」和「CloudDrive2 API 令牌」。
+1. In CloudDrive2's "Settings → API Tokens", generate a token and select permissions according to the table below.
+2. On the "Cloud download" card, fill in "CloudDrive2 URL" and "CloudDrive2 API token".
 
-| 要做的事 | 令牌需要的权限 |
+| What you want to do | Permissions the token needs |
 | --- | --- |
-| 提交离线任务 | 「提交离线任务」「查看离线任务与配额」（必需） |
-| 在 Peach 里取消任务 | 再加「取消离线任务」 |
-| 在 Peach 里新建目标目录 | 再加新建文件夹的权限 |
-| 网盘整理 | 令牌根目录必须是 `/` |
+| Submit offline tasks | "Submit cloud download tasks" and "View cloud download tasks and quota" (required) |
+| Cancel tasks in Peach | Also "Cancel cloud download tasks" |
+| Create target directories in Peach | Also the create-folder permission |
+| Cloud drive organizing | The token's root directory must be `/` |
 
-CloudDrive2 地址填服务入口，例如 `http://127.0.0.1:19798`：
+For the CloudDrive2 URL, enter the service entry point, for example `http://127.0.0.1:19798`:
 
-- 端口必须是 1–65535 的整数，IPv6 地址加方括号，例如 `http://[::1]:19798`。
-- CloudDrive2 在另一台设备上时，填那台设备的服务地址。
-- CloudDrive2 跑在这台电脑上时可以留空。检查会依次试 `http://127.0.0.1:19798`（独立版默认）和 `http://127.0.0.1:29798`（Windows 桌面版常见），把先应答的地址填回表单；点「保存配置」后才记下来。两个都不应答时报错并列出试过的地址，这时确认 CloudDrive2 已启动，或者把它的实际地址填进去。
-- 已保存的地址无效时，卡片保留原值和其他有效设置，并显示检查提示，改正后直接保存即可。
+- The port must be an integer from 1 to 65535. Put IPv6 addresses in square brackets, for example `http://[::1]:19798`.
+- When CloudDrive2 is on another device, enter that device's service address.
+- When CloudDrive2 runs on this computer, you can leave it empty. The check tries `http://127.0.0.1:19798` (the standalone default) and then `http://127.0.0.1:29798` (common for the Windows desktop version), and fills in whichever responds first; it's stored only after you click "Save settings". If neither responds, it reports an error listing the addresses it tried. In that case, confirm CloudDrive2 is running, or enter its actual address.
+- When the saved address is invalid, the card keeps the old value and the other valid settings, and shows a check hint. Correct it and save.
 
-令牌的根目录可以不是 `/`，比如 `/115open/Peach`。Peach 照旧填写和保存完整路径，发请求时自动换算。目标目录必须在令牌根目录下面，否则检查报「令牌只能访问……」，也不会去提交或新建。
+The token's root directory doesn't have to be `/`; it can be something like `/115open/Peach`. Peach still takes and saves full paths and converts them automatically when sending requests. The target directory must be under the token's root directory; otherwise the check reports "The token can only access…", and Peach doesn't submit or create anything.
 
-### 准备 PikPak：登录账号
+### Prepare PikPak: sign in to your account
 
-PikPak 没有开放接口，Peach 照网页端的协议直连。在「PikPak 账号」卡用账号密码登录一次换取登录令牌：
+PikPak has no open API, so Peach connects directly using the web client's protocol. On the "PikPak account" card, sign in once with your account and password to get a sign-in token:
 
-- 勾「保存密码」时，登录过期会自动重新登录；不勾就要回到这张卡重新登录。
-- 登录触发人机验证时，卡上给出验证页链接。在浏览器里完成后回来再点一次「登录」，Peach 不替你过验证。
+- If you select "Save password", Peach signs in again automatically when the session expires; if you don't, you need to come back to this card and sign in again.
+- When sign-in triggers a verification check, the card shows a link to the verification page. Complete it in your browser, then come back and click "Sign in" again. Peach doesn't pass the check for you.
 
-### 填写目标目录
+### Fill in target directories
 
-- **115 目标目录**：填 CloudDrive2 挂载树里的路径。这个目录要在「自动发现新文件」某条「云端路径前缀」下面。
-- **PikPak 目标目录**：填网盘里已经存在的目录，再在「PikPak 根目录对应的媒体目录」里选 PikPak 根目录对应哪个媒体目录。
-- **等待上限（小时）**：远端超过这么久还没下完，任务标为「长时间未完成」，多半是没有人做种。之后 Peach 每 6 小时再看一次远端，7 天内远端下完的照常入库，过了 7 天就不再查。
+- **115 target directory**: enter a path in the CloudDrive2 mount tree. This directory must be under one of the "Cloud path prefixes" in "Detect new files".
+- **PikPak target directory**: enter a directory that already exists on the cloud drive, then in "Media directory for the PikPak root", choose which library directory the PikPak root maps to.
+- **Max wait (hours)**: if the remote download hasn't finished after this long, the task is marked "Stalled", most likely because nobody is seeding. After that, Peach checks the remote side every 6 hours. Downloads that finish remotely within 7 days are imported as usual; after 7 days, Peach stops checking.
 
-目录留空时，Peach 会替你推一个：
+When a directory is left empty, Peach suggests one:
 
-- 115 目标目录留空：检查「自动发现新文件」里的每条前缀，CloudDrive2 报告这条前缀在 115 网盘上（看 CloudDrive2 自报的云盘类型，不看前缀名字），就建议 `<前缀>/云下载`；有几条时，优先媒体目录声明为 115 来源的那条。没有 115 的前缀时，提示先到「自动发现新文件」登记 115 的挂载根。目标目录留空、前缀在令牌根目录之上时，建议的就是令牌根目录本身。
-- PikPak 根目录对应的媒体目录留空、且 PikPak 已登录或账号框里填了账号时：前缀就是 PikPak 云盘根、对应的本机目录是已声明的 PikPak 来源，就选上它；推不出来时，提示去下拉框选或去「自动发现新文件」登记。只用 115 时不查也不提示 PikPak。
-- 推出来的目录、探测到的地址都只填回表单，点「保存配置」才记下来。
+- 115 target directory empty: Peach checks each prefix in "Detect new files". If CloudDrive2 reports that a prefix is on a 115 drive (based on the cloud type CloudDrive2 reports, not the prefix's name), it suggests `<prefix>/云下载`. If there are several, it prefers the one whose library directory is declared as a 115 source. If no prefix is on 115, it asks you to register the 115 mount root in "Detect new files" first. When the target directory is empty and the prefix is above the token's root directory, the suggestion is the token's root directory itself.
+- Media directory for the PikPak root empty, and PikPak is signed in or the account box has an account: if a prefix is the PikPak cloud root and its local directory is a declared PikPak source, Peach selects it. If it can't work one out, it asks you to choose from the dropdown or register one in "Detect new files". If you only use 115, Peach doesn't check or prompt about PikPak.
+- Suggested directories and detected addresses are only filled into the form; they're stored only after you click "Save settings".
 
-点「保存配置」时，115 目标目录存在就直接保存，卡上接着报它能不能离线下载、还剩几条配额。目录不存在时，其他字段照常保存，这个目录填回表单并标红，旁边出现「新建这个目录」：点了才会在 CloudDrive2 里建，建好后再点「保存配置」记下它。不建也不改路径就保存，会被拦下，并在这个字段上提示先新建或改路径。
+When you click "Save settings" and the 115 target directory exists, it's saved directly, and the card then reports whether it supports offline download and how much quota is left. If the directory doesn't exist, the other fields are saved as usual, this directory is filled back into the form and marked in red, and "Create this directory" appears next to it. Only clicking it creates the directory in CloudDrive2; after that, click "Save settings" again to store it. Saving without creating the directory or changing the path is blocked, and the field prompts you to create it first or change the path.
 
-### 检查结果怎么读
+### Read the check results
 
-检查只读取权限、目录与配额，不提交任务。三种时机会检查：
+The check only reads permissions, directories, and quota; it doesn't submit tasks. It runs at three times:
 
-- 地址和令牌都已保存时，打开卡片就按已保存的配置查一遍。
-- 点「保存配置」后，结果直接显示在卡上。
-- 改了表单想先看结果再保存，点「检查连接」，按此刻填的值重查。
+- When the URL and token are both saved, opening the card checks the saved configuration.
+- After you click "Save settings", the result shows directly on the card.
+- If you've changed the form and want to see the result before saving, click "Test connection" to recheck with the current values.
 
-结果里会写：令牌缺哪项离线权限、目标目录能不能离线下载、本月还剩几条 115 配额。设置读取中某个可选部分失败时，那一块显示「未取得」和「重新读取」，其他部分照常可用；持续失败时导出诊断报告，报告里记录了出错的区域和诊断编号。
+The result shows which offline permissions the token is missing, whether the target directory supports offline download, and how much 115 quota is left this month. When an optional part of the settings fails to load, that block shows "Unavailable" and "Reload" while the other parts keep working. If it keeps failing, export a diagnostic report; the report records the area that failed and a diagnostic ID.
 
-### 提交与跟进
+### Submit and follow up
 
-提交在云下载弹层里：JAV 入库页每条作品的「搜索资源」与页上的「提交磁力」、高清版目标卡的「搜索资源」都在原页打开它，带上番号和标题。按番号搜索或贴磁力，选 115 或 PikPak，确认目标目录后提交。提交过的任务在「任务中心」的「云下载」里看进度。同一个磁力（按 infohash 判断）已经有任务时，Peach 接着跟进那一条，不重复提交。
+You submit from the cloud download dialog. "Search torrents" on each video in the JAV import page, "Submit magnet link" on that page, and "Search torrents" on the HD upgrade target card all open it in place, with the code and title filled in. Search by code or paste a magnet link, choose 115 or PikPak, confirm the target directory, and submit. Follow the progress of submitted tasks under "Cloud downloads" in "Tasks". When a task for the same magnet link (identified by infohash) already exists, Peach follows that task instead of submitting it again.
 
-任务卡显示状态和失败原因。在远端跑的可以取消；失败、取消和长时间未完成的可以重新提交；每张卡都能复制磁力。几条规则：
+Task cards show the status and failure reason. You can cancel tasks running remotely, resubmit failed, canceled, and stalled tasks, and copy the magnet link from any card. A few rules:
 
-- 115 每提交一次扣一条离线配额，年费会员每月 1500 条、月费 200 条，重新提交也算。
-- 115 判为违规的资源（错误码 50038）不重试，以后再贴同一个磁力会直接拒绝。
-- 提交时 CloudDrive2 或 PikPak 暂时没应答，任务显示「等待自动重新提交」，Peach 按 30 秒起、至多 15 分钟的间隔自动再交；1 小时内还没交上才标为失败。等待期间可以取消。
-- 提交前丢掉解不开或不像地址的 tracker，其余参数原样保留。资源站给出的磁力偶尔带乱码 tracker，115 对这种磁力报 10004「错误的链接」，有时不报错也不建任务。
-- 提交后 15 分钟内离线列表一直看不到这个任务、目标目录里也没有文件，报「下载器没有收下任务」；列表里出现过、后来不见了，报「下载器里的任务已删除」。两种都是网盘那头的问题，可以原样重新提交。
-- 接口失效时任务报错，复制磁力到网盘客户端里手动添加即可。
+- Each 115 submission uses one offline quota. Annual members get 1500 per month and monthly members 200, and resubmissions count too.
+- Resources 115 flags as violations (error code 50038) aren't retried, and pasting the same magnet link later is rejected immediately.
+- When CloudDrive2 or PikPak doesn't respond at submission time, the task shows "Waiting to resubmit", and Peach resubmits automatically at intervals starting at 30 seconds and up to 15 minutes. It's marked failed only if it hasn't been submitted within 1 hour. You can cancel while it waits.
+- Before submitting, Peach drops trackers that can't be decoded or don't look like addresses, and keeps the other parameters as they are. Magnet links from torrent sites occasionally include garbled trackers; 115 reports 10004 "invalid link" for these, and sometimes creates no task without reporting an error.
+- If the task never appears in the offline list within 15 minutes of submission and there's no file in the target directory, Peach reports "The downloader didn't accept the task". If it appeared in the list and later disappeared, Peach reports "The task was deleted from the downloader". Both are problems on the cloud drive side, and you can resubmit as is.
+- When the API stops working, the task reports an error. Copy the magnet link and add it manually in the cloud drive client.
 
-## 浏览器添加显示没有可用渠道
+## Adding from the browser says no channel is available
 
-浏览器脚本的配对令牌只用于连接 Peach。115 或 PikPak 的账号、下载目录与媒体库的对应关系仍要在 Peach 里配置。
+The browser script's pairing token is used only to connect to Peach. The 115 or PikPak account, the download directory, and how it maps to the library still have to be configured in Peach.
 
-1. 打开「Peach 配置 → 媒体库与入库」，把已挂载的目录加入媒体库，来源选实际使用的 115 或 PikPak。确认该目录在线。
-2. 打开「Peach 配置 → 下载渠道」。用 115 时，在「云下载」填 CloudDrive2 地址、API 令牌和目标目录，点「检查连接」核对权限与目录后保存。用 PikPak 时，在「PikPak 账号」登录，再在「云下载」填目标目录、选 PikPak 根目录对应的媒体目录。
-3. 看到「尚未关联云端目录」时，回到「媒体库与入库」的「自动发现新文件」，核对云端路径前缀是否对应到这次下载所用的媒体库，以及 115 的下载目标是否在该前缀和令牌根目录之下。已经下载的文件可以用「同步新增文件」登记。
-4. 回到「下载渠道 → 浏览器添加 JAV」，选择刚配置的渠道，点「启用并生成令牌」；已经启用的点「更新渠道与令牌」。把页面生成的配对信息粘贴到浏览器脚本。
+1. Open "Settings → Library", add the mounted directory to the library, and choose the 115 or PikPak source you actually use. Confirm the directory is online.
+2. Open "Settings → Downloads". For 115, enter the CloudDrive2 URL, API token, and target directory in "Cloud download", click "Test connection" to check permissions and the directory, then save. For PikPak, sign in under "PikPak account", then enter the target directory in "Cloud download" and choose the media directory for the PikPak root.
+3. If you see "not linked to a cloud directory yet", go back to "Detect new files" in "Library" and check that the cloud path prefix maps to the library used for this download, and that the 115 download target is under both that prefix and the token's root directory. Files that were already downloaded can be registered with "Sync new files".
+4. Go back to "Downloads → Add JAV from browser", choose the channel you just configured, and click "Enable and generate token"; if it's already enabled, click "Save channel and token". Paste the pairing information the page generates into the browser script.
 
-添加或更换渠道时，先用「检查连接」确认配置；检查只读取权限、目录与配额，不提交磁力。
+When you add or change a channel, use "Test connection" first to confirm the configuration. The check only reads permissions, directories, and quota; it doesn't submit magnet links.

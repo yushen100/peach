@@ -1,59 +1,63 @@
-# 关注来源
+<!-- translated-from: docs/zh-CN/dev/FOLLOWS.md sha256:b68a535579e4 -->
 
-本文是关注（追更）功能的贡献者总览：关注从哪些来源读更新、作者名字怎样对到已有人物、同一作品的多份上传怎样折叠去重。每条只写当前规则，背景与取舍见所链 ADR。JAV 新作订阅（按女优订阅番号）不在本文，见 [支持的来源](../guide/SOURCES.md)。术语见 [术语表](GLOSSARY.md)。
+# Follow sources
 
-## 从哪些来源读更新
+**English** · [简体中文](../zh-CN/dev/FOLLOWS.md)
 
-- 每个站点一个连接器，登记在 `follow_sources._CONNECTOR_CLASSES`：FANBOX、Patreon、SubscribeStar、kemono／coomer／pawchive 归档站、rule34video、rule34.xxx、rule34.paheal、F95zone、SimpCity、Iwara。站点专用选择器留在各自的连接器里，不塞进通用适配层（[ADR-0019](../adr/0019-site-follow-connectors-and-variant-grouping.md)）。
-- 联网只在显式调用时发生：CLI 的 `peach follow check`、Web 的 `POST /api/follow/check`，以及已启用来源的定时检查。服务启动、健康检查和普通浏览不联网（ADR-0019）。
-- 不求解任何机器人质询，不换指纹；需要账号的来源用用户自己的凭据或 Cookie，凭据只进请求头或查询参数，不进快照、日志、请求地址记录或数据库（ADR-0019）。
-- 官方免费渠道只收公开免费内容，不登录、不穿过付费墙（ADR-0019）。
-- 检查分两阶段：列表阶段先写入不完整的行，详情补全按来源额度只补新行和没补齐的行；「补齐过」由连接器的 `ENRICHED_MARK` 声明。连接器学到新字段后，换新的 `ENRICHED_MARK` 并发起一次带 `backfill_all` 的往回重抓，旧行才会补上。
-- 定时检查只查到期的来源，按来源活跃度放慢；站点冷却中没问的来源记为跳过，不算失败（[ADR-0134](../adr/0134-feed-and-follow-checks-stagger-by-source.md)）。
-- 原始响应作为不可变证据保存，相同正文的不同游标各有独立证据；已有证据内容冲突时拒绝覆盖并保留错误。
-- 单个来源失败不影响其他来源，已提交的条目保留；Web 与 CLI 共用同一份失败结果。失败诊断只记登记来源键与技术状态，不复制作者名或来源地址。
-- 图片宽高只读文件头，只为卡面预留比例，只补空缺。归档站多图或视频的帖子把每个媒体列进条目，交付文件排第一。
+This document is the contributor overview of the follow feature: which sources follows read updates from, how author names are matched to existing people, and how multiple uploads of the same work are folded and deduplicated. Each item states only the current rule; for background and trade-offs, see the linked ADR. JAV new release subscriptions (subscribing to codes (release IDs) by actress) aren't covered here; see [Supported sources](../guide/SOURCES.md). For terms, see the [Glossary](GLOSSARY.md).
+
+## Where updates come from
+
+- Each site has one connector, registered in `follow_sources._CONNECTOR_CLASSES`: FANBOX, Patreon, SubscribeStar, the kemono / coomer / pawchive archive sites, rule34video, rule34.xxx, rule34.paheal, F95zone, SimpCity, and Iwara. Site-specific selectors stay in their own connectors and aren't pushed into the generic adapter layer ([ADR-0019](../adr/0019-site-follow-connectors-and-variant-grouping.md)).
+- Network access happens only on explicit calls: `peach follow check` in the CLI, `POST /api/follow/check` on the web, and scheduled checks of enabled sources. Service startup, health checks, and ordinary browsing don't go online (ADR-0019).
+- No bot challenge is ever solved and no fingerprint is changed. Sources that need an account use the user's own credentials or cookies, and credentials go only into request headers or query parameters, never into snapshots, logs, request address records, or the database (ADR-0019).
+- Official free channels collect only public free content; they don't sign in or get past paywalls (ADR-0019).
+- Checks run in two phases. The list phase writes incomplete rows first, and detail enrichment fills in only new rows and rows not yet complete, within each source's quota; "enriched" is declared by the connector's `ENRICHED_MARK`. When a connector learns a new field, change to a new `ENRICHED_MARK` and start one backward refetch with `backfill_all`, so old rows get filled in.
+- Scheduled checks query only sources that are due, slowing down by source activity. Sources not asked because their site is cooling down are recorded as skipped, not failed ([ADR-0134](../adr/0134-feed-and-follow-checks-stagger-by-source.md)).
+- Raw responses are saved as immutable evidence, and different cursors with the same body each get their own evidence. When content conflicts with existing evidence, overwriting is refused and the error is kept.
+- A failure in one source doesn't affect other sources, and entries already committed are kept. Web and CLI share the same failure result. Failure diagnostics record only the registered source key and technical status, without copying author names or source addresses.
+- Image width and height are read only from file headers, only to reserve the aspect ratio for card faces, and only fill in gaps. For multi-image or video posts on archive sites, every media item is listed in the entry, with the delivered file first.
 
 ### Iwara
 
-- 在关注管理粘贴 Iwara 作者主页或作者的视频列表链接，或用 `provider=iwara` 与作者用户名登记。按发布时间读作者视频，支持检查更新和抓取更早内容；图片、播放列表和全站视频列表不属于这个来源。没有更早内容是正常的历史终点。
-- 通用标签词表只接纳 Iwara 明确标为 `general` 的标签；`category`、`source`、未知类型的标签保留来源原词，不推断为题材。
-- 公开作者视频无需登录。有访问限制的视频需要有访问权的账号提供 `access_token`，在「来源与订阅」设置中填写，只保存在本机凭据文件。Peach 不求解浏览器验证。
-- 播放时按需解析短效视频地址，默认最高分辨率；私有或已删除视频、接口变化与限流显示具体失败。
+- In **Subscriptions**, paste an Iwara author's profile link or the author's video list link, or register with `provider=iwara` and the author's username. The author's videos are read by publish time, with support for checking for updates and fetching older content. Images, playlists, and site-wide video lists aren't part of this source. Running out of older content is a normal end of history.
+- The general tag vocabulary accepts only tags Iwara explicitly marks as `general`. Tags of type `category`, `source`, or an unknown type keep the source's original wording and aren't inferred as genres.
+- Public author videos don't require signing in. Videos with access restrictions need an `access_token` from an account with access, entered in the **Feeds** settings and saved only in the local credentials file. Peach doesn't solve browser challenges.
+- During playback, the short-lived video address is resolved on demand, at the highest resolution by default. Private or deleted videos, API changes, and rate limiting show specific failures.
 
-## 作者名字怎样对到已有人物
+## How author names are matched to existing people
 
-- 每一组还没建档的作者落成一条 `creator` 实体，绑上名下的来源；自动写入带 `auto:follow-creator` 批次号，可用 `scripts/revert_auto_landing.py` 撤回（[ADR-0096](../adr/0096-follow-authors-as-creators.md)）。
-- 库里已有同名或同别名的创作者时只提示、不自动绑定，用户确认是同一个人后才绑（ADR-0096）。
-- 官方主页只给出一个明确作者名时，显示名与主页账号作为有出处的别名自动写入，不覆盖人工决定（ADR-0019）。
-- 分组前按作者剥名：同一作者在各来源上的名字写法从标题键里剥掉，只用来归拢同一作者的几份，不借它撞别的作者（[ADR-0028](../adr/0028-follow-groups-fold-within-an-author.md)）。
-- booru 帖子的出处账号对上另一个 artist 标签时，卡片署名换成那位发布者，认不出就照常署被关注者（[ADR-0078](../adr/0078-follow-booru-posts-credit-the-source-account.md)）。
-- 论坛帖子正文谁都能贴链接，认哪些主机算作者身份写死在 `follow_sources.profile_link_identity`，不放开。
+- Each group of authors not yet on file becomes one `creator` entity, bound to the sources under it. Automatic writes carry the `auto:follow-creator` batch number and can be withdrawn with `scripts/revert_auto_landing.py` ([ADR-0096](../adr/0096-follow-authors-as-creators.md)).
+- When the library already has a creator with the same name or alias, Peach only suggests it and doesn't bind automatically; it binds only after the user confirms they're the same person (ADR-0096).
+- When the official profile gives exactly one clear author name, the display name and profile account are written automatically as sourced aliases, without overriding manual decisions (ADR-0019).
+- Before grouping, author names are stripped: the spellings of the same author's name on each source are stripped from the title key. This is used only to gather one author's copies, never to collide with other authors ([ADR-0028](../adr/0028-follow-groups-fold-within-an-author.md)).
+- When the source account of a booru post matches another artist tag, the card credit switches to that publisher; if it can't be recognized, the followed person is credited as usual ([ADR-0078](../adr/0078-follow-booru-posts-credit-the-source-account.md)).
+- Anyone can post links in forum post bodies, so which hosts count as author identity is hard-coded in `follow_sources.profile_link_identity` and not opened up.
 
-### 按名字发现来源
+### Discovering sources by name
 
-按名字找追更来源时，站上的标识符写法以站方接口为准，不由手柄推定。
+When looking up follow sources by name, the site's identifier spelling follows the site's API, not an inference from the handle.
 
-- 敲半个名字就能出建议的只有两处，都不需要凭据：`discover` 下载过的整站创作者清单（kemono、pawchive、coomer），和 rule34.xxx 公开的标签补全。补全回的是标签不是作者名录，界面要写明；只接受折叠大小写和分隔符后与查询词相同的那一个。
-- rule34.xxx 上谁是作者只有站方的标签分类说得准，而分类接口要凭据，只能按精确名逐条问；分类是站上定下的事实，问过就记住。候选名单必须来自 rule34.xxx 本站，不用别的 booru 站代替或前置。
-- F95zone 艺术家的帖子只有带登录 Cookie 的站内搜索看得到。没有 Cookie 就跳过并保留外部搜索链接，不把「查不到」写成「站上没有」。站内搜索按整词匹配，各种写法都空手后对四个字符以上的写法补一轮前缀通配。
-- F95zone 帖子标题的作者在末尾方括号里，从右往左取第一个不像版本号、日期或站点标签的方括号段（`follow_store.f95_author_name`）。首楼发帖人是搬运者不是作者，论坛头像不能当作者头像。
-- 作者头像有 FANBOX 或 pixiv 数字 id 时取 FANBOX；没有时取 X 与 Patreon 的公开头像，两家都取能用的最大一档后比实际像素，留大的。X 头像的尺寸退档规则见 [头像与标识](AVATARS_AND_LOGOS.md)。
+- Only two places offer suggestions as you type part of a name, and neither needs credentials: the site-wide creator lists downloaded by `discover` (kemono, pawchive, coomer), and rule34.xxx's public tag autocomplete. Autocomplete returns tags, not an author directory, and the interface must say so; only the one that equals the query after folding case and separators is accepted.
+- On rule34.xxx, only the site's tag classification can say who is an author, and the classification API needs credentials, so it can only be asked one exact name at a time. Classification is a fact set by the site, so once asked, it's remembered. The candidate list must come from rule34.xxx itself; other booru sites aren't used as a substitute or a first step.
+- F95zone artist threads are visible only through on-site search with a login cookie. Without a cookie, this step is skipped and the external search link is kept; "couldn't find it" isn't written as "the site doesn't have it". On-site search matches whole words. When every spelling comes up empty, one more round of prefix wildcards is run on spellings of four or more characters.
+- The author of an F95zone thread title is in the trailing square brackets. Take the first bracket segment from right to left that doesn't look like a version number, a date, or a site tag (`follow_store.f95_author_name`). The first post's poster is the uploader, not the author, and a forum avatar can't serve as the author's avatar.
+- If the author has a FANBOX or pixiv numeric id, the avatar comes from FANBOX. Otherwise it comes from the public avatars on X and Patreon: take the largest usable tier from each, compare actual pixels, and keep the larger. For the X avatar size step-down rule, see [Avatars and logos](AVATARS_AND_LOGOS.md).
 
-## 同一作品的多份上传怎样折叠
+## How multiple uploads of the same work are folded
 
-所有分组都在读取时计算，不改写数据库。
+All grouping is computed at read time and doesn't rewrite the database.
 
-- 同一作者名下，标题键是另一条加一段短尾巴、且发布相隔 7 天内的，归到一组；不同作者之间只认完全相同的键和来源给出的分组线索；列表先整批分组、排序再分页，分页数的是组（ADR-0028）。
-- 视频规格写在标题里的（`4K60fps`、`1080p60fps`）拆成清晰度和帧率两个版本标记，读取时投影，不需要重抓。
-- 按站内连号连传的短片按角色归成一包，不同角色分开（[ADR-0045](../adr/0045-follow-upload-packs-fold-per-character.md)）。
-- booru 上没有出处的连发帖，作品与角色标签相同、时间相近、一般标签足够重合的归成一组（[ADR-0046](../adr/0046-follow-booru-bursts-fold-into-one-work.md)）；有出处的组只当锚，连发帖挂到同批有出处的那组（[ADR-0058](../adr/0058-follow-bursts-anchor-on-declared-origins.md)）。
-- 隔天重传按这个作品专属的毫秒时长归组（[ADR-0077](../adr/0077-follow-reuploads-join-on-a-work-specific-length.md)）。
+- Under the same author, entries whose title key is another entry's key plus a short tail, published within 7 days of each other, go into one group. Across different authors, only identical keys and grouping hints given by the source count. Lists are grouped as a whole batch and sorted before paging, and paging counts groups (ADR-0028).
+- Video specs written in the title (`4K60fps`, `1080p60fps`) are split into two version markers, resolution and frame rate, projected at read time without refetching.
+- Short clips uploaded in a run of consecutive site numbers are grouped into one pack per character, with different characters kept apart ([ADR-0045](../adr/0045-follow-upload-packs-fold-per-character.md)).
+- On booru sites, burst posts without a source whose work and character tags are the same, close in time, and sufficiently overlapping in general tags are grouped together ([ADR-0046](../adr/0046-follow-booru-bursts-fold-into-one-work.md)). Groups with a source serve only as anchors, and burst posts attach to the sourced group in the same batch ([ADR-0058](../adr/0058-follow-bursts-anchor-on-declared-origins.md)).
+- Next-day re-uploads are grouped by this work's specific millisecond duration ([ADR-0077](../adr/0077-follow-reuploads-join-on-a-work-specific-length.md)).
 
-### 卡面翻图与计数的去重
+### Deduplicating card image flipping and counts
 
-- 地址相同即同一张。文件内容哈希相同即同一个媒体，不论同站跨站：归档站与部分 booru 的文件地址里带内容哈希，从已存地址解析，不发请求；文件名是随机 id 或签名的站不参与。
-- 同站相同 `external_id` 与媒体序号是同一份媒体，多个关注来源重复收录只增加收录份数。
-- 翻卡按画面去重、不分站：`follow_faces` 用 dHash 加 8×8 色块（dHash 分不开同姿势的穿衣版与 nude 版）。时长都已知且相差 ≤ 1 秒时 dHash ≤ 6、最大格差 ≤ 4；时长未知时 dHash ≤ 2、格差 ≤ 3。
-- 封面计数把跨站同一画面并成一个媒体，并完只剩一个时写「N 个来源」；同站不按画面合并，因为 4K／8K 两个文件和局部差分会混进来。
-- 画面签名由后台线程补进生成目录，不进数据库。
+- The same address is the same image. The same file content hash is the same media, whether on the same site or across sites: file addresses on archive sites and some booru sites contain the content hash, which is parsed from the stored address without sending a request. Sites whose file names are random ids or signatures don't take part.
+- The same `external_id` and media index on the same site is the same media; being collected repeatedly by several follow sources only increases the number of copies collected.
+- Card flipping deduplicates by image content, regardless of site: `follow_faces` uses dHash plus 8×8 color blocks (dHash can't tell apart a clothed version and a nude version in the same pose). When both durations are known and differ by ≤ 1 second, the limits are dHash ≤ 6 and maximum block difference ≤ 4; when durations are unknown, dHash ≤ 2 and block difference ≤ 3.
+- Cover counts merge the same image across sites into one media, and when only one remains after merging, it reads "N sources". Within the same site, images aren't merged by content, because two 4K / 8K files and partial variants would get mixed in.
+- Image signatures are filled into the generated directory by a background thread, not into the database.

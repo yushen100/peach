@@ -1,241 +1,245 @@
-# 支持的来源
+<!-- translated-from: docs/zh-CN/guide/SOURCES.md sha256:016288eff170 -->
 
-这份文档给使用 Peach 的人看：Peach 从哪些站取作品资料、封面和样张，每种作品问哪几家、按什么顺序，哪些站要你先配置，以及某部片刮不到或封面不对时该看什么、怎么办。自己接入一个私有资料接口见 [自定义元数据来源](CUSTOM_SOURCES.md)；磁力与资源搜索见 [资源搜索](RESOURCE_SEARCH.md)；写一个新的来源解析器见 [写一个来源解析器](../dev/PARSER_CONTRACT.md)，来源链的内部机制见 [来源链如何运作](../dev/SCRAPING_INTERNALS.md)。
+# Supported sources
 
-## 支持的来源总表
+**English** · [简体中文](../zh-CN/guide/SOURCES.md)
 
-「需要什么」一列写的是取得完整结果的前提；写「无」的站开箱即用。所有站都走「Peach 代理」或你给这一站单独选的连接方式，见下文「[采集连接与网盘读取](#采集连接与网盘读取)」。
+This document is for people who use Peach. It covers which sites Peach fetches metadata, covers, and sample images from, which sites it asks for each kind of video and in what order, which sites you need to configure first, and what to check and do when a video can't be scraped or has the wrong cover. To connect your own private metadata API, see [Custom metadata sources](CUSTOM_SOURCES.md). For magnet and torrent search, see [Resource search](RESOURCE_SEARCH.md). To write a new source parser, see [Write a source parser](../dev/PARSER_CONTRACT.md). For how the source chain works internally, see [How the source chain works](../dev/SCRAPING_INTERNALS.md).
 
-### 日本作品
+## Supported sources overview
 
-| 站点 | 内容类型 | 能提供什么 | 需要什么 |
+The "Requirements" column lists what you need to get complete results. Sites marked "None" work out of the box. Every site goes through the "Peach proxy" or the connection mode you choose for that site; see "[Fetching connections and cloud drive reads](#fetching-connections-and-cloud-drive-reads)" below.
+
+### Japanese videos
+
+| Site | Content type | Provides | Requirements |
 | --- | --- | --- | --- |
-| 片商官网（amane 收录的各家） | 有码 | 标题、演员、厂牌、发行日、封面 | 无；amane 运行环境首次使用时自动准备 |
-| Prestige、FALENO、DAHLIA | 有码（只问自家番号） | 标题、演员、厂牌、发行日、封面 | 无 |
-| r18.dev | 有码 | 标题、演员、厂牌、系列、发行日、类别、封面、样张 | 无 |
-| DMM / FANZA | 有码 | 标题、演员、厂牌、发行日、封面、样张、女优新作片单 | 无需日本出口；图片主机在部分运营商（中国移动）直连不通，需要给它选代理 |
-| MGStage | 素人 | 标题、素人名义、厂牌、发行日、封面、样张 | 无 |
-| 素人系総合 Wiki、av_neme | 素人 | 素人片背后的女优艺名 | 无 |
-| AVBase | 有码、素人、无码 | 标题、演员、厂牌、发行日 | 无；被 Cloudflare 验证拦下时自动暂停 |
-| JavBus | 有码、素人、无码 | 标题、演员、厂牌、发行日、标签、封面 | 有年龄确认，建议在浏览器过门后贴 Cookie |
-| JavDB | 有码、素人、无码、FC2 | 标题、演员、发行日、标签、封面地址、女优新作片单 | 无；可选登录会话，遇登录墙时使用。不接受日本出口 |
-| 一本道 | 无码（路径、文件名或厂牌写着一本道时） | 标题、说明、女优、系列、发行日、时长、标签、剧照 | 无 |
-| AVSOX | 无码 | 标题、演员、发行日、封面 | 无 |
-| FC2 商品页 | FC2 | 标题、说明、卖家、标签、时长、发售日、封面 | 无 |
-| FC2CMADB | FC2 | 下架作品的资料与原图、女优 | 女优一栏要 Cookie 或在浏览器登录 |
-| FC2PPV-DB | FC2 | 女优、卖家、发售日、标签、流出标记（不给封面） | 本机 Chrome 或 Edge；没有浏览器时贴 Cookie |
-| JAVten | FC2 | 日文标题、标签、卖家、时长、发售日、封面 | 本机 Chrome 或 Edge；没有浏览器时贴 Cookie |
-| JavArchive | FC2 | 标题、转存封面，部分条目有标签、发行日、时长 | 无 |
+| Studio official sites (the ones amane covers) | Censored | Title, cast, label, release date, cover | None; the amane runtime is set up automatically the first time you use it |
+| Prestige, FALENO, DAHLIA | Censored (only their own codes) | Title, cast, label, release date, cover | None |
+| r18.dev | Censored | Title, cast, label, series, release date, genres, cover, sample images | None |
+| DMM / FANZA | Censored | Title, cast, label, release date, cover, sample images, actress new-release lists | Doesn't need a Japanese exit; the image host can't be reached directly on some carriers (China Mobile), so choose a proxy for it |
+| MGStage | Amateur | Title, amateur alias, label, release date, cover, sample images | None |
+| 素人系総合 Wiki, av_neme | Amateur | The actress stage name behind an amateur release | None |
+| AVBase | Censored, amateur, uncensored | Title, cast, label, release date | None; pauses automatically when a Cloudflare challenge blocks it |
+| JavBus | Censored, amateur, uncensored | Title, cast, label, release date, tags, cover | Has an age check; we recommend passing it in your browser and pasting the cookie |
+| JavDB | Censored, amateur, uncensored, FC2 | Title, cast, release date, tags, cover URL, actress new-release lists | None; an optional sign-in session is used when a login wall appears. Doesn't accept Japanese exits |
+| 一本道 (1pondo) | Uncensored (when the path, file name, or label says 一本道) | Title, description, actress, series, release date, duration, tags, stills | None |
+| AVSOX | Uncensored | Title, cast, release date, cover | None |
+| FC2 product page | FC2 | Title, description, seller, tags, duration, release date, cover | None |
+| FC2CMADB | FC2 | Metadata and original images for removed videos, actress | The actress field needs a cookie or a browser sign-in |
+| FC2PPV-DB | FC2 | Actress, seller, release date, tags, leak flag (no cover) | Chrome or Edge on this computer; paste a cookie when there's no browser |
+| JAVten | FC2 | Japanese title, tags, seller, duration, release date, cover | Chrome or Edge on this computer; paste a cookie when there's no browser |
+| JavArchive | FC2 | Title, rehosted cover; some entries also have tags, release date, and duration | None |
 
-amane 另带 FC2Club、FreeJavBT、AIRAV 三站，「管理 → 来源和凭证」里能看到，默认来源链不问它们。
+amane also includes FC2Club, FreeJavBT, and AIRAV. You can see them in "Manage → Sources", but the default source chain doesn't ask them.
 
-### 欧美作品
+### Western videos
 
-| 站点 | 能提供什么 | 需要什么 |
+| Site | Provides | Requirements |
 | --- | --- | --- |
-| Vixen Media Group（Vixen、Tushy、Tushy Raw、Blacked、Blacked Raw、Deeper、Slayed、Milfy、Wifey） | 标题、厂牌、出演者、发行日、类别、官方海报 | 无；只认这几个厂牌的文件名 |
-| StashDB | 跨厂牌的场景资料与封面 | API 密钥 |
-| ThePornDB | 场景与长片资料、封面 | API 密钥 |
+| Vixen Media Group (Vixen, Tushy, Tushy Raw, Blacked, Blacked Raw, Deeper, Slayed, Milfy, Wifey) | Title, label, performers, release date, genres, official poster | None; only recognizes file names for these labels |
+| StashDB | Scene metadata and covers across labels | API key |
+| ThePornDB | Scene and movie metadata, covers | API key |
 
-### 人物资料
+### People
 
-| 站点 | 能提供什么 | 需要什么 |
+| Site | Provides | Requirements |
 | --- | --- | --- |
-| minnano-av | 女优资料、别名、事务所 | 无；被拦时自动改用本机浏览器取页 |
-| AVWikiDB | 女优编号与资料交叉核对 | 无 |
-| Instagram | 读取 Instagram 主页 | Cookie |
+| minnano-av | Actress profiles, aliases, agency | None; switches to the local browser to fetch the page when blocked |
+| AVWikiDB | Cross-checks actress IDs and profiles | None |
+| Instagram | Reads Instagram profiles | Cookie |
 
-人物名称、别名与头像怎样取舍见 [名称、身份与番号](../dev/IDENTITY.md) 与 [头像与标识](../dev/AVATARS_AND_LOGOS.md)。
+For how person names, aliases, and avatars are chosen, see [Names, identity, and codes](../dev/IDENTITY.md) and [Avatars and logos](../dev/AVATARS_AND_LOGOS.md).
 
-## 每种作品问哪些站
+## Which sites each kind of video asks
 
-Peach 先按番号形状和本机线索（路径、文件名、已登记的厂牌）判断作品属于哪一类，再按下表从左到右问。判断不等资料到齐，所以还没有任何资料的作品也会问到该问的那家。
+Peach first decides what kind of video it is from the shape of the code (release ID) and local clues (path, file name, registered label), then asks the sites in the table below from left to right. This decision doesn't wait for metadata, so a video that has no metadata yet still gets asked the right site.
 
-| 类型 | 怎么认 | 依次问 |
+| Type | How it's recognized | Asks, in order |
 | --- | --- | --- |
-| 有码 | 普通厂牌番号 | 片商官网 → r18.dev → DMM / FANZA → AVBase → JavBus → JavDB |
-| 素人 | 带三位数字前缀的番号（`300MIUM-1239`），或 `SIRO`、`STP`、`STN`；本机文件写着同一个号的三位前缀写法（`LUXU-688` 的文件是 `259LUXU-688.mp4`）也算 | MGStage → 素人系総合 Wiki → av_neme → AVBase → JavBus → JavDB → r18.dev |
-| 无码 | 日期式番号、`HEYZO-1380`、Tokyo-Hot 的 `n0780` | 一本道（只在本机线索指着一本道时）→ AVBase → JavBus → JavDB → AVSOX |
-| FC2 | `FC2` 开头的商品号，以及 `FC-43768` 这种短写法 | JavDB → FC2 商品页 → FC2CMADB → FC2PPV-DB → JAVten → JavArchive |
-| 韩国 MIB | 韩国 MIB 的番号前缀 | 不问任何站 |
-| 国产、欧美 | 番号像有码，但路径带国产标记，或文件名是欧美片站写法 | 不问番号来源；欧美作品见下文「欧美作品怎么查」 |
-| 番号可能读错 | 番号像有码，但文件名里只有字母段、找不到这个号的完整写法（`UWFr85dczsVeysGg.mp4` 读成 `UWFR-085`） | AVBase → JavBus → JavDB，只问一遍 |
+| Censored | A regular label code | Studio official sites → r18.dev → DMM / FANZA → AVBase → JavBus → JavDB |
+| Amateur | A code with a three-digit prefix (`300MIUM-1239`), or `SIRO`, `STP`, `STN`; also when the local file uses the three-digit-prefix form of the same code (the file for `LUXU-688` is `259LUXU-688.mp4`) | MGStage → 素人系総合 Wiki → av_neme → AVBase → JavBus → JavDB → r18.dev |
+| Uncensored | Date-style codes, `HEYZO-1380`, Tokyo-Hot's `n0780` | 一本道 (only when local clues point to 一本道) → AVBase → JavBus → JavDB → AVSOX |
+| FC2 | Product numbers that start with `FC2`, and short forms such as `FC-43768` | JavDB → FC2 product page → FC2CMADB → FC2PPV-DB → JAVten → JavArchive |
+| Korean MIB | Korean MIB code prefixes | Asks no sites |
+| Chinese, Western | The code looks censored, but the path has a Chinese-production marker, or the file name follows a Western site's naming | Doesn't ask code sources; for Western videos, see "How Western videos are looked up" below |
+| Code may be misread | The code looks censored, but the file name has only the letter part and no full form of the code (`UWFr85dczsVeysGg.mp4` read as `UWFR-085`) | AVBase → JavBus → JavDB, asked only once |
 
-几条容易误会的地方：
+A few points that are easy to misread:
 
-- **片商官网只问认得的那一家。** 番号前缀或本机线索指着 Prestige、FALENO 或 DAHLIA 时只问它；三家都不认的交给 amane 的片商表，前缀不在表里就不发请求。
-- **`ABF`、`ABW`、`ABP` 是有码。** 它们是 Prestige 的番号，MGStage 上也卖，但不按素人处理。
-- **一本道要本机线索。** 一本道与カリビアンコム 都用 `MMDDYY_nnn` 编号，番号本身分不出是谁家的，问错一家会答回同一天发行的另一部片。路径、文件名或厂牌里出现 `1pon` 或「一本道」时才问一本道官网，否则直接问综合索引。
-- **韩国 MIB 一家都不问。** 它的番号和日本片同形，日本目录站答回来的是别的作品。
-- **带分段后缀的 FC2 番号不问。** `FC2-PPV-3312576-1` 这类写法认不出商品号；合集封面套给每一段会让内容不同的几段顶着同一张图。
+- **Studio official sites: only the recognized studio is asked.** When the code prefix or local clues point to Prestige, FALENO, or DAHLIA, Peach asks only that site. Codes none of the three recognize go to amane's studio table; if the prefix isn't in the table, Peach sends no request.
+- **`ABF`, `ABW`, and `ABP` are censored.** They're Prestige codes and are also sold on MGStage, but they aren't treated as amateur.
+- **一本道 needs local clues.** 一本道 and カリビアンコム (Caribbeancom) both use `MMDDYY_nnn` numbering, so the code alone can't tell which studio a video belongs to, and asking the wrong one returns a different video released on the same day. Peach asks the 一本道 official site only when `1pon` or "一本道" appears in the path, file name, or label; otherwise it goes straight to the aggregate indexes.
+- **Korean MIB asks no sites at all.** Its codes have the same shape as Japanese codes, and Japanese catalog sites return a different video.
+- **FC2 codes with a part suffix aren't asked.** Forms such as `FC2-PPV-3312576-1` don't yield a product number, and applying a compilation cover to every part would give parts with different content the same image.
 
-什么时候停：
+When Peach stops asking:
 
-- 官方站与发行方专站一家一家问，这一部还缺的标题、演员、厂牌、发行日给全了，就不再往下问。
-- AVBase、JavBus、JavDB 三家综合索引一起问：两家取值一致的资料才能自动采用，封面也要两个图源互相印证（[ADR-0030](../adr/0030-community-sources-need-cross-checks.md)、[ADR-0032](../adr/0032-single-origin-community-covers-and-javbus.md)）。
-- 只缺标签或封面时，第一家给了就停。
-- 素人片缺演员时，MGStage 给齐了也接着问两个认人 Wiki：MGStage 只写素人名义，Wiki 给出背后的艺名（[ADR-0145](../adr/0145-amateur-chain-asks-the-name-wikis-for-the-cast.md)）。
-- FC2 先问 JavDB；字段不全或演员身份没有本机依据时，再问后面几个专站（[ADR-0150](../adr/0150-fc2-javdb-first-with-confirmed-cast.md)）。FC2 卖家不当作厂牌。
+- Official sites and publisher-specific sites are asked one at a time. Once the title, cast, label, and release date this video was missing are all filled in, Peach stops.
+- The three aggregate indexes, AVBase, JavBus, and JavDB, are asked together. Metadata is applied automatically only when two of them agree, and a cover also needs two image sources that corroborate each other ([ADR-0030](../adr/0030-community-sources-need-cross-checks.md), [ADR-0032](../adr/0032-single-origin-community-covers-and-javbus.md)).
+- When only tags or the cover are missing, Peach stops at the first site that provides them.
+- When an amateur video is missing its cast, Peach still asks the two identity wikis even if MGStage returned everything: MGStage lists only the amateur alias, and the wikis give the stage name behind it ([ADR-0145](../adr/0145-amateur-chain-asks-the-name-wikis-for-the-cast.md)).
+- FC2 asks JavDB first. When fields are incomplete or the cast identity has no local evidence, Peach asks the specialist sites after it ([ADR-0150](../adr/0150-fc2-javdb-first-with-confirmed-cast.md)). FC2 sellers aren't treated as labels.
 
-### 欧美作品怎么查
+### How Western videos are looked up
 
-扫描时从文件名读取已接入的厂牌、发行日和场景文字。Vixen Media Group 旗下厂牌按片名或出演者完整艺名搜索官方目录，再按厂牌、发行日和本地文字筛选，唯一命中后核对官方详情；文件名带全名或完整片名更容易唯一命中。已有封面和本地配套海报优先，缺图时才下载确认过的官方海报。
+During a scan, Peach reads the supported label, release date, and scene text from the file name. For Vixen Media Group labels, Peach searches the official catalog by title or by a performer's full stage name, filters by label, release date, and local text, and checks the official detail page once there's a single match. File names that contain the full name or full title are more likely to match uniquely. Existing covers and local companion posters come first; Peach downloads a verified official poster only when an image is missing.
 
-在「管理 → 来源和凭证 → 欧美影视」填好 StashDB 或 ThePornDB 的 API 密钥后，其他厂牌也能采集资料和封面，按发行方官网、StashDB、ThePornDB 的顺序查询。ThePornDB 也认长片的「厂牌 - 片名（年份）」文件名。查询只发送匹配所需的名称和年份；厂牌、日期和名称都要唯一匹配，详情须返回同一部作品。
+After you enter a StashDB or ThePornDB API key in "Manage → Sources → Western titles", Peach can also fetch metadata and covers for other labels, querying the publisher's official site, StashDB, and ThePornDB in that order. ThePornDB also recognizes movie file names in the form "Label - Title (Year)". Queries send only the names and year needed for matching. The label, date, and name must each match uniquely, and the detail must return the same video.
 
-欧美作品的资料一律进「管理 → 人工复核」等你确认。已有影片可以运行「仅补全影片资料」，保留已有字段和封面。采集同样受媒体库的资料与封面选项、断网判断和每趟上限控制。参考：[Stash 的资料采集说明](https://docs.stashapp.cc/in-app-manual/scraping/)、[StashDB 连接说明](https://docs.stashapp.cc/metadata-sources/stash-box-instances/)、[ThePornDB API](https://api.theporndb.net/docs)。
+Metadata for Western videos always goes to "Manage → Review" for you to confirm. For videos you already have, you can run "Fill in metadata only", which keeps existing fields and covers. Fetching is also governed by the library's metadata and cover options, the offline check, and the per-run limits. References: [Stash scraping docs](https://docs.stashapp.cc/in-app-manual/scraping/), [StashDB connection docs](https://docs.stashapp.cc/metadata-sources/stash-box-instances/), [ThePornDB API](https://api.theporndb.net/docs).
 
-## 需要你配置的东西
+## What you need to configure
 
-| 要配置什么 | 在哪里 | 用于 |
+| What to configure | Where | Used for |
 | --- | --- | --- |
-| 外网连接方式 | Peach 配置 → 网络与访问 → Peach 代理 | 资料采集、封面、头像、更新检查等全部外网请求 |
-| 单个来源的连接方式 | 管理 → 来源和凭证 → 该来源 → 连接方式 | 给某一站单独选直接连接或代理，例如 DMM 图片主机 |
-| JavDB 登录 | 管理 → 来源和凭证 → JavDB →「在 JavDB 登录」，或粘贴、导入 Cookie；「检查已保存的登录会话」核对是否有效 | 后台任务遇到登录墙时重试一次，以及你在页面上打开的库外详情 |
-| JavBus、Instagram 的 Cookie | 管理 → 来源和凭证 → 该来源 | JavBus 的年龄确认；读取 Instagram 主页 |
-| FC2CMADB 登录 | 管理 → 来源和凭证 → FC2CMADB →「在浏览器登录并连接」，或粘贴 Cookie | FC2 作品的女优一栏 |
-| StashDB、ThePornDB 的 API 密钥 | 管理 → 来源和凭证 → 欧美影视 | 欧美作品跨厂牌查询 |
-| 采集浏览器的后台模式 | Peach 配置 → 来源与订阅 → 采集浏览器 | FC2PPV-DB、JAVten、minnano-av 的人机验证 |
-| 关注来源的登录（SimpCity、F95Zone、FANBOX、Iwara 等） | Peach 配置 → 来源与订阅 → 来源凭据 | 关注与订阅 |
-| 没有别的封面时是否用 JavDB 带水印的图 | Peach 配置 → 来源与订阅 → 封面 | 默认关闭 |
-| 每趟采集的请求数、时长与下载量上限 | Peach 配置 → 媒体库与入库 → 后台任务 | 一趟扫描与采集向外部来源要的总量，哪项先到就停，剩下的下一趟接着采 |
-| amane 运行环境 | 管理 → 来源和凭证 → 检查与工具 → amane | 片商官网、AVSOX 等内置站点；可查看内置站点、重新安装 |
+| Internet connection mode | Settings → Network → Peach proxy | All internet requests, including metadata fetching, covers, avatars, and update checks |
+| Connection mode for a single source | Manage → Sources → the source → Connection mode | Choose a direct connection or a proxy for one site, such as the DMM image host |
+| JavDB sign-in | Manage → Sources → JavDB → "Sign in on JavDB", or paste or import a cookie; "Check saved sign-in session" checks whether it's still valid | One retry when a background task hits a login wall, and out-of-library detail pages you open |
+| JavBus and Instagram cookies | Manage → Sources → the source | The JavBus age check; reading Instagram profiles |
+| FC2CMADB sign-in | Manage → Sources → FC2CMADB → "Sign in and connect in browser", or paste a cookie | The actress field for FC2 videos |
+| StashDB and ThePornDB API keys | Manage → Sources → Western titles | Cross-label lookups for Western videos |
+| Collection browser background mode | Settings → Feeds → Collection browser | Bot checks on FC2PPV-DB, JAVten, and minnano-av |
+| Sign-ins for followed sources (SimpCity, F95Zone, FANBOX, Iwara, and others) | Settings → Feeds → Credentials | Follows and subscriptions |
+| Whether to use JavDB's watermarked image when there's no other cover | Settings → Feeds → Covers | Off by default |
+| Per-run limits on requests, time, and downloads | Settings → Library → Background tasks | The total that one scan-and-fetch run asks of external sources. The run stops at whichever limit comes first, and the next run picks up the rest |
+| amane runtime | Manage → Sources → Checks and tools → amane | Built-in sites such as studio official sites and AVSOX; view the built-in sites or reinstall |
 
-Cookie 可以粘贴，也可以导入 Netscape 格式的 Cookie 文件（`.txt`），二选一。Peach 只保存属于这个来源域名、尚未过期的项目；保存时不验证登录是否有效。Cookie 与登录会话只存在本机的凭据文件里，不进数据库、不随同步。
+You can either paste a cookie or import a cookie file in Netscape format (`.txt`). Peach keeps only entries that belong to that source's domain and haven't expired. It doesn't check whether the sign-in is valid when you save. Cookies and sign-in sessions are stored only in the credentials file on this computer; they don't go into the database and aren't synced.
 
-### 需要本机浏览器的站
+### Sites that need a local browser
 
-FC2PPV-DB 与 JAVten 在 Cloudflare 的人机验证后面，普通 HTTP 请求进不去。Peach 在运行它的电脑上拉起 Chrome（没有 Chrome 才用 Edge，以 InPrivate 打开），用独立的浏览器资料目录打开页面，验证一般几秒到二十几秒自己过，不用 Cookie，也不读你日常浏览器的 Cookie。
+FC2PPV-DB and JAVten sit behind Cloudflare's bot check, so plain HTTP requests can't get in. Peach launches Chrome on the computer that runs it (Edge, opened in InPrivate, only when Chrome isn't installed) and opens the page with a separate browser profile. The check usually passes on its own in a few seconds to twenty-odd seconds. It doesn't need a cookie and doesn't read cookies from your everyday browser.
 
-「Peach 配置 → 来源与订阅 → 采集浏览器」有两种模式：
+"Settings → Feeds → Collection browser" has two modes:
 
-- **保留窗口**（默认）：窗口开在屏幕外，不抢前台。自动验证过不了时，在运行 Peach 的电脑上从任务栏点开采集浏览器，可以手动完成验证；两分钟没人点，这一站暂停一段时间，来源链照常往下问。
-- **无窗口**：不创建桌面窗口；自动验证过不了就直接暂停这一站。部分站拒绝无窗口浏览器。
+- **Keep a window** (default): the window opens off screen and doesn't take focus. When the automatic check fails, you can open the collection browser from the taskbar on the computer that runs Peach and complete the check by hand. If nobody clicks within two minutes, this site is paused for a while and the source chain moves on as usual.
+- **No window**: no desktop window is created. When the automatic check fails, this site is paused right away. Some sites reject windowless browsers.
 
-你主动发起的浏览器登录（JavDB、FC2CMADB 等）总是开在屏幕内。采集浏览器十分钟不用就自己退出。
+Browser sign-ins you start yourself (JavDB, FC2CMADB, and others) always open on screen. The collection browser quits by itself after ten minutes of inactivity.
 
-这台电脑上没有 Chrome 或 Edge 时（包括没有显示器的 Linux 与 Docker），这两站改走普通 HTTP：在「管理 → 来源和凭证」贴上你在浏览器里过完验证后的 Cookie，并把这一站的连接方式选成与那台浏览器同一个出口；Cookie 过期会被拒，保存新 Cookie 后立即重试。
+When this computer has neither Chrome nor Edge (including Linux without a display, and Docker), these two sites fall back to plain HTTP. In "Manage → Sources", paste the cookie from a browser where you've passed the check, and set this site's connection mode to the same exit that browser uses. An expired cookie is rejected; Peach retries right after you save a new one.
 
-minnano-av 只是间歇拦截：先用普通请求，被拦时改用本机浏览器取同一页；浏览器取到正常页后，这台电脑上的 minnano-av 请求固定走浏览器。
+minnano-av only blocks intermittently. Peach starts with plain requests and, when blocked, fetches the same page with the local browser. Once the browser gets a normal page, minnano-av requests on this computer always go through the browser.
 
-## 采集连接与网盘读取
+## Fetching connections and cloud drive reads
 
-**外网请求默认都走「Peach 代理」**（「Peach 配置 → 网络与访问 → Peach 代理」），包括发现页与作品资料、关注媒体、封面与头像、字幕搜索、PikPak、更新检查与下载、模型下载和远程诊断。「同步媒体库」与命令行采集用同一套来源与连接设置；amane 内置站点、在线封面和本机采集浏览器也按这份设置和逐站的「直接连接」出网。某个来源在「管理 → 来源和凭证」选了「直接连接」，或自定义来源有自己的连接方式时，以来源自己的设置为准。代理地址带用户名时，采集浏览器不使用它，改走普通 HTTP 请求。
+**By default, all internet requests go through the "Peach proxy"** ("Settings → Network → Peach proxy"). This includes Discover pages and video metadata, followed media, covers and avatars, subtitle search, PikPak, update checks and downloads, model downloads, and remote diagnostics. "Sync library" and command-line fetching use the same source and connection settings. amane's built-in sites, online covers, and the local collection browser also connect according to these settings and each site's "Direct" setting. When a source is set to "Direct" in "Manage → Sources", or a custom source has its own connection mode, the source's own setting wins. When the proxy URL includes a username, the collection browser doesn't use it and plain HTTP requests are used instead.
 
-连接方式选「跟随系统」时：
+When the connection mode is "Follow system":
 
-- 后台请求优先读取 Peach 进程的代理环境变量，没有就读取 Windows 或 macOS 的系统代理地址；PAC 脚本只有浏览器会执行。
-- 采集浏览器使用系统代理。
-- 「直接连接」排除不了操作系统层面的 TUN 代理。
-- 设置对新建的连接生效，已经在跑的任务和长连接沿用开始时的设置。
+- Background requests first read the Peach process's proxy environment variables; if there are none, they read the system proxy address on Windows or macOS. Only browsers run PAC scripts.
+- The collection browser uses the system proxy.
+- "Direct" can't bypass a TUN proxy at the operating system level.
+- The setting applies to new connections. Tasks that are already running and long-lived connections keep the setting they started with.
 
-应用内的使用说明搜索可以在「Peach 代理 → Peach 官网搜索」单独选连接方式，默认跟随系统代理，也可以直连或沿用 Peach 代理。浏览器直接加载的外站图片、你点开的外链和官网链接，由浏览器自己的网络设置决定。
+In-app help search can have its own connection mode under "Peach proxy → Peach website search". It follows the system proxy by default, and you can also choose a direct connection or reuse the Peach proxy. External images that the browser loads directly, external links you open, and website links depend on the browser's own network settings.
 
-本机健康检查、局域网服务、你自己配的 Torznab 索引器和 CloudDrive 挂载各用自己的网络设置；CloudDrive 的 API 与数据代理在媒体库设置里管理。Git、rclone、cloudflared 等外部工具的联网由各工具自己配置。
+Local health checks, LAN services, Torznab indexers you configure yourself, and CloudDrive mounts each use their own network settings; the CloudDrive API and data proxy are managed in the library settings. Network access for external tools such as Git, rclone, and cloudflared is configured in each tool.
 
-**网盘里的视频**：探测、九宫格、时间轴和播放要读视频数据，挂载路径的网络连接由 CloudDrive2、OpenList 等挂载工具负责。Peach 目录上的「媒体读取策略」只限制后台读取量和何时需要确认，不改挂载工具的代理。联网采集作品文字和封面用的是上面的来源设置，与视频所在的网盘分别配置。
+**Videos on cloud drives**: probing, previews, the timeline, and playback need to read video data, and the network connection for mount paths is handled by mount tools such as CloudDrive2 and OpenList. The "Read policy" on a Peach directory only limits how much is read in the background and when confirmation is needed; it doesn't change the mount tool's proxy. Fetching video text and covers over the internet uses the source settings above, configured separately from the cloud drive the video is on.
 
-**连不上外网时**，每个页面顶部出现一条横幅，可点「检查 Peach 代理」。判断在服务端做：按 Peach 代理设置访问两个系统联网检测地址（`www.msftconnecttest.com`、`captive.apple.com`），任一个回预期内容就算联网；联网时每十分钟、断网时每分钟复查一次，保存代理设置后立即重查。
+**When there's no internet connection**, a banner appears at the top of every page with a "Check Peach proxy" button. The check runs on the server: it requests two system connectivity-check addresses (`www.msftconnecttest.com` and `captive.apple.com`) using the Peach proxy settings, and counts as online if either returns the expected content. Peach rechecks every ten minutes while online and every minute while offline, and immediately after you save proxy settings.
 
-扫描与采集开始前会当场查一次。判定为断网时不再逐个尝试来源：
+Peach also checks right before a scan-and-fetch run starts. When it decides it's offline, it doesn't try sources one by one:
 
-- 扫描文件、读取媒体属性与检查垃圾、检查配套文件、生成视频预览照常完成。
-- 有 NFO 的作品按 NFO 写入标题、演员、厂牌等资料，本地海报照常装上；文件名读得出番号的作品留待联网后再与外部来源核对。
-- 没有 NFO 的作品只有文件名、番号和九宫格预览。
-- 要联网的作品记为可重试的「无法连接外部资料来源」，任务以部分完成结束。
-- 恢复联网后，Peach 自动对最近一趟发起一次「重试未完成项」补齐资料和封面；同一次恢复只触发一次，那一趟还没结束就等下一次判回联网。只读端不自动发起。重试仍失败时，在处理卡片上手动重试。
+- Scanning files, reading media properties and checking for junk, checking companion files, and generating video previews still complete as usual.
+- Videos with an NFO get their title, cast, label, and other metadata from the NFO, and local posters are applied as usual. Videos whose file name yields a code wait to be checked against external sources once you're back online.
+- Videos without an NFO get only the file name, code, and preview.
+- Videos that need the internet are marked with the retryable "Metadata not found: can't reach the internet", and the task ends as partially complete.
+- When the connection comes back, Peach automatically starts one "Retry unfinished items" for the most recent run to fill in metadata and covers. Each recovery triggers this only once; if that run hasn't finished yet, Peach waits for the next time it detects it's back online. Read-only devices don't start it automatically. If the retry still fails, retry by hand on the processing card.
 
-命令行 `peach process` 不做断网判断，照常逐个尝试来源。
+The command-line `peach process` doesn't check for being offline and tries sources one by one as usual.
 
-**来源失败会留下记录**：失败的阶段、番号、来源和去掉敏感信息的错误原因随问题日志和刮削诊断一起导出，界面上显示简短原因。没取到不等于站上没有，Peach 不会把一次失败记成「这部片没有封面」。
+**Source failures are recorded**: the failed stage, code, source, and error reason (with sensitive details removed) are exported with the problem log and scraping diagnostics, and the UI shows a short reason. Not getting a result doesn't mean the site doesn't have it; Peach never records one failure as "this video has no cover".
 
-**单独检查一个来源**：在「管理 → 来源和凭证」检查 DMM 或 JavBus 的连接时，结果会多一项作品样本查询，分别显示连接、登录、无命中与解析结果；样本不写入你的资料。「全部检查」只检查连接，可连接不代表登录有效。DMM 的检查分别报告页面与高清图片服务器。
+**Checking a single source**: when you check the DMM or JavBus connection in "Manage → Sources", the result adds a sample video lookup and reports connection, sign-in, no match, and parsing results separately. The sample isn't written to your metadata. "Check all" checks connections only; a working connection doesn't mean the sign-in is valid. The DMM check reports the pages and the HD image server separately.
 
-## 本机采集入口
+## Fetching on this computer
 
-「同步媒体库」会按上面的来源链自动采集。要单独给一部片取高清封面，用「管理 → 来源和凭证 → 检查与工具 → 高清封面」：填一个馆藏里的番号，点「抓取封面」。命令行脚本 `scripts/fetch_jav_covers.py` 走同一套逻辑。新电脑上不需要复制别人的映射文件或 Cookie；已有成功的资料快照时直接用，没有时公开来源可以联网查询。
+"Sync library" fetches automatically along the source chains above. To get an HD cover for a single video, use "Manage → Sources → Checks and tools → HD cover": enter a code from your library and click "Fetch cover". The command-line script `scripts/fetch_jav_covers.py` uses the same logic. On a new computer you don't need to copy anyone's mapping file or cookies. When a successful metadata snapshot exists, Peach uses it directly; when there isn't one, public sources can be queried online.
 
-- **连接**：r18.dev、DMM、Prestige、MGStage 的封面请求按各来源的连接方式出网，与资料采集一致。
-- **一次一部**：每次只接受一个馆藏里有的番号，单次任务的请求数、下载量和时长都有上限。
-- **只换更好的**：新图须完整解码、尺寸与探测一致且面积更大，才会替换现有封面；原图不降采样。同一张图一天内不重复下载。
-- **失败不删图**：失败或被限流不会删除已有封面；站方要求稍后再试时，这个等待时间会被记住，之后的请求同样遵守。
-- **重启不续跑**：程序重启后不会自动重放没完成的封面任务，需要时重新发起。
+- **Connection**: cover requests to r18.dev, DMM, Prestige, and MGStage use each source's connection mode, the same as metadata fetching.
+- **One at a time**: each request accepts one code that exists in your library, and each task has limits on requests, download size, and duration.
+- **Only replaced with something better**: a new image replaces the current cover only if it decodes completely, its dimensions match the probe, and its area is larger. Originals aren't downsampled. The same image isn't downloaded twice within a day.
+- **Failures don't delete images**: a failure or rate limit doesn't delete the existing cover. When a site asks you to try again later, Peach remembers that wait time, and later requests respect it too.
+- **No resume after restart**: after the program restarts, unfinished cover tasks aren't replayed automatically. Start them again if you need them.
 
-来源浏览器登录、Cookie 的保存方式见上文「[需要你配置的东西](#需要你配置的东西)」。
+For source browser sign-ins and how cookies are stored, see "[What you need to configure](#what-you-need-to-configure)" above.
 
-## 为什么刮不到
+## Why a video can't be scraped
 
-在作品详情或任务中心看失败原因，按下表对照：
+Look at the failure reason in the video's details or in Tasks, and compare it with this table:
 
-| 看到的情况 | 原因 | 怎么办 |
+| What you see | Cause | What to do |
 | --- | --- | --- |
-| 番号明显不对，或文件被当成别的作品 | 文件名被读成了别的番号。只有字母段、没有完整写法的会按「番号可能读错」只问一遍；创作者作品的文件名被读成番号时，Peach 不拿它去问 JAV 来源 | 让文件名带上完整番号（如 `ABC-123`）后重新同步。番号识别规则见 [名称、身份与番号](../dev/IDENTITY.md) |
-| 「外部资料本趟没轮到」「某站暂停中，约 N 分钟后再试」 | 这个来源被拒后正在暂停，见下文「来源暂停」 | 等它恢复后自动重试；或在代理里给它换一个出口 |
-| 「外部来源没有这部片的资料，7 天内不再问」 | 问过的站都说没有 | 7 天后自动再问；点「立即重试未完成项」会马上重问 |
-| 韩国 MIB、国产或欧美片没有日本来源的资料 | 这些作品不问日本目录站 | 欧美作品配 StashDB 或 ThePornDB；其余手动编辑资料 |
-| 一本道无码片没问官网 | 路径、文件名、厂牌里没有一本道的线索 | 文件夹或文件名带上 `1pon` 或「一本道」 |
-| 资料进了「人工复核」而没有直接写入 | 只有一家来源给出，或几家说法不一。两家互不相干的来源一致才自动采用（[ADR-0052](../adr/0052-entity-results-land-when-evidence-is-sufficient.md)） | 在「管理 → 人工复核」逐条确认 |
-| 「无法连接外部资料来源」 | 连不上外网 | 检查 Peach 代理；恢复联网后会自动重试一次 |
-| 一趟没采完 | 达到每趟采集的请求数、时长或下载量上限 | 下一趟接着采；可在「Peach 配置 → 媒体库与入库 → 后台任务」放宽 |
+| The code is clearly wrong, or the file is treated as a different video | The file name was read as a different code. Names with only a letter part and no full form are asked once under "Code may be misread"; when a creator video's file name is read as a code, Peach doesn't send it to JAV sources | Put the full code in the file name (for example `ABC-123`) and sync again. For code recognition rules, see [Names, identity, and codes](../dev/IDENTITY.md) |
+| "Metadata skipped this run", "{site} is paused. Try again in about N min" | This source was rejected and is paused; see "Source pauses" below | Wait for it to recover and retry automatically, or give it a different exit in your proxy |
+| "No source has metadata for this video. Won't ask again for 7 days" | Every site asked said it doesn't have it | Peach asks again automatically after 7 days; click "Retry unfinished items now" to ask again right away |
+| Korean MIB, Chinese, or Western videos have no metadata from Japanese sources | These videos don't ask Japanese catalog sites | For Western videos, set up StashDB or ThePornDB; edit the others by hand |
+| An uncensored 一本道 video didn't ask the official site | The path, file name, and label have no 一本道 clue | Put `1pon` or "一本道" in the folder or file name |
+| Metadata went to "Review" instead of being written directly | Only one source provided it, or sources disagreed. It's applied automatically only when two unrelated sources agree ([ADR-0052](../adr/0052-entity-results-land-when-evidence-is-sufficient.md)) | Confirm each item in "Manage → Review" |
+| "Metadata not found: can't reach the internet" | No internet connection | Check the Peach proxy; Peach retries once automatically after the connection comes back |
+| A run didn't finish fetching | It reached the per-run limit on requests, time, or downloads | The next run continues; you can raise the limits in "Settings → Library → Background tasks" |
 
-### 来源暂停
+### Source pauses
 
-站方拒绝请求（HTTP 403、人机验证页、出口封禁页）时，Peach 暂停向这个来源请求，而不是让每部片各撞一次：
+When a site rejects requests (HTTP 403, a bot-check page, an exit-ban page), Peach pauses requests to that source instead of letting every video hit it once:
 
-- 第一次暂停 15 分钟，连续被拒逐次加倍；JavDB、JavBus、AVBase、FC2PPV-DB、JAVten、minnano-av、AVWikiDB 最长 6 小时，其余来源最长 24 小时。请求成功一次就重新计时。
-- 站方限流（HTTP 429）时按它给的等待时间暂停，没给就停 15 分钟。
-- 站方按地区拒绝当前出口时固定停 15 分钟，不加倍；换一个它接受的地区的出口后很快就会重试。JavDB 不接受日本出口。
-- JavDB 账号被临时停用时按页面写的恢复时间暂停（读不到就停 6 小时，最长 7 天）；停的是账号，换出口没用。
-- 暂停期间这部片不会被记成「没有」，下一趟会重新问。最长时间是上限，实际解封常常早得多。
-- 只剩一个 403 状态码可看时，原因可能是请求太频繁、出口被拦，或贴过的 Cookie 失效；只有这次真带了 Cookie，提示里才会提到 Cookie。
+- The first pause lasts 15 minutes and doubles with each consecutive rejection. JavDB, JavBus, AVBase, FC2PPV-DB, JAVten, minnano-av, and AVWikiDB pause for at most 6 hours; other sources for at most 24 hours. One successful request resets the timer.
+- When a site rate-limits (HTTP 429), Peach pauses for the wait time the site gives, or 15 minutes if it gives none.
+- When a site rejects the current exit by region, Peach always pauses for 15 minutes without doubling. After you switch to an exit in a region it accepts, it retries soon. JavDB doesn't accept Japanese exits.
+- When a JavDB account is temporarily suspended, Peach pauses until the recovery time shown on the page (6 hours if it can't read one, at most 7 days). The account is what's suspended, so switching exits doesn't help.
+- During a pause, the video isn't recorded as "not found", and the next run asks again. The maximum time is an upper limit; sites often unblock much sooner.
+- When only a 403 status code is available, the cause may be too many requests, a blocked exit, or an expired pasted cookie. The message mentions the cookie only when this request actually sent one.
 
-后台任务问 JavDB 时默认不带登录账号，只有收到明确的登录墙才用已保存的会话重试一次（[ADR-0166](../adr/0166-javdb-background-reads-are-anonymous.md)、[ADR-0176](../adr/0176-javdb-attended-login-and-account-fallback.md)）。JavDB 按出口 IP 计请求配额，所以 Peach 对它放得最慢，几个任务同时跑也共用一条队；被封时可以换出口，但封禁期内不要换着节点连续猛打。
+Background tasks don't use a signed-in account when they ask JavDB by default. Only when they get an explicit login wall do they retry once with the saved session ([ADR-0166](../adr/0166-javdb-background-reads-are-anonymous.md), [ADR-0176](../adr/0176-javdb-attended-login-and-account-fallback.md)). JavDB counts its request quota per exit IP, so Peach goes slowest with it, and several tasks running at once share one queue. When you're blocked, you can switch exits, but don't keep hammering it by rotating nodes during the block.
 
-## 为什么没有封面或封面不对
+## Why a cover is missing or wrong
 
-| 情况 | 原因 |
+| Situation | Cause |
 | --- | --- |
-| 官方各处只有「准备中」占位图 | 作品多半已下架 |
-| 两个图源都有图却没装 | 两张图对不上，不是同一张图，不用 |
-| 装上了只出自一个社区图源的图 | 社区来源只有一个图源时照样装上，但算未经印证；之后取到更好的官方图会替换 |
-| JavDB 有图却没装 | JavDB 的图带水印，默认只用来比对；可在「Peach 配置 → 来源与订阅 → 封面」打开「没有别的封面时用 JavDB 带水印的图」 |
-| 一本道作品的封面是横图 | 无码片商不出封套，一本道只有一张 16:9 剧照 |
-| FC2 作品没有封面 | FC2 封面是卖家自己上传的文件，下架后常被删除；JavArchive 的转存图质量低一档，排在最后；预览动图不当封面 |
-| 韩国 MIB 作品没有封面 | 不问任何日本来源 |
-| 提示连接失败，不是「没有图」 | 每张候选图都断在连接上，多半是 DMM 图片主机在当前线路不通（中国移动直连常见）；在「管理 → 来源和凭证 → DMM / FANZA」给它选代理，续跑会重试 |
+| Every official location has only a "coming soon" placeholder | The video has most likely been taken down |
+| Both image sources have an image, but none was applied | The two images don't match, so they aren't the same image and neither is used |
+| The applied image comes from only one community image source | When a community source has only one image source, the image is still applied but counts as uncorroborated; a better official image fetched later replaces it |
+| JavDB has an image, but it wasn't applied | JavDB images carry a watermark and by default are used only for comparison; you can turn on "Use watermarked JavDB images when there is no other cover" in "Settings → Feeds → Covers" |
+| A 一本道 video's cover is landscape | Uncensored studios don't publish jackets; 一本道 has only one 16:9 still |
+| An FC2 video has no cover | FC2 covers are files the seller uploads, and they're often deleted after a video is taken down. JavArchive's rehosted images are one quality tier lower and come last. Animated previews aren't used as covers |
+| A Korean MIB video has no cover | No Japanese sources are asked |
+| The message says the connection failed, not "no image" | Every candidate image failed at the connection, most likely because the DMM image host is unreachable on the current route (common with direct China Mobile connections). Choose a proxy for it in "Manage → Sources → DMM / FANZA"; the resumed run retries |
 
-JavBus 的作品页要先过年龄确认，没有 Cookie 时只回确认页；请在浏览器里过门后把 Cookie 贴进「管理 → 来源和凭证 → JavBus」。封面取景与裁切的规则见 [封面取景与边车契约](../dev/COVER_ARTWORK.md)。
+JavBus video pages require passing an age check first; without a cookie they return only the check page. Pass it in your browser, then paste the cookie into "Manage → Sources → JavBus". For cover framing and cropping rules, see [Cover framing and sidecar contract](../dev/COVER_ARTWORK.md).
 
-## 新作订阅与样张
+## New-release subscriptions and sample images
 
-### 女优新作订阅
+### Actress new-release subscriptions
 
-订阅只回答「她最近出了哪些番号」：拉到的是番号和作品页地址，资料仍按上面的来源链采集，不下载任何文件。
+A subscription only answers "which codes has she released recently": it pulls codes and video page URLs. Metadata is still fetched along the source chains above, and no files are downloaded.
 
-- **来源**：JavDB 演员页与 DMM 女优片单。在「添加关注」按女优名添加，或在人物页点「订阅新作」；搜索结果里可以按来源页勾选（[ADR-0177](../adr/0177-select-jav-subscription-pages.md)）。DMM 片单要先有这位女优的 DMM 或 r18.dev 出演编号，之后刮到编号的会在下一轮补上（[ADR-0135](../adr/0135-dmm-actress-catalogue-as-second-feed-source.md)）。
-- **少问 JavDB**：同一位女优的 DMM 片单最近一次抓取成功时，跳过她的 JavDB 有码页；JavDB 标为无码的页照常抓（[ADR-0167](../adr/0167-less-reliance-on-javdb.md)）。
-- **频率**：在「Peach 配置 → 来源与订阅 → 关注采集 → 订阅源拉取间隔」设置。各订阅源错开时间拉取；撞上来源暂停时这一轮只记一条失败，其余订阅源顺延到暂停结束（[ADR-0134](../adr/0134-feed-and-follow-checks-stagger-by-source.md)）。
-- **还没发行的作品**：JavDB 演员页按发行日排序，预购作品会先出现，发行日可能晚于今天。
-- **安静的页**：一位女优常有两个 JavDB 页，旧艺名那页可能常年为空；页面自报 0 部才算没有新作，计数不为 0 却一条都读不出时报拉取失败。
+- **Sources**: JavDB actress pages and DMM actress catalogs. Add one by actress name in "New follow", or click "Subscribe to new releases" on a person page. In the search results, you can select which source pages to use ([ADR-0177](../adr/0177-select-jav-subscription-pages.md)). The DMM catalog needs this actress's DMM or r18.dev performer ID first; actresses whose ID is scraped later are added in the next round ([ADR-0135](../adr/0135-dmm-actress-catalogue-as-second-feed-source.md)).
+- **Asking JavDB less**: when the latest fetch of an actress's DMM catalog succeeded, Peach skips her censored JavDB page. JavDB pages marked uncensored are still fetched ([ADR-0167](../adr/0167-less-reliance-on-javdb.md)).
+- **Frequency**: set it in "Settings → Feeds → Fetching for follows → Subscription fetch interval". Subscriptions are fetched at staggered times. When a source pause is hit, that round records just one failure, and the other subscriptions are postponed until the pause ends ([ADR-0134](../adr/0134-feed-and-follow-checks-stagger-by-source.md)).
+- **Videos not yet released**: JavDB actress pages sort by release date, so pre-order videos show up first and their release date may be later than today.
+- **Quiet pages**: an actress often has two JavDB pages, and the page for an old stage name may stay empty for years. Only a page that reports 0 videos counts as having no new releases; if the count isn't 0 but no entries can be read, Peach reports a fetch failure.
 
-### 样张
+### Sample images
 
-女优页的照片里按番号分组的官方样张（[ADR-0068](../adr/0068-code-sample-images-group-the-photo-tab.md)、[ADR-0168](../adr/0168-no-single-source-for-outside-works.md)）只取自发行方：
+The official sample images grouped by code in an actress page's photos ([ADR-0068](../adr/0068-code-sample-images-group-the-photo-tab.md), [ADR-0168](../adr/0168-no-single-source-for-outside-works.md)) come only from the publisher:
 
-- 有码：先问 DMM / FANZA，没有再问 r18.dev。
-- 素人：MGStage 商品页。
-- FC2、无码：没有官方样张来源，不问。
+- Censored: DMM / FANZA first, then r18.dev if DMM has none.
+- Amateur: the MGStage product page.
+- FC2, uncensored: there's no official sample image source, so nothing is asked.
 
-采集任务在任务中心显示为「番号样张采集」。已有资料快照时直接读快照，不联网；站点说没有的 7 天内不再问。图片不在采集时下载，第一次有人看时才取一张存到本机；下载失败的显示占位，一天后再试。DMM 图片主机在当前线路不通时也显示占位。
+The fetch task appears in Tasks as "Sample image fetch". When a metadata snapshot exists, Peach reads the snapshot directly without going online; when a site says it has nothing, Peach doesn't ask again for 7 days. Images aren't downloaded during fetching. The first time someone views one, Peach fetches that image and stores it locally. Images that fail to download show a placeholder and are retried after a day. When the DMM image host is unreachable on the current route, a placeholder also shows.
 
-### Iwara 作者订阅
+### Iwara author subscriptions
 
-在关注管理粘贴 Iwara 作者主页或作者视频列表的链接即可订阅。订阅按发布时间读取作者的视频，支持检查更新和抓取更早的内容；图片、播放列表和全站视频列表不属于这个来源。条目保留标题、作者、时间、标签、时长和封面；需要外部播放器的条目会提示打开来源页面。
+To subscribe, paste the link to an Iwara author's profile or video list in Subscriptions. The subscription reads the author's videos by publish time and supports checking for updates and fetching older content. Images, playlists, and site-wide video lists aren't part of this source. Entries keep the title, author, time, tags, duration, and cover; entries that need an external player prompt you to open the source page.
 
-- 公开视频不用登录。有访问限制的视频要在「Peach 配置 → 来源与订阅 → 来源凭据」连接有访问权的 Iwara 账号；访问令牌到期后重新连接。Peach 不代为通过浏览器验证。
-- 播放时按需取得短效视频地址，默认最高清晰度，可切换来源提供的其他清晰度。私有或已删除的视频、站点接口变化与限流会显示具体原因。没有更早的内容是正常的终点。
-- 只有 Iwara 明确标为一般标签的才进标签筛选；分类、出处等其他类型的标签保留原文，不当作题材。
+- Public videos don't need a sign-in. For videos with access restrictions, connect an Iwara account that has access in "Settings → Feeds → Credentials", and reconnect after the access token expires. Peach doesn't pass browser checks for you.
+- During playback, Peach gets a short-lived video URL on demand, at the highest quality by default, and you can switch to other qualities the source offers. Private or deleted videos, site API changes, and rate limits show the specific reason. Running out of older content is a normal end point.
+- Only tags Iwara explicitly marks as general tags go into tag filters. Other tag types, such as category and origin, keep their original text and aren't treated as genres.
 
-## 自定义来源
+## Custom sources
 
-上面没有的站，或你自己维护的资料库，可以按 [自定义元数据来源](CUSTOM_SOURCES.md) 接入，在「管理 → 来源和凭证 → 检查与工具」里添加。
+To add a site that isn't listed above, or a metadata database you maintain yourself, follow [Custom metadata sources](CUSTOM_SOURCES.md) and add it in "Manage → Sources → Checks and tools".

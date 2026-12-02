@@ -1,65 +1,69 @@
-# ADR-0136：avbase 女优页给补女优资料后继补位
+<!-- translated-from: docs/zh-CN/adr/0136-avbase-talent-page-backs-up-performer-profiles.md sha256:12ce88f0d667 -->
 
-- 状态：已采纳
-- 日期：2026-11-04
-- 关系：扩展 [ADR-0067](0067-performer-profiles-land-in-their-own-table.md) 的来源链；落库口径照 [ADR-0052](0052-entity-results-land-when-evidence-is-sufficient.md)
+# ADR-0136: avbase actress pages back up the actress profile follow-up
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0136-avbase-talent-page-backs-up-performer-profiles.md)
 
-补女优资料后继（ADR-0067）的资料只来自 minnano-av。账本里 939 位有 JAV 目录站编号的女优中，有 104 位
-带作品却没有资料行，其中多数在 minnano-av 上检索不到，页头的生日、身材那几项因此空着。
+- Status: Accepted
+- Date: 2026-11-04
+- Relations: Extends the source chain of [ADR-0067](0067-performer-profiles-land-in-their-own-table.md); landing follows [ADR-0052](0052-entity-results-land-when-evidence-is-sufficient.md)
 
-OpenAver 0.17.13（[ae7fc235](https://github.com/slive777/OpenAver/commit/ae7fc235)，MIT）把 avbase 的
-女优页当成女优资料的备援。2026-11-04 实测：
+## Context
 
-- `https://www.avbase.net/talents/<名字>` 按名字进，是 Next.js 页。`__NEXT_DATA__` 的 `props.pageProps.talent`
-  里，`actors[]` 是站上归到这位名下的全部名义，`meta.basic_info` 是社区编辑的资料（生日、身高、三围、罩杯、
-  出身地、趣味、血型）。名字站上没有时回 HTTP 404。
-- Peach 现有的 `SourceTransport`（Chrome UA、httpx）直接拿到 200；OpenAver 改用 curl_cffi 绕 403 的做法这里用不上。
-  每 4 秒一页、共 32 页，没有出现 403、429 或验证页。
-- 一页 650～750 KB，大部分是嵌在里面的作品表。
-- 从真实账本只读抽 30 位：没有资料的 20 位命中 13 位（3 位靠别名命中），已有 minnano-av 资料的 10 位命中 9 位。
-  命中的那 13 位，生日、身高、三围、罩杯都有值。已有资料的 9 位里，生日 8 位与 minnano-av 一致。
+The actress profile follow-up (ADR-0067) gets its data only from minnano-av. Of the 939 actresses in the ledger who have a JAV directory site ID, 104
+have videos but no profile row, and most of them can't be found on minnano-av, so the birthday and body measurement fields in the page header stay empty.
 
-## 决策
+OpenAver 0.17.13 ([ae7fc235](https://github.com/slive777/OpenAver/commit/ae7fc235), MIT) uses avbase
+actress pages as a backup for actress profiles. Tested on 2026-11-04:
 
-**一、avbase 接在 minnano-av 后面、avwikidb 前面。** avbase 写下的资料，avwikidb 照样拿来交叉核对。
+- `https://www.avbase.net/talents/<name>` is reached by name and is a Next.js page. In `props.pageProps.talent` of `__NEXT_DATA__`,
+  `actors[]` holds every stage name the site files under this person, and `meta.basic_info` is the community-edited profile (birthday, height, measurements, cup size,
+  birthplace, hobbies, blood type). When the site doesn't have the name, it returns HTTP 404.
+- Peach's existing `SourceTransport` (Chrome UA, httpx) gets 200 directly; OpenAver's approach of switching to curl_cffi to get around 403 isn't needed here.
+  At one page every 4 seconds, 32 pages in total, no 403, 429, or challenge page appeared.
+- A page is 650–750 KB, most of it an embedded video table.
+- A read-only sample of 30 actresses from the real ledger: 13 of the 20 without a profile were found (3 of them through an alias), and 9 of the 10 that already had a minnano-av profile were found.
+  The 13 found all had values for birthday, height, measurements, and cup size. Of the 9 with existing profiles, 8 had a birthday matching minnano-av.
 
-**二、身份按名字核对，同名不挑。** 名字链里收得下的写法（`performer_alias_followup.search_keys`）至多问三个，
-404 就换下一个写法。页上 `actors[]` 的名义里要有账本里她的名字（`match_key` 折叠后相等，`rejection` 不收的写法
-不作锚点），`pageProps.talents` 里只能有一位。满足这两条，就把 talent 编号绑成
-`entity_external_ref(provider='avbase', external_kind='performer')`。编号已属另一条实体时只记「占用」，资料也不写。
+## Decision
 
-**三、只填空。** 资料表里没有她，或者那一行原本就是 avbase 写的，才按这页整行写 `performer_profile`；
-`source_url` 记女优页地址。minnano-av 写的行和人写的行都不动，生日或身高与 avbase 不一致时，两边的值记进这条编号的
-`metadata_json.conflicts`。
+**1. avbase comes after minnano-av and before avwikidb.** Profiles written by avbase are still cross-checked by avwikidb.
 
-**四、不挡 minnano-av。** avbase 写的那一行不算 minnano-av 的「未过期」：下一轮照问 minnano-av，取到就整行换掉。
-avbase 自己按编号的 `last_synced_at` 计 30 天。
+**2. Identity is checked by name, and namesakes aren't chosen between.** Up to three spellings that the name chain accepts (`performer_alias_followup.search_keys`) are tried,
+and a 404 moves on to the next spelling. The stage names in the page's `actors[]` must include her name in the ledger (equal after `match_key` folding; spellings rejected by `rejection`
+aren't used as anchors), and `pageProps.talents` must contain only one person. When both conditions hold, the talent ID is bound as
+`entity_external_ref(provider='avbase', external_kind='performer')`. If the ID already belongs to another entity, only "taken" is recorded, and no profile is written.
 
-**五、只取 `basic_info`。** 同一页的 `actors[].meta.fanza` 另有一份官方资料，两份可能对不上（三上悠亜：`basic_info` 是
-B90/H，FANZA 是 B84/F 的旧值）。那份不拿来补空格，原样留进 `raw`。站上没有出道年、活动期、出道作、博客和官网，
-这几列留空。`primary.image_url` 是 DMM `actjpgs` 的 125×125，和 avwikidb 是同一张图，不当头像候选（ADR-0067 第六条）。
+**3. Only empty fields are filled.** `performer_profile` is written as a whole row from this page only when the profile table has no row for her, or the existing row was written by avbase;
+`source_url` records the actress page address. Rows written by minnano-av and rows written by a person aren't touched. When the birthday or height differs from avbase, both values are recorded in this ID's
+`metadata_json.conflicts`.
 
-**六、缓存裁剪，限流与作品采集共用。** 这一站单独按 3 秒间隔，一条后继至多发三次请求。冷却记在 `avbase` 那一份里，
-和作品采集共用：撞上 403、429 或验证页，两边在冷却期内都不再问。200 的页先经 `avbase.compact_talent_page` 裁成
-`talent` 和同名列表两项再进缓存，单页从约 750 KB 降到约 2 KB。认不出结构的 200 页不进缓存，也不算问到了；
-一个写法都没问到时记「未取得」，按 24 小时重试。
+**4. minnano-av isn't blocked.** A row written by avbase doesn't count as minnano-av being "not expired": the next round still asks minnano-av, and replaces the whole row if it gets one.
+avbase counts its own 30 days from the ID's `last_synced_at`.
 
-**七、判据版本加一。** `RULE` 升到 3，avbase 编号也进指纹，存量女优按每轮 16 条的名额各再问一次。落库与撤回照
-ADR-0067：批次号仍是 `auto:performer-profile@<任务行 id>`，`revert_auto_landing.py --source auto:performer-profile`
-会把资料行连同 avbase 编号一起撤回。
+**5. Only `basic_info` is used.** The same page has another official profile in `actors[].meta.fanza`, and the two may disagree (三上悠亜: `basic_info` says
+B90/H, while FANZA has the old value B84/F). That one isn't used to fill empty fields and is kept as is in `raw`. The site has no debut year, active period, debut video, blog, or official website,
+so those columns stay empty. `primary.image_url` is DMM's `actjpgs` at 125×125, the same image as avwikidb, and isn't an avatar candidate (point 6 of ADR-0067).
 
-## 后果
+**6. The cache is trimmed, and rate limiting is shared with video scraping.** This site has its own 3-second interval, and one follow-up sends at most three requests. Cooldown is recorded under `avbase` and
+shared with video scraping: on a 403, 429, or challenge page, neither side asks again during the cooldown. A 200 page is first trimmed by `avbase.compact_talent_page` to two items,
+`talent` and the namesake list, before entering the cache, which cuts a single page from about 750 KB to about 2 KB. A 200 page whose structure isn't recognized doesn't enter the cache and doesn't count as answered;
+when no spelling gets an answer, "not obtained" is recorded and retried after 24 hours.
 
-- 绑了 avbase 编号的女优算 JAV 女优（`entry_links.JAV_DIRECTORIES` 本来就列了 `avbase`）。原先在哪个 JAV 目录站都
-  没有编号的，绑上之后人物页会多出 MISSAV 入口，同一轮后继也会去 javdb 搜她，搜到才多出 JavDB 入口。
-- 每位存量女优在重派时多出一到三次 avbase 请求。
-- 判词写进 `generated/performer-profile-landing.csv`，`site` 列为 `avbase`。
+**7. The criterion version goes up by one.** `RULE` goes up to 3, and the avbase ID also enters the fingerprint, so each existing actress is asked once more, at a quota of 16 per round. Landing and rollback follow
+ADR-0067: the batch ID is still `auto:performer-profile@<task row id>`, and `revert_auto_landing.py --source auto:performer-profile`
+rolls back the profile rows together with the avbase IDs.
 
-## 未决
+## Consequences
 
-- `actors[]` 名义和 `meta.sns`（X、Instagram、TikTok 帐号，命中的 13 位里有 12 位给了）都只留在 `raw` 与编号的
-  `metadata_json` 里，还没接到别名（ADR-0055 要两站互证）和本人链接。
-- `talent.frozen` 的含义未取得，现在不作判据。
-- 女优页的作品表只给第一页的 30 部，没有用作身份证据。
+- An actress bound to an avbase ID counts as a JAV actress (`entry_links.JAV_DIRECTORIES` already lists `avbase`). For those who previously had no ID on any JAV directory site,
+  the person page gains a MISSAV link once the ID is bound, and the same follow-up round also searches javdb for her, adding a JavDB link only if she's found.
+- Each existing actress gets one to three extra avbase requests when redispatched.
+- Verdicts are written to `generated/performer-profile-landing.csv`, with `avbase` in the `site` column.
+
+## Open questions
+
+- The `actors[]` stage names and `meta.sns` (X, Instagram, and TikTok accounts, given for 12 of the 13 found) stay only in `raw` and the ID's
+  `metadata_json`, and aren't yet connected to aliases (ADR-0055 requires confirmation from two sites) or the person's own links.
+- The meaning of `talent.frozen` was not obtained, and it isn't used as a criterion for now.
+- The actress page's video table only gives the first page of 30 videos and isn't used as identity evidence.

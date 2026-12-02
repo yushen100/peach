@@ -1,16 +1,20 @@
-# ADR-0110：技术诊断共用推荐选项
+<!-- translated-from: docs/zh-CN/adr/0110-recommended-diagnostics-choice.md sha256:5816d2e9f7dc -->
 
-- 状态：已采纳
-- 日期：2026-10-18
-- 修订：[ADR-0109](0109-opt-in-diagnostics-and-population-research.md)（技术诊断的选择与默认值）
-- 相关：ADR-0109、ADR-0023
+# ADR-0110: Technical diagnostics share a recommended option
 
-## 决策
+**English** · [简体中文](../zh-CN/adr/0110-recommended-diagnostics-choice.md)
 
-版本与平台统计、自动错误诊断共用「发送版本统计与错误诊断（推荐）」开关，安装与首次设置默认勾选，用户可取消或在设置页关闭。服务端要求两类事件共同开启或关闭；本机没有选择记录时默认开启，保存的关闭选择持续生效，损坏或仅开启一项的记录均不发送。首次设置请求省略诊断选项时沿用本机选择。
+- Status: Accepted
+- Date: 2026-10-18
+- Revises: [ADR-0109](0109-opt-in-diagnostics-and-population-research.md) (the choice and default value for technical diagnostics)
+- Related: ADR-0109, ADR-0023
 
-安装辅助进程只在本机取证，不发送版本统计或错误诊断，避免安装预检早于最终选择保存时上传。应用进程按本机选择发送，后台队列发送前复查选择版本，关闭使待发送事件失效。字段白名单、同类错误去重与每日限额沿用[远程诊断说明](../dev/DIAGNOSTICS_INTERNALS.md#远程诊断的实现约束)。
+## Decision
 
-馆藏与口味群体研究独立默认关闭。完整字段预览、主动勾选同意、字段版本、独立项目及每周限额均按 ADR-0109 执行。
+Version and platform statistics and automatic error diagnostics share the "Send version stats and error reports (recommended)" switch. It's checked by default during installation and first-run setup, and the user can uncheck it or turn it off on the settings page. The server requires both kinds of events to be turned on or off together. When the local computer has no recorded choice, it's on by default; a saved off choice stays in effect, and a damaged record or one with only one kind turned on sends nothing. When a first-run setup request omits the diagnostics option, the local choice is kept.
 
-本决策修订 ADR-0109 中技术诊断的选择与默认值。回归使用临时数据根与 SDK 内存接收端，验证默认开启、取消与持久关闭、损坏记录、队列失效和安装辅助进程禁止上传；没有真实 ledger 写入。
+The install helper process only gathers evidence locally and doesn't send version statistics or error diagnostics, so the install precheck doesn't upload before the final choice is saved. The app process sends according to the local choice, the background queue rechecks the choice version before sending, and turning it off invalidates events waiting to be sent. The field allowlist, deduplication of similar errors, and daily limits follow [Remote diagnostics notes](../dev/DIAGNOSTICS_INTERNALS.md#implementation-constraints-for-remote-diagnostics).
+
+Collection and taste population research stays separate and off by default. The complete field preview, active opt-in consent, field version, separate project, and weekly limit all follow ADR-0109.
+
+This decision revises the choice and default value for technical diagnostics in ADR-0109. Regression tests use a temporary data root and an in-memory SDK receiver to verify on-by-default, unchecking and persistent off, damaged records, queue invalidation, and that the install helper process is blocked from uploading; there are no real ledger writes.

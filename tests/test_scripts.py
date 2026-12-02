@@ -5329,6 +5329,20 @@ class ReleaseDownloadNotesTests(unittest.TestCase):
             self.assertIn('`longmeidao/peach:1.0.0`', tables[0])
         self.assertIsNone(re.search(r'[\u4e00-\u9fff]', english))
 
+    def test_each_language_links_its_own_documents(self):
+        """\u82f1\u6587\u94fe docs/ \u539f\u4f4d\u7684\u82f1\u6587\u7248\uff0c\u4e2d\u6587\u94fe docs/zh-CN/ \u4e0b\u7684\u4e2d\u6587\u6e90\uff0c\u94fe\u5230\u7684\u6587\u4ef6\u90fd\u5728\u4ed3\u5e93\u91cc\u3002"""
+        from scripts.package_windows_release import DOCS, download_sections
+        english, chinese = download_sections('1.0.0', lite_installer=True)
+        for section, prefix in ((english, DOCS + '/'), (chinese, DOCS + '/zh-CN/')):
+            links = [url for url in re.findall(r'https://[^\s)]+', section) if url.startswith(DOCS)]
+            self.assertTrue(links)
+            for url in links:
+                with self.subTest(url=url):
+                    self.assertTrue(url.startswith(prefix))
+                    self.assertEqual(url.startswith(DOCS + '/zh-CN/'), section is chinese)
+                    path = url[len(DOCS) + 1:].partition('#')[0]
+                    self.assertTrue((ROOT / 'docs' / path).is_file() or (ROOT / 'docs' / path).is_dir(), path)
+
 
 class GitGudPackageMirrorTests(unittest.TestCase):
     def fixture(self, root):

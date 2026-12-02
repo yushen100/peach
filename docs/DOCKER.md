@@ -1,9 +1,9 @@
-# Docker 部署
+# Docker deployment · Docker 部署
 
-已发行版本的界面、设置文件和发布说明链接到这个地址，所以这里保留一页入口。内容在下面的文档里；全部文档见 [文档地图](README.md)。
+Released versions link to this address, so this page stays as an entry point. The content lives in the documents below; see the [documentation map](README.md) for everything.
 
-Released versions link to this address, so this page stays as an entry point. The content lives in the documents below; see the [documentation map](en/README.md) for everything.
+已发行版本的界面、设置文件和发布说明链接到这个地址，所以这里保留一页入口。内容在下面的文档里；全部文档见 [文档地图](zh-CN/README.md)。
 
-| 文档 | English |
+| English | 简体中文 |
 | --- | --- |
-| [Docker 部署](deploy/DOCKER.md) | [Docker deployment](en/deploy/DOCKER.md) |
+| [Docker deployment](deploy/DOCKER.md) | [Docker 部署](zh-CN/deploy/DOCKER.md) |

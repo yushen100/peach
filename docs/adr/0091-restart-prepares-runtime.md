@@ -1,60 +1,64 @@
-# ADR-0091：重启托盘时自动备齐依赖与账本结构
+<!-- translated-from: docs/zh-CN/adr/0091-restart-prepares-runtime.md sha256:57149631c662 -->
 
-- 状态：已采纳
-- 日期：2026-10-02
-- 相关：ADR-0011、ADR-0017、ADR-0040
+# ADR-0091: Restarting the tray prepares dependencies and the ledger schema automatically
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0091-restart-prepares-runtime.md)
 
-2026-10-02 托盘「重启服务」上线后，HTTPS 子服务起不来：主检出 `.venv` 缺 grpcio，`create_app` 装配云下载
-服务时 `import grpc` 失败。补装 grpcio 后，迁移 0040–0043 没有执行，`entity_redirect` 查询报 500。两步都是
-人工发现、人工补上的。托盘的健康检查只看 `/healthz` 的 `ok`，账本结构落后时服务照样回 `ok`。
+- Status: Accepted
+- Date: 2026-10-02
+- Related: ADR-0011, ADR-0017, ADR-0040
 
-代码合入 master 不等于运行环境跟上：依赖由 `uv.lock` 决定，账本结构由 `migrations/` 决定，两者都要有人在
-重启时落到这台机器上。
+## Context
 
-## 决策
+After the tray's "Restart services" went live on 2026-10-02, the HTTPS child service failed to start: the main checkout's `.venv` was missing grpcio, and `import grpc` failed when `create_app` assembled the cloud download
+service. After grpcio was installed, migrations 0040–0043 hadn't run, and `entity_redirect` queries returned 500. Both steps were
+discovered and fixed by hand. The tray's health check only looked at `ok` from `/healthz`, and the service still returned `ok` when the ledger schema was behind.
 
-**一、依赖按 `uv.lock` 同步，只在源码部署、只在托盘进程之外做。** 判据是
-`uv sync --locked --all-extras --inexact --no-install-project`，加 `--check` 即只读核对。frozen 包、缺
-`uv.lock`、缺 `.venv/pyvenv.cfg` 或找不到 uv（PATH 之外再查 WinGet 安装目录）时跳过。`restart_windows_tray.py`
-在旧托盘与子服务退净之后、新托盘启动之前同步；同步前还有别的进程映像在项目 venv 里，就拒绝重启并报出 PID。
-托盘进程里只核对：核对出不一致时，菜单「重启服务」分离地拉起 `restart_windows_tray.py --source --force`
-整体重启托盘，脚本拒绝或没起来就通知原因并只重启子服务。
+Merging code into master doesn't mean the runtime environment keeps up: dependencies are determined by `uv.lock` and the ledger schema by `migrations/`, and both need someone to
+apply them to this machine on restart.
 
-**二、迁移由托盘在子服务停着的间隙执行，只迁本机写者的账本。** 托盘启动时排在第一次 `start_missing` 之前，
-「重启服务」排在停子服务与拉起之间。命令是子进程 `peach migrate status`，有待执行的再 `migrate upgrade --yes`，
-都带 `--db`。账本不存在、首次设置未完成、本机不是写者时不迁移。写者判据与 `library_processing._require_writer`
-一致：复制关闭时本机即写者，开启时 `<数据根>/state/device-id` 要等于共享副本记的写者。
+## Decision
 
-**三、子服务起来后问 `/healthz?ready=1`。** 只有 API 服务回 `ready`；未就绪项写日志、进启动通知。依赖、迁移、
-就绪三步写进 `<数据根>/state/runtime-prepare.json`，记录带托盘 PID，重启脚本只认新托盘那一份。
+**1. Dependencies sync from `uv.lock`, only for source deployments, and only outside the tray process.** The criterion is
+`uv sync --locked --all-extras --inexact --no-install-project`, and adding `--check` makes it a read-only check. It's skipped for frozen packages, a missing
+`uv.lock`, a missing `.venv/pyvenv.cfg`, or when uv can't be found (beyond PATH, it also checks the WinGet install folder). `restart_windows_tray.py`
+syncs after the old tray and child services have fully exited and before the new tray starts; if other process images are still in the project venv before syncing, it refuses to restart and reports their PIDs.
+Inside the tray process it only checks: when the check finds a mismatch, the "Restart services" menu item launches `restart_windows_tray.py --source --force` detached
+to restart the whole tray, and if the script refuses or doesn't start, it notifies the reason and restarts only the child services.
 
-**四、重启前过任务闸门。** 只读查本机 `task_run` 中 pending／running 的行：`followup_key` 非空或
-`trigger='scheduled'` 的重启后会续跑，放行；其余在跑就拒绝，`--force` 越过。进程已死的行只列出，不拦。
-托盘菜单拉起的整托盘重启带 `--force`：点「重启服务」本来就要停子服务。
+**2. Migrations are run by the tray in the gap while child services are stopped, and only on the ledger of the local writer.** On tray startup this comes before the first `start_missing`;
+for "Restart services" it comes between stopping and launching the child services. The command is a subprocess `peach migrate status`, followed by `migrate upgrade --yes` if anything is pending,
+both with `--db`. It doesn't migrate when the ledger doesn't exist, first-time setup isn't complete, or this computer isn't the writer. The writer criterion matches `library_processing._require_writer`:
+when replication is off, this computer is the writer; when it's on, `<data root>/state/device-id` must equal the writer recorded in the shared copy.
 
-## 理由
+**3. After child services start, ask `/healthz?ready=1`.** Only the API service answers `ready`; items not ready are logged and included in the startup notification. The three steps, dependencies, migrations, and
+readiness, are written to `<data root>/state/runtime-prepare.json`, with the record carrying the tray PID, and the restart script only accepts the one from the new tray.
 
-- Windows 上被进程加载的 `.pyd` 换不掉。托盘自己加载着 venv 里的 pystray、httpx 等扩展，活着的托盘里同步
-  会半途失败、留下半装的环境；重启脚本只加载标准库与本包纯 Python 模块（`peach.runtime_prepare` 的导入边界
-  由测试守住），它停掉托盘之后的那段间隙是唯一安全的时机。
-- `--no-install-project`：pyproject 的 `cache-keys` 按 mtime 判 editable 项目，改一次 README 就判成不一致，
-  内容还原也一样。项目本身是 editable 安装，源码改动不需要重装。
-- `--inexact`：venv 里手工装的调试工具不归 `uv.lock` 管，同步不删它们。
-- 迁移放在托盘而不是重启脚本里：托盘冷启动（开机自启）也要迁，脚本只覆盖手动重启这一条路。
-- 迁移走子进程而不是在托盘里 import：失败时只是一次退出码，托盘照样起来报告，不会带着半开的连接继续跑。
+**4. Pass the task gate before restarting.** It reads the pending / running rows in the local `task_run` read-only: those with a non-empty `followup_key` or
+`trigger='scheduled'` will resume after the restart and are let through; if any others are running, it refuses, and `--force` overrides. Rows whose process is dead are only listed, not blocking.
+A whole-tray restart launched from the tray menu carries `--force`: clicking "Restart services" already means stopping child services.
 
-## 备份与清退
+## Rationale
 
-`migrate upgrade` 自己先把账本备份成 `ledger.pre-migrate-<时间>.db`，路径打印在输出的 `backup:` 行，失败时
-通知里指向它。这些备份和其他 `ledger.pre-*.db` 一样由 `peach.ledger_backups` 的规则清退：托盘每次启动在迁移
-之后按最近 5 份、24 小时内、比 `ledger.db` 更新的都留的规则执行。
+- On Windows, a `.pyd` loaded by a process can't be replaced. The tray itself has extensions such as pystray and httpx from the venv loaded, so syncing in a live tray
+  would fail midway and leave a half-installed environment; the restart script only loads the standard library and pure-Python modules from this package (the import boundary of `peach.runtime_prepare`
+  is guarded by tests), and the gap after it stops the tray is the only safe moment.
+- `--no-install-project`: pyproject's `cache-keys` judge the editable project by mtime, so editing the README once makes it a mismatch,
+  even if the content is reverted. The project itself is an editable install, so source changes don't need a reinstall.
+- `--inexact`: debugging tools installed by hand in the venv aren't managed by `uv.lock`, and syncing doesn't remove them.
+- Migrations live in the tray rather than the restart script: a cold start of the tray (on boot) also needs to migrate, and the script only covers the manual restart path.
+- Migrations run in a subprocess rather than being imported into the tray: a failure is just an exit code, the tray still comes up and reports it, and doesn't keep running with a half-open connection.
 
-## 后果
+## Backups and cleanup
 
-- reader 机器不迁移：它的账本副本来自写者，结构跟着写者走；reader 上结构落后由就绪检查报出。
-- macOS 菜单栏不走 `PeachTray` 的这条准备链路，依赖与迁移仍按 `docs/deploy/OPERATIONS.md` 手工做。
-- `deploy_windows_tray.py` 换包不同步依赖，新托盘启动时照样迁移；冻结托盘自身跳过依赖核对。
-- 依赖不一致时，开着调试 serve（如 8099）会挡住整托盘重启，要先停掉它。
-- `task_run.trigger='startup'` 目前没有任务使用，归入续跑不了的一类。
+`migrate upgrade` first backs up the ledger itself as `ledger.pre-migrate-<time>.db`, printing the path on the `backup:` line of its output; on failure,
+the notification points to it. These backups, like other `ledger.pre-*.db`, are cleaned up by the rules of `peach.ledger_backups`: each time the tray starts, after migration,
+it keeps the most recent 5, those within 24 hours, and those newer than `ledger.db`.
+
+## Consequences
+
+- Reader machines don't migrate: their ledger copy comes from the writer, and the schema follows the writer; a schema that's behind on a reader is reported by the readiness check.
+- The macOS menu bar doesn't take this `PeachTray` preparation path; dependencies and migrations are still done by hand per `docs/deploy/OPERATIONS.md`.
+- `deploy_windows_tray.py` doesn't sync dependencies when replacing the package, and the new tray still migrates on startup; the frozen tray itself skips the dependency check.
+- When dependencies don't match, a debugging serve left running (such as 8099) blocks the whole-tray restart and must be stopped first.
+- `task_run.trigger='startup'` isn't used by any task at present and falls into the category that can't resume.

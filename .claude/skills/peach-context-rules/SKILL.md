@@ -10,7 +10,7 @@ description: 新增、修改或清退智能体规则、技能、入口与预算�
 
 ## 判定归属
 
-按 [ADR-0015](../../../docs/adr/0015-agent-context-layering.md) 判断：
+按 [ADR-0015](../../../docs/zh-CN/adr/0015-agent-context-layering.md) 判断：
 
 1. 各类任务都可能触发，遗漏会损坏真实数据、生产或结论：项目入口留短边界与可执行入口。
 2. 某类任务的执行顺序、判断与停止条件：对应项目技能。
@@ -28,7 +28,7 @@ description: 新增、修改或清退智能体规则、技能、入口与预算�
 - 可稳定检测的失败由脚本、测试或 hook 强制；语义判断留在指令中，不声称技能触发本身是门槛。
 - frontmatter 使用目录同名的 `name` 与 `description`，正文写复核日期和证据来源；新增技能同步项目索引。
 - 预算唯一真相在 `scripts/check_context_budget.py`。现有预算不因写超而抬高；变更须说明职责无法下沉的理由并遵守天花板。
-- 中文与最终状态写法、检查覆盖、词表与事故例外按 [WRITING.md](../../../docs/dev/WRITING.md)。
+- 中文与最终状态写法、检查覆盖、词表与事故例外按 [WRITING.md](../../../docs/zh-CN/dev/WRITING.md)。
 
 ## 复核与清退
 

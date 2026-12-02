@@ -59,7 +59,7 @@ FIELDS = ("entity_id", "studio", "assets", "candidate_url", "final_url", "status
 
 #: 发行平台不是厂牌，「厂牌官网」这条路对它们本来就不成立。
 #:
-#: 用户判据（见 `docs/dev/IDENTITY.md`「谁算创作者」）：FC2-PPV、myfans 这类是把别人的作品卖出去的平台；
+#: 用户判据（见 `docs/zh-CN/dev/IDENTITY.md`「谁算创作者」）：FC2-PPV、myfans 这类是把别人的作品卖出去的平台；
 #: 页面上有实际卖主（seller／出品者）的那个账号才是 creator，账本里已标注或评论里提到的
 #: 女优属于 performer。所以拿 `fc2ppv.com` 这类推导域名去试，试出什么都不能写成 official：
 #: 要么是抢注页，要么是平台入口，两者都不是「这个厂牌的官网」。

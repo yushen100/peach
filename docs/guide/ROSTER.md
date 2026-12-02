@@ -1,93 +1,97 @@
-# 名册：新建档案、归类视频与编辑资料
+<!-- translated-from: docs/zh-CN/guide/ROSTER.md sha256:acf9a6731417 -->
 
-本文写给想自己维护艺人、厂牌、系列、事务所和标签的使用者：怎样从名册新建档案，怎样通过搜索或文件夹把馆藏视频批量归到档案名下，怎样在资料窗口修改名称、别名、简介和档案图片，以及怎样把名册切换成可排序的表格。标签的合并、隐藏和按标签屏蔽内容见 [管理标签](TAG_MANAGEMENT.md)；让某个文件夹里的新文件自动归属，用 [设置目录用途](DIRECTORY_BROWSING.md#设置目录用途)；移动或改名媒体文件见 [文件整理](../deploy/OPERATIONS.md#文件整理)。
+# Rosters: create profiles, assign videos, and edit profiles
 
-## 名册在哪里
+**English** · [简体中文](../zh-CN/guide/ROSTER.md)
 
-名册是按类列出档案的索引页：「艺人」页，「厂牌」页及其「系列」「事务所」页签，以及「标签」页的「本地」页签。本文的新建和「管理」入口只出现在这些本地名册上，「卖家」和「在线」名册没有。
+This document is for people who want to maintain their own performers, studios, series, agencies, and tags. It covers how to create profiles from a roster, how to assign library videos to a profile in bulk by search or by folder, how to change names, aliases, descriptions, and profile images in the profile window, and how to switch a roster to a sortable table. For merging, hiding, and blocking content by tag, see [Manage tags](TAG_MANAGEMENT.md). To have new files in a folder assigned automatically, use [Set a directory's purpose](DIRECTORY_BROWSING.md#set-a-directorys-purpose). To move or rename media files, see [File organizing](../deploy/OPERATIONS.md#file-organizing).
 
-## 新建档案
+## Where rosters are
 
-1. 在名册页头点「新建艺人」「新建厂牌」「新建系列」「新建事务所」或「新建标签」。
-2. 填写「名称」。需要时填写「别名」（多个别名用逗号或换行分隔）和「简介」。
-3. 艺人可以点「选择头像」，厂牌、系列和事务所可以点「选择图片」；标签没有图片。选错了点「移除图片」。
-4. 点「新建」。完成后打开新档案的资料页。
+A roster is an index page that lists profiles of one kind: the **Performers** page, the **Studios** page with its **Series** and **Agencies** tabs, and the **Local** tab of the **Tags** page. The create buttons and the **Manage** entry described here appear only on these local rosters; the **Sellers** and **Online** rosters don't have them.
 
-- 名称与同类已有档案的名称或别名相同时，不新建档案，而是打开那份档案，提示「已打开现有档案」；这次填写的别名和简介不写入。
-- 标签名称按 Peach 标签词表换成规范写法，再按上一条查找已有标签。
-- 图片上传失败时，档案已经建好：可以点「重试上传」，也可以先点「打开档案」，之后在 [资料窗口](#编辑资料) 里更换。
-- 名称最长 200 个字，标签名称最长 80 个字；别名最多 20 个，每个不超过 200 个字；简介不超过 2,000 个字。
-- 新建的档案在名册和资料页带「自建」标记。在作品「编辑资料」里搜不到、当场新建的艺人、厂牌和系列也带这个标记。
+## Create a profile
 
-## 把视频归到档案名下
+1. In the roster header, click **New performer**, **New studio**, **New series**, **New agency**, or **New tag**.
+2. Enter a **Name**. If needed, fill in **Aliases** (separate aliases with commas or line breaks) and a **Description**.
+3. For a performer, you can click **Choose avatar**; for a studio, series, or agency, click **Choose image**. Tags have no image. If you picked the wrong file, click **Remove image**.
+4. Click **Create**. The new profile's page opens.
 
-### 打开「添加视频」
+- If the name matches the name or an alias of an existing profile of the same kind, Peach doesn't create a new profile. It opens that profile instead and shows "Opened the existing profile". The aliases and description you entered aren't saved.
+- A tag name is first converted to its standard spelling in the Peach tag vocabulary, then matched against existing tags as above.
+- If the image upload fails, the profile has already been created. You can click **Retry upload**, or click **Open profile** first and change the image later in the [profile window](#edit-a-profile).
+- Names can be up to 200 characters, and tag names up to 80. You can add up to 20 aliases, each up to 200 characters. Descriptions can be up to 2,000 characters.
+- Profiles you create carry a **Custom** mark in rosters and on profile pages. Performers, studios, and series created on the spot in a video's **Edit details** because they couldn't be found carry the same mark.
 
-- **资料页**：艺人、厂牌、系列和标签的资料页标题旁有「添加视频」，归到这一份档案名下。
-- **名册多选**：在名册页头点「管理」进入多选，选好后点底部浮条上的「添加视频」。艺人可以一次选多位，视频归到每一位名下；厂牌和系列每次只能选一项。
-- **标签管理**：在「标签」页的「本地」进入管理模式，勾选标签后点「添加视频」，可以一次选多个标签。
+## Assign videos to a profile
 
-事务所没有「添加视频」。
+### Open "Add videos"
 
-### 选择视频并确认
+- **Profile page**: Performer, studio, series, and tag profile pages have **Add videos** next to the title. Videos are assigned to that profile.
+- **Roster selection**: In the roster header, click **Manage** to enter multi-select. After selecting, click **Add videos** in the bar at the bottom. You can select several performers at once, and the videos are assigned to each of them. Studios and series allow only one at a time.
+- **Tag management**: On the **Local** tab of the **Tags** page, enter management mode, select tags, and click **Add videos**. You can select several tags at once.
 
-1. 选择添加方式：
-   - 「搜索视频」：按番号、标题或文件名搜索，勾选要归类的视频。在线内容不能勾选，只能归类馆藏里的视频。
-   - 「选择文件夹」：在目录树里选一个文件夹。「应用到子文件夹」决定是否包含下层目录的视频，默认包含。
-   两种方式可以一起用，范围取两者合计。已选的视频可以在「已选 N 个视频文件」里展开查看、取消勾选。
-2. 点「查看归类范围」。窗口列出共有多少个视频文件、要添加多少个、多少个已经归类。厂牌和系列：已归到其他厂牌或系列的视频会跳过，并提示跳过的数量。
-3. 点「确认归类」。要改选择，先点「返回选择」，改完重新查看。查看之后馆藏或归属发生变化时，确认会被拒绝，提示重新查看归类范围。
+Agencies don't have **Add videos**.
 
-### 归类会改什么
+### Choose videos and confirm
 
-- 只改 Peach 数据库里的归属，不移动、不改名媒体文件。
-- 艺人和标签是追加：视频原有的出演者和标签保留。厂牌和系列每部视频只有一个：只写入还没有厂牌或系列、或者已经是这份档案（含别名）的视频。
-- 写入的归属与在作品「编辑资料」里手动修改的效果相同，之后的自动采集不会覆盖。
-- 归类没有整批撤销。要去掉某部视频上的归属，打开作品详情，在「编辑资料」里修改。
-- 「添加视频」是一次性操作，只作用于此刻选中的视频。希望某个文件夹以后进来的新文件也自动归属，用 [设置目录用途](DIRECTORY_BROWSING.md#设置目录用途)。
+1. Choose how to add:
+   - **Search videos**: Search by code, title, or file name, and select the videos to assign. Online content can't be selected; only videos in your library can be assigned.
+   - **Choose directory**: Pick a folder in the directory tree. **Apply to subdirectories** controls whether videos in lower directories are included; it's on by default.
+   You can use both methods together, and the scope is the combination of both. Expand "Video files selected: N" to review or clear selected videos.
+2. Click **Review assignment**. The window shows the total number of video files, how many will be added, and how many are already assigned. For studios and series, videos already assigned to another studio or series are skipped, and the window shows how many.
+3. Click **Confirm assignment**. To change the selection, click **Back to selection** first, then review again. If the library or assignments change after you review, confirming is refused and you're asked to review the assignment again.
 
-## 编辑资料
+### What assigning changes
 
-### 打开资料窗口
+- It changes only the assignments in the Peach database. It doesn't move or rename media files.
+- Performers and tags are added: the video's existing performers and tags are kept. Each video has only one studio and one series: Peach writes only to videos that have no studio or series yet, or that already have this profile (including its aliases).
+- Assignments you write work the same as manual changes in a video's **Edit details**, and later automatic fetching doesn't overwrite them.
+- There's no batch undo. To remove an assignment from a video, open the video's details and change it in **Edit details**.
+- **Add videos** is a one-time operation that applies only to the videos selected now. To have files that arrive in a folder later assigned automatically, use [Set a directory's purpose](DIRECTORY_BROWSING.md#set-a-directorys-purpose).
 
-- 资料页标题旁的「编辑资料」，艺人、卖家、厂牌、系列、事务所和标签的资料页都有。
-- 名册在「管理」模式下，每一项上有编辑按钮。
-- 「标签」页的本地管理模式里，标签上的铅笔图标。
+## Edit a profile
 
-### 名称与别名
+### Open the profile window
 
-- **「统一名称」**：艺人、厂牌、系列和事务所从已有名称（包括别名）里选择。要用一个新写法，先把它加进「手动添加的别名」，它会出现在选项里。选了另一个名称时，窗口提示新名称将成为显示名称、原名称留作别名，作品署名、搜索和标签一并更新。保存后，提示条上可以撤销这次改名。
-- 标签的「统一名称」可以直接输入新名称，效果与 [重命名标签](TAG_MANAGEMENT.md#重命名) 相同，旧名称保留为别名。
-- 改统一名称前，Peach 自动备份数据库。
-- **「手动添加的别名」**：你自己加的别名，可以增删和修改，多个别名用逗号或换行分隔。别名不能与同类另一份档案的名称相同。
-- **「来源记录中的别名」**：从资料来源采集到的别名，折叠显示，只能查看。
+- **Edit profile** next to the title on the profile page. Performer, seller, studio, series, agency, and tag profile pages all have it.
+- In **Manage** mode, each item in the roster has an edit button.
+- In local tag management mode on the **Tags** page, the pencil icon on a tag.
 
-### 简介、资料与链接
+### Names and aliases
 
-- **「简介」**：显示在资料页的名称下方，最长 2,000 个字。清空后不再显示。
-- **「采集资料」**：艺人和卖家可以修改假名读音、罗马字、生日、身高、三围、出道信息等，厂牌和事务所可以修改公司名称、成立时间、所在地、运营方等。你的修改替换资料页上的显示内容，采集到的原始资料仍然保留。日期写成 `YYYY-MM-DD`，网址要写完整的 HTTP 或 HTTPS 地址。
-- **「公开链接」**：修改「链接名称」和「链接地址」，用「添加链接」加一条，用「移除链接」去掉一条。移除来源带来的链接只是不再显示；你添加的链接移除后直接删除。标签没有这一项。
+- **Primary name**: For performers, studios, series, and agencies, choose from the existing names, including aliases. To use a new spelling, first add it under **Manually added aliases**; it then appears among the choices. When you choose a different name, the window notes that the new name becomes the display name and the current name is kept as an alias, and that credits, search, and tags on videos update to match. After saving, you can undo the rename from the notice.
+- For tags, you can type a new **Primary name** directly. This works the same as [renaming a tag](TAG_MANAGEMENT.md#rename), and the old name is kept as an alias.
+- Before changing the primary name, Peach backs up the database automatically.
+- **Manually added aliases**: Aliases you added yourself. You can add, remove, and edit them; separate aliases with commas or line breaks. An alias can't be the name of another profile of the same kind.
+- **Aliases from sources**: Aliases collected from metadata sources. They're shown collapsed and are read-only.
 
-### 头像和档案图片
+### Description, details, and links
 
-- 艺人和卖家点「更换头像」：可以从备选头像里选，输入番号后「取封面来框」，填写图片地址后「用这个地址」，或「从本机选图片」。
-- 厂牌、系列和事务所点「更换档案图片」，只能「从本机选图片」。
-- 标签没有图片。
-- 图片选好就生效，窗口显示「图片已更新」，不需要再点「保存」。
+- **Description**: Shown below the name on the profile page, up to 2,000 characters. Clearing it removes it from the page.
+- **Profile details**: For performers and sellers, you can change the kana reading, romaji, birthday, height, measurements, debut information, and more. For studios and agencies, you can change the company name, founding date, location, operator, and more. Your changes replace what the profile page shows; the originally fetched details are kept. Write dates as `YYYY-MM-DD`, and write URLs as complete HTTP or HTTPS addresses.
+- **Links**: Change the **Link name** and **URL**, add one with **Add link**, or remove one with **Remove link**. Removing a link that came from a source only hides it; removing a link you added deletes it. Tags don't have this section.
 
-### 保存
+### Avatars and profile images
 
-改完点「保存」。打开窗口之后，这份档案在别处被改过时，保存会被拒绝，提示刷新后重新编辑。
+- For performers and sellers, click **Change avatar**. You can choose from the candidate avatars, enter a code and click **Crop from cover**, enter an image URL and click **Use this URL**, or click **Choose from this device**.
+- For studios, series, and agencies, click **Change profile image**. You can only use **Choose from this device**.
+- Tags have no image.
+- A chosen image takes effect right away. The window shows "Image updated", and you don't need to click **Save**.
 
-从资料页打开窗口时，底部另有「合并重复档案…」和「删除…」，艺人还有「贡献中文名」。有未保存的修改时这些按钮不可用。删除档案的三种范围见 [其他删除入口](../deploy/OPERATIONS.md#其他删除入口)。
+### Save
 
-## 把名册切换成表格
+When you're done, click **Save**. If the profile was changed elsewhere after you opened the window, saving is refused and you're asked to refresh and edit again.
 
-艺人、卖家、厂牌、系列和事务所的名册页头有三档版式：大图、紧凑和「列表」，当前选择会被记住。「标签」页在「标签云」「字母表」和「列表」之间切换。
+When you open the window from a profile page, the bottom also has **Merge duplicate profile…** and **Delete…**, and performers also have **Contribute a Chinese name**. These buttons are unavailable while you have unsaved changes. For the three deletion scopes, see [Other ways to delete](../deploy/OPERATIONS.md#other-ways-to-delete).
 
-「列表」是一张表格：
+## Switch a roster to a table
 
-- 列有「名称」和「档案概况」，标签页是「名称」和「使用次数」。「档案概况」显示作品数、身份分类和「自建」标记等。
-- 点「名称」「档案概况」或「使用次数」的列标题排序，再点一次切换升降序。排序作用于整份名册，不只是当前已显示的部分。
-- 表格工具栏的列设置可以选择「显示列」、调整列宽和列顺序，也可以「恢复默认显示」。列布局保存在这台 Peach 上。
-- 在「管理」模式下，表格多出「选择」列和「操作」列：勾选行或拖框批量选择，「操作」列里是编辑按钮。
+The headers of the performer, seller, studio, series, and agency rosters have three layouts: large, compact, and **List**. Your choice is remembered. The **Tags** page switches between **Tag cloud**, **A–Z**, and **List**.
+
+**List** is a table:
+
+- The columns are **Name** and **Profile summary**; on the tags page they're **Name** and **Uses**. **Profile summary** shows the number of videos, identity categories, the **Custom** mark, and so on.
+- Click the **Name**, **Profile summary**, or **Uses** column header to sort, and click again to switch between ascending and descending. Sorting applies to the whole roster, not just the part already shown.
+- The column settings in the table toolbar let you choose **Columns**, adjust column widths and order, or **Reset**. The column layout is saved on this Peach instance.
+- In **Manage** mode, the table gains a **Select** column and an **Actions** column: select rows by checkbox or by dragging a box, and use the edit button in the **Actions** column.

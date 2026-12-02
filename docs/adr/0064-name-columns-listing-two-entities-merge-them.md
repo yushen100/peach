@@ -1,49 +1,53 @@
-# ADR-0064：名字栏把两条女优实体列成同一个人时自动合并
+<!-- translated-from: docs/zh-CN/adr/0064-name-columns-listing-two-entities-merge-them.md sha256:59c894701ce1 -->
 
-- 状态：已采纳
-- 日期：2026-09-24
-- 修订：[ADR-0055](0055-performer-aliases-land-from-two-name-sites.md)（第六条「被占用的写法只记进复核产物」与「后果」第一条：名字栏把两条实体列成同一人时自动合并）
-- 修订：[ADR-0063](0063-alias-followups-enter-av-neme-by-page-name-and-retry-unfetched.md)（「后果」第一条）
-- 依据：ADR-0052（实体层证据充分即落库）、`peach-ledger-write`「实体合并」
+# ADR-0064: Merge two actress entities automatically when a name column lists them as the same person
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0064-name-columns-listing-two-entities-merge-them.md)
 
-实体 9128「雪代一鳳」与 9129「雪代美鳳」各挂 4 部作品，javdb 上是两个演员页。av_neme 的
-`雪代一鳳` 是一张改名页，跟到 `雪代美鳳` 人物页，名字栏同时列着这两个名字。按 ADR-0055 第六条，
-补别名后继只把「雪代一鳳 已被实体 9128 用着」记进 `performer-alias-landing.csv`，两条实体照旧
-各占一页、各有一份头像与作品数。同一位女优换过艺名而两个名字都登记成实体，是补别名后继
-每轮都会撞到的情形；复核产物里的这些行没有界面入口，等人翻文件再手工合并，等于不合并。
+- Status: Accepted
+- Date: 2026-09-24
+- Revises: [ADR-0055](0055-performer-aliases-land-from-two-name-sites.md) (point 6, "spellings already held only go into the review artifact", and the first point under "Consequences": when a name column lists two entities as the same person, they merge automatically)
+- Revises: [ADR-0063](0063-alias-followups-enter-av-neme-by-page-name-and-retry-unfetched.md) (the first point under "Consequences")
+- Basis: ADR-0052 (the entity layer lands results when evidence is sufficient), "Entity merges" in `peach-ledger-write`
 
-用户 2026-09-24 决定：这种情形自动合。
+## Context
 
-## 决策
+Entities 9128 "雪代一鳳" and 9129 "雪代美鳳" each have 4 videos, and on javdb they are two actor pages. On av_neme,
+`雪代一鳳` is a rename page that leads to the `雪代美鳳` person page, whose name column lists both names. Under point 6 of ADR-0055,
+the alias follow-up only recorded "雪代一鳳 is already used by entity 9128" in `performer-alias-landing.csv`, and the two entities still
+each had their own page, avatar, and video count. An actress who changed stage names with both names registered as entities is something the alias follow-up
+runs into every round; these rows in the review artifact have no entry point in the interface, and waiting for someone to go through the file and merge by hand amounts to not merging.
 
-**一、合并判据。** 补别名后继按 ADR-0055 双向核对进到她的人物页之后，页上被占用的写法
-（`TAKEN`）如果全部指向同一条另外的女优实体，且只来自 minnano-av 或 av_neme 的名字栏
-（`MERGE_SITES`），就把两条合成一条。被占用的写法指向两条以上实体，或某个写法有两个以上
-占用者，页上的人比账本里多，不合，照旧记「占用」。fc2cmadb 的曾用名栏混着卖家起的商品名
-（ADR-0061 第四条），它给的「占用」不作合并证据。
+On 2026-09-24 the user decided: merge these cases automatically.
 
-**二、保留哪一侧。** 作品多的一侧留下；一样多时，页上主名（名字栏第一格）是谁的名字就留谁；
-再一样留先登记的（本条后继正在处理的那条）。被并入的规范名与全部别名、作品关系、外部引用、
-链接、检索词与归属都按 `peach.entities.merge_entity` 迁过去；这一轮先落在被并入那一侧的新写法
-也跟着过去。
+## Decision
 
-**三、备份与校验。** 合并前用 `sqlite_backup` 把账本备到数据库目录，文件名
-`ledger.pre-alias-merge-<时间>-<被并入实体 id>.db`，托盘启动时按 `ledger_backups` 的保留规则
-清退。合并在一个写事务里做完，随即 `PRAGMA foreign_key_check`，不为 0 就抛错、事务回滚，
-这条后继判失败。
+**1. Merge criterion.** After the alias follow-up reaches her person page through the two-way check in ADR-0055, if the spellings on the page that are already held
+(`TAKEN`) all point to the same other actress entity, and come only from the name columns of minnano-av or av_neme
+(`MERGE_SITES`), the two entities are merged into one. If the held spellings point to two or more entities, or one spelling has two or more
+holders, the page has more people than the ledger, so there's no merge, and a "held" entry is recorded as before. fc2cmadb's former name column mixes in product names made up by sellers
+(point 4 of ADR-0061), so the "held" entries it gives don't count as merge evidence.
 
-**四、留痕。** 被并入的名字以 `merge:auto:performer-alias@<任务行 id>` 为来源写进
-`entity_alias`；复核产物里那几行「占用」改成「合并」，判词写明谁并入谁、迁了几部作品；后继摘要
-带 `merged`（保留与被并入的实体 id、名字、作品数、备份文件名），活动页那一行的结论写
-「X 并入 Y」。`scripts/revert_auto_landing.py` 撤不回合并，要退回只能从那份备份恢复。
+**2. Which side is kept.** The side with more videos stays; when they're equal, the one whose name is the page's primary name (the first cell of the name column) stays;
+if that's also equal, the one registered first stays (the one this follow-up is currently processing). The absorbed side's canonical name and all its aliases, video relations, external references,
+links, search terms, and attributions move over through `peach.entities.merge_entity`; new spellings that this round already landed on the absorbed side
+move over too.
 
-## 后果
+**3. Backup and checks.** Before merging, `sqlite_backup` backs up the ledger to the database directory, with the file name
+`ledger.pre-alias-merge-<time>-<absorbed entity id>.db`; when the tray starts, these are cleaned up by the retention rules of `ledger_backups`.
+The merge is done in a single write transaction, immediately followed by `PRAGMA foreign_key_check`; if it isn't 0, an error is raised, the transaction rolls back,
+and this follow-up is judged failed.
 
-- 合并是不可逆的账本写入，此前一律要当场授权；本 ADR 把「两站名字栏把两条实体列成同一个人」
-  这一种判据确定的情形交给后继直接做，其余合并仍按 `peach-ledger-write` 授权。
-- 保留一侧的名字链因为多了 `merge:*` 来源的别名而指纹改变，下一轮存量补派会再问一次两站，
-  用新写法把剩下的页补齐。
-- 一张页列着三条以上实体时不合。那说明账本里这个人被拆成了三份，或者页上把两个人写在了一起，
-  两种都得人看。
+**4. Leave a trail.** The absorbed names are written to `entity_alias` with `merge:auto:performer-alias@<task row id>` as the source;
+the "held" rows in the review artifact change to "merged", with the verdict stating who was merged into whom and how many videos moved; the follow-up summary
+carries `merged` (the kept and absorbed entity ids, names, video counts, and backup file name), and the conclusion on that row of the activity page reads
+"Merged X into Y". `scripts/revert_auto_landing.py` can't undo a merge; to roll back, you can only restore from that backup.
+
+## Consequences
+
+- A merge is an irreversible ledger write and previously always required authorization at the time; this ADR hands one case with a definite criterion, "the name columns of two sites list two entities as the same person",
+  to the follow-up to do directly. Other merges still require authorization under `peach-ledger-write`.
+- The kept side's name chain gains aliases with a `merge:*` source, so its fingerprint changes; the next round of backlog dispatch asks both sites again
+  and fills in the remaining pages with the new spellings.
+- When a page lists three or more entities, there's no merge. That means either this person was split into three in the ledger, or the page put two people together;
+  both need a person to look.

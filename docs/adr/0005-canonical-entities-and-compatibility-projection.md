@@ -1,28 +1,32 @@
-# ADR-0005：规范实体与兼容投影
+<!-- translated-from: docs/zh-CN/adr/0005-canonical-entities-and-compatibility-projection.md sha256:2aa2fbeb202c -->
 
-- 状态：已采纳
-- 日期：2026-08-14
-- 备注：真实迁移已应用
+# ADR-0005: Canonical entities and compatibility projection
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0005-canonical-entities-and-compatibility-projection.md)
 
-现有 ledger 把 performer 压成 `演员:` 标签，studio/creator 仅是 asset 文本列，Stash Scene 也缺少稳定的实体级外部引用。这会让改名、别名、删除同步、多来源合并和未来 profile 隔离都依赖字符串猜测。
+- Status: Accepted
+- Date: 2026-08-14
+- Notes: The real migration has been applied
 
-## 决策
+## Context
 
-- `entity` 表示 performer/studio/tag/creator/series 的规范身份。
-- `entity_alias` 保存来源明确的别名；`entity_external_ref` 保存 `(source, external_id)` 稳定引用。
-- `asset_entity` 表示资产与实体的有类型关系，并保留 source/confidence/provenance。
-- `0002` 从现有 `演员:` 标签、普通标签、studio 和 creator 文本回填关系。
-- Stash importer 同时写 canonical relation 与现有扁平字段；旧 Web 继续读取兼容投影，直到查询层切换完成。
-- 迁移只由 `peach migrate apply` 显式执行，不在服务启动时自动修改真实数据库。
+The existing ledger flattens performers into `演员:` tags, studio and creator are only text columns on the asset, and Stash scenes also lack stable entity-level external references. As a result, renames, aliases, delete sync, multi-source merging, and future profile isolation all depend on guessing from strings.
 
-## 被否决的方案
+## Decision
 
-- 继续把 performer 永久编码为带前缀的标签。
-- 一次性删除 asset 文本列和 `asset_tag`，迫使 Web 与全部脚本同步重写。
-- 用名称充当跨来源稳定 ID。
+- `entity` represents the canonical identity of a performer, studio, tag, creator, or series.
+- `entity_alias` stores aliases with a clear source; `entity_external_ref` stores stable `(source, external_id)` references.
+- `asset_entity` represents typed relationships between assets and entities, and keeps source/confidence/provenance.
+- `0002` backfills relationships from the existing `演员:` tags, ordinary tags, and studio and creator text.
+- The Stash importer writes both the canonical relation and the existing flat fields; the old web app keeps reading the compatibility projection until the query layer has been switched over.
+- Migrations run only when executed explicitly with `peach migrate apply`; the real database is not changed automatically when the service starts.
 
-## 影响
+## Rejected alternatives
 
-短期存在双写与兼容数据；长期可逐个查询面切换到规范实体，验证无回归后再删除旧投影。真实 ledger 应用 `0002` 前必须创建新备份并单独验收。
+- Keeping performers permanently encoded as prefixed tags.
+- Deleting the asset text columns and `asset_tag` all at once, forcing the web app and all scripts to be rewritten at the same time.
+- Using names as stable cross-source IDs.
+
+## Impact
+
+In the short term there is double writing and compatibility data; in the long term, query surfaces can be switched to canonical entities one at a time, and the old projection is deleted after verifying there are no regressions. Before `0002` is applied to the real ledger, a new backup must be created and accepted separately.

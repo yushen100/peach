@@ -1,71 +1,54 @@
-# ADR-0020：账本副本「写过没有」的判据分三层
+<!-- translated-from: docs/zh-CN/adr/0020-ledger-dirty-detection.md sha256:9a98276f3716 -->
 
-- 状态：已采纳
-- 日期：2026-08-25
-- 关系：细化 ADR-0017 的账本复制边界
+# ADR-0020: Three tiers of criteria for whether a ledger copy has been written
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0020-ledger-dirty-detection.md)
 
-排查的起点是一个体验问题：macOS 这台是只读端（写入端点一律 409，不跑任何写回账本的脚本），
-却被 `local_dirty()` 判成「本地有未回写的改动」，于是 `plan()` 返回 `conflict`，
-每次同步都要人工选边。
+- Status: Accepted
+- Date: 2026-08-25
+- Relations: Refines the ledger replication boundary of ADR-0017
 
-**原假设是错的。** 实测证明只读端不会弄脏主库：拉取到第 30 代之后重启服务，跑完
-11 个读端点再加一次被拒的写入（409），主库 `mtime` 一位都没变，`local_dirty` 保持
-`False`、`plan` 保持 `in-sync`。历史上那一次变脏另有原因，且**没有造成任何逻辑差异**：
-集合差显示本地相对共享只多 96 条 asset 和 9 条 entity，而这些都是 Windows 在
-第 29→30 代之间删掉的广告条目，本地一条独有的新增都没有。
+## Context
 
-但顺着这条线量判据本身，量出了两个真问题。在临时库上分别构造四种情形：
+The investigation started from a usability problem: the macOS machine is the read-only side (write endpoints always return 409, and it runs no scripts that write back to the ledger), yet `local_dirty()` judged it as "has local changes not yet written back", so `plan()` returned `conflict`, and every sync needed a person to pick a side.
 
-| 情形 | `(size, mtime_ns)` 判据 | 实际是否写过 |
+**The original hypothesis was wrong.** Testing showed that the read-only side doesn't dirty the main database: after pulling generation 30 and restarting the service, then running 11 read endpoints plus one rejected write (409), the main database's `mtime` didn't change a single digit, `local_dirty` stayed `False`, and `plan` stayed `in-sync`. That one historical instance of becoming dirty had a different cause, and **didn't create any logical difference**: a set difference showed that, relative to the shared copy, the local copy only had 96 extra assets and 9 extra entities, all of which were ad entries Windows had deleted between generations 29 and 30; the local copy didn't have a single addition of its own.
+
+But following this thread to measure the criterion itself turned up two real problems. Four situations were constructed separately on a temporary database:
+
+| Situation | `(size, mtime_ns)` criterion | Actually written? |
 | --- | --- | --- |
-| 只改 mtime（内容不变） | dirty=**True** | 否 → **误报** |
-| 写入后帧留在 WAL 里 | dirty=**False** | 是 → **漏报** |
-| checkpoint 回写 | dirty=True | 是 → 正确 |
-| 只读打开关闭 | dirty=False | 否 → 正确 |
+| Only mtime changed (content unchanged) | dirty=**True** | No → **false positive** |
+| Frames stay in the WAL after a write | dirty=**False** | Yes → **false negative** |
+| Checkpoint writes back | dirty=True | Yes → correct |
+| Opened and closed read-only | dirty=False | No → correct |
 
-误报就是眼前这个体验问题：内容中性的 checkpoint、备份工具碰一下时间戳，都会让只读端
-被判成脏，同步退化成人工选边。
+The false positive is exactly the usability problem at hand: a content-neutral checkpoint, or a backup tool touching the timestamp, makes the read-only side be judged dirty, and sync degrades into a person picking a side.
 
-**漏报要严重得多，是数据丢失。** 已提交但还在 WAL 里没回写的事务完全不改主库文件，
-大小和 mtime 一位都不变。这种状态在「还有连接开着」和「进程崩溃过」时真实存在。此时
-`plan()` 会判成可以 `pull`，而 `copy_database()` 明确会 `unlink` 掉目标的 `-wal`，
-那些已提交的事务就此永久消失，并且不会有任何报错。
+**The false negative is much more serious: it is data loss.** A transaction that has been committed but is still in the WAL and not written back doesn't change the main database file at all; its size and mtime don't change a single digit. This state really exists when "a connection is still open" and when "the process has crashed". In that case, `plan()` judges that it can `pull`, and `copy_database()` explicitly `unlink`s the target's `-wal`, so those committed transactions disappear permanently, without any error.
 
-## 决策
+## Decision
 
-`local_dirty()` 按从便宜到贵三层判定：
+`local_dirty()` decides in three tiers, from cheapest to most expensive:
 
-1. **WAL 载荷**。`-wal` 的归一化大小与标记记录的不一致就是写过。归一化的意思是
-   「不存在」和「小于一个 WAL 头（32 字节）」都算 0，因为只读连接打开数据库时 SQLite 会建一个
-   0 字节的 `-wal`，关闭时又可能删掉它，不归一化的话光是浏览就会被判成写过。
-2. **快路径**。主库指纹和 WAL 载荷都与标记一致就是干净，不做任何哈希。绝大多数调用走这里。
-3. **内容摘要**。主库大小不变、只有 mtime 变时，用 SHA-256 把「碰过」和「写过」分开。
-   只在前两层无法判定时计算摘要。
+1. **WAL payload.** If the normalized size of `-wal` differs from the one recorded in the marker, the copy has been written. Normalized means that both "doesn't exist" and "smaller than one WAL header (32 bytes)" count as 0, because SQLite creates a 0-byte `-wal` when a read-only connection opens the database and may delete it again on close; without normalizing, just browsing would be judged as a write.
+2. **Fast path.** If both the main database fingerprint and the WAL payload match the marker, the copy is clean, and no hashing is done. The vast majority of calls take this path.
+3. **Content digest.** When the main database size is unchanged and only mtime changed, SHA-256 separates "touched" from "written". The digest is only computed when the first two tiers can't decide.
 
-`Marker` 因此多两个字段 `digest` 与 `wal_size`。旧标记两个字段都没有，那两层自动跳过，
-行为退回原来的样子，不需要迁移，也不需要重新播种。
+`Marker` therefore gains two fields, `digest` and `wal_size`. Old markers have neither field, so those two tiers are skipped automatically and the behavior falls back to what it was before, with no migration and no reseeding needed.
 
-共享副本的标记不算摘要（`write_marker(..., with_digest=False)`）：只有本机副本会被
-`local_dirty` 检查，给共享副本算摘要等于重复读取整份 SMB 副本。
+Markers for the shared copy don't compute a digest (`write_marker(..., with_digest=False)`): only the local copy is checked by `local_dirty`, and computing a digest for the shared copy would mean reading the whole SMB copy again.
 
-## 拒绝方案
+## Rejected alternatives
 
-- **SQLite 头部的 change counter（字节 24–27）。** 直觉上正是为此设计的，实测在 WAL 模式下
-  四种情形里**全程不变**（一直是 2），包括真实写入。WAL 模式不走这个计数器，用它等于没判。
-- **`PRAGMA data_version`。** 只在同一连接内反映别的连接提交过，绝对值跨进程无意义，
-  没法写进标记。
-- **每次都算摘要。** 127 MiB × 每次 `plan()`，为了一个绝大多数时候走快路径就能定的判断。
-- **同步前先 checkpoint 再比较。** 那是写操作，`observe()` 这条只读路径不能有副作用。
-- **继续只看 `(size, mtime_ns)`。** 漏报会静默丢数据，不是可以接受的默认。
+- **The change counter in the SQLite header (bytes 24–27).** Intuitively it's designed for exactly this, but in testing it **never changed** across all four situations in WAL mode (it stayed at 2), including real writes. WAL mode doesn't use this counter, so relying on it would be no check at all.
+- **`PRAGMA data_version`.** It only reflects, within the same connection, that other connections have committed; its absolute value is meaningless across processes and can't be written into a marker.
+- **Computing the digest every time.** 127 MiB × every `plan()` call, for a decision that the fast path can settle almost all the time.
+- **Checkpointing before comparing at sync time.** That's a write operation, and the read-only `observe()` path must not have side effects.
+- **Continuing to look only at `(size, mtime_ns)`.** False negatives silently lose data, which isn't an acceptable default.
 
-## 后果
+## Consequences
 
-只读端不再因为时间戳被碰过就退化成人工选边；同时，真有未回写事务时同步会挡住，
-而不是安静地把它们删掉。代价是标记多两个字段、判据多两层分支，以及在「大小相同、
-mtime 不同」这一种情形下多花约 78 ms。
+The read-only side no longer degrades into a person picking a side just because a timestamp was touched; at the same time, when there really are transactions not yet written back, sync blocks instead of quietly deleting them. The cost is two more fields in the marker, two more branches in the criterion, and about 78 ms extra in the one situation of "same size, different mtime".
 
-判据本身仍然是文件级的，不比对逻辑内容：两次不同的写入如果恰好产生相同的 WAL 大小
-且主库摘要相同，仍然会被判成干净。真要做到逻辑级比对得逐表算校验和，那是另一个量级的
-成本，当前没有证据表明需要。
+The criterion itself is still file-level and doesn't compare logical content: if two different writes happen to produce the same WAL size and the same main database digest, the copy is still judged clean. A true logical comparison would require computing checksums table by table, which is a cost of a different order of magnitude, and there's currently no evidence that it's needed.

@@ -1,44 +1,35 @@
-# ADR-0101：云下载入库后自动处理本次落地范围
+<!-- translated-from: docs/zh-CN/adr/0101-cloud-download-postprocess.md sha256:855d21af6bd5 -->
 
-- 状态：已采纳
-- 日期：2026-10-10
-- 相关：ADR-0039、ADR-0040、ADR-0089
+# ADR-0101: After a cloud download is imported, the scope that landed in this run is processed automatically
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0101-cloud-download-postprocess.md)
 
-云下载原来在 `scan.ingest_path` 登记文件后就结束。一个种子有正片、短推广视频和网址附件时，
-任务会把最早登记的资产当成正片；任务带来的番号没有写回资产，资料处理与整理也不会启动。
-结果是任务显示「已入库」，馆藏里却仍是无番号、未刮削、未整理的云下载目录。
+- Status: Accepted
+- Date: 2026-10-10
+- Related: ADR-0039, ADR-0040, ADR-0089
 
-用户明确要求云下载形成闭环，并接受本次下载的文件自动进入既有整理模板。这项授权只覆盖
-云下载刚落地的范围，不改变扫描既有媒体时的默认边界。
+## Context
 
-## 决策
+A cloud download used to end as soon as `scan.ingest_path` registered the files. When a torrent had the full video, short promotional videos, and URL attachments, the task treated the first registered asset as the full video; the code the task carried wasn't written back to the asset, and neither metadata processing nor organizing started. As a result, the task showed "Imported", while the collection still had a cloud download directory with no code, no scraping, and no organizing.
 
-**一、传输完成与后处理分别记状态。** `download_task.state='ingested'` 仍表示远端文件已登记；
-`postprocess_state` 单独记录待处理、排队、进行中、完成与失败。升级前已经入库的任务补为待处理，
-服务启动时补派。
+The user explicitly asked for cloud downloads to form a closed loop, and accepted that files from this download automatically go into the existing organize template. This authorization only covers the scope a cloud download has just landed, and doesn't change the default boundary when scanning existing media.
 
-**二、先识别正片。** 在本次落地目录的活动视频中，依次按番号一致、非推广命名、时长、分辨率、
-体积选择主资产。文件数不是拒绝条件；缩略图、NFO、字幕和少量推广附件可以共存。
+## Decision
 
-**三、复用既有写入链。** 任务提交时携带的番号只在主资产字段为空时按 `scan:filename` 归属写入；
-资料采集调用 `process_library(..., retry_ids=[主资产], stage='collect')`；推广附件复用垃圾复核分数，
-只有达到既有自动线的附属资产才进入 ledger 回收站，不永久删除文件。
+**1. Transfer completion and post-processing have separate states.** `download_task.state='ingested'` still means the remote files are registered; `postprocess_state` separately records pending, queued, in progress, done, and failed. Tasks already imported before the upgrade are filled in as pending and dispatched when the service starts.
 
-**四、整理只作用于主资产。** 后处理读取该来源已经保存的整理模板，生成只含主资产的计划；执行前
-备份 SQLite，沿用整理批次日志、撞名拒绝、同卷移动与云盘核验门槛。没有模板或来源缺核验通道时
-跳过整理并在任务摘要说明，不扩大为全库整理。
+**2. Identify the full video first.** Among the active videos in the directory that landed in this run, the main asset is chosen in order by matching code, non-promotional naming, duration, resolution, and size. The number of files isn't a reason to refuse; thumbnails, NFOs, subtitles, and a few promotional attachments can coexist.
 
-**五、后处理是持久后继。** 下载对账只声明 `download-postprocess:<task_id>`，由 ADR-0040 的 ledger
-串行通道执行。进程重启时未完成后继重排；每一步可重复执行，成功状态是唯一的完成判据。
+**3. Reuse the existing write chain.** The code carried when the task was submitted is written with `scan:filename` ownership only when the main asset's field is empty; metadata collection calls `process_library(..., retry_ids=[主资产], stage='collect')`; promotional attachments reuse the junk review score, and only attached assets that reach the existing automatic line go into the ledger trash, without permanently deleting files.
 
-这是 ADR-0039「没有自动整理」的窄例外：只针对用户主动提交的云下载、只处理本次主资产，既有媒体
-扫描、全库资料处理与手动整理的默认行为不变。
+**4. Organizing only applies to the main asset.** Post-processing reads the organize template already saved for that source and generates a plan that contains only the main asset. Before running, it backs up SQLite and keeps the organize batch log, name-collision refusal, same-volume moves, and the cloud drive verification gate. When there's no template or the source lacks a verification channel, organizing is skipped and explained in the task summary, without expanding to organizing the whole library.
 
-## 后果
+**5. Post-processing is a durable follow-up.** Download reconciliation only declares `download-postprocess:<task_id>`, which runs in the serial ledger lane of ADR-0040. Unfinished follow-ups are requeued when the process restarts; each step can be run again, and the success state is the only completion criterion.
 
-- 云下载列表可以区分「已入库」和「后处理完成」，失败原因留在任务上。
-- 自动隔离只改 ledger 的 `disposal='trash'`，清空回收站仍是独立、显式的永久删除操作。
-- 磁力元数据不能证明画面是否有嵌入水印；非 manko.fun 候选保留待检查状态，不能把“未知”写成“无水印”。
+This is a narrow exception to "no automatic organizing" in ADR-0039: it only applies to cloud downloads the user actively submitted and only processes the main asset of this run. The default behavior of scanning existing media, whole-library metadata processing, and manual organizing doesn't change.
 
+## Consequences
+
+- The cloud download list can tell "Imported" apart from "post-processing complete", and failure reasons stay on the task.
+- Automatic quarantine only changes `disposal='trash'` in the ledger; emptying the trash is still a separate, explicit permanent deletion.
+- Magnet metadata can't prove whether the picture has an embedded watermark; non-manko.fun candidates keep a pending-check state, and "unknown" can't be written as "no watermark".

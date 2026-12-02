@@ -1,60 +1,64 @@
-# README 维护
+<!-- translated-from: docs/zh-CN/maintain/README_MAINTENANCE.md sha256:ceecda905b71 -->
 
-这份文档写给维护项目首页的维护者：README 什么时候改、改的时候拿什么核对事实、公开画面能放什么，以及结构取舍参照了什么。默认入口 `README.md` 使用英文，简体中文版为 `README.zh-CN.md`。具体功能、参数和交互的变化写进变更日志或专题文档，不写进 README。
+# README maintenance
 
-## 维护范围
+**English** · [简体中文](../zh-CN/maintain/README_MAINTENANCE.md)
 
-README 面向初次访问项目的人，依次讲它是什么、界面导览与截图、能做什么、怎么装、常见问题、问题反馈和文档入口。只有核心能力概括、安装入口、平台支持或必要限制需要修正时才改 README。
+This document is for maintainers of the project home page: when to change the README, what to check facts against when you do, what public visuals may contain, and what the structural choices were based on. The default entry `README.md` is in English, and the Simplified Chinese version is `README.zh-CN.md`. Changes to specific features, parameters, and interactions go into the changelog or topic documents, not the README.
 
-1. 先判断这次改动是否影响 README 的核心介绍；需要修改时，按下面的[核验入口](#核验入口)核对事实。
-2. 中英文同批修改，平台支持、安装方式和能力限制保持一致；保留使用入口和安全说明。
-3. 用 documd 生成当前稿的可视化预览，确认后再推送。
-4. 按 [文档与界面文案](../dev/WRITING.md#检查与复核) 检查，再运行 [正式测试入口](../dev/TESTING.md#正式入口)。
+## Maintenance scope
 
-写法规则：
+The README is for people visiting the project for the first time. In order, it covers what Peach is, an interface tour and screenshots, what it can do, how to install it, frequently asked questions, issue reporting, and documentation entry points. Change the README only when the summary of core capabilities, installation entry points, platform support, or necessary limitations need correcting.
 
-- 用使用者的话写：说能做什么、会不会动文件，不写数据库内部结构、[候选](../dev/GLOSSARY.md)、[实体](../dev/GLOSSARY.md)这类内部概念；内部机制与开发流程只留链接。
-- 主线能力、已安装的运行状态和发行制品分别以实现、本机健康检查和 Releases 为准。README 不写本机 IP、端口归属、真实馆藏数字或会变的版本号。
-- 下载直链里的版本号由 `scripts/release_tag.py --ship` 在 Release 制品上传完后改写并单独提交；中断时用 `--point-readme --apply` 补做。
-- README 改动和代码一样经 PR 交付。
+1. First decide whether this change affects the README's core introduction; if it needs changing, check the facts against the [verification sources](#verification-sources) below.
+2. Change the Chinese and English versions in the same batch, keeping platform support, installation methods, and capability limitations consistent; keep the usage entry points and security notes.
+3. Generate a visual preview of the current draft with documd, and push only after confirming it.
+4. Check it according to [Documentation and interface copy](../dev/WRITING.md#checks-and-review), then run the [official test entry point](../dev/TESTING.md#official-entry-point).
 
-## 核验入口
+Writing rules:
 
-| 内容 | 核验入口 |
+- Write in the user's terms: say what it can do and whether it touches files, without internal concepts such as database internals, [candidates](../dev/GLOSSARY.md), or [entities](../dev/GLOSSARY.md); leave only links for internal mechanisms and development processes.
+- Main-line capabilities, the running state of an installation, and release artifacts are governed by the implementation, the local health check, and Releases, respectively. The README doesn't include local IPs, port ownership, real library numbers, or version numbers that will change.
+- Version numbers in direct download links are rewritten by `scripts/release_tag.py --ship` after the Release artifacts finish uploading, and committed separately; if that's interrupted, finish it with `--point-readme --apply`.
+- README changes are delivered through PRs, just like code.
+
+## Verification sources
+
+| Content | Verification source |
 | --- | --- |
-| Python 与桌面命令 | `pyproject.toml`、`src/peach/cli.py`、`src/peach/tray.py` |
-| 前端工具与产物 | `frontend/package.json`、[前端](../dev/FRONTEND.md) |
-| 桌面包与平台范围 | [Windows 安装](../deploy/INSTALL_WINDOWS.md)、[macOS 安装](../deploy/INSTALL_MACOS.md)、[Docker](../deploy/DOCKER.md)、`.github/workflows/release.yml` |
-| 当前行为与已部署范围 | 实现与测试、[运行与配置](../deploy/OPERATIONS.md)、[公开路线图](https://github.com/orgs/peach-mitao/projects/7) |
-| 来源、配置与数据边界 | [支持的来源](../guide/SOURCES.md)、[配置参考](../deploy/CONFIGURATION.md)、[CloudDrive](../guide/CLOUDDRIVE.md) |
+| Python and desktop commands | `pyproject.toml`, `src/peach/cli.py`, `src/peach/tray.py` |
+| Frontend tools and output | `frontend/package.json`, [Frontend](../dev/FRONTEND.md) |
+| Desktop packages and platform scope | [Installing on Windows](../deploy/INSTALL_WINDOWS.md), [Installing on macOS](../deploy/INSTALL_MACOS.md), [Docker](../deploy/DOCKER.md), `.github/workflows/release.yml` |
+| Current behavior and deployed scope | Implementation and tests, [Running and configuration](../deploy/OPERATIONS.md), [public roadmap](https://github.com/orgs/peach-mitao/projects/7) |
+| Sources, configuration, and data boundaries | [Supported sources](../guide/SOURCES.md), [Configuration reference](../deploy/CONFIGURATION.md), [CloudDrive](../guide/CLOUDDRIVE.md) |
 
-自动检查：
+Automatic checks:
 
-| 检查 | 守什么 |
+| Check | What it guards |
 | --- | --- |
-| `tests/test_readme_contracts.py` | 两份 README 的 Python 下限、语言入口与安装声明一致；下载直链指向当前版本或它之前的那一个版本 |
-| `tests/test_repo_hygiene.py` | `docs/assets/` 只收少量演示视频，单个文件不超过上限 |
-| seiso 与文案检查 | 链接与文字，见 [检查与复核](../dev/WRITING.md#检查与复核) |
+| `tests/test_readme_contracts.py` | The Python minimum, language entry points, and installation statements in the two READMEs are consistent; direct download links point to the current version or the one before it |
+| `tests/test_repo_hygiene.py` | `docs/assets/` holds only a few demo videos, each file within the size limit |
+| seiso and copy checks | Links and text; see [Checks and review](../dev/WRITING.md#checks-and-review) |
 
-## 公开素材边界
+## Boundaries for public material
 
-README、教程与官网的截图取自演示库，不取自真实馆藏。用分类模型从真实馆藏里筛「看起来无害」的帧不能替代：筛出来的多是黑场与标题卡，卡片上的番号、姓名与厂牌照样泄露来源。项目定位与公开附件的总规则见 [公开与私有记录](../dev/WRITING.md#公开与私有记录)。
+Screenshots in the README, tutorials, and the website come from the demo library, not the real library. Using a classification model to pick "harmless-looking" frames from the real library is no substitute: what it picks is mostly black frames and title cards, and the codes, names, and labels on cards still reveal the source. For the overall rules on project positioning and public attachments, see [Public and private records](../dev/WRITING.md#public-and-private-records).
 
-- README 复用官网已发布的电影演示库截图，展示馆藏、人物、关注、统计与播放器；界面导览链接到官网 `#live`，只嵌入已核对内容、来源和许可的视频。
-- 截图与文案区分演示数据、实际功能和影片访问权，保留来源的年龄、地区和访问限制，不把外部来源的访问权说成 Peach 提供的能力。
-- 展示素材的来源、署名与许可链接到官网 [素材来源与许可](https://peach.video/credits/)；软件许可不替代第三方素材许可。
-- 公开画面不得出现访问凭据、局域网地址、隧道地址、文件系统完整路径或个人馆藏。
-- 截图由官网静态资源提供 WebP 展示图与无损 PNG 原图，README 的图片链接指向 PNG，不用 Release 附件的下载地址。WebP 展示图小于 4 MB，并核验 GitHub 图片代理能返回图片、浏览器能完整解码；原图保持 3840×2160。更新链接时核对官网实际发布的范围，不能只因本地文件存在就认为线上可用。
-- 截图不进仓库：`resources/` 会整个打进安装包。仓库里确需留存的少量演示视频（mp4、webm）放 `docs/assets/`，单个文件压到 8 MB 以内。
+- The README reuses the film demo library screenshots already published on the website, showing the library, people, follows, stats, and the player; the interface tour links to the website's `#live` and embeds only videos whose content, source, and license have been checked.
+- Screenshots and copy distinguish demo data, actual features, and access to films, keep the age, region, and access restrictions of the sources, and don't present access to external sources as a capability Peach provides.
+- The sources, credits, and licenses of showcased material link to the website's [Material sources and licenses](https://peach.video/credits/); the software license doesn't replace third-party material licenses.
+- Public visuals must not show access credentials, LAN addresses, tunnel addresses, full file system paths, or a personal library.
+- Screenshots are served from the website's static assets as WebP display images and lossless PNG originals. Image links in the README point to the PNG, not to Release attachment download addresses. WebP display images are under 4 MB, and you check that the GitHub image proxy returns the image and that browsers decode it completely; originals stay at 3840×2160. When updating links, check what the website has actually published; a local file existing doesn't mean it's available online.
+- Screenshots don't go into the repository: `resources/` is packaged into the installer as a whole. The few demo videos (mp4, webm) that really need to stay in the repository go in `docs/assets/`, each compressed to 8 MB or less.
 
-本地测试、性能基准和临时截图用的演示库由生成器产生，用法与人像清单规则见 [演示数据集](../dev/DEMO_DATASET.md)。生成器的人像模式不作为公开 README 的素材来源。
+The demo library used for local tests, performance benchmarks, and temporary screenshots is produced by a generator; for usage and the portrait list rules, see [Demo dataset](../dev/DEMO_DATASET.md). The generator's portrait mode isn't a source of material for the public README.
 
-## 参考依据
+## References
 
-结构或品牌调整时，重读已登记的参考快照；上游变化只作参考，能力说明以实际实现为准。参考原文的地址、取得日期与 SHA-256 登记在 `docs/reference-sources.json` 的 `readme-*` 条目，快照只为取证，保留原文及上游许可入口。
+When adjusting structure or branding, reread the registered reference snapshots; upstream changes serve only as reference, and capability descriptions follow the actual implementation. The addresses, retrieval dates, and SHA-256 of the reference originals are registered in the `readme-*` entries of `docs/reference-sources.json`; snapshots exist only as evidence and keep the original text and the upstream license entry.
 
-- **结构**：参照 Immich、Bruno、Hoppscotch 的 README，采用短定位、小尺寸具象 Logo、集中下载导航和精简能力分组。只用 Peach 自有图标，不复制外部商标、截图、功能承诺或宣传内容。
-- **信息顺序**：参照映库、OpenAver、amane、Stash、MetaTube、MDCx 等同类项目，页头链接行、视频与截图靠前、功能一行一条、下载三步走、常见问题、反馈要附什么。不借文案、截图和附加使用条款，Peach 的边界以 AGPL 与 [安全说明](../../SECURITY.zh-CN.md) 为准。
-- **篇幅**：参照 amane 的一行一功能与安装入口、SakuraMedia 的主图与折叠截图。README 保留一行一条的特色、安装表、文档导航和必要限制；参数、缓存、任务恢复、诊断与升级细节由专题文档承载。
-- **截图**：五张电影演示库截图，首页主图直接展示，其余四张折叠；WebP 均链接 PNG 原图。
-- **Star 历史**：由 `scripts/render_star_history.py` 按逐日记录生成，横轴从第一个 Star 开始，蜜桃色霓虹描边、线性绝对值坐标，分深浅主题。独立的 GitHub Actions（`.github/workflows/star-history.yml`）每日生成 SVG，只写入 `star-history` 分支，README 不承诺即时刷新。
+- **Structure**: Based on the READMEs of Immich, Bruno, and Hoppscotch, using a short positioning statement, a small concrete logo, centralized download navigation, and compact capability groups. Only Peach's own icons are used; external trademarks, screenshots, feature promises, and promotional content aren't copied.
+- **Order of information**: Based on similar projects such as 映库 (Yingku), OpenAver, amane, Stash, MetaTube, and MDCx: a header link row, video and screenshots near the top, one feature per line, download in three steps, frequently asked questions, and what to attach to feedback. Copy, screenshots, and additional terms of use aren't borrowed; Peach's boundaries are governed by the AGPL and the [Security notes](../../SECURITY.md).
+- **Length**: Based on amane's one feature per line and installation entry points, and SakuraMedia's hero image and collapsed screenshots. The README keeps one-line highlights, the installation table, documentation navigation, and necessary limitations; details of parameters, caches, task recovery, diagnostics, and upgrades are carried by topic documents.
+- **Screenshots**: Five film demo library screenshots; the home page hero image is shown directly and the other four are collapsed; each WebP links to its PNG original.
+- **Star history**: Generated by `scripts/render_star_history.py` from daily records, with the x-axis starting at the first star, a peach neon stroke, linear absolute-value axes, and separate dark and light themes. A separate GitHub Actions workflow (`.github/workflows/star-history.yml`) generates the SVG daily and writes only to the `star-history` branch; the README doesn't promise immediate refreshes.

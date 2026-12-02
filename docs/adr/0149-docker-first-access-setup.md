@@ -1,38 +1,42 @@
-# ADR-0149：Docker 首次设置按请求来源开放
+<!-- translated-from: docs/zh-CN/adr/0149-docker-first-access-setup.md sha256:87774f56b762 -->
 
-- 状态：已采纳
-- 日期：2026-11-05
-- 关系：扩展 [ADR-0105](0105-linux-headless-container.md) 的首启与访问边界
+# ADR-0149: Docker first-run setup opens up by request source
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0149-docker-first-access-setup.md)
 
-Docker 用户首次打开 Peach，会被要求填一个从没设过的「访问密码」（讨论 #379）。镜像入口 `peach.server` 原先对全新数据卷执行非交互的 `peach init`，替用户答完全部题目，却不写访问策略 `secrets/access.json`。没有策略时 `access.load()` 返回 `legacy`，登录页认的是自动生成的访问口令，要在容器里运行 `peach token` 才看得到。
+- Status: Accepted
+- Date: 2026-11-05
+- Relations: Extends the first-start and access boundaries of [ADR-0105](0105-linux-headless-container.md)
 
-Windows 与 macOS 不会遇到这个问题。托盘发现既没有 `config.toml` 也没有数据库时，起只绑本机回环的引导服务 `peach serve --setup`（`build_setup_service_specs`），首次设置页里选媒体目录、设访问密码或留空免登录、选代理与首次扫描，提交后由 `onboarding.apply()` 建库、生成口令、写设置文件与访问策略，托盘再换成正常服务。
+## Context
 
-Docker 不能照搬回环边界：宿主机和局域网的请求都从网桥进入容器，在容器里看来源都不是回环。
+When Docker users opened Peach for the first time, they were asked for an "Access password" they had never set (discussion #379). The image entry point `peach.server` used to run a non-interactive `peach init` on a fresh data volume, answering every question for the user, but it didn't write the access policy `secrets/access.json`. Without a policy, `access.load()` returns `legacy`, and the sign-in page accepts the automatically generated access token, which can only be seen by running `peach token` inside the container.
 
-## 决策
+Windows and macOS don't run into this. When the tray finds neither `config.toml` nor a database, it starts the setup service `peach serve --setup` bound only to loopback (`build_setup_service_specs`). On the first-run setup page, you choose the media directories, set an access password or leave it empty to skip sign-in, and choose the proxy and the first scan; after submitting, `onboarding.apply()` creates the database, generates the token, and writes the settings file and access policy, and the tray then switches to the normal service.
 
-**一、全新 Docker 部署走同一张首次设置页。** `PEACH_DISTRIBUTION=docker` 且数据卷里既没有 `config.toml` 也没有 `ledger.db` 时，`peach.server` 不再执行 `peach init`，以 `serve --setup` 起首次设置服务，所有页面都是首次设置页。提交走同一个 `POST /api/setup` 与 `onboarding.apply()`。看守循环发现设置文件出现，就把首次设置服务换成正常服务，首次扫描请求由同一循环消费，和托盘首启后的切换对应。已有 `config.toml` 的部署照旧升级账本后启动；有账本、没配置照旧拒绝启动。
+Docker can't copy the loopback boundary: requests from the host and from the LAN both enter the container through the bridge, so from inside the container, none of them look like loopback.
 
-**二、题目按容器裁剪。** 数据目录固定为卷挂载点 `/data`，不出题，只在确认页列出，提交里带了也不认。监听地址、端口与局域网名由 Compose 决定，同样不出题，也不显示算不出来的访问地址。媒体目录第一行预填 `/media`，按容器内路径校验。不提供「使用已有数据」：换数据目录就是换卷。访问密码、代理和首次扫描与桌面版一致，访问密码默认开启，可以关掉免登录。完成后页面过一会儿自己回到当前地址：外部地址由宿主机端口映射决定，服务不知道。
+## Decision
 
-**三、边界由回环换成请求来源。** 首次设置的读题与提交改用 `web_local_access.local_client`：本机或私有网络地址，且不带 `X-Forwarded-*`、`Forwarded`、`CF-Connecting-IP` 等代理转发头。判定与 ADR-0105 的配置页管理边界是同一个函数。提交另查 `origin_allowed`，隧道地址不算本机。首次设置服务没有口令，完成前 `/api/` 与写请求一律按同一判定拦下；页面壳与静态资源照常给，来源不满足的浏览器看到一句说明：从部署机器或局域网打开，或在启动容器时设置 `PEACH_ACCESS_PASSWORD`。非 Docker 部署仍只认回环。
+**1. Fresh Docker deployments use the same first-run setup page.** When `PEACH_DISTRIBUTION=docker` and the data volume has neither `config.toml` nor `ledger.db`, `peach.server` no longer runs `peach init` but starts the first-run setup service with `serve --setup`, and every page is the first-run setup page. Submission goes through the same `POST /api/setup` and `onboarding.apply()`. When the supervising loop sees the settings file appear, it replaces the first-run setup service with the normal service, and the first scan request is consumed by the same loop, matching the switch after the tray's first start. Deployments that already have `config.toml` upgrade the ledger and start as before; a deployment with a ledger but no configuration still refuses to start.
 
-**四、已配置、没有访问策略的 Docker 部署走访问设置卡。** 这类部署来自本 ADR 之前的 `peach init`。登录页换成访问设置：设访问密码，或关掉开关明确选择免登录；提交 `POST /api/configuration/access/first` 写入 password 或 open 策略，设了密码就给提交的浏览器签发会话。来源判定同上；来源不满足时页面给同一句说明，并保留访问口令登录。
+**2. Questions are trimmed for the container.** The data directory is fixed at the volume mount point `/data`, so there's no question for it; it's only listed on the confirmation page, and if a submission includes it, it's ignored. The listen address, port, and LAN name are decided by Compose, so there are no questions for them either, and access addresses that can't be worked out aren't shown. The first media directory row is prefilled with `/media` and validated as a path inside the container. "Use existing data" isn't offered: changing the data directory means changing the volume. Access password, proxy, and first scan are the same as the desktop version, with the access password on by default and the option to turn it off and skip sign-in. After completion, the page returns to the current address on its own after a while: the external address is decided by the host's port mapping, which the service doesn't know.
 
-**五、`PEACH_ACCESS_PASSWORD` 是预设路径。** 容器启动且没有策略文件时，`peach.server` 用它写入 password 策略，日志只说已按该变量设置，不输出明文；已有策略时忽略并提示一次。全新部署也先写入，首次设置页里访问那一项标成已设置，不再出题。值不合规时只报原因、照常启动，浏览器打开后仍可在页面上设置。读过后从环境里删掉，不传给服务子进程。
+**3. The boundary switches from loopback to request source.** Reading questions and submitting for first-run setup now use `web_local_access.local_client`: a local or private network address, with no proxy forwarding headers such as `X-Forwarded-*`, `Forwarded`, or `CF-Connecting-IP`. The check is the same function as the configuration page management boundary in ADR-0105. Submission also checks `origin_allowed`, and tunnel addresses don't count as local. The first-run setup service has no token, and until setup is complete, `/api/` and write requests are all blocked by the same check; the page shell and static assets are served as usual, and a browser from a source that doesn't qualify sees one line of explanation: open it from the deployment machine or the LAN, or set `PEACH_ACCESS_PASSWORD` when starting the container. Non-Docker deployments still accept only loopback.
 
-**六、口令不变。** 访问口令照旧生成，全新部署在首次设置提交时生成；用户脚本、`X-Token`、`?t=` 和登录页的口令登录都不变。非 Docker 部署没有访问策略时仍是口令登录，登录页由服务端告知模式，标签写「访问口令」，下方说明用 `peach token` 查看。
+**4. Configured Docker deployments without an access policy get the access setup card.** These deployments come from `peach init` before this ADR. The sign-in page is replaced with access setup: set an access password, or turn off the switch to explicitly choose no sign-in; submitting `POST /api/configuration/access/first` writes a password or open policy, and if a password was set, issues a session to the submitting browser. The source check is the same as above; when the source doesn't qualify, the page shows the same explanation and keeps access token sign-in.
 
-## 与桌面版的区别
+**5. `PEACH_ACCESS_PASSWORD` is the preset path.** When the container starts with no policy file, `peach.server` uses it to write a password policy; the log only says it was set from that variable and never prints the plain text; if a policy already exists, it's ignored with a one-time notice. Fresh deployments also write it first, and the access item on the first-run setup page is marked as already set, with no question. If the value isn't valid, only the reason is reported and startup continues as usual, and it can still be set on the page once a browser opens it. After it's read, it's removed from the environment and not passed to the service child process.
 
-桌面首次设置服务只监听回环，能打开它的只有运行 Peach 的那台电脑。Docker 的首次设置服务监听容器的全部地址，能打开它的是一个网络范围：宿主机，以及在 `PEACH_BIND` 绑了局域网地址时同一局域网的设备。
+**6. The access token stays the same.** The access token is still generated, for fresh deployments at first-run setup submission; the userscript, `X-Token`, `?t=`, and token sign-in on the sign-in page are unchanged. Non-Docker deployments without an access policy still use token sign-in; the server tells the sign-in page the mode, the label reads "Access token", and the explanation below says to use `peach token` to view it.
 
-## 代价
+## Differences from the desktop version
 
-- **局域网里第一个打开的人能完成设置。** 设置完成前，同一局域网里能连到 Peach 的任何设备都能抢先答题、设访问密码或选免登录。首次设置在设置文件已存在时回 409，访问设置卡在文件锁里再确认一次策略不存在，后到的都不会覆盖已有设置。介意这个窗口的部署用 `PEACH_ACCESS_PASSWORD` 预设，或先保持 Compose 默认的 `127.0.0.1` 绑定，在宿主机上完成设置后再改绑局域网地址。
-- **首启前服务处于未配置状态。** 没有账本、口令和访问策略，后台调度不启动。`/healthz?ready=1` 这时报就绪并带 `setup: true`，镜像的 HEALTHCHECK 和等它健康才启动的 Watchtower 不会卡在首启窗口；本机与私有网络来源可以调用全部接口，这和桌面引导服务对回环开放相同。设置提交后服务换成正常模式，会断开一两秒，完成页按配置页重启后的同一时长再跳转。设了访问密码的部署，进入后要用这个密码登录一次。
-- 已在用口令登录、但从没设过访问密码的 Docker 部署，升级后未登录的浏览器会看到访问设置卡，而不是口令登录框。已登录的浏览器不受影响。
-- 私有地址只说明请求来自私有网段。宿主机上的反向代理若不加转发头，会被当成本机来源放行；这和 ADR-0105 配置页的边界相同。
+The desktop first-run setup service only listens on loopback, so only the computer running Peach can open it. The Docker first-run setup service listens on all of the container's addresses, so it can be opened from a network range: the host, plus devices on the same LAN when `PEACH_BIND` binds a LAN address.
+
+## Costs
+
+- **The first person on the LAN to open it can complete setup.** Until setup is complete, any device on the same LAN that can reach Peach can answer the questions first, set an access password, or choose no sign-in. First-run setup returns 409 once the settings file exists, and the access setup card confirms again under a file lock that no policy exists, so latecomers can't overwrite existing settings. Deployments concerned about this window can preset with `PEACH_ACCESS_PASSWORD`, or keep Compose's default `127.0.0.1` binding, complete setup on the host, and then rebind to a LAN address.
+- **Before first start, the service is unconfigured.** With no ledger, token, or access policy, background scheduling doesn't start. During this time, `/healthz?ready=1` reports ready with `setup: true`, so the image's HEALTHCHECK and Watchtower, which waits for it to be healthy before starting, don't get stuck in the first-start window; local and private network sources can call every API, the same as the desktop setup service being open to loopback. After setup is submitted, the service switches to normal mode and drops for a second or two, and the completion page waits the same time as after a configuration page restart before redirecting. Deployments with an access password have to sign in once with that password after entering.
+- Docker deployments that already use token sign-in but never set an access password will show the access setup card instead of the token sign-in box to browsers that aren't signed in after the upgrade. Browsers already signed in aren't affected.
+- A private address only shows that the request came from a private network range. A reverse proxy on the host that doesn't add forwarding headers is treated as a local source and let through; this is the same as the configuration page boundary in ADR-0105.

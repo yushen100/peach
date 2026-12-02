@@ -1,32 +1,36 @@
-# ADR-0115：媒体库与存储根目录身份
+<!-- translated-from: docs/zh-CN/adr/0115-library-and-storage-root-identity.md sha256:1b420a80fed2 -->
 
-- 状态：已采纳
-- 日期：2026-10-22
+# ADR-0115: Library and storage root identity
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0115-library-and-storage-root-identity.md)
 
-媒体库组织作品，存储根目录声明文件的来源、账本路径及本机挂载映射。名称可以重复或修改，目录顺序也不构成身份。多目录媒体库需要按根目录判断可达性。
+- Status: Accepted
+- Date: 2026-10-22
 
-## 决策
+## Context
 
-配置持久化两类独立 UUID：`media.library_catalog.<library_id>` 保存名称和图标，`media.storage_roots.<root_id>` 保存 `library_id`、`location`、`root`、`mount` 与 `cost`。一个根目录属于一个媒体库，同名媒体库保持独立。`root_id` 表示一项目录声明，不代表硬盘。
+A library organizes videos, and a storage root directory declares where files come from, their ledger path, and the local mount mapping. Names can repeat or change, and directory order doesn't establish identity either. A library with several directories needs to judge reachability per root directory.
 
-`media.locations`、`media.mounts`、路径键名称、图标及成本表是兼容投影。存在身份表时以身份表为准。扫描与路径授权继续使用平台路径解析，不维护第二套文件路径。目录重复和父子重叠在所有媒体库之间统一拒绝。
+## Decision
 
-已有路径配置按原有同名分组升级。根目录 UUIDv5 的输入是规范化的账本前缀；媒体库 UUIDv5 的输入是排序后的成员前缀集合。升级结果与配置行顺序无关。配置读取不写文件；首次保存或显式升级将这些身份写入配置。持久化后修改名称、顺序与挂载映射均沿用 ID。新增媒体库使用独立 UUID，不根据名称寻找归属。
+The configuration persists two kinds of independent UUIDs: `media.library_catalog.<library_id>` stores the name and icon, and `media.storage_roots.<root_id>` stores `library_id`, `location`, `root`, `mount`, and `cost`. A root directory belongs to one library, and libraries with the same name stay independent. A `root_id` represents one directory declaration, not a hard drive.
 
-文件的稳定身份仍是 `asset.id`。根目录归属由稳定账本前缀经 `platform.resolve_root` 投影，不新增 ledger 列，也不改写既有 `asset.path`。列表使用原有资产查询与 OR 范围筛选，不关联展开多份卡片。扫描保留已有路径写法，大小写等价的路径登记到原记录；既有多行冲突停止自动处理，不盲目合并副本或个人记录。
+`media.locations`, `media.mounts`, path key names, icons, and the cost table are compatibility projections. When identity tables exist, they take precedence. Scanning and path authorization keep using platform path resolution, without maintaining a second set of file paths. Duplicate directories and parent-child overlaps are refused uniformly across all libraries.
 
-重定位必须显式选择，保留根目录来源和账本前缀，仅更新实际挂载映射。Windows 同样执行挂载转换。添加另一目录取得新根目录身份。来源变更不能借已有根目录 ID 覆盖原归属。移除配置仅移除目录声明，文件删除和个人记录清理由各自入口负责。
+Existing path configuration is upgraded by its original same-name groups. The input for a root directory's UUIDv5 is the normalized ledger prefix; the input for a library's UUIDv5 is the sorted set of member prefixes. The upgrade result doesn't depend on the order of configuration lines. Reading the configuration doesn't write files; the first save or an explicit upgrade writes these identities into the configuration. After they're persisted, changing names, order, and mount mappings all keep the IDs. A new library uses its own UUID, and ownership isn't looked up by name.
 
-来源健康摘要仅在所有根目录均离线时判整个来源离线。接口同时提供每个根目录的身份与可达性；作品播放门槛按 `root_id` 判断。扫描恢复记录绑定实际挂载位置，重定位后重新遍历并按原文件键登记。
+A file's stable identity is still `asset.id`. Root directory ownership is projected from the stable ledger prefix through `platform.resolve_root`, without adding ledger columns or rewriting existing `asset.path`. Lists use the existing asset query and OR scope filters, without joins that expand into multiple cards. Scans keep the existing path spelling, and paths that are equivalent apart from case are registered to the original record; existing multi-row conflicts stop automatic processing, without blindly merging copies or personal records.
 
-## 升级与验证
+Relocation must be chosen explicitly, keeps the root directory's source and ledger prefix, and only updates the actual mount mapping. Windows performs mount translation as well. Adding another directory gets a new root directory identity. A source change can't borrow an existing root directory ID to overwrite the original ownership. Removing configuration only removes the directory declaration; deleting files and cleaning up personal records are handled by their own entry points.
 
-`scripts/upgrade_media_identity.py` 默认只预演，`--apply` 排他备份原配置再原子写入。重复读取与升级保留已写入身份。它不打开 ledger；生产配置升级须由用户明确授权，账本迁移遵循独立门槛。
+The source health summary only judges a whole source offline when all its root directories are offline. The API also provides each root directory's identity and reachability, and the video playback gate judges by `root_id`. Scan recovery records are bound to the actual mount location; after relocation, the scan walks the directory again and registers by the original file key.
 
-隔离验证覆盖旧配置分组、持久化往返、改名及重排、同名独立库、跨库重叠、目录重定位、个人记录与大小写路径登记、多根离线状态。界面使用真实小样本验收。
+## Upgrade and verification
 
-## 代价
+`scripts/upgrade_media_identity.py` only does a dry run by default; `--apply` makes an exclusive backup of the original configuration and then writes atomically. Repeated reads and upgrades keep identities already written. It doesn't open the ledger; upgrading the production configuration requires the user's explicit authorization, and ledger migration follows its own gate.
 
-路径表兼容消费者需要保持投影一致。手动修改配置应编辑身份表并重启；只修改投影不会改变目录归属。尚未持久化的旧配置应先升级再进行人工拆分，避免把名称变化解释为分组变化。
+Isolated verification covers old configuration groups, persistence round trips, renaming and reordering, independent libraries with the same name, cross-library overlap, directory relocation, personal records and case-variant path registration, and the offline state with multiple roots. The interface is accepted with a real small sample.
+
+## Costs
+
+Compatible consumers of the path table need the projection to stay consistent. To change the configuration by hand, edit the identity tables and restart; changing only the projection doesn't change directory ownership. Old configuration that hasn't been persisted yet should be upgraded before splitting it by hand, so that a name change isn't interpreted as a group change.

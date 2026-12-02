@@ -1,36 +1,40 @@
-# ADR-0127：从成功演练晋级发行产物
+<!-- translated-from: docs/zh-CN/adr/0127-verified-release-artifact-promotion.md sha256:1b4cf3ab20b1 -->
 
-- 状态：已采纳
-- 日期：2026-10-26
-- 修订：[ADR-0121](0121-release-rehearsal-and-atomic-publication.md)（标签重新构建与演练回收方式：发行产物从成功演练晋级）
-- 被修订：[ADR-0183](0183-github-only-release-pipeline.md)（GitLab 的产物暂存与晋级已删除，只保留 GitHub 的晋级方式）
+# ADR-0127: Promote release artifacts from a successful rehearsal
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0127-verified-release-artifact-promotion.md)
 
-演练和标签分别构建时，标签仍会遇到源码下载与上传故障。已经构建成功的文件也可能因最后的清单上传失败而需要重建。重复媒体编译、打包和安装验收增加发布时间，两个流水线分别暂存还会增加发布桶峰值。
+- Status: Accepted
+- Date: 2026-10-26
+- Revises: [ADR-0121](0121-release-rehearsal-and-atomic-publication.md) (rebuilding on tags and how rehearsal outputs are cleaned up: release artifacts are promoted from a successful rehearsal)
+- Revised by: [ADR-0183](0183-github-only-release-pipeline.md) (GitLab's artifact staging and promotion have been deleted; only GitHub's promotion method remains)
 
-## 决策
+## Context
 
-版本提交仍执行三平台正式回归、媒体编译、桌面制品安装与升级验收、Docker 冒烟。演练全部成功才允许创建标签。标签核对同一提交后晋级已验收产物，不重新构建，也不删减演练中的验证。
+When the rehearsal and the tag build separately, the tag can still hit source download and upload failures. Files that already built successfully may also need rebuilding because the final manifest upload failed. Repeating media compilation, packaging, and install acceptance adds release time, and staging separately in two pipelines also raises the release bucket's peak usage.
 
-GitLab 的产物按项目、流水线、完整提交、版本和生成作业隔离。每组文件完整上传后，在同一暂存前缀登记不可变完成清单；文件大小、SHA-256、路径与来源身份同时受检。作业重试可以恢复该流水线已经完整上传的文件，网络失败与尚无完成清单分别处理。`seal-release` 在全部必需任务成功后登记候选清单。标签必须核对最新成功演练的任务标识、候选来源和文件摘要，缺失、过期或身份不符时停止。
+## Decision
 
-R2 上传前，把完成构建的字节和清单保存在 `CI_BUILDS_DIR/.peach-upload-resume/` 的同项目、流水线、提交与产物组目录。传输失败后优先核对这份备份并续传到原生成作业前缀，不重新构建；远端完成清单登记成功后删除本组备份。备份缺失、机器已更换或文件校验失败时分别报告，不把网络失败当作没有构建结果。
+The version commit still runs the official regression suite on three platforms, media compilation, desktop artifact install and upgrade acceptance, and the Docker smoke test. The tag can only be created when the whole rehearsal succeeds. The tag checks the same commit and then promotes the accepted artifacts, without rebuilding and without dropping any verification from the rehearsal.
 
-GitHub 从相同提交、主线推送触发的成功 Release 演练读取产物。必需的构建和制品验收任务须成功，产物须未过期且具有服务端 SHA-256；下载后核对摘要再展开。镜像保存为演练产物，发布前核对加载后的 image ID、版本与提交。REST 请求使用 CI 提供的短期令牌，跨主机下载重定向移除认证头。
+GitLab artifacts are isolated by project, pipeline, full commit, version, and producing job. After each group of files is fully uploaded, an immutable completion manifest is registered under the same staging prefix; file size, SHA-256, path, and source identity are all checked. Job retries can recover files that pipeline already uploaded completely, and network failures and a missing completion manifest are handled separately. `seal-release` registers the candidate manifest after all required jobs succeed. The tag must check the job identifiers, candidate sources, and file digests of the latest successful rehearsal, and stops when anything is missing, expired, or has a mismatched identity.
 
-GitLab 的 Docker 候选镜像保留在完成演练的 Windows runner，清单记录 image ID。发布必须取得同一个镜像及对应提交、版本，镜像丢失或被替换时停止，重新执行演练。桌面文件与 GitGud Release 就绪后才推版本镜像和 `edge`，发布顺序沿用 ADR-0121。
+Before uploading to R2, the built bytes and manifest are saved in a directory under `CI_BUILDS_DIR/.peach-upload-resume/` for the same project, pipeline, commit, and artifact group. After a transfer failure, this backup is checked first and the upload resumes to the original producing job's prefix, without rebuilding; once the remote completion manifest is registered, this group's backup is deleted. A missing backup, a replaced machine, or a failed file check is each reported separately, and a network failure isn't treated as having no build result.
 
-## 容量、缓存与回收
+GitHub reads artifacts from a successful Release rehearsal triggered by a mainline push of the same commit. The required build and artifact acceptance jobs must have succeeded, and artifacts must not be expired and must have a server-side SHA-256; the digest is checked after download before extracting. The image is saved as a rehearsal artifact, and the loaded image ID, version, and commit are checked before publishing. REST requests use the short-lived token provided by CI, and cross-host download redirects strip the authentication header.
 
-构建前读取发布桶真实占用并列出暂存范围；构建清单齐备后、Windows 安装冒烟前计算包含暂存和公开版本副本的精确峰值。候选登记与正式上传仍复查预算，不把尚未构建的版本大小当作已知值。清理历史暂存和调整预算仍需独立审阅，不自动删除既有公开版本。
+GitLab's Docker candidate image stays on the Windows runner that completed the rehearsal, and the manifest records the image ID. Publishing must get the same image with the corresponding commit and version; if the image is lost or replaced, it stops and the rehearsal must run again. The version image and `edge` are pushed only after the desktop files and the GitGud Release are ready, and the publishing order follows ADR-0121.
 
-演练候选保留到桌面与镜像发布全部成功。最终回收任务核对公开版本索引和同一成功演练，只删除该演练暂存前缀。发布失败保留候选，以便重试传输阶段。
+## Capacity, caching, and cleanup
 
-媒体工具缓存包含二进制、许可证和对应源码包。缓存身份覆盖固定源码清单、构建脚本、平台、架构、部署目标和工具链，命中后逐文件核对 SHA-256；缺文件、内容损坏或输入改变时重建。缓存不是发布成功证明，应用和镜像的独立验收照常执行。
+Before building, the release bucket's real usage is read and the staging scope listed; after the build manifests are complete and before the Windows install smoke test, the exact peak including staging and public version copies is computed. Candidate registration and the official upload still recheck the budget, and the size of versions not yet built isn't treated as known. Cleaning up historical staging and adjusting the budget still require separate review, and existing public versions aren't deleted automatically.
 
-## 边界
+Rehearsal candidates are kept until both desktop and image publishing succeed. The final cleanup job checks the public version index and the same successful rehearsal, and only deletes that rehearsal's staging prefix. When publishing fails, the candidates are kept so the transfer stage can be retried.
 
-本决策不改变终端用户数据库、数据目录、更新清单或安装协议。现有安装通过原有升级路径取得发行文件。网络出口和账号托管不在本决策中更改。
+The media tool cache contains binaries, licenses, and the corresponding source packages. The cache identity covers the pinned source manifest, build scripts, platform, architecture, deployment target, and toolchain; on a hit, SHA-256 is checked file by file, and it rebuilds when files are missing, content is damaged, or inputs change. The cache isn't proof of a successful release, and independent acceptance of the app and image runs as usual.
 
-演练产物过期、受保护凭据不可用或候选镜像丢失时，不临时拼接其他流水线文件，也不放宽摘要检查。应重新完成同一版本提交的演练，再发布其完整产物。
+## Boundaries
+
+This decision doesn't change end users' databases, data directories, update manifests, or install protocol. Existing installs get release files through the existing upgrade path. Network egress and account hosting aren't changed by this decision.
+
+When rehearsal artifacts have expired, protected credentials are unavailable, or the candidate image is lost, files from other pipelines aren't patched together on the spot, and digest checks aren't relaxed. Complete the rehearsal of the same version commit again, then publish its complete artifacts.

@@ -1,153 +1,157 @@
-# ADR-0130：macOS 独立包用 Sparkle 2 做应用内更新
+<!-- translated-from: docs/zh-CN/adr/0130-macos-sparkle-in-app-update.md sha256:18deaa6010c2 -->
 
-- 状态：已采纳
-- 日期：2026-11-01
-- 备注：代码已实施，2026-11-02 设置签名公钥，之后构建的 macOS 包启用
-- 修订：[ADR-0012](0012-version-and-update-boundary.md)（「只检查、不安装」不再覆盖独立包：macOS 独立包经 Sparkle 2 在应用内下载、验签并安装更新）
-- 关系：补充 [ADR-0012](0012-version-and-update-boundary.md) 的更新边界与 [ADR-0120](0120-standalone-update-client-compatibility.md) 的旧客户端兼容门槛；appcast 作业排在 [ADR-0127](0127-verified-release-artifact-promotion.md) 晋级发布的 GitHub Release 之后
-- 修订记录：2026-11-02 按实施结果修订
+# ADR-0130: The macOS standalone package uses Sparkle 2 for in-app updates
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0130-macos-sparkle-in-app-update.md)
 
-Windows 独立包由 `standalone_update` 在应用内下载、替换并重启。macOS 独立包是 PyInstaller 打的 `Peach.app`，ad-hoc 签名、未公证，按 arm64 与 x86_64 分别出 DMG。此前 macOS 只认本机架构的 `Peach-<版本>-macos-<架构>.dmg`，设置页给出下载键，由用户拖入「应用程序」替换，每次替换后还要按 `scripts/MACOS_DOWNLOADS.md` 再跑一次移除隔离标记的命令。
+- Status: Accepted
+- Date: 2026-11-01
+- Notes: The code is implemented; the signing public key was set on 2026-11-02, and macOS packages built after that have it enabled
+- Revises: [ADR-0012](0012-version-and-update-boundary.md) ("check only, don't install" no longer covers standalone packages: the macOS standalone package downloads, verifies, and installs updates in the app through Sparkle 2)
+- Relations: Supplements the update boundary of [ADR-0012](0012-version-and-update-boundary.md) and the old client compatibility gate of [ADR-0120](0120-standalone-update-client-compatibility.md); the appcast job runs after the GitHub Release published by promotion in [ADR-0127](0127-verified-release-artifact-promotion.md)
+- Revision history: Revised on 2026-11-02 based on the implementation results
 
-macOS 应用的成熟更新方案是 [Sparkle](https://sparkle-project.org/)：appcast 列出版本，EdDSA 签名校验下载内容，独立的 `Autoupdate` 在应用退出后替换并重开。本文把 Sparkle 2 接进现有 `Peach.app`，不照搬 Windows 的自写流程。
+## Context
 
-结论依据 Sparkle 2.10.1（2026-10-25 发布）的源码与官方发布包。发布包在 Windows 上离线解包并解析 Mach-O 头，没有在 macOS 上运行；未在真机验证的项列在「未取得的证据」。
+The Windows standalone package is downloaded, replaced, and restarted in the app by `standalone_update`. The macOS standalone package is a `Peach.app` built with PyInstaller, ad-hoc signed and not notarized, with separate DMGs for arm64 and x86_64. Previously, macOS only recognized `Peach-<version>-macos-<arch>.dmg` for the local architecture, and the settings page offered a download button; the user dragged it into **Applications** to replace the old app, and after each replacement also had to run the command that removes the quarantine attribute again, as described in `scripts/MACOS_DOWNLOADS.md`.
 
-## 可行性结论
+The mature update solution for macOS apps is [Sparkle](https://sparkle-project.org/): an appcast lists versions, an EdDSA signature verifies the download, and a separate `Autoupdate` replaces and reopens the app after it quits. This document wires Sparkle 2 into the existing `Peach.app` instead of copying the custom Windows flow.
 
-可行，前提是接受三条约束：EdDSA 私钥是 ad-hoc 签名下唯一的信任锚，丢失或更换后已装客户端只能手动重装；第一个带公钥的版本仍需手动安装一次；macOS 13 起的「应用管理」保护对 ad-hoc 包的实际行为未取得，必须在真机验收后才能启用。
+The conclusions are based on the source and official release package of Sparkle 2.10.1 (released 2026-10-25). The release package was unpacked offline on Windows and its Mach-O headers parsed; it wasn't run on macOS. Items not verified on a real machine are listed under "Evidence not obtained".
 
-| 问题 | 结论 | 依据 |
+## Feasibility
+
+It's feasible, provided three constraints are accepted: the EdDSA private key is the only trust anchor under ad-hoc signing, and if it's lost or replaced, installed clients can only reinstall by hand; the first version carrying the public key still has to be installed by hand once; and the actual behavior of the "App Management" protection from macOS 13 on for ad-hoc packages was not obtained, so it must pass acceptance on a real machine before it can be enabled.
+
+| Question | Conclusion | Basis |
 | --- | --- | --- |
-| ad-hoc 新包能否通过校验 | 能。旧包与新包的 ad-hoc 签名都算「已签名」；新包满足不了旧包的 designated requirement（ad-hoc 的要求是 cdhash，每版都不同），但 EdDSA 校验通过、且新包自身签名有效时接受 | `SUUpdateValidator.m` 第 334–373 行：`passedDSACheck \|\| passedCodeSigning`；`SUCodeSigningVerifier.m` 的 `bundleAtURLIsCodeSigned:` 以能否取得 designated requirement 判断是否签名，ad-hoc 包能取得隐含的 cdhash 要求 |
-| 隔离标记 | Sparkle 在安装前对新包整树移除 `com.apple.quarantine`，失败只记日志不中止 | `SUPlainInstaller.m` 第 46–53 行 |
-| Gatekeeper | 新包没有隔离标记，不触发首次打开的评估。新包无 Team ID 时 Sparkle 做原子交换，并在 macOS 14.4 起调用 `gktool scan` 预热，扫描失败不影响安装 | `SUPlainInstaller.m` 第 94–120、347–383 行。真机行为未取得 |
-| 应用管理（macOS 13 起） | 未取得。Apple 只说明同一开发团队签名的应用可以互相更新，否则拦截并通知用户；ad-hoc 签名没有 Team ID，文档未说明这类包是否受保护 | WWDC22「What's new in privacy」 |
-| 能否轮换 EdDSA 私钥 | 不能。Sparkle 的轮换兜底要求新包满足旧包的 designated requirement，ad-hoc 永远满足不了 | `SUUpdateValidator.m` 第 351 行起 |
-| 以后改用 Developer ID | 兼容。Sparkle 只拒绝「已签名改为不签名」，ad-hoc 改为 Developer ID 时只要 EdDSA 私钥不变即可通过 | `SUUpdateValidator.m` 第 282 行 |
-| 没有公钥时启动 | 失败。设置了 `SUVerifyUpdateBeforeExtraction` 却没有 EdDSA 公钥时 `startUpdater:` 返回错误，所以 Peach 自己判断启用条件，不创建更新器 | `SPUUpdater.m` 第 317–365 行 |
-| 系统版本下限 | 不变。Sparkle 2.10.0 起要求 macOS 12.0（包内二进制 `minos` 为 12.0）；Peach 最近一次成功的发布演练中，两个架构的 `minimum_macos` 已是 15.0 | Sparkle `CHANGELOG` 2.10.0 节；`release.yml` 运行 41107363667（`agent/codex/release-bottlenecks` 分支上的演练，不是标签运行）的构建输出 |
+| Can a new ad-hoc package pass validation | Yes. Both the old and new packages count as "signed" under ad-hoc signing; the new package can't satisfy the old package's designated requirement (for ad-hoc, the requirement is the cdhash, which differs in every version), but it's accepted when the EdDSA check passes and the new package's own signature is valid | `SUUpdateValidator.m` lines 334–373: `passedDSACheck \|\| passedCodeSigning`; `bundleAtURLIsCodeSigned:` in `SUCodeSigningVerifier.m` decides whether something is signed by whether a designated requirement can be obtained, and ad-hoc packages can obtain the implicit cdhash requirement |
+| Quarantine attribute | Before installing, Sparkle removes `com.apple.quarantine` from the whole tree of the new package; a failure is only logged and doesn't abort | `SUPlainInstaller.m` lines 46–53 |
+| Gatekeeper | The new package has no quarantine attribute, so it doesn't trigger the first-open assessment. When the new package has no Team ID, Sparkle does an atomic swap, and from macOS 14.4 on it calls `gktool scan` to warm up; a scan failure doesn't affect installation | `SUPlainInstaller.m` lines 94–120 and 347–383. Real-machine behavior not obtained |
+| App Management (from macOS 13) | Not obtained. Apple only says that apps signed by the same development team can update each other, and otherwise the update is blocked and the user notified; ad-hoc signing has no Team ID, and the documentation doesn't say whether such packages are protected | WWDC22 "What's new in privacy" |
+| Can the EdDSA private key be rotated | No. Sparkle's rotation fallback requires the new package to satisfy the old package's designated requirement, which ad-hoc can never satisfy | `SUUpdateValidator.m` from line 351 |
+| Switching to Developer ID later | Compatible. Sparkle only refuses "signed changed to unsigned"; going from ad-hoc to Developer ID passes as long as the EdDSA private key stays the same | `SUUpdateValidator.m` line 282 |
+| Starting without a public key | Fails. When `SUVerifyUpdateBeforeExtraction` is set but there's no EdDSA public key, `startUpdater:` returns an error, so Peach decides the enabling conditions itself and doesn't create the updater | `SPUUpdater.m` lines 317–365 |
+| Minimum system version | Unchanged. From Sparkle 2.10.0 on, macOS 12.0 is required (the bundled binaries have `minos` 12.0); in Peach's most recent successful release rehearsal, `minimum_macos` for both architectures was already 15.0 | Sparkle `CHANGELOG` section 2.10.0; build output of `release.yml` run 41107363667 (a rehearsal on the `agent/codex/release-bottlenecks` branch, not a tag run) |
 
-## 决策
+## Decision
 
-### 一、总闸：`PUBLIC_ED_KEY`
+### 1. The master switch: `PUBLIC_ED_KEY`
 
-`src/peach/sparkle_update.py` 的 `PUBLIC_ED_KEY` 为 None 时整套不启用：构建不写任何 Sparkle 键，菜单栏「检查更新」沿用版本检查与 DMG 下载。运行时 `available()` 要求 macOS 独立包、框架存在、包内 `Info.plist` 有 `SUPublicEDKey`，三者缺一就不创建更新器。框架照常随包，版本提交的发布演练因此在真机 runner 上验证打包与签名，运行时保持不动。
+When `PUBLIC_ED_KEY` in `src/peach/sparkle_update.py` is None, nothing is enabled: the build writes no Sparkle keys, and the menu bar's **Check for updates** keeps the version check and DMG download. At runtime, `available()` requires the macOS standalone package, the framework being present, and `SUPublicEDKey` in the bundled `Info.plist`; if any of the three is missing, no updater is created. The framework ships in the package as usual, so the version commit's release rehearsal verifies packaging and signing on a real-machine runner while the runtime stays unchanged.
 
-### 二、框架放在 `Contents/Frameworks`
+### 2. The framework goes in `Contents/Frameworks`
 
-1. 官方发布包 `Sparkle-2.10.1.tar.xz` 的地址与 SHA-256 固定在 `scripts/sparkle-macos.json`，由 `scripts/fetch_sparkle_macos.py` 下载、校验并取出框架与许可证。
-2. 取件时删除 `XPCServices/` 及顶层指向它的符号链接：两个服务只供沙盒应用使用，官方文档说明非沙盒应用可以移除。随后按 `Autoupdate`、`Updater.app`、框架的顺序用 ad-hoc 重签；删了嵌套代码就必须重签框架，否则资源清单对不上。不开 Hardened Runtime：开启后库验证会拒绝加载 ad-hoc 签名的框架（官方文档的 Library Validation 说明）。
-3. `scripts/build_macos_standalone.py` 在复制 cloudflared 之后，把框架按保留符号链接的方式复制到 `Peach.app/Contents/Frameworks/`，许可证放 `Contents/Resources/LICENSE-Sparkle.txt`，再走原有的整包签名与 `codesign --verify --deep --strict`。PyInstaller 的 `sys._MEIPASS` 就是这个目录，现有 `amane-runtime` 落在 `Contents/Frameworks/tools/amane-runtime` 可以印证。发布演练的仅下载验收另外核对框架存在、XPC 服务已去掉。
+1. The address and SHA-256 of the official release package `Sparkle-2.10.1.tar.xz` are pinned in `scripts/sparkle-macos.json`, and `scripts/fetch_sparkle_macos.py` downloads it, verifies it, and extracts the framework and license.
+2. Extraction deletes `XPCServices/` and the top-level symlink pointing to it: the two services are only for sandboxed apps, and the official documentation says non-sandboxed apps can remove them. It then re-signs ad-hoc in the order `Autoupdate`, `Updater.app`, framework; once nested code is deleted, the framework must be re-signed, or the resource manifest won't match. Hardened Runtime isn't turned on: with it on, library validation refuses to load ad-hoc signed frameworks (the official documentation's Library Validation notes).
+3. After copying cloudflared, `scripts/build_macos_standalone.py` copies the framework into `Peach.app/Contents/Frameworks/` preserving symlinks, puts the license at `Contents/Resources/LICENSE-Sparkle.txt`, and then goes through the existing whole-package signing and `codesign --verify --deep --strict`. PyInstaller's `sys._MEIPASS` is this directory, as confirmed by the existing `amane-runtime` landing in `Contents/Frameworks/tools/amane-runtime`. The download-only acceptance of the release rehearsal additionally checks that the framework is present and the XPC services are removed.
 
-### 三、`Info.plist` 增加的键
+### 3. Keys added to `Info.plist`
 
-构建脚本在写 `LSMinimumSystemVersion` 时一并写入 `sparkle_update.info_plist_keys(<架构>)`；公钥为 None 时为空：
+When the build script writes `LSMinimumSystemVersion`, it also writes `sparkle_update.info_plist_keys(<arch>)`; when the public key is None, this is empty:
 
-| 键 | 值 | 说明 |
+| Key | Value | Notes |
 | --- | --- | --- |
-| `SUFeedURL` | `https://downloads.peach.video/sparkle/macos-<架构>.xml` | 每个架构一份 appcast。地址一旦随带公钥的版本发出就要长期可用 |
-| `SUPublicEDKey` | `PUBLIC_ED_KEY` | 仓库里只有一处常量，测试核对格式；更换需要新的 ADR |
-| `SUVerifyUpdateBeforeExtraction` | YES | 2.7.3 起，解包前先验 EdDSA 签名 |
-| `SUEnableAutomaticChecks` | YES | 显式写值，Sparkle 不再在第二次启动时弹窗询问；实际开关由设置页映射 |
-| `SUAllowsAutomaticUpdates` | NO | 自动下载后在退出时安装会绕开安装前的任务保护，第一版只做手动确认安装 |
+| `SUFeedURL` | `https://downloads.peach.video/sparkle/macos-<arch>.xml` | One appcast per architecture. Once the address ships with a version that carries the public key, it has to stay available for the long term |
+| `SUPublicEDKey` | `PUBLIC_ED_KEY` | There's only one constant in the repository, and tests check its format; changing it requires a new ADR |
+| `SUVerifyUpdateBeforeExtraction` | YES | From 2.7.3 on, the EdDSA signature is verified before unpacking |
+| `SUEnableAutomaticChecks` | YES | Writing the value explicitly stops Sparkle from asking in a popup on the second launch; the actual switch is mapped from the settings page |
+| `SUAllowsAutomaticUpdates` | NO | Downloading automatically and installing on quit would bypass the task protection before installation, so the first version only does manually confirmed installation |
 
-不设置 XPC 相关的开关。`SURequireSignedFeed`（2.9 起）不开：appcast 走 HTTPS，被篡改也只能指向仍须通过 EdDSA 校验的包，且安装器拒绝降级（`SUPlainInstaller.m` 第 325 行起）。之后需要签名 feed 时，新版本加上这个键即可，旧客户端不受影响。`CFBundleVersion` 已等于三段式版本号，Sparkle 的标准比较器可以直接比较。
+No XPC-related switches are set. `SURequireSignedFeed` (from 2.9) isn't turned on: the appcast goes over HTTPS, and even if tampered with, it can only point to packages that still have to pass EdDSA verification, and the installer refuses downgrades (`SUPlainInstaller.m` from line 325). If a signed feed is needed later, a new version can add this key without affecting old clients. `CFBundleVersion` already equals the three-part version number, so Sparkle's standard comparator can compare it directly.
 
-### 四、菜单栏进程持有更新器
+### 4. The menu bar process holds the updater
 
-`peach serve` 是子进程，Sparkle 跑在菜单栏进程的主线程运行循环里。`tray.run_macos_menu_bar` 建好菜单后调用 `sparkle_update.start()`：`objc.loadBundle` 加载框架，创建 `SPUStandardUpdaterController`，委托由 `Updater` 强引用（Sparkle 只弱引用委托）。初始化失败只记日志，菜单栏改用版本检查。
+`peach serve` is a subprocess, and Sparkle runs in the run loop of the menu bar process's main thread. After `tray.run_macos_menu_bar` builds the menu, it calls `sparkle_update.start()`: `objc.loadBundle` loads the framework and creates `SPUStandardUpdaterController`, and the delegate is held by a strong reference from `Updater` (Sparkle only holds the delegate weakly). An initialization failure is only logged, and the menu bar falls back to the version check.
 
-菜单「版本与更新」>「检查更新」在启用时调用 `checkForUpdates:`。健康轮询线程每五秒读一次设置页的自动更新偏好，回主线程映射到 `automaticallyChecksForUpdates` 与 `updateCheckInterval`；关闭自动更新即关闭 Sparkle 的定时检查。
+When enabled, the menu item **Version and updates** > **Check for updates** calls `checkForUpdates:`. The health polling thread reads the settings page's automatic update preference every five seconds and maps it, back on the main thread, to `automaticallyChecksForUpdates` and `updateCheckInterval`; turning off automatic updates turns off Sparkle's scheduled checks.
 
-委托只用不需要 pyobjc 协议元数据的方法：返回对象或无返回值的方法用默认签名，返回 BOOL 的方法逐个声明类型。每个回调都收住 Python 异常，避免变成 ObjC 异常打断 Sparkle。
+The delegate only uses methods that don't need pyobjc protocol metadata: methods that return an object or nothing use the default signature, and methods that return BOOL declare their types one by one. Each callback catches Python exceptions so they don't become ObjC exceptions that interrupt Sparkle.
 
-| 委托方法 | 职责 |
+| Delegate method | Responsibility |
 | --- | --- |
-| `bestValidUpdateInAppcast:forUpdater:` | 本机是 ledger 读取端，且 appcast 里的最高迁移号高于本机账本已应用的迁移时，返回空条目让 Sparkle 按「没有可用更新」收尾，并用通知说明要先在写入端更新（对应 `standalone_update._update_writer`）；可以安装时返回 nil，交给 Sparkle 选择 |
-| `updater:willInstallUpdate:` | 按 `update_tasks.reserve` 让任务保存进度、`wait_quiescent` 等在途步骤，再 `manager.stop_owned()` 释放端口。预约绑定菜单栏进程，它退出后自动失效，新版本启动后任务继续；预约失败时仍停服务 |
-| `updaterWillRelaunchApplication:` | 兜底再停一次自有服务 |
-| `supportsGentleScheduledUpdateReminders` 与 `standardUserDriverWillHandleShowingUpdate:forUpdate:state:` | 返回 YES；定时检查到更新时用系统通知提醒一次，附件应用没有窗口可前置 |
+| `bestValidUpdateInAppcast:forUpdater:` | When this computer is a ledger reader and the highest migration number in the appcast is above the migrations already applied to the local ledger, return an empty item so Sparkle finishes with "no update available", and explain in a notification that the writer must be updated first (corresponding to `standalone_update._update_writer`); when installation is possible, return nil and let Sparkle choose |
+| `updater:willInstallUpdate:` | Use `update_tasks.reserve` to have tasks save progress, `wait_quiescent` to wait for in-flight steps, then `manager.stop_owned()` to release the port. The reservation is bound to the menu bar process and expires automatically when it exits, and tasks continue after the new version starts; if the reservation fails, the service is still stopped |
+| `updaterWillRelaunchApplication:` | Stop the owned service once more as a fallback |
+| `supportsGentleScheduledUpdateReminders` and `standardUserDriverWillHandleShowingUpdate:forUpdate:state:` | Return YES; when a scheduled check finds an update, remind once with a system notification, since an accessory app has no window to bring to the front |
 
-不用带 `NSError **` 出参的 `updater:shouldProceedWithUpdate:updateCheck:error:`，也不用带 block 参数的 `updater:shouldPostponeRelaunchForUpdate:untilInvokingBlock:`：两者都要 pyobjc 的签名元数据，在 Windows 上无法核对，失败的后果是端口没释放、新实例起不来。
+`updater:shouldProceedWithUpdate:updateCheck:error:`, which has an `NSError **` out parameter, isn't used, and neither is `updater:shouldPostponeRelaunchForUpdate:untilInvokingBlock:`, which has a block parameter: both need pyobjc signature metadata that can't be checked on Windows, and a failure would mean the port isn't released and the new instance can't start.
 
-新版本的迁移号写进 appcast 条目的 `peach:migrationHead`。Sparkle 解析条目时，非 Sparkle 命名空间的子元素以限定名为键、文本为值存入 `propertiesDictionary`（`SUAppcast.m` 第 60–71、205–211 行）。Sparkle 只在 `Autoupdate` 里解包，宿主拿不到解包目录，所以不能像 Windows 那样直接读暂存目录。
+The new version's migration number is written to the appcast item's `peach:migrationHead`. When Sparkle parses an item, child elements outside the Sparkle namespace are stored in `propertiesDictionary` keyed by qualified name with their text as the value (`SUAppcast.m` lines 60–71 and 205–211). Sparkle only unpacks inside `Autoupdate`, and the host can't get the unpack directory, so it can't read the staging directory directly as Windows does.
 
-Sparkle 由 `Autoupdate` 经 LaunchServices 重开应用，不带 LaunchAgent 的 `--data-root` 参数和环境变量。独立包无参数启动时从默认数据目录读 `state/data-root.txt` 找到首次设置选定的数据根（`settings_file._selected_data_root`）。重开的进程不归 launchd 管理，直到下次登录。更新触发的退出码为 0，菜单栏的 LaunchAgent 写的是 `KeepAlive = {SuccessfulExit = false}`，不会在安装期间拉起旧包。
+Sparkle reopens the app from `Autoupdate` through LaunchServices, without the LaunchAgent's `--data-root` argument and environment variables. When the standalone package starts without arguments, it reads `state/data-root.txt` from the default data directory to find the data root chosen in first-run setup (`settings_file._selected_data_root`). The reopened process isn't managed by launchd until the next login. The exit code for an update-triggered quit is 0, and the menu bar's LaunchAgent specifies `KeepAlive = {SuccessfulExit = false}`, so it won't relaunch the old package during installation.
 
-### 五、appcast 的生成与位置
+### 5. Generating and hosting the appcast
 
-1. **作业。** `release.yml` 的 `sparkle-appcast` 作业只在版本标签上、仓库变量 `SPARKLE_APPCAST_ENABLED` 为 `true` 时运行，排在 GitHub Release 公开之后，使用 `release` environment。
-2. **生成。** 每个架构下载本版本的 DMG 与线上现有 appcast（404 视为首次，其他错误中止），用官方 `generate_appcast --ed-key-file - --download-url-prefix <Release 下载地址> --maximum-versions 5` 从标准输入读私钥并追加本版本条目。工具挂载 DMG 读取包内 `Info.plist`，写出 `sparkle:version`、`sparkle:minimumSystemVersion`、`length` 与 `sparkle:edSignature`。
-3. **门槛。** `scripts/sparkle_appcast.py annotate` 补写迁移号，`verify` 核对本版本条目唯一且高于所有旧条目、下载地址与大小对得上实际 DMG、有签名、有最低系统版本、迁移号等于本提交的最高迁移号。签名由官方 `sign_update --verify` 用同一私钥核对。任何一项不过就不上传。
-4. **下载地址。** 完整 DMG 与适用的增量包分别指向同一 GitHub Release 的资产，与 `release_updates` 同版本优先 GitHub 的做法一致。Sparkle 为每个补丁读取一个地址。R2 保存同一份补丁供备用，客户端在补丁应用失败时回退到完整 DMG。
-5. **托管。** appcast 上传到 R2 的 `sparkle/macos-<架构>.xml`，经 `https://downloads.peach.video` 公开，缓存一分钟，上传后从公开入口完整下载核对。feed 放在自有域名，以后换存储后端不必改已装客户端。撰写时 `downloads.peach.video/releases.json` 最新为 v0.50.0，GitHub 发版流程不更新 R2 上的 DMG 与版本索引；appcast 作业只上传 appcast，需要的 R2 凭据要配进 GitHub 的 `release` environment。
-6. **架构分开。** 在 Apple 芯片上经 Rosetta 运行 x86_64 包时，继续拿到 x86_64 的更新，与 `release_updates.check` 用 `platform.machine()` 选 DMG 的行为一致。不用 2.9 起的 `sparkle:hardwareRequirements`：它只能声明「需要 arm64」，表达不了「只给 x86_64」。
+1. **Job.** The `sparkle-appcast` job in `release.yml` only runs on version tags when the repository variable `SPARKLE_APPCAST_ENABLED` is `true`, after the GitHub Release is public, using the `release` environment.
+2. **Generation.** For each architecture, it downloads this version's DMG and the current online appcast (404 counts as the first time; other errors abort), and uses the official `generate_appcast --ed-key-file - --download-url-prefix <Release download URL> --maximum-versions 5` to read the private key from standard input and append this version's item. The tool mounts the DMG to read the bundled `Info.plist` and writes `sparkle:version`, `sparkle:minimumSystemVersion`, `length`, and `sparkle:edSignature`.
+3. **Gate.** `scripts/sparkle_appcast.py annotate` adds the migration number, and `verify` checks that this version's item is unique and higher than all old items, that the download address and size match the actual DMG, that there's a signature and a minimum system version, and that the migration number equals this commit's highest migration number. The signature is checked with the same private key by the official `sign_update --verify`. If any item fails, nothing is uploaded.
+4. **Download addresses.** The full DMG and any applicable delta packages each point to assets of the same GitHub Release, consistent with `release_updates` preferring GitHub for the same version. Sparkle reads one address per patch. R2 keeps the same patches as a backup, and the client falls back to the full DMG when applying a patch fails.
+5. **Hosting.** The appcast is uploaded to `sparkle/macos-<arch>.xml` on R2, published through `https://downloads.peach.video`, cached for one minute, and downloaded in full from the public entry and checked after upload. The feed lives on our own domain, so changing the storage backend later doesn't require changing installed clients. At the time of writing, the latest version in `downloads.peach.video/releases.json` was v0.50.0, and the GitHub release process doesn't update the DMGs and version index on R2; the appcast job only uploads the appcast, and the R2 credentials it needs have to be configured in GitHub's `release` environment.
+6. **Separate architectures.** When an x86_64 package runs under Rosetta on Apple silicon, it keeps getting x86_64 updates, consistent with `release_updates.check` choosing the DMG by `platform.machine()`. `sparkle:hardwareRequirements` from 2.9 isn't used: it can only declare "requires arm64" and can't express "x86_64 only".
 
-### 六、EdDSA 私钥的保管与注入
+### 6. Keeping and injecting the EdDSA private key
 
-1. 维护者用 Sparkle 发布包里的 `generate_keys` 生成密钥对，公钥写进 `PUBLIC_ED_KEY`。
-2. `generate_keys -x <文件>` 导出私钥（内容是 32 字节 seed 的 base64），存入 GitHub 仓库 `release` environment 的 secret `SPARKLE_ED_PRIVATE_KEY`，该 environment 只允许 `v*` 标签部署；另在密码管理器里离线备份一份，然后删除导出文件。
-3. 只有 `sparkle-appcast` 作业引用这个 secret，经标准输入交给官方工具，不落盘、不进日志。版本提交的演练和 GitGud 流水线都不持有私钥。
-4. 私钥丢失意味着所有已装的 Sparkle 客户端都要手动重装 DMG，因此备份是硬要求，不是建议。
+1. The maintainer generates the key pair with `generate_keys` from the Sparkle release package and writes the public key into `PUBLIC_ED_KEY`.
+2. `generate_keys -x <file>` exports the private key (the base64 of a 32-byte seed), which is stored as the secret `SPARKLE_ED_PRIVATE_KEY` in the GitHub repository's `release` environment, which only allows deployments from `v*` tags; another copy is backed up offline in a password manager, and then the export file is deleted.
+3. Only the `sparkle-appcast` job references this secret and passes it to the official tool through standard input, without writing it to disk or logs. Neither the version commit's rehearsal nor the GitGud pipeline holds the private key.
+4. Losing the private key means every installed Sparkle client has to reinstall the DMG by hand, so the backup is a hard requirement, not a suggestion.
 
-### 七、与现有逻辑的衔接
+### 7. How it connects to existing logic
 
-| 位置 | 现状 |
+| Location | Current state |
 | --- | --- |
-| 菜单栏「检查更新」 | 启用时交给 Sparkle，否则沿用版本检查与系统通知 |
-| 设置页「检查更新」 | 不改：继续显示本机架构 DMG 的下载键。改为触发菜单栏 Sparkle 需要服务进程与菜单栏进程之间的请求通道和页面预览，留待启用之后单独交付 |
-| `release_updates.check`、`distribution.in_app_update()` | 不改：前者继续供设置页与接入前的客户端使用，后者继续只管 Windows 的 `standalone_update` |
-| `automatic_updates` | 不改：服务进程照常定期检查并刷新设置页状态，不发通知；菜单栏把同一份偏好映射给 Sparkle |
-| `scripts/MACOS_DOWNLOADS.md` | 启用前不改。启用后改为移除隔离标记的命令只在首次安装时需要 |
-| `docs/deploy/OPERATIONS.md`、`docs/REUSE.md` | 登记随包框架、启用步骤与选用理由 |
+| Menu bar **Check for updates** | Handed to Sparkle when enabled; otherwise keeps the version check and system notifications |
+| Settings page **Check for updates** | Unchanged: it still shows the download button for the local architecture's DMG. Making it trigger the menu bar's Sparkle needs a request channel between the service process and the menu bar process, plus a page preview, and is left to a separate delivery after enabling |
+| `release_updates.check`, `distribution.in_app_update()` | Unchanged: the former still serves the settings page and pre-integration clients, and the latter still only handles Windows `standalone_update` |
+| `automatic_updates` | Unchanged: the service process still checks periodically and refreshes the settings page state without sending notifications; the menu bar maps the same preference to Sparkle |
+| `scripts/MACOS_DOWNLOADS.md` | Unchanged before enabling. After enabling, it says the command that removes the quarantine attribute is only needed on first install |
+| `docs/deploy/OPERATIONS.md`, `docs/REUSE.md` | Register the bundled framework, the enabling steps, and the reasons for choosing it |
 
-### 八、旧客户端兼容门槛
+### 8. Old client compatibility gate
 
-参照 ADR-0120，这里有两类已装客户端：
+Following ADR-0120, there are two kinds of installed clients here:
 
-1. **接入前的客户端**只读 `releases.json` 与 GitHub API 里的 `Peach-<版本>-macos-<架构>.dmg`，给出下载键。DMG 文件名和 `releases.json` 字段保持不变；第一个带公钥的版本由用户手动安装一次。
-2. **接入后的客户端**把 feed 地址和公钥写死在包里。第五节的门槛保证 appcast 只在签名、版本、下载地址与迁移号都核对过之后上传；单元测试用合成的 appcast 与 DMG 覆盖同一套判据。
-3. 需要放弃一批 Sparkle 客户端时，用 appcast 的 `sparkle:minimumAutoupdateVersion` 或 `sparkle:minimumUpdateVersion` 显式声明，并在变更日志写明手动升级方法，与 `OLDEST_CLIENT` 的作用相同。
+1. **Pre-integration clients** only read `Peach-<version>-macos-<arch>.dmg` from `releases.json` and the GitHub API and offer a download button. The DMG file name and the `releases.json` fields stay unchanged; the user installs the first version carrying the public key by hand once.
+2. **Post-integration clients** have the feed address and public key hard-coded in the package. The gate in section 5 ensures the appcast is only uploaded after the signature, version, download address, and migration number have all been checked; unit tests cover the same criteria with a synthesized appcast and DMG.
+3. When a batch of Sparkle clients needs to be dropped, declare it explicitly with the appcast's `sparkle:minimumAutoupdateVersion` or `sparkle:minimumUpdateVersion`, and state the manual upgrade method in the changelog, serving the same purpose as `OLDEST_CLIENT`.
 
-## 需要用户授权或决定的步骤
+## Steps that need user authorization or decisions
 
-维护者 2026-11-02 授权并完成：
+Authorized and completed by the maintainer on 2026-11-02:
 
-1. 生成 EdDSA 密钥对。官方 `generate_keys` 把私钥存进登录钥匙串，经 SSH 无法解锁，所以用 `cryptography` 按同一格式（32 字节 seed 的 base64）生成；私钥经标准输入写入 GitHub `release` environment 的 secret，另一份放维护者 Mac 的文件里供导入钥匙串与离线备份。官方 `sign_update` 用这把私钥签出的签名能用公钥验过，格式一致。
-2. 新建 GitHub `release` environment，只允许 `v*` 标签部署；写入变量 `PEACH_R2_BUCKET`。
-3. 公钥写入 `PUBLIC_ED_KEY`。
+1. Generate the EdDSA key pair. The official `generate_keys` stores the private key in the login keychain, which can't be unlocked over SSH, so `cryptography` was used to generate it in the same format (the base64 of a 32-byte seed); the private key was written through standard input into the secret of the GitHub `release` environment, and another copy kept in a file on the maintainer's Mac for importing into the keychain and offline backup. Signatures produced with this private key by the official `sign_update` verify with the public key, so the format matches.
+2. Create the GitHub `release` environment, allowing deployments only from `v*` tags; write the variable `PEACH_R2_BUCKET`.
+3. Write the public key into `PUBLIC_ED_KEY`.
 
-尚待完成：
+Still to be done:
 
-1. R2 的三项凭据。GitGud 上的同名变量是隐藏变量，读不回值，需要维护者在 Cloudflare 新建或取得后写入 `release` environment。
-2. 凭据就位后把仓库变量 `SPARKLE_APPCAST_ENABLED` 设为 `true`。没有 appcast 时，启用了 Sparkle 的客户端检查更新会报更新源不可用。
-3. 用第一个带公钥的版本在真机完成下节的验收。
+1. The three R2 credentials. The variables with the same names on GitGud are hidden variables whose values can't be read back, so the maintainer needs to create or obtain them in Cloudflare and write them into the `release` environment.
+2. Once the credentials are in place, set the repository variable `SPARKLE_APPCAST_ENABLED` to `true`. Without an appcast, clients with Sparkle enabled report that the update source is unavailable when checking for updates.
+3. Complete the acceptance in the next section on a real machine with the first version carrying the public key.
 
-## 未取得的证据
+## Evidence not obtained
 
-以下各项只有源码阅读或文档依据，须在真机验收：
+The following items only have source reading or documentation as a basis and must be accepted on a real machine:
 
-- **应用管理保护。** ad-hoc 签名、没有 Team ID 的 `Autoupdate` 替换同为 ad-hoc 的 `Peach.app` 时，macOS 13、14、15、26 是否拦截或弹出「想要管理其他应用」的通知：未取得。如果拦截，用户须在「系统设置 > 隐私与安全性 > 应用管理」放行一次，并确认放行能否跨版本保留。
-- **Gatekeeper 与 `gktool scan`。** 未隔离的 ad-hoc 包在 macOS 15 与 26 上替换后能否直接启动，`gktool scan` 对 ad-hoc 包的返回值：未取得。
-- **pyobjc 委托的实际调用。** 默认签名的委托方法被 Sparkle 调用时参数与返回值是否正确编组，`bestValidUpdateInAppcast:forUpdater:` 返回空条目后 Sparkle 的界面表现：未取得。macOS CI 只核对 BOOL 方法的类型声明。
-- **`generate_appcast` 保留旧条目。** 更新目录里只放本版本 DMG 时，旧条目及其中补写的 `peach:migrationHead` 是否原样保留：未取得。旧条目丢失不影响更新，只影响版本历史。
-- **安装位置权限。** 应用不在当前用户可写的位置（例如由另一个管理员拖入「应用程序」）时 Sparkle 的授权流程：未取得。
+- **App Management protection.** When an ad-hoc signed `Autoupdate` without a Team ID replaces a `Peach.app` that's also ad-hoc, whether macOS 13, 14, 15, and 26 block it or show the "wants to manage other apps" notification: not obtained. If it's blocked, the user has to allow it once in **System Settings > Privacy & Security > App Management**, and whether the permission persists across versions needs confirming.
+- **Gatekeeper and `gktool scan`.** Whether an unquarantined ad-hoc package can launch directly after replacement on macOS 15 and 26, and what `gktool scan` returns for ad-hoc packages: not obtained.
+- **Actual calls to the pyobjc delegate.** Whether arguments and return values are marshaled correctly when Sparkle calls delegate methods with default signatures, and how Sparkle's interface behaves after `bestValidUpdateInAppcast:forUpdater:` returns an empty item: not obtained. macOS CI only checks the type declarations of BOOL methods.
+- **`generate_appcast` keeping old items.** When the update directory only contains this version's DMG, whether old items and the `peach:migrationHead` added to them are kept as is: not obtained. Losing old items doesn't affect updates, only version history.
+- **Install location permissions.** Sparkle's authorization flow when the app isn't in a location the current user can write to (for example, dragged into **Applications** by another administrator): not obtained.
 
-## 已拒绝方案
+## Rejected alternatives
 
-- **照搬 Windows：自写 DMG 下载、挂载、替换与重启。** 与「各平台采用最成熟方案」的前提相悖。Sparkle 已经处理了替换时机、原子交换、隔离标记、降级保护和签名校验，自写只会重复这些边界。
-- **先做 Developer ID 签名与公证，再接 Sparkle。** 能消除应用管理与隔离标记两项未知，但需要付费开发者账号与公证流程。它与 Sparkle 不互斥：只要 EdDSA 私钥不变，以后从 ad-hoc 改为 Developer ID 不影响已装客户端，所以不作为前置条件。
-- **在 ubuntu 上用 Python 计算 EdDSA 签名、自己拼 appcast。** 能沿用现有的 Linux 发布作业，但要重新实现官方工具已有的读取包信息与签名，还要为直接导入 `cryptography` 声明新依赖。官方工具只需要一个仅在标签上运行的 macOS 作业，因此选用官方工具，Python 只做 Peach 自己的约束。
-- **两个架构合并成一份 appcast，用 `sparkle:hardwareRequirements` 区分。** 该元素只能要求 arm64，表达不了「只给 x86_64」；分开两份更直接，也与按架构命名的 DMG 一致。
-- **另出 ZIP 作为更新包。** Sparkle 支持 DMG，复用现有 DMG 不增加制品与发布桶占用。增量包需要在 macOS 上用 `BinaryDelta` 生成，体积收益留待以后评估。
-- **开启自动下载、退出时安装。** 下载好的版本在用户退出 Peach 时静默安装，没有确认环节，任务保护与停服务都挤在退出路径上，真机行为也未取得；第一版只做手动确认安装。
+- **Copy Windows: write our own DMG download, mount, replace, and restart.** This contradicts the premise of "each platform uses its most mature solution". Sparkle already handles replacement timing, atomic swaps, the quarantine attribute, downgrade protection, and signature verification, and writing our own would only repeat these boundaries.
+- **Do Developer ID signing and notarization first, then integrate Sparkle.** This would remove the two unknowns of App Management and the quarantine attribute, but needs a paid developer account and the notarization process. It isn't mutually exclusive with Sparkle: as long as the EdDSA private key stays the same, switching from ad-hoc to Developer ID later doesn't affect installed clients, so it isn't a prerequisite.
+- **Compute EdDSA signatures in Python on ubuntu and build the appcast ourselves.** This would reuse the existing Linux release job, but would require reimplementing the package reading and signing the official tools already have, and declaring a new dependency for importing `cryptography` directly. The official tools only need a macOS job that runs on tags, so the official tools were chosen, with Python only handling Peach's own constraints.
+- **Merge both architectures into one appcast and distinguish them with `sparkle:hardwareRequirements`.** That element can only require arm64 and can't express "x86_64 only"; two separate appcasts are more direct and also match the DMGs named by architecture.
+- **Ship a separate ZIP as the update package.** Sparkle supports DMGs, and reusing the existing DMGs doesn't add artifacts or release bucket usage. Delta packages need to be generated with `BinaryDelta` on macOS, and the size benefit is left for later evaluation.
+- **Turn on automatic download and install on quit.** A downloaded version would be installed silently when the user quits Peach, with no confirmation step; task protection and stopping the service would all be squeezed into the quit path, and real-machine behavior was also not obtained. The first version only does manually confirmed installation.
 
-## 后果
+## Consequences
 
-- 启用后，macOS 用户在菜单栏即可完成更新，只在首次安装时执行一次移除隔离标记的命令；设置页仍给出 DMG 下载键，直到页面接入另行交付。
-- 发布流程多一个仅在标签上运行的 macOS 作业和一份长期有效的 feed 地址；R2 凭据要配进 GitHub。
-- EdDSA 私钥成为不可替换的资产。更换要新的 ADR，并接受已装客户端全部手动重装。
-- 应用管理保护的真机结果可能改变上线方式：若 macOS 拦截 ad-hoc 包的自更新，要么在文档中说明放行步骤，要么先完成 Developer ID 签名再启用 Sparkle。
+- Once enabled, macOS users can complete updates from the menu bar and only run the command that removes the quarantine attribute once, at first install; the settings page still offers the DMG download button until the page integration is delivered separately.
+- The release process gains a macOS job that only runs on tags and a feed address that stays valid for the long term; R2 credentials have to be configured in GitHub.
+- The EdDSA private key becomes an irreplaceable asset. Changing it requires a new ADR and accepting that all installed clients reinstall by hand.
+- Real-machine results for the App Management protection may change how it's rolled out: if macOS blocks self-updates of ad-hoc packages, either document the steps to allow it, or complete Developer ID signing before enabling Sparkle.

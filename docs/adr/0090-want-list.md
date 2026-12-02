@@ -1,40 +1,44 @@
-# ADR-0090：「想要」清单单独成表，入库按番号自动对账
+<!-- translated-from: docs/zh-CN/adr/0090-want-list.md sha256:e606d1c2a1e1 -->
 
-- 状态：已采纳
-- 日期：2026-10-01
-- 相关：ADR-0040、ADR-0052、ADR-0083、ADR-0089
+# ADR-0090: The "Wanted" list is its own table and is reconciled by code on import
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0090-want-list.md)
 
-「关注女优」只表达持续知道她的作品，「这部我想要」是另一种意愿（SakuraMedia 把两者分开）。想要的对象
-有三种形状：Feed 番号壳、关注条目、用户手输的库外番号，它们都还不在库里。「寻找更好版本」的
-`asset_quality_goal` 主键含 `asset_id`，只能挂在已入库的作品上，装不下这三种。
+- Status: Accepted
+- Date: 2026-10-01
+- Related: ADR-0040, ADR-0052, ADR-0083, ADR-0089
 
-## 决策
+## Context
 
-**一、`want_item` 单独成表**（迁移 0042）。`code` 存登记时的写法，`code_key` 存
-`normalise_code_key` 的结果，番号键与关注条目各有部分唯一索引；行上快照标题、封面、发行日、厂牌与
-女优。已在库的番号拒绝登记。想要与屏蔽互斥：忽略会撤掉想要，点想要会解除忽略。
+"Following an actress" only expresses wanting to keep track of her videos; "I want this one" is a different intent (SakuraMedia keeps the two apart). Wanted items
+come in three shapes: feed code shells, follow entries, and out-of-library codes the user types in, none of which are in the library yet. The primary key of `asset_quality_goal` for "Find a better version"
+includes `asset_id`, so it can only attach to videos already imported and can't hold these three.
 
-**二、状态只有待找、暂时放弃、已入库三种，未发售按发行日现算。** 发售 90 天内的新片一直算待找，查不到
-也不计数；老片查满 3 次无果标「暂时放弃」，可手动重新查找；发行日缺失按老片算。查找结果由下载模块经
-`wants.record_search` 记入。
+## Decision
 
-**三、入库按番号自动对账，按 ADR-0052 直接落库。** 全量扫描与 `scan.ingest_path` 登记的新文件番号命中
-就标已入库，关注条目保存进账本时也对账；来源 `auto:want-acquired`，批次 `auto:want-acquired@<时刻>`，
-`revert_auto_landing.py` 可整批撤回回到待找。`acquired_asset_id` 不挂外键：扫描连接不开外键约束。
+**1. `want_item` is its own table** (migration 0042). `code` stores the spelling at registration, and `code_key` stores
+the result of `normalise_code_key`; the code key and follow entries each have a partial unique index; rows snapshot the title, cover, release date, label, and
+actresses. Codes already in the library are refused. Want and block are mutually exclusive: ignoring removes the want, and clicking Want lifts the ignore.
 
-**四、清单是关注管理页的「想要」页签**（`/follow-manage?tab=wants`）。想要的两个来源 Feed 与关注都在
-这一页管理；旧壳路由表冻结，不另开页面。加入时取资料任务把封面存一份本地。
+**2. There are only three states, Searching, On hold, and Imported, and Unreleased is computed from the release date.** New releases within 90 days of release always count as Searching, and failed lookups
+aren't counted either; for older videos, after 3 lookups with no result they're marked "On hold" and can be searched again manually; a missing release date counts as an older video. Lookup results are recorded by the download module through
+`wants.record_search`.
 
-## 理由
+**3. Import reconciles by code automatically and lands directly under ADR-0052.** When the code of a new file registered by a full scan or by `scan.ingest_path` matches,
+it's marked Imported, and follow entries are also reconciled when saved to the ledger; the source is `auto:want-acquired` and the batch `auto:want-acquired@<time>`,
+and `revert_auto_landing.py` can withdraw a whole batch back to Searching. `acquired_asset_id` has no foreign key: scan connections don't enable foreign key constraints.
 
-- 三种来源共用一张以番号为键的表，下载、对账与提醒都只认番号。
-- 未发售是时间推出来的，存成状态就得有人按时改它。
+**4. The list is the "Wanted" tab on the Subscriptions page** (`/follow-manage?tab=wants`). Both sources of wants, feeds and follows, are managed on
+this page; the legacy shell route table is frozen, so no separate page is added. On adding, a metadata task saves a local copy of the cover.
 
-## 后果
+## Rationale
 
-- 文件名里解析不出番号、或番号要等补资料后才写进 `asset.code` 的文件，入库时对不上，条目要手动移除。
-- 想要按全局记，不分 profile。
-- 撤销「忽略」只恢复忽略状态，不恢复被撤掉的想要。
-- 书签提醒与外部清单导入不做，理由见 ADR-0092。
+- The three sources share one table keyed by code, so downloading, reconciliation, and reminders all go only by code.
+- Unreleased is derived from time; storing it as a state would mean someone has to change it on schedule.
+
+## Consequences
+
+- Files whose code can't be parsed from the file name, or whose code is only written to `asset.code` after metadata is filled in, don't match on import, and the entry has to be removed manually.
+- Wants are recorded globally, not per profile.
+- Undoing "Ignore" only restores the ignored state, not the want that was removed.
+- Bookmark reminders and importing external lists aren't done; see ADR-0092 for why.

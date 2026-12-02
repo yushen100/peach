@@ -1,21 +1,25 @@
-# ADR-0111：私有上下文与账本导出保存在仓库外
+<!-- translated-from: docs/zh-CN/adr/0111-private-context-and-seed-exports-stay-outside-git.md sha256:b65be70cb781 -->
 
-- 状态：已采纳
-- 日期：2026-10-18
-- 修订：[ADR-0015](0015-agent-context-layering.md)（记录分层：公开项目约定与私有运行上下文分开保存）
-- 修订：[ADR-0073](0073-entity-facts-ship-as-a-seed-pack.md)（种子分发位置）
-- 修订：[ADR-0075](0075-seed-pack-refreshes-its-own-rows-and-lands-after-scans.md)（种子分发位置）
-- 修订：[ADR-0106](0106-seed-correction-history-and-explicit-withdrawals.md)（种子分发位置）
-- 被修订：[ADR-0117](0117-public-entity-seed-distribution.md)（实体事实种子的分发位置；私有上下文、账本与媒体的边界继续适用）
+# ADR-0111: Private context and ledger exports are kept outside the repository
 
-## 决策
+**English** · [简体中文](../zh-CN/adr/0111-private-context-and-seed-exports-stay-outside-git.md)
 
-公开仓库保留通用产品说明、运行方式、契约、来源证据、复用知识和架构取舍。个人交接、待办、运行状态、一次性审计、开发环境坐标、馆藏统计与真实媒体指纹保存在数据根的私有上下文中。公开文档不引用私有记录的具体文件名。
+- Status: Accepted
+- Date: 2026-10-18
+- Revises: [ADR-0015](0015-agent-context-layering.md) (record layering: public project conventions and private runtime context are stored separately)
+- Revises: [ADR-0073](0073-entity-facts-ship-as-a-seed-pack.md) (seed distribution location)
+- Revises: [ADR-0075](0075-seed-pack-refreshes-its-own-rows-and-lands-after-scans.md) (seed distribution location)
+- Revises: [ADR-0106](0106-seed-correction-history-and-explicit-withdrawals.md) (seed distribution location)
+- Revised by: [ADR-0117](0117-public-entity-seed-distribution.md) (distribution location of the entity fact seed; the boundaries for private context, the ledger, and media still apply)
 
-从账本导出的实体组合即使只包含公开字段，也可能反映个人馆藏。实体种子默认保存在 `<数据根>/state/seed/entities.json`，不随代码和发行包分发。导出、校验、显式导入与既有后继逻辑继续使用同一种格式；缺少私有种子包时不派发导入任务。
+## Decision
 
-Git 忽略规则与仓库整洁检查拒收私有记录、数据库、运行产物及个人实体种子。测试使用临时账本与合成样本。已有记录先备份到仓库外，再从当前代码树移除；不改写真实账本或删除媒体。
+The public repository keeps general product descriptions, how to run it, contracts, source evidence, reuse knowledge, and architecture trade-offs. Personal handoffs, to-dos, runtime state, one-off audits, development environment coordinates, collection statistics, and real media fingerprints are kept in the private context in the data root. Public documents don't reference the specific file names of private records.
 
-## 边界
+A combination of entities exported from the ledger may reflect a personal collection even when it only contains public fields. The entity seed is stored by default at `<Peach data directory>/state/seed/entities.json` and isn't distributed with the code or release packages. Export, validation, explicit import, and the existing follow-up logic keep using the same format; when the private seed pack is missing, no import task is dispatched.
 
-当前树删除文件不会抹除历史提交。历史清理涉及提交标识和远端引用重写，应单独确定范围；常规提交与推送不承担历史清理。
+Git ignore rules and the repository hygiene check refuse private records, databases, runtime outputs, and personal entity seeds. Tests use temporary ledgers and synthetic samples. Existing records are first backed up outside the repository and then removed from the current code tree; the real ledger isn't rewritten and media isn't deleted.
+
+## Boundaries
+
+Deleting files from the current tree doesn't erase historical commits. History cleanup involves rewriting commit identifiers and remote references and should be scoped separately; regular commits and pushes don't take on history cleanup.

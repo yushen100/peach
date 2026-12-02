@@ -1,48 +1,52 @@
-# ADR-0047：订阅只从人物页进，订阅源只有 JavDB 演员页一类
+<!-- translated-from: docs/zh-CN/adr/0047-feed-subscriptions-enter-from-the-performer-page.md sha256:418a95cd1a83 -->
 
-- 状态：已采纳
-- 日期：2026-09-23
-- 修订：[ADR-0042](0042-feeds-discover-codes-not-files.md)（收窄「后果」里「能用的只有 sukebei 的原生 RSS 与 JavDB 演员页伪 Feed 两类」，其余各条不变）
-- 被修订：[ADR-0050](0050-settings-modal-holds-values-pages-hold-work.md)（「后果」里订阅源所在的位置，其余各条不变）
-- 被修订：[ADR-0083](0083-feed-subscriptions-by-name-create-performers.md)（放宽决策一「订阅只从人物页的『订阅新作』开关进」；「页面不送地址」与「只有 JavDB 演员页一类」不变）
-- 被修订：[ADR-0135](0135-dmm-actress-catalogue-as-second-feed-source.md)（放宽决策二「订阅源只有 JavDB 演员页一类」：加入 DMM 按女优编号的片单）
+# ADR-0047: Subscriptions start only from the person page, and the only subscription source is JavDB actor pages
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0047-feed-subscriptions-enter-from-the-performer-page.md)
 
-ADR-0042 落地时有两个入口：设置页「订阅源」下面一张表单（来源类型、拉取间隔、订阅地址、名称），
-和人物页资料卡上的「订阅新作」开关。开关按这位的 JavDB 身份现拼演员页地址，页面只送开和关。
+- Status: Accepted
+- Date: 2026-09-23
+- Revises: [ADR-0042](0042-feeds-discover-codes-not-files.md) (narrows "only two kinds are usable: sukebei's native RSS and JavDB actor pages as pseudo-feeds" under "Consequences"; the other points are unchanged)
+- Revised by: [ADR-0050](0050-settings-modal-holds-values-pages-hold-work.md) (where subscription sources live, under "Consequences"; the other points are unchanged)
+- Revised by: [ADR-0083](0083-feed-subscriptions-by-name-create-performers.md) (relaxes decision 1, "subscriptions start only from the 'Subscribe to new releases' switch on the person page"; "the page sends no URL" and "only JavDB actor pages" are unchanged)
+- Revised by: [ADR-0135](0135-dmm-actress-catalogue-as-second-feed-source.md) (relaxes decision 2, "the only subscription source is JavDB actor pages": adds DMM's catalog by actress ID)
 
-用了一天之后的情况是：库里的订阅全部来自人物页的开关，表单一条都没建过。表单唯一多出来的用途
-是手填 sukebei 的 RSS 地址，而那种源不绑定任何人。它发现的新作只能出现在首页，
-人物页那一块看不到。用户看到表单时问的是「这里填写后会发生什么，在哪里更新」，
-说明它在界面上没有自己的位置。
+## Context
 
-## 决策
+When ADR-0042 landed, there were two entry points: a form under "Subscription sources" on the settings page (source type, pull interval, subscription URL, name),
+and the **Subscribe to new releases** switch on the profile card of the person page. The switch builds the actor page URL on the fly from this person's JavDB identity, and the page only sends on and off.
 
-**一、订阅只从人物页的「订阅新作」开关进。** 设置页「订阅源」只列已有的源，
-能开关、移除、立即拉取，不再收地址。`/api/feeds/source` 只认 `follow`、`enabled`、`remove`
-三个动作，页面送来的地址一律不收。
+After a day of use: every subscription in the library came from the person page switch, and not one had been created with the form. The only extra use of the form
+was entering a sukebei RSS URL by hand, and that kind of source isn't bound to any person. The new releases it discovers can only appear on the home page,
+not in that block on the person page. When the user saw the form, the question was "what happens after I fill this in, and where does it update",
+which shows it had no place of its own in the interface.
 
-**二、订阅源只有 JavDB 演员页一类。** RSS/Atom 的解析、`rss` 类型、拉取间隔的上下限与
-设置页的类型下拉一并清退。`feed_source.kind` 列保留：它是解析器的分派键，拉取时认不出的类型
-按解析失败写进那一行的 `last_error`，不拿演员页的解析器硬读。
+## Decision
 
-**三、拉取间隔固定为默认的 6 小时。** 间隔原本只有表单能改，而 JavDB 按出口 IP 计配额，
-一张一天更新几条的演员页没有拉得更密的理由。
+**1. Subscriptions start only from the "Subscribe to new releases" switch on the person page.** "Subscription sources" on the settings page only lists existing sources,
+which can be toggled, removed, and pulled immediately, and no longer accepts URLs. `/api/feeds/source` only recognizes three actions, `follow`, `enabled`, and `remove`,
+and never accepts a URL sent by the page.
 
-## 被否决的方案
+**2. The only subscription source is JavDB actor pages.** RSS/Atom parsing, the `rss` type, the upper and lower limits on the pull interval, and
+the type dropdown on the settings page are all retired. The `feed_source.kind` column stays: it's the parser's dispatch key, and when a pull encounters an unrecognized type,
+it's written into that row's `last_error` as a parse failure, rather than forcing the actor page parser to read it.
 
-**只留地址一栏，类型按地址判断。** 入口少了两个字段，问题还在：手填的源不绑定人物，
-发现的新作在人物页上看不见。要让它有位置，就得再做「这条源属于谁」的选择，
-那又是一个人物页开关已经回答了的问题。
+**3. The pull interval is fixed at the default 6 hours.** The interval could originally only be changed through the form, and JavDB counts quota by exit IP;
+there's no reason to pull more often for an actor page that updates a few times a day.
 
-**保留表单不动。** 四个字段里有三个在唯一的实际用法里用不上，而「任意 HTTPS 地址」
-是这个应用里又一处由页面决定去哪发请求的入口。
+## Rejected alternatives
 
-## 后果
+**Keep only the URL field, and judge the type from the URL.** The entry point loses two fields, but the problem remains: a manually entered source isn't bound to a person,
+and the new releases it discovers can't be seen on the person page. To give it a place, there'd have to be another choice of "who this source belongs to",
+which is a question the person page switch already answers.
 
-- 设置页「订阅源」只剩列表、开关、移除和「立即拉取」。
-- 想盯 sukebei 这类不按人组织的源，需要重新设计「这条源的新作挂在哪」，再新增 ADR。
-  源的取证记录留在 [docs/SOURCING.md](../dev/SCRAPING_INTERNALS.md#订阅源)「番号发现源（Feed）」。
-- 账本里若有 `rss` 类型的旧行，它会在下一轮拉取时报解析失败，在设置页那一行下面看得到，
-  可以直接移除。
+**Leave the form as it is.** Three of its four fields are useless in the only actual use, and "any HTTPS URL"
+is yet another entry point in this application where the page decides where requests go.
+
+## Consequences
+
+- "Subscription sources" on the settings page is left with only the list, the switch, removal, and **Fetch now**.
+- Watching sources not organized by person, like sukebei, would require redesigning "where this source's new releases attach", followed by a new ADR.
+  The evidence records for sources stay in [docs/SOURCING.md](../dev/SCRAPING_INTERNALS.md#feeds), "Code discovery sources (Feed)".
+- If the ledger has old rows of the `rss` type, they'll report a parse failure on the next pull, visible under that row on the settings page,
+  and can be removed directly.

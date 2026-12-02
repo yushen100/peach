@@ -1,19 +1,23 @@
-# ADR-0176 JavDB 本机浏览器登录与后台会话后备
+<!-- translated-from: docs/zh-CN/adr/0176-javdb-attended-login-and-account-fallback.md sha256:3d9cef963100 -->
 
-- 状态：已采纳
-- 日期：2026-11-25
-- 修订：[ADR-0166](0166-javdb-background-reads-are-anonymous.md)（可使用会话的后台入口：本机浏览器登录作为后台会话后备）
-- 关系：沿用账号停用与出口冷却判据
+# ADR-0176: JavDB sign-in in the local browser with a background session fallback
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0176-javdb-attended-login-and-account-fallback.md)
 
-部分搜索结果、作品和演员页需要 JavDB 会话。手动导入的 Cookie 已可供用户主动打开的入口使用，后台任务只能取得公开页面。用户要求这些任务也能读取需登录的页面，并简化登录后保存会话的操作。
+- Status: Accepted
+- Date: 2026-11-25
+- Revises: [ADR-0166](0166-javdb-background-reads-are-anonymous.md) (background entry points that may use the session: signing in through the local browser serves as a background session fallback)
+- Relations: Keeps the account suspension and egress cooldown criteria
 
-## 决策
+## Context
 
-1. 用户从本机 Peach 打开独立浏览器窗口，在 JavDB 官网登录。Peach 确认登录后仅保存此窗口中的 JavDB 会话到来源凭据库。手动粘贴或导入 Cookie 也写入同一位置。
-2. 馆藏补资料、批量刮削、订阅拉取和定时查找先走公开入口。官网明确返回登录墙时，使用已保存的会话向原地址重试一次。此重试仅访问官方主机，重定向也受同样限制。
-3. 账号请求与匿名请求使用各自的连接池。后台账号重试共用 12 秒间隔，计入原任务的网络预算，并遵守来源冷却。服务明确拒绝会话后，当前连接池继续使用匿名查询。
-4. 「检查已保存的登录会话」读取官网个人资料页，连接检查独立展示网站和图片主机的可达性。
+Some search results, video pages, and actress pages need a JavDB session. Manually imported cookies could already be used by entry points the user opens, but background tasks could only fetch public pages. The user asked for these tasks to be able to read pages that require sign-in too, and for saving the session after signing in to be simpler.
 
-已有凭据直接供新入口使用。会话更新后，下次任务使用更新后的凭据。原有结果和候选按现有更新规则处理。
+## Decision
+
+1. The user opens a separate browser window from the local Peach and signs in on the official JavDB site. After Peach confirms the sign-in, it saves only the JavDB session from this window to the source credentials store. Manually pasted or imported cookies are written to the same place.
+2. Collection metadata completion, bulk scraping, subscription fetching, and scheduled lookups go through public entry points first. When the official site clearly returns a sign-in wall, the request to the original URL is retried once with the saved session. This retry only accesses official hosts, and redirects are subject to the same restriction.
+3. Account requests and anonymous requests use separate connection pools. Background account retries share a 12-second interval, count toward the original task's network budget, and respect source cooldown. After the service explicitly refuses the session, the current connection pool continues with anonymous queries.
+4. **Check saved sign-in session** reads the profile page on the official site, and the connection check shows the reachability of the website and the image hosts separately.
+
+Existing credentials are used directly by the new entry points. After the session is updated, the next task uses the updated credentials. Existing results and candidates are handled according to the existing update rules.

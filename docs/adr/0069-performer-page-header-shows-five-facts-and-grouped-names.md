@@ -1,51 +1,55 @@
-# ADR-0069：女优页头展示五项资料，别名按名义分组
+<!-- translated-from: docs/zh-CN/adr/0069-performer-page-header-shows-five-facts-and-grouped-names.md sha256:286eb08610c3 -->
 
-- 状态：已采纳
-- 日期：2026-09-25
-- 沿用：ADR-0067「女优资料落 `performer_profile` 单表」
+# ADR-0069: The actress page header shows five facts, and aliases are grouped by name type
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0069-performer-page-header-shows-five-facts-and-grouped-names.md)
 
-ADR-0067 把 minnano-av 资料表落进了 `performer_profile`，当时写明「界面暂不展示这些资料」。
-女优页头只有名字、别名和外链；生日、身材、出道作、出演期间这些认人用的资料，账本里有了，页上看不到。
+- Status: Accepted
+- Date: 2026-09-25
+- Relations: ADR-0067 "actress profiles land in a single `performer_profile` table"
 
-资料页「別名」一栏的写法带着渠道注记与读音，例如 `橋本真紀（舞ワイフ）`、`篠崎ゆう子 （しのざきゆうこ / …）`。
-页头把别名排成一串，分不出哪些是旧名义、哪些是某个渠道起的名字。
+## Context
 
-## 决策
+ADR-0067 landed the minnano-av profile table in `performer_profile`, stating at the time that "the interface doesn't show these profiles yet".
+The actress page header had only the name, aliases, and external links; the facts used to recognize her, such as birthday, measurements, debut video, and active years, were in the ledger but not visible on the page.
 
-**一、页头只展示五项**：生日与年龄、身材（身高、三围、罩杯）、出道（日期与片名）、生涯（出演年份，页上写「生涯」）、站上的标签。
-它们放在页头右侧的资料表里，宽屏下和身份信息之间隔一道竖线；内容区不到 900px 宽时排到身份信息下面（量的是内容区，侧栏展开时同一个窗口会窄两百多像素）。
-血型、出身地、趣味、博客都在账本里，但不上页头。页头是用来认人的，这五项回答「她是谁、什么体型、
-什么时候出道、还拍不拍」；再多几项，资料表会比身份信息高出一截，头像两侧留空。
-取不到的项服务端不下发，页面也就不画那一格，不写「未取得」。
-站上的标签先查资料专用的 `PROFILE_GENRES`，再落回作品标签的映射（`genre_taxonomy` 加复核页的用户决定），
-换成 Peach 中文标签，同义的并成一个。资料上说的行业是她本人的经历，风俗按种类、其余行业各译各的，不借作品上
-的场景或角色扮演标签；带箭头的风格转变整条保留，一格写了几个的拆开；厂牌与改名移籍这些经历、判为非内容的
-都不出，表里未收录的照原文列。那一格只列前四个，余下的收进「+N」浮层。
+Spellings in the profile page's "別名" field carry channel annotations and readings, for example `橋本真紀（舞ワイフ）` and `篠崎ゆう子 （しのざきゆうこ / …）`.
+The header listed aliases as one string, with no way to tell which were former stage names and which were names given by a particular channel.
 
-**二、别名按名义分组。** 名字下面那一行是读音加前三个名字，其余收进「+N」浮层，分组如下：
-现名（资料页主名）、旧名义（没有注记的别名）、各渠道名义（按人数从多到少）、其它（账本里有、页上没列的写法）。
-注记不另存：`performer_profile.raw_json` 的「別名」原文里就有，读的时候用 `minnano_av.name_entries` 拆。
-页面主名不在资料表里，`minnano_av.profile` 把它记在原文的「名前」下。
+## Decision
 
-- `r18:performer` 的条目是读音与罗马字，不是艺名；`javinizer:planning-alias` 是作品给她起的一次性称呼
-  （ADR-0038 有意登记，检索要用）。两种都不上页头，账本里照留。
-- 规范名是中日文写法时，纯拉丁写法不列，与 `display_aliases` 同一条规则。
-- 读音只出一次，排在最前：优先取资料页上的读音；没有资料时，取别名里纯平假名的那条。
+**1. The header shows only five facts**: birthday and age, measurements (height, three sizes, cup size), debut (date and title), career (active years, labeled "Career" on the page), and the site's tags.
+They sit in a profile table on the right side of the header, separated from the identity information by a vertical rule on wide screens; when the content area is less than 900px wide, they move below the identity information (it measures the content area; with the sidebar expanded, the same window is more than two hundred pixels narrower).
+Blood type, birthplace, hobbies, and blog are all in the ledger but don't go in the header. The header is for recognizing the person, and these five facts answer "who is she, what's her build,
+when did she debut, is she still active"; with more, the profile table would be noticeably taller than the identity information, leaving empty space on both sides of the avatar.
+Facts that couldn't be obtained aren't sent by the server, so the page doesn't draw that cell, and doesn't write "not obtained".
+The site's tags are looked up first in the profile-specific `PROFILE_GENRES`, then fall back to the video tag mapping (`genre_taxonomy` plus the user's decisions on the review page),
+converted to Peach Chinese tags, with synonyms merged into one. Industries mentioned in the profile are her own work history: adult entertainment work is translated by type and other industries each by their own name, without borrowing video
+scene or role-play tags; style changes with an arrow are kept whole, and a cell listing several is split apart; work history such as labels, name changes, and agency moves, and anything judged as non-content,
+is left out, and anything not in the table is listed as the original text. That cell lists only the first four, with the rest in a "+N" popover.
 
-**三、只读，不新增写入方。** 页头的视图在 `performer_header`，只读 `performer_profile` 与 `entity_alias`；
-资料照旧只由补女优资料后继写，撤回照旧走 `revert_auto_landing.py`。
+**2. Aliases are grouped by name type.** The line under the name is the reading plus the first three names, with the rest in a "+N" popover, grouped as follows:
+Current name (the profile page's primary name), Former names (aliases without annotations), names per channel (ordered from most people to fewest), and Other names (spellings in the ledger that the page doesn't list).
+Annotations aren't stored separately: they're already in the original "別名" text in `performer_profile.raw_json`, and are split with `minnano_av.name_entries` when read.
+The page's primary name isn't in the profile table; `minnano_av.profile` records it under "名前" in the raw text.
 
-## 后果
+- Entries from `r18:performer` are readings and romanizations, not stage names; `javinizer:planning-alias` is a one-time name a video gave her
+  (registered deliberately by ADR-0038, needed for lookups). Neither goes in the header, and both stay in the ledger.
+- When the canonical name is written in Chinese or Japanese, purely Latin spellings aren't listed, the same rule as `display_aliases`.
+- The reading appears only once, first: the reading on the profile page is preferred; without a profile, the alias written purely in hiragana is used.
 
-- 迁移 `0036` 应用之前账本里没有这张表，女优页照常打开，页头只是没有资料表，名字行只用账本别名。
-- 补女优资料后继取到一位，她的页头就多出右侧资料表和分组别名；没取到的只有名字行和图标外链。
-- `performer_profile` 只存一段出演期间（`debut_year` 到 `active_until`）。站上写了几段的（`2015年〜2018年、2019年〜`），
-  规整规则只读第一段，页头会显示成已结束；要改得改 `minnano_av.profile`，原文在 `raw_json` 里，可以就地重算。
+**3. Read-only, with no new writers.** The header view lives in `performer_header` and only reads `performer_profile` and `entity_alias`;
+profiles are still written only by the actress profile follow-up, and withdrawals still go through `revert_auto_landing.py`.
 
-## 修订：用户手动添加的别名照列（2026-11-09）
+## Consequences
 
-「纯拉丁写法不列」和名称语言的写法筛选，针对的是采集来源带进来的噪声。用户自己添加的别名（`entity_alias.source = 'user:alias'`）
-是明确的表达，JAV 女优的名字菜单和别名行一律列出：缺对应语言的写法时照原文显示，页头分组没列到的补进「其它」组。
-非 JAV 创作者的页头仍按原规则。来源：社区反馈 peach-mitao/peach-roadmap#36。
+- Before migration `0036` is applied, the ledger doesn't have this table; the actress page opens as usual, the header just has no profile table, and the name line uses only ledger aliases.
+- Once the actress profile follow-up gets a person's profile, her header gains the profile table on the right and grouped aliases; those not fetched have only the name line and icon links.
+- `performer_profile` stores only one span of active years (`debut_year` to `active_until`). For sites that list several spans (`2015年〜2018年、2019年〜`),
+  the normalization rule reads only the first span, so the header shows her as retired; to change this, change `minnano_av.profile`; the raw text is in `raw_json`, so it can be recomputed in place.
+
+## Revision: aliases added manually by the user are always listed (2026-11-09)
+
+"Purely Latin spellings aren't listed" and the spelling filter by name language target noise brought in by fetching sources. Aliases the user added themselves (`entity_alias.source = 'user:alias'`)
+are an explicit statement, so for JAV actresses they're always listed in the name menu and the alias line: when there's no spelling in the matching language, the original text is shown, and any not covered by the header groups are added to the "Other names" group.
+Headers of non-JAV creators still follow the original rules. Source: community feedback peach-mitao/peach-roadmap#36.

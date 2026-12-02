@@ -2,69 +2,73 @@
 kind: reference
 ---
 
-# 新手教程
+<!-- translated-from: docs/zh-CN/dev/ONBOARDING.md sha256:d5a49299cb32 -->
 
-这份文档写给修改教程中心的贡献者：教程的结构、进度怎样跨设备同步、提示版本何时修改、导览的行为规则、定位维护和代码入口。项目术语见[术语表](GLOSSARY.md)。
+# Guided tour
 
-使用者只需知道：教程中心从页面右上角的指南针打开，按需阅读，不要求逐章完成；收起后可以在「设置 → Peach 配置 → 应用与维护 → 运行与存储 → 新手教程」点「重新打开」。完整用法见[官网使用帮助](https://peach.video/help/)。
+**English** · [简体中文](../zh-CN/dev/ONBOARDING.md)
 
-## 结构
+This document is for contributors who change the tutorial center: the tour's structure, how progress syncs across devices, when to change the prompt version, the tour's behavior rules, target maintenance, and code entry points. For project terms, see the [Glossary](GLOSSARY.md).
 
-教程中心集中提供开始使用、界面导览与设置导览。首次设置仍负责初次配置，教程不替代它。
+Users only need to know this: the tutorial center opens from the compass at the top right of the page, you read it as needed, and you don't have to finish every chapter. After it's hidden, you can click "Reopen" at "Preferences → Settings → Maintenance → Runtime and storage → Guided tour". For full usage, see the [official help](https://peach.video/help/).
 
-| 路径 | 入口 | 阅读方式 |
+## Structure
+
+The tutorial center brings together "Get started", "Interface tour", and "Settings tour". First-time setup is still responsible for initial configuration; the tour doesn't replace it.
+
+| Path | Entries | How you read it |
 | --- | --- | --- |
-| 开始使用 | 媒体目录、扫描任务、馆藏 | 直接进入对应页面；更多接入方式按需展开 |
-| 界面导览 | 首页快速导览与四个主题 | 选择章节后直接开始，不经过章节介绍页 |
-| 设置导览 | 常用设置与四个主题 | 在实际设置界面高亮说明，复杂选项在步骤内展开 |
+| Get started | Media directories, scan tasks, collection | Go straight to the corresponding page; more ways to connect expand on demand |
+| Interface tour | Home quick tour and four topics | Choose a chapter and it starts directly, without a chapter intro page |
+| Settings tour | Common settings and four topics | Highlights and explains in the actual settings interface; complex options expand within the step |
 
-- 「找到并播放」包含卡片、列表和文件夹模式。JAV 章节分别指向馆藏、新作、想要、发现和在线目录。「AI 助手」章节说明怎样接入服务、搜索馆藏和复核馆藏工具的结果。
-- 三个标签页共用引导区、图标槽和弹层。主题只负责整理章节；搜索覆盖章节与字段说明。
-- 导览支持继续、上一步、跳过和退出。
+- "Find and play" covers card, list, and folder modes. The JAV chapter points separately to Collection, New releases, Wanted, Discover, and Online catalog. The "AI Assistant" chapter explains how to connect a service, search the collection, and review the results of collection tools.
+- The three tabs share the guide area, icon slot, and popover. Topics only organize chapters; search covers chapters and field descriptions.
+- The tour supports continue, back, skip, and exit.
 
-## 进度与同步
+## Progress and sync
 
-- 邀请、完成状态和章节进度保存在本机[账本](GLOSSARY.md)的 `profile.settings_json.tutorial_progress`，经 `/api/tutorial-progress` 读写，同一实例的局域网设备共用；不读取浏览器里的旧预览进度。
-- 启动、打开教程和页面重新获得焦点时读取服务端状态；进行中的导览不被另一台设备打断。
-- 保存按章节步骤在事务内更新，不提交整份客户端快照。读取或保存失败时明确提示，不用空进度假装同步成功。
+- The invitation, completion state, and chapter progress are saved in `profile.settings_json.tutorial_progress` in the local [ledger](GLOSSARY.md) and read and written through `/api/tutorial-progress`, so devices on the LAN using the same instance share them; old preview progress in the browser isn't read.
+- Server state is read on startup, when the tour opens, and when the page regains focus; a tour in progress isn't interrupted by another device.
+- Saving updates chapter steps inside a transaction instead of submitting a whole client snapshot. When reading or saving fails, the user is told clearly; empty progress never pretends that sync succeeded.
 
-## 提示版本
+## Prompt version
 
-`web_tutorial.CAMPAIGN` 是教程提示的版本，与应用版本号无关。
+`web_tutorial.CAMPAIGN` is the version of the tour prompt and is unrelated to the app version number.
 
-- 只有发布明确需要重新介绍的新教程时才修改；普通升级、只改文案、样式或修复定位都不改。
-- 新的提示版本会在所有实例上恢复邀请和入口（包括已关闭或已完成旧教程的实例），同时保留已读章节。任一设备处理提示后，同一账本的其他设备沿用该状态。
+- Change it only when a release ships a new tour that clearly needs to be reintroduced; ordinary upgrades and changes to copy, styles, or target fixes don't change it.
+- A new prompt version restores the invitation and entry on all instances (including instances that dismissed or finished the old tour), while keeping chapters already read. Once any device handles the prompt, other devices on the same ledger follow that state.
 
-## 行为规则
+## Behavior rules
 
-- **邀请**：首次邀请框选右上角指南针。点击指南针或「打开教程」进入教程中心。点击遮罩、关闭按钮、按 Esc 或选择「稍后再说」只关闭邀请，保留指南针。
-- **结束**：在首次邀请或教程中心选择「结束教程」，结束整套教程并收起所有设备上的指南针；读完 4 步快速导览也收起入口。已读进度保留，未读步骤仍可继续。「重新打开」恢复所有设备上的入口，保留已读进度。
-- **跳过**：「跳过本章」退出整段导览，不前进到下一步，也不计为完成；保留已读进度。
-- **返回**：每章完成、跳过或关闭后，关闭导览打开的设置弹层，恢复开始前的页面并返回教程窗口，保留原标签和搜索条件。从偏好设置里开始时返回其背景页面；直接打开设置地址时返回首页。
-- **完成**：章节的全部步骤已读才计为完成，目标缺失的步骤不计入。已完成章节显示勾选与「已完成」，引导区按钮改为次要样式的「再看一遍」；重看不清除已读进度。
-- **播放相关步骤**：详情、评分、播放和字幕步骤用馆藏中的真实视频打开详情。导览期间只展示播放器控件，不请求主视频流、不自动播放、不记录观看，也不修改保存的播放偏好。完成或退出时关闭详情，不保留播放小窗。已有小窗在播放时先提示关闭，避免替换正在观看的内容。
-- **打开方式**：步骤中的「打开方式」显示平时进入该功能的点击路径。名称复用页面和设置定义；入口层级、隐藏入口的恢复方式与手机侧栏提示由教程维护，自动换页不代替这些说明。
+- **Invitation**: the first invitation frames the compass at the top right. Clicking the compass or "Open tour" enters the tutorial center. Clicking the backdrop, the close button, pressing Esc, or choosing "Not now" only closes the invitation and keeps the compass.
+- **Finishing**: choosing "Finish tour" in the first invitation or the tutorial center ends the whole tour and hides the compass on all devices; reading through the 4-step quick tour also hides the entry. Read progress is kept, and unread steps can still be continued. "Reopen" restores the entry on all devices and keeps read progress.
+- **Skipping**: "Skip chapter" exits the whole tour segment without moving to the next step and doesn't count as completion; read progress is kept.
+- **Returning**: after each chapter is completed, skipped, or closed, the settings overlay opened by the tour closes, the page from before the start is restored, and you return to the tour window, keeping the original tab and search terms. When started from preferences, it returns to their background page; when the settings address was opened directly, it returns to the home page.
+- **Completion**: a chapter counts as completed only when all of its steps have been read; steps whose targets are missing don't count. Completed chapters show a check and "Completed", and the guide area button changes to "Replay" in the secondary style; replaying doesn't clear read progress.
+- **Playback-related steps**: the details, rating, playback, and subtitle steps open details with a real video from the collection. During the tour, only the player controls are shown: the main video stream isn't requested, nothing auto-plays, no viewing is recorded, and saved playback preferences aren't changed. On completion or exit, the details close and no mini player is left. If a mini player is already playing, the tour first asks you to close it, to avoid replacing what you're watching.
+- **How to get there**: "How to get there" in a step shows the click path you normally use to reach the feature. Names reuse the page and settings definitions; entry hierarchy, how to restore hidden entries, and the mobile sidebar hint are maintained by the tour, and automatic page changes don't replace these explanations.
 
-## 定位与维护
+## Targets and maintenance
 
-- 偏好设置复用控件 ID，配置组件使用 `data-guide-target` 稳定标记。移动组件或改显示文案时保留其标记。
-- 设置路由从应用的设置定义生成。新增、删除功能或改变语义时仍需同步教程内容，不能从屏幕位置推断功能含义。
-- 高亮尺寸与说明位置来自实际 DOM，复用 [Driver.js 的定位与 refresh API](https://driverjs.com/docs/api)。活动步骤在布局、滚动、视口或目标节点变化后重新定位；手机布局优先选择当前可见的入口。
-- 目标尚未加载时限时等待。无内容、受权限限制或目标已移除时显示缺失说明，允许跳过，不把别的控件当作目标。
-- 退出或切换步骤时清理旧定位。设置提交、播放、下载和删除仍由对应页面执行，教程不代替用户操作。
+- Preferences reuse control IDs, and configuration components use stable `data-guide-target` markers. Keep the markers when you move components or change displayed copy.
+- Settings routes are generated from the app's settings definitions. When you add or remove features or change their meaning, still update the tour content; don't infer a feature's meaning from its position on screen.
+- Highlight size and description placement come from the actual DOM, reusing [Driver.js positioning and refresh API](https://driverjs.com/docs/api). The active step repositions after changes in layout, scrolling, viewport, or target nodes; mobile layouts prefer the entry that is currently visible.
+- When a target hasn't loaded yet, wait for a limited time. When there is no content, permission is restricted, or the target has been removed, show a missing-target explanation and allow skipping; don't treat another control as the target.
+- Clean up old positioning when exiting or switching steps. Submitting settings, playback, downloads, and deletion are still performed by the corresponding pages; the tour doesn't act on the user's behalf.
 
-## 助手的「使用说明」
+## The assistant's "Help"
 
-AI 助手顶部的「使用说明」可以直接查常见问题，也可以输入问题。Peach 优先查当前版本的公开文档，需要补查官网时才把当前问题发给 Cloudflare 搜索。配置了 AI 服务时，选定模型结合公开资料和相关的上一轮帮助问答生成回复；未配置时显示应用自带的排查步骤和检索到的原文。
+"Help" at the top of the AI Assistant lets you look up common questions directly or type a question. Peach first searches the public docs for the current version, and sends the current question to Cloudflare search only when it needs to check the official site as well. When an AI service is configured, the selected model generates a reply from the public material and the related previous round of help Q&A; when none is configured, it shows the app's built-in troubleshooting steps and the retrieved original text.
 
-## 代码入口
+## Code entry points
 
-- `frontend/src/onboarding/guide-catalog.ts`：章节、目标和说明。配置页各分区不挂导览说明，字段说明写在设置行里。
-- `frontend/src/onboarding/guide-entry.ts`：步骤的「打开方式」路径与提示。
-- `frontend/src/onboarding/guide-state.ts`：邀请和阅读进度，不改安装完成状态。
-- `frontend/src/onboarding/guide-driver.ts`：路由切换、目标查找、几何跟踪与 Driver.js 适配。
-- `frontend/src/react/onboarding/`：教程中心、目录、引导区、步骤说明和偏好设置的章节入口。
-- `src/peach/web_tutorial.py`：服务端进度读写与 `CAMPAIGN`。
-- 测试：`tests/test_web_tutorial.py`、`tests/test_onboarding.py`。
+- `frontend/src/onboarding/guide-catalog.ts`: chapters, targets, and descriptions. Configuration page sections don't attach tour descriptions; field descriptions are written in settings rows.
+- `frontend/src/onboarding/guide-entry.ts`: the "How to get there" path and hints for steps.
+- `frontend/src/onboarding/guide-state.ts`: invitation and reading progress; doesn't change the installation completion state.
+- `frontend/src/onboarding/guide-driver.ts`: route switching, target lookup, geometry tracking, and the Driver.js adapter.
+- `frontend/src/react/onboarding/`: the tutorial center, directory, guide area, step descriptions, and chapter entries in preferences.
+- `src/peach/web_tutorial.py`: server-side progress reads and writes, and `CAMPAIGN`.
+- Tests: `tests/test_web_tutorial.py`, `tests/test_onboarding.py`.
 
-界面预览与确认遵守[界面验收预览](UI_PREVIEW.md)。
+Interface preview and confirmation follow [Interface acceptance preview](UI_PREVIEW.md).

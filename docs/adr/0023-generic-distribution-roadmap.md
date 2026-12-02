@@ -1,97 +1,86 @@
-# ADR-0023：开源为通用自托管单人媒体应用的路线
+<!-- translated-from: docs/zh-CN/adr/0023-generic-distribution-roadmap.md sha256:cb5b0d30815b -->
 
-- 状态：已采纳
-- 日期：2026-09-02
-- 备注：路线；各阶段实施仍需按 `peach-ledger-write` 单独授权
-- 关系：延续 ADR-0017（双主机本地运行）与 ADR-0004（网络边界）；把它们从「用户的两台机器」推广为「任意用户的一到两台机器」。
+# ADR-0023: Roadmap to open-source Peach as a general self-hosted single-user media app
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0023-generic-distribution-roadmap.md)
 
-Peach 要发布到 GitHub 供所有人维护与使用。使用形态不变：每个部署仍是单人、本地优先、ledger 是唯一真相源。但代码和文档里嵌着只对当前用户成立的事实：
+- Status: Accepted
+- Date: 2026-09-02
+- Notes: A roadmap; implementing each phase still needs separate authorization under `peach-ledger-write`
+- Relations: Continues ADR-0017 (dual-host local runtime) and ADR-0004 (network boundaries); generalizes them from "the user's two machines" to "any user's one or two machines".
 
-- `src/peach/config.py` 用 `Path.home()/Desktop/peach`、`Desktop/<用户目录>/peach`、写者主机的 mDNS 名、SMB 账号名等字面量给默认值；代理与局域网 IP 散在 HANDOFF、STATUS 与技能文件里。
-- ledger 路径固定写成 Windows 盘符形状（`R:\Media\...`、`A:\`、`B:\`），由 `peach.platform` 在读取时翻译成本机挂载点；盘符含义只在文档里说明。
-- Windows 写者 / macOS 读者的单写者复制（SMB 共享、mDNS 名、钥匙串账号）默认开启、无法绕开，而多数用户只有一台机器。
-- [运行与配置](../deploy/OPERATIONS.md)、[开发约定](../../AGENTS.md) 与多份技能文件记录了个人运行态、真实 IP、备份文件名与磁盘布局。
+## Context
 
-不属于本 ADR 的事：多用户与账号系统、云托管、第三方登录。它们改变产品形态，另立 ADR。
+Peach is going to be published on GitHub for everyone to maintain and use. The form of use doesn't change: each deployment is still single-user and local-first, and the ledger is the single source of truth. But the code and documentation have facts embedded in them that only hold for the current user:
 
-## 决策
+- `src/peach/config.py` uses literals such as `Path.home()/Desktop/peach`, `Desktop/<user directory>/peach`, the writer host's mDNS name, and the SMB account name as default values; proxies and LAN IPs are scattered across HANDOFF, STATUS, and skill files.
+- Ledger paths are fixed in the shape of Windows drive letters (`R:\Media\...`, `A:\`, `B:\`), which `peach.platform` translates into local mount points when reading; what each drive letter means is only explained in documentation.
+- Single-writer replication between the Windows writer and the macOS reader (SMB share, mDNS names, keychain accounts) is on by default and can't be bypassed, while most users have only one machine.
+- [Operations and configuration](../deploy/OPERATIONS.md), [development conventions](../../AGENTS.md), and several skill files record personal runtime state, real IPs, backup file names, and disk layout.
 
-分四个阶段推进，每个阶段独立可验收；未完成前一阶段不进入下一阶段的真实写入。
+Out of scope for this ADR: multiple users and account systems, cloud hosting, and third-party sign-in. They change the form of the product and get their own ADRs.
 
-1. **配置层与首次运行**
-   - 新增 `peach-data/config.toml`（或同等设置文件）承载数据根、媒体根、监听地址、代理、复制开关；环境变量继续作为覆盖，`config.py` 只保留读取与校验逻辑，不再含个人路径与主机名。
-   - 新增 `peach init` 子命令：创建数据目录、跑迁移、生成设置文件与自签 CA，并输出下一步。
-   - 不带参数的 `peach init` 在终端里问答（数据根、一个本地媒体目录、监听范围、端口、局域网名字），写出只声明 `local` 的设置文件并可选地首次扫描；问答逻辑在 `peach.onboarding`，托盘设置页复用（2026-09-04 落地）。
-   - 「未配置」是明确状态：服务能启动并在页面提示去设置，而不是因缺目录崩掉。
+## Decision
 
-2. **来源挂载点取代盘符**
-   - ledger 中的路径形状不动（迁移成本与风险最高，且现有翻译层可用），但每个盘符前缀在设置文件里声明为「挂载点 ID → 本机路径」的映射，`peach.platform` 按映射翻译。
-   - 新导入的资产用挂载点 ID 前缀写入；现有行的重写是一次真实迁移，需备份与前后计数，单独授权。
+Proceed in four phases, each independently acceptable; real writes for the next phase don't start until the previous phase is complete.
 
-3. **复制功能可关闭**
-   - 单写者复制（ADR-0017/0020）改为设置项 `replication.enabled`，默认关闭；关闭时不启动同步线程、不探测 SMB、不发布 mDNS。
-   - 托盘与 macOS 端的挂载逻辑只在开启时装配。
+1. **Configuration layer and first run**
+   - Add `peach-data/config.toml` (or an equivalent settings file) to hold the data root, media roots, listen address, proxy, and replication switch; environment variables continue to work as overrides, and `config.py` keeps only reading and validation logic, with no more personal paths or host names.
+   - Add a `peach init` subcommand: create the data directory, run migrations, generate the settings file and a self-signed CA, and print the next steps.
+   - `peach init` without arguments asks questions in the terminal (data root, one local media directory, listen scope, port, LAN name), writes a settings file that only declares `local`, and optionally runs a first scan; the question logic lives in `peach.onboarding` and is reused by the tray settings page (landed 2026-09-04).
+   - "Not configured" is an explicit state: the service can start and prompt on the page to go set things up, instead of crashing because a directory is missing.
 
-4. **发布准备**
-   - 清扫文档与技能中的个人信息：IP、主机名、账号名、磁盘序列、备份文件名、个人目录。`tests/test_repo_hygiene.py` 增加对已知个人字面量的拒绝门槛。
-   - 增加 `LICENSE`（AGPL-3.0-or-later，2026-09-04 定稿）、`CONTRIBUTING.md`（指向 AGENTS.md 与测试入口）、`SECURITY.md`（凭据存储与网络暴露说明）。
-   - README 改为面向陌生用户：是什么、怎么装、怎么跑、怎么贡献；个人运行态从 STATUS 移出仓库。
-   - 第三方依赖许可证核对：FFmpeg 构建、Video.js、前端依赖（ADR-0022）。
+2. **Source mount points replace drive letters**
+   - The shape of paths in the ledger doesn't change (migrating it has the highest cost and risk, and the existing translation layer works), but each drive letter prefix is declared in the settings file as a "mount point ID → local path" mapping, and `peach.platform` translates according to the mapping.
+   - Newly imported assets are written with a mount point ID prefix; rewriting existing rows is a real migration that needs a backup and before/after counts, with separate authorization.
 
-## 勘误（2026-09-03，实施第 2、3 阶段时核对）
+3. **Replication can be turned off**
+   - Single-writer replication (ADR-0017/0020) becomes the setting `replication.enabled`, off by default; when off, the sync thread isn't started, SMB isn't probed, and mDNS isn't published.
+   - The mount logic in the tray and on macOS is only wired up when it's on.
 
-原文第 2 阶段写的「每个盘符前缀声明为挂载点 ID」和「现有行的重写是一次真实迁移」都不成立，
-因为它把两件事看混了。核对账本后的事实与实际做法：
+4. **Release preparation**
+   - Sweep personal information out of the documentation and skills: IPs, host names, account names, disk serial numbers, backup file names, and personal directories. `tests/test_repo_hygiene.py` adds a gate that rejects known personal literals.
+   - Add `LICENSE` (AGPL-3.0-or-later, finalized 2026-09-04), `CONTRIBUTING.md` (pointing to AGENTS.md and the test entry point), and `SECURITY.md` (credential storage and network exposure).
+   - The README is rewritten for strangers: what it is, how to install it, how to run it, and how to contribute; personal runtime state moves out of the repository from STATUS.
+   - Check third-party dependency licenses: the FFmpeg build, Video.js, and frontend dependencies (ADR-0022).
 
-- `asset.location` **本来就是**挂载点 ID：`local`、`115`、`pikpak`、`online` 四个值，
-  不是盘符。盘符只出现在 `asset.path` 里，而那是 AGENTS.md 的不变量（账本一律 Windows 形态），
-  本来就不该动。**第 2 阶段因此不重写任何账本行，也没有对应迁移**；ADR-0025 不存在。
-- 第 2 阶段真正做的是把「本机挂载点」这一层从盘符改成 location ID：
-  设置文件用 `[media.mounts] <location-id> = <本机路径>` 取代第 1 阶段的
-  `[media] <盘符> = <本机路径>`，`[media.locations]` 继续声明每个 ID 的账本口径根
-  （`local = 'R:\media'`、`115 = 'B:/'`、`pikpak = 'A:/'`）。`peach.platform` 按
-  「声明根前缀 → 本机挂载点」翻译，不再按盘符字母。挂载点的语义是**声明根在本机的落点**，
-  所以 `R:\media\x` 在 macOS 上等于 `<mounts.local>/x`。
-- Windows 上盘符本身就是挂载点，`translate_ledger_path` 原样返回，`[media.mounts]` 整表可空。
-- 第 2 阶段同时补上了写入侧的一致性门槛：`peach scan <location> <root>` 现在拒绝
-  与 `[media.locations]` 声明根不一致的组合，新导入的行不可能再落到别的来源名下。
-- 诊断用的 `PEACH_DRIVE_MAP` 键空间是盘符，与新方案不兼容，已删除；替代品是同样语法、
-  按 ID 键的 `PEACH_MEDIA_MOUNTS`（`local=/mnt/res,115=/mnt/115`）。
+## Errata (2026-09-03, checked while implementing phases 2 and 3)
 
-第 3 阶段有一处与原文不同，是刻意的：
+What the original text of phase 2 said, "each drive letter prefix is declared as a mount point ID" and "rewriting existing rows is a real migration", doesn't hold, because it confused two things. The facts after checking the ledger, and what was actually done:
 
-- **mDNS 发布不随 `replication.enabled` 一起关**。原文把「不发布 mDNS」列进了关闭清单，
-  但 mDNS 是这台机器自己的局域网入口（ADR-0009），和单写者复制没有关系：单机用户正是
-  靠 `peach.local` 从手机访问自己的库，跟着复制开关一起关掉等于把通用化最想服务的那类
-  用户的访问入口砍了。mDNS 继续由它自己的判据决定：`--no-mdns` 与「只绑回环就不发布」。
-  关闭复制时不装配的是 ledger 同步观察器、SMB 探测与挂载、托盘的两个 Ledger 菜单项，
-  以及追更凭据往共享副本写的那一份。
+- `asset.location` **already is** a mount point ID: it has four values, `local`, `115`, `pikpak`, and `online`, not drive letters. Drive letters only appear in `asset.path`, and that's an invariant in AGENTS.md (the ledger always uses Windows form), which was never supposed to change. **So phase 2 rewrites no ledger rows and has no corresponding migration**; ADR-0025 doesn't exist.
+- What phase 2 actually does is change the "local mount point" layer from drive letters to location IDs: the settings file uses `[media.mounts] <location-id> = <local path>` instead of phase 1's `[media] <drive letter> = <local path>`, and `[media.locations]` continues to declare each ID's root as written in the ledger (`local = 'R:\media'`, `115 = 'B:/'`, `pikpak = 'A:/'`). `peach.platform` translates by "declared root prefix → local mount point", no longer by drive letter. A mount point means **where the declared root lands on this machine**, so `R:\media\x` on macOS equals `<mounts.local>/x`.
+- On Windows, drive letters are themselves mount points, `translate_ledger_path` returns paths unchanged, and the whole `[media.mounts]` table can be empty.
+- Phase 2 also adds a consistency gate on the write side: `peach scan <location> <root>` now rejects combinations that don't match the root declared in `[media.locations]`, so newly imported rows can't land under another source's name.
+- The diagnostic `PEACH_DRIVE_MAP` was keyed by drive letter, which is incompatible with the new scheme, and has been deleted; its replacement is `PEACH_MEDIA_MOUNTS`, with the same syntax but keyed by ID (`local=/mnt/res,115=/mnt/115`).
 
-## 边界与不变量
+Phase 3 differs from the original text in one place, deliberately:
 
-- ledger 仍是唯一真相源；AI 与刮削结果仍是候选，不因通用化放宽。
-- 单进程 FastAPI 模块化单体不变；不引入 PostgreSQL、微服务或多账号。
-- Windows 与 macOS 都是一等运行平台；Linux 不在支持范围，未测试（2026-09-04 决定）。
-- 任何阶段都不允许把当前用户的数据形状写死为默认值；默认值必须对一个全新用户成立。
+- **mDNS publishing isn't turned off along with `replication.enabled`**. The original text put "don't publish mDNS" on the list of things turned off, but mDNS is this machine's own LAN entry point (ADR-0009) and has nothing to do with single-writer replication: single-machine users rely on exactly `peach.local` to reach their library from a phone, so turning it off with the replication switch would cut off the entry point for the very users generalization most wants to serve. mDNS is still decided by its own criteria: `--no-mdns`, and "don't publish when bound only to loopback". What isn't wired up when replication is off is the ledger sync observer, SMB probing and mounting, the tray's two Ledger menu items, and the copy of follow credentials written to the shared copy.
 
-## 后果
+## Boundaries and invariants
 
-- 短期新增一层设置文件读取与校验代码，换来删除 `config.py` 中所有个人字面量。
-- 现有部署的配置导入使用 `peach init --from-existing`；通用运行方式见 OPERATIONS。
-- 阶段 2 的真实迁移与阶段 3 的默认关闭会改变当前用户的运行方式，实施前必须在同一轮拿到明确授权并保留回退路径。
+- The ledger is still the single source of truth; AI and scraping results are still candidates, and generalization doesn't relax this.
+- The single-process FastAPI modular monolith is unchanged; no PostgreSQL, microservices, or multiple accounts are introduced.
+- Windows and macOS are both first-class platforms; Linux isn't supported and isn't tested (decided 2026-09-04).
+- No phase may hard-code the current user's data shape as defaults; defaults must hold for a brand-new user.
 
-## 第 4 阶段实施记录（2026-09-04）
+## Consequences
 
-本节是交接面：任何智能体接手开源发布，只读本节加 [公开路线图](https://github.com/orgs/peach-mitao/projects/7) 即可，不需要对话记录。
+- In the short term, a layer of settings file reading and validation code is added, in exchange for deleting all personal literals from `config.py`.
+- Existing deployments import their configuration with `peach init --from-existing`; for the general way of running Peach, see OPERATIONS.
+- Phase 2's real migration and phase 3's off-by-default would change how the current user runs Peach; before implementing them, explicit authorization must be obtained in the same round and a rollback path kept.
 
-### 用户已定的决定
+## Phase 4 implementation record (2026-09-04)
 
-- 许可证 **AGPL-3.0-or-later**。`LICENSE` 全文、`pyproject.toml` 的 `license`、README 双语「许可证」节与本 ADR 四处一致，`tests/test_repo_hygiene.py::ReleaseFilesTests` 钉住前两处。
-- **Git 历史不重写**。历史提交里保留局域网 IP、本机用户名、主机名与共享账号名，用户接受这一代价；当前树由 `MachineCoordinateTests` 全树门槛保证不含个人坐标，例子一律用 RFC 5737 地址与中性主机名。
-- 接受 issue 与 PR，大改动先开 issue 讨论；模板在 `.github/`，规则在 `CONTRIBUTING.md`。
-- `AGENTS.md`、`CLAUDE.md` 与 `.claude/skills/` 随仓库公开，术语表的「我 / 用户」指任何部署者。
-- 平台与解释器范围以 `pyproject.toml`、测试工作流及后续平台 ADR 为准。
-- 仓库定位直说成人内容个人馆藏；README、文档与网站截图一律用 SFW 演示数据。
-- 制品与安装验收以发布工作流及 `docs/deploy/INSTALL_WINDOWS.md` 为准。
+This section is the handoff surface: any agent taking over the open-source release only needs to read this section plus the [public roadmap](https://github.com/orgs/peach-mitao/projects/7), with no conversation history needed.
+
+### Decisions the user has made
+
+- The license is **AGPL-3.0-or-later**. The full text of `LICENSE`, `license` in `pyproject.toml`, the "License" section of both language versions of the README, and this ADR are consistent in all four places, and `tests/test_repo_hygiene.py::ReleaseFilesTests` pins the first two.
+- **Git history isn't rewritten.** Historical commits keep LAN IPs, the local user name, host names, and the shared account name, and the user accepts this cost; the whole-tree gate `MachineCoordinateTests` ensures the current tree contains no personal coordinates, and examples always use RFC 5737 addresses and neutral host names.
+- Issues and PRs are accepted, and large changes start with an issue for discussion; the templates are in `.github/`, and the rules are in `CONTRIBUTING.md`.
+- `AGENTS.md`, `CLAUDE.md`, and `.claude/skills/` are public along with the repository, and "I / the user" in the terminology refers to any deployer.
+- The platform and interpreter scope follows `pyproject.toml`, the test workflow, and later platform ADRs.
+- The repository states plainly that it's a personal library of adult content; screenshots in the README, documentation, and website always use SFW demo data.
+- Artifacts and installation acceptance follow the release workflow and `docs/deploy/INSTALL_WINDOWS.md`.

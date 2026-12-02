@@ -1,30 +1,34 @@
-# ADR-0142：配置页更换访问口令与分发本机 CA
+<!-- translated-from: docs/zh-CN/adr/0142-web-token-rotation-and-ca-distribution.md sha256:b8be5415a7fe -->
 
-- 状态：已采纳
-- 日期：2026-11-04
-- 相关：ADR-0004、ADR-0137
+# ADR-0142: Change the access token and distribute the local CA from the configuration page
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0142-web-token-rotation-and-ca-distribution.md)
 
-访问口令（`secrets/auth-token`）只能用 `peach token --rotate` 更换，正在运行的服务还要重启才会读到新口令。让手机等设备信任本机 HTTPS 证书，要手动把 `peach-local-ca.crt` 拷到设备上，再用 `openssl` 核对指纹。两件事都要进终端或手动拷文件。
+- Status: Accepted
+- Date: 2026-11-04
+- Related: ADR-0004, ADR-0137
 
-口令和访问密码是两套凭据。设了访问密码的部署，浏览器会话用 `access.json` 里的密钥签名，和口令无关；没有 `access.json` 的老部署，登录页认的就是口令，会话签名密钥也是口令。
+## Context
 
-手机第一次装证书时，既没有登录，也还不信任这张证书。
+The access token (`secrets/auth-token`) could only be changed with `peach token --rotate`, and a running service had to be restarted to pick up the new token. To make a phone or other device trust the local HTTPS certificate, you had to copy `peach-local-ca.crt` to the device by hand and check the fingerprint with `openssl`. Both required a terminal or copying files by hand.
 
-## 决策
+The access token and the access password are two separate credentials. In a deployment with an access password, browser sessions are signed with the key in `access.json`, which has nothing to do with the token; in old deployments without `access.json`, the sign-in page accepts the token, and the session signing key is also the token.
 
-1. **当场生效**：`POST /api/configuration/access/token/rotate` 原子替换口令文件，并把进程里的运行设置换成新口令，复核镜像发出的口令一并更新，不用重启。命令行 `peach token --rotate` 在别的进程里执行，仍要重启服务。
-2. **只换文件里的口令**：服务启动时记下口令来自哪里。口令由 `--token` 或 `PEACH_TOKEN` 覆盖时返回 409；换了文件，下次启动照样用覆盖值，页面上换了也不算数。这次启动没有口令时同样返回 409。
-3. **按访问方式登出**：设了访问密码时不动任何浏览器会话和设备记录。老部署的口令就是会话签名密钥，换口令后其他浏览器全部退出，设备记录清空，本机在同一个响应里补签新会话，不会把操作者自己登出。两种情况下，脚本、API 调用和 `?t=` 链接都立即失效。开着双机复制或复核镜像时，页面提示另一台要换成同一份口令文件。
-4. **新口令只显示这一次**：沿用凭据不回显的做法，配置读取只返回能不能换、为什么不能换，不返回口令。更换的那个响应带回新口令（`Cache-Control: no-store`），页面显示到离开本页为止。这是界面上的约定，不是一次性密钥：本机终端的 `peach token` 仍能查看口令。
-5. **证书只发公开部分**：下载路由不接受文件名参数，只读 `secrets/tls/peach-local-ca.crt`，经 `cryptography` 解析后重新编码为 PEM，文件里拼进了私钥也不会发出去。SHA-256 指纹按 `openssl x509 -fingerprint -sha256` 的格式给出。没有 HTTPS 服务或没有 CA 时，整块不显示。
-6. **手机扫码不用先登录**：二维码里的地址带一个进程内密钥签发的签名，10 分钟有效，只能换到这张公开证书；服务重启后旧二维码作废。要求先登录的话，手机就得在还不受信任的连接上输入密码，而装证书正是为了防这种情况。不带签名的下载照常要求登录。指纹和二维码只在本机管理权限下给出。
-7. **二维码复用已锁定的 `qrcode==8.2`**：它原是 `p115client` 的传递依赖，现在改为直接依赖。只取模块矩阵，由页面画成 SVG，不经过 Pillow。
+When a phone installs the certificate for the first time, it is neither signed in nor trusts the certificate yet.
 
-## 代价
+## Decision
 
-- 页面开着时每 9 分钟重取一次签名，二维码在扫码时总是有效的。
-- 老部署换口令后，其他设备要用新口令重新登录。
-- 口令被启动参数覆盖的部署，仍然要在启动配置里换口令。
-- Android 浏览器常常解析不了 `.local` 名字。这时在运行 Peach 的电脑上改用局域网 IP 打开配置页，二维码会跟着换成 IP 地址。
+1. **Takes effect immediately**: `POST /api/configuration/access/token/rotate` atomically replaces the token file and switches the runtime settings in the process to the new token, also updating the token sent by the review mirror, with no restart. The command-line `peach token --rotate` runs in a different process and still requires restarting the service.
+2. **Only the token in the file is changed**: at startup, the service records where the token came from. When the token is overridden by `--token` or `PEACH_TOKEN`, it returns 409; changing the file would make no difference, since the next startup still uses the override, so a change on the page wouldn't count. It also returns 409 when this startup has no token.
+3. **Sign-out depends on the access method**: with an access password set, no browser sessions or device records are touched. In old deployments, the token is the session signing key, so after changing it all other browsers are signed out and device records are cleared, while this machine gets a newly signed session in the same response, so the operator isn't signed out. In both cases, scripts, API calls, and `?t=` links stop working immediately. When two-computer replication or the review mirror is on, the page reminds you to give the other computer the same token file.
+4. **The new token is shown only this once**: following the practice of never echoing credentials, reading the configuration only returns whether the token can be changed and why not, never the token itself. The response to the change carries the new token (`Cache-Control: no-store`), and the page shows it until you leave the page. This is an interface convention, not a one-time secret: `peach token` in a local terminal can still show the token.
+5. **Only the public part of the certificate is served**: the download route takes no file name parameter, only reads `secrets/tls/peach-local-ca.crt`, parses it with `cryptography`, and re-encodes it as PEM, so even if a private key were concatenated into the file, it wouldn't be sent. The SHA-256 fingerprint is given in the format of `openssl x509 -fingerprint -sha256`. When there is no HTTPS service or no CA, the whole block is hidden.
+6. **Scanning with a phone doesn't require signing in first**: the address in the QR code carries a signature issued with an in-process key, valid for 10 minutes, which can only be exchanged for this public certificate; old QR codes become invalid after the service restarts. Requiring sign-in first would mean entering a password on a connection the phone doesn't trust yet, which is exactly what installing the certificate is meant to prevent. Downloads without a signature still require sign-in as usual. The fingerprint and QR code are only provided with local administrator access.
+7. **The QR code reuses the pinned `qrcode==8.2`**: it was originally a transitive dependency of `p115client` and is now a direct dependency. Only the module matrix is taken and drawn as SVG by the page, without going through Pillow.
+
+## Costs
+
+- While the page is open, the signature is refetched every 9 minutes, so the QR code is always valid when scanned.
+- In old deployments, after the token is changed, other devices have to sign in again with the new token.
+- Deployments whose token is overridden by startup arguments still have to change the token in the startup configuration.
+- Android browsers often can't resolve `.local` names. In that case, open the configuration page on the computer running Peach using its LAN IP, and the QR code switches to the IP address.

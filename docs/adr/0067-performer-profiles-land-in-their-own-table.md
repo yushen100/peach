@@ -1,64 +1,68 @@
-# ADR-0067：女优资料落 `performer_profile` 单表，avwikidb 只作编号与交叉核对
+<!-- translated-from: docs/zh-CN/adr/0067-performer-profiles-land-in-their-own-table.md sha256:f987288b9693 -->
 
-- 状态：已采纳
-- 日期：2026-09-25
-- 被修订：[ADR-0074](0074-offsite-single-works-vouch-for-a-cover-face.md)（第六条「两站的图都不作头像」的适用范围）
+# ADR-0067: Actress profiles land in a single `performer_profile` table, and avwikidb is only used for IDs and cross-checks
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0067-performer-profiles-land-in-their-own-table.md)
 
-minnano-av 的女优资料页是一张表：別名、生年月日、サイズ、血液型、出身地、所属事務所、
-趣味・特技、AV出演期間、デビュー作品、ブログ、公式サイト、タグ。账本只用到其中两格：
-別名进 `entity_alias`（ADR-0055），事务所进 `entity.metadata_json.agency`。其余都没存，
-需要单独存储其余资料，才能按出生年份、身高或活动状态筛选。
+- Status: Accepted
+- Date: 2026-09-25
+- Revised by: [ADR-0074](0074-offsite-single-works-vouch-for-a-cover-face.md) (the scope of point 6, "images from the two sites aren't used as avatars")
 
-avwikidb.com 另有一份女优库：女优页 `/actor/<编号>/` 带 JSON-LD `Person`（读音、罗马字、
-身高、出生日期、DMM 小图），作品页 `/work/<番号>/` 的 JSON-LD `Movie` 列着出演女优与编号。
-站内搜索是 Next.js 页面上的弹层，地址形态未取得。两站的图都是 125×125。
+## Context
 
-展示方式用户还没定，本 ADR 只做数据层与后继。
+The actress profile page on minnano-av is a table: 別名, 生年月日, サイズ, 血液型, 出身地, 所属事務所,
+趣味・特技, AV出演期間, デビュー作品, ブログ, 公式サイト, and タグ. The ledger used only two of these cells:
+別名 goes into `entity_alias` (ADR-0055), and the agency goes into `entity.metadata_json.agency`. Nothing else was stored,
+and the rest of the profile needs separate storage before you can filter by birth year, height, or activity status.
 
-## 决策
+avwikidb.com has another actress database: an actress page `/actor/<id>/` carries a JSON-LD `Person` (reading, romanization,
+height, date of birth, a small DMM image), and the JSON-LD `Movie` on a video page `/work/<code>/` lists the performing actresses and their ids.
+The site search is a popup on a Next.js page, and the shape of its address was not obtained. Images on both sites are 125×125.
 
-**一、资料落单表，不进 `metadata_json`。** 新表 `performer_profile`（迁移 `0036`），一位一行，
-`entity_id` 为主键。出生日期、身高三围、罩杯、血型、出身地、趣味特技、出道年、活动截止年、
-出道作品与日期、博客与官网各占一列；站上标签一份 JSON，资料表原文一份 JSON。要按列筛、
-按列排的量放进 JSON 只能整段取出来在 Python 里拆，列也没有类型。别名与事务所保持原来的去处，
-这张表不重复存。
+The user hasn't decided how to display these yet; this ADR only covers the data layer and the follow-up.
 
-**二、解析不到就是 NULL，不猜。** 日期要年月日三段齐全且合法才写 ISO；尺寸是厘米整数，
-写成横线的是没填；`AV出演期間` 后半没写就是在役，`active_until` 为 NULL。规整规则只在
-`minnano_av.profile` 一处，原文另存，规则改了可以就地重算。
+## Decision
 
-**三、代码判据确定，直接落库（ADR-0052）。** 补女优资料后继 `performer-profile` 按 ADR-0053
-派发：新登记的女优先派，存量每轮至多 16 条。minnano-av 的入口与补别名后继同一条（有编号直进，
-没有按名字检索唯一命中），资料页的主名或別名栏里得有账本里她的名字才写；检索进来的顺手登记编号。
-每行记批次号 `auto:performer-profile@<任务行 id>`，`revert_auto_landing.py` 按它连同登记的编号
-整批撤回。`source` 不以 `auto:` 开头的一行是人写的，不覆盖。
+**1. Profiles land in a single table, not in `metadata_json`.** The new table `performer_profile` (migration `0036`) has one row per person,
+with `entity_id` as the primary key. Date of birth, height and measurements, cup size, blood type, birthplace, hobbies and skills, debut year, year activity ended,
+debut video and date, and blog and official site each get a column; site tags go into one JSON value, and the raw profile table into another. Values you'd filter or
+sort by column, if stored in JSON, can only be pulled out whole and split apart in Python, and the columns have no types. Aliases and agency keep their original destinations,
+and this table doesn't store them again.
 
-**四、资料 30 天算旧。** 写成之后记号保 30 天，到期再派一次，资料页按取回时间过了 30 天才重取；
-有一站「未取得」的记号只保 24 小时。
+**2. What can't be parsed is NULL, with no guessing.** A date is written as ISO only when year, month, and day are all present and valid; sizes are integers in centimeters,
+and a dash means not filled in; if the second half of `AV出演期間` is blank, she's active and `active_until` is NULL. The normalization rules live only in
+`minnano_av.profile`, and the raw text is stored separately, so when the rules change the values can be recomputed in place.
 
-**五、avwikidb 只作编号来源与交叉核对。** 编号只从她自己作品的出演表里取：名字与账本里她的
-某个名字折叠后相等，或罗马字与 minnano-av 上她的罗马字按词相等，恰好一位对得上才绑。对不上、
-对上两位、没有非 FC2 作品，都写「未命中」，不按名字猜编号。编号已属另一条实体只记「占用」。
-女优页的出生日期、身高与 `performer_profile` 不一致时，资料表不改，两边的值记进这条外部编号的
-`metadata_json.conflicts`，后继摘要给条数。
+**3. The code criterion is definite, so it lands directly (ADR-0052).** The actress profile follow-up `performer-profile` is dispatched per ADR-0053:
+newly registered actresses go first, and at most 16 from the backlog per round. The minnano-av entry point is the same as the alias follow-up's (straight in with an id,
+otherwise a search by name with a unique hit), and it's written only if the primary name or 別名 field on the profile page has her name from the ledger; ids found through search are registered along the way.
+Each row records the batch id `auto:performer-profile@<task row id>`, which `revert_auto_landing.py` uses to withdraw the whole batch together with the registered ids.
+A row whose `source` doesn't start with `auto:` was written by a person and isn't overwritten.
 
-**六、两站的图都不作头像。** minnano-av 的 `/p_actress_125_125/` 与 avwikidb 引用的 DMM
-`actjpgs` 都是 125×125，低于头像门槛；地址只记在外部编号的 `metadata_json.image`，不下载。
+**4. Profiles go stale after 30 days.** After a profile is written, the marker is kept for 30 days and dispatched again when it expires; profile pages are refetched only once 30 days have passed since they were fetched.
+A marker for a site that was "not obtained" is kept for only 24 hours.
 
-**七、限流不绕。** 两站都按 3 秒间隔，与补别名后继共用同一个进程内限速器和 minnano-av 页面缓存；
-avwikidb 登记为 `scraping_access` 的来源，走 `SourceTransport`，撞上 429、403 与机器人验证照
-冷却记录停下。
+**5. avwikidb is only an id source and a cross-check.** Ids are taken only from the cast list of her own videos: the name equals one of her names in the ledger
+after folding, or the romanization equals her romanization on minnano-av word for word, and it's bound only when exactly one person matches. No match,
+two matches, or no non-FC2 videos are all written as "no hit", and ids aren't guessed by name. If the id already belongs to another entity, only a "held" entry is recorded.
+When the date of birth or height on the actress page disagrees with `performer_profile`, the profile table isn't changed; both values are recorded in this external id's
+`metadata_json.conflicts`, and the follow-up summary gives the count.
 
-## 后果
+**6. Images from the two sites aren't used as avatars.** minnano-av's `/p_actress_125_125/` and the DMM
+`actjpgs` that avwikidb references are both 125×125, below the avatar threshold; the address is only recorded in the external id's `metadata_json.image`, and isn't downloaded.
 
-- 迁移 `0036` 应用之前，这条后继每一条都会因缺表失败；排单不读这张表，其余后继照常派。
-- `merge_entity` 带上这张表：保留一侧已有资料就留它的，没有才接被并入那一侧的。
-- 判词写进 `generated/performer-profile-landing.csv`。
-- 界面暂不展示这些资料。
+**7. Rate limits aren't circumvented.** Both sites use a 3-second interval, sharing the same in-process rate limiter and minnano-av page cache with the alias follow-up;
+avwikidb is registered as a `scraping_access` source and goes through `SourceTransport`, stopping on 429, 403, and bot challenges according to
+the cooldown records.
 
-## 未决
+## Consequences
 
-- avwikidb 的站内搜索地址未取得。只有 FC2 作品或作品都不在站上的女优，这一站绑不上。
-- avwikidb 女优编号与 DMM 女优编号看起来一致，未核实，不作判据。
+- Until migration `0036` is applied, every item of this follow-up fails because the table is missing; scheduling doesn't read this table, so the other follow-ups are dispatched as usual.
+- `merge_entity` includes this table: if the kept side already has a profile, it keeps its own; only if it has none does it take the absorbed side's.
+- Verdicts are written to `generated/performer-profile-landing.csv`.
+- The interface doesn't show these profiles yet.
+
+## Open questions
+
+- The address of avwikidb's site search was not obtained. For actresses with only FC2 videos, or whose videos aren't on the site, this site can't bind an id.
+- avwikidb actress ids appear to match DMM actress ids; this hasn't been verified and isn't used as a criterion.

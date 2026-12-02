@@ -1,53 +1,57 @@
-# ADR-0034：只有一家社区来源也补空，社区来源不一时取 javdb
+<!-- translated-from: docs/zh-CN/adr/0034-lone-community-source-fills-and-javdb-settles.md sha256:6a7f9c05737e -->
 
-- 状态：已采纳
-- 日期：2026-09-16
-- 修订：[ADR-0030](0030-community-sources-need-cross-checks.md)（资料的决策一被取代：只有一家社区来源也补空，社区来源不一时取 javdb）
+# ADR-0034: A lone community source still fills empty fields; javdb settles disagreements among community sources
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0034-lone-community-source-fills-and-javdb-settles.md)
 
-官方来源存在页面时也可能缺少出演者或系列；若只因社区来源数量不足而拒绝补空，可靠字段会停留在人工队列。
+- Status: Accepted
+- Date: 2026-09-16
+- Revises: [ADR-0030](0030-community-sources-need-cross-checks.md) (point 1 of its metadata decision is superseded: a lone community source still fills empty fields, and javdb is used when community sources disagree)
 
-用户 2026-09-16 的两次决定：
+## Context
 
-- 「如果只有一个总比没有好，只有javdb等单方的也采用」；
-- 「我检查了下javdb数据比javbus更准确，优先采用它的」。
+Even when an official source has a page, it may lack the performers or series; if empty fields are refused only because there aren't enough community sources, reliable fields stay stuck in the manual queue.
 
-## 决策
+The user's two decisions on 2026-09-16:
 
-**一、只剩一家社区来源时照样补空。** `_evidence_candidates` 不再因为来源只有一家社区站而
-返回空。落库仍只补空格子（ADR-0033），其余门槛（文件名认得出番号、MIB 只认官网、用户判过
-的字段不碰、出演者剪得出艺名）不变。
+- "If there's only one, that's still better than nothing; also use values that only javdb or another single source has";
+- "I checked, and javdb's data is more accurate than javbus's, so prefer it".
 
-**二、社区来源取值不一时取 javdb。** 在场的全是社区来源、javdb 自己只给一个值时，落 javdb
-那一侧，`review_decision.note` 的规则名记 `adr-0034-empty-field-javdb-preferred`。有官方来源
-或本地 NFO 在场的分歧照旧交给人。
+## Decision
 
-**三、日期式番号的发行日期只认番号那天。** `MMDDYY-NNN`／`MMDDYY_NNN` 的片商按发行日编号，
-候选里等于番号日期的才算；有人给了这一天就落它（规则名 `adr-0034-empty-field-code-date`），
-谁都没给就交给人。
+**1. When only one community source remains, it still fills empty fields.** `_evidence_candidates` no longer
+returns nothing just because the only source is a single community site. Landing still only fills empty cells (ADR-0033), and the other gates (the file name must yield a recognizable code, MIB only trusts the official site, fields the user has decided
+aren't touched, a stage name must be extractable from the performer) are unchanged.
 
-## 理由
+**2. When community sources disagree, javdb is used.** When everything present is a community source and javdb itself gives only one value, javdb's
+value lands, and the rule name in `review_decision.note` records `adr-0034-empty-field-javdb-preferred`. Disagreements where an official source
+or a local NFO is present still go to a person.
 
-- 补空不覆盖任何值。空着的格子上错一个值，代价是用户改一次，改过就归 `user:manual`，
-  自动写入再也不碰；一直空着的代价是整行卡在队列里等人。
-- javdb 优先是用户逐条核对后的结论，本机队列里的例子也站得住：`MAAN-545` 的厂牌 AVBase
-  给 `DOC`，javdb 给 `プレステージプレミアム`。
-- 番号日期是片商自己的编号规则，比任何转录站都硬。队列里 `092415_001` 的发行日期 javdb
-  给 2016-06-16、javbus 给 2015-09-24，番号写的是后者；javdb 那个是转售商的上架日，第二条
-  不加这一道就会把它落进账本。
+**3. For date-style codes, only the date in the code counts as the release date.** Studios using `MMDDYY-NNN` / `MMDDYY_NNN` number releases by release date,
+so only candidates equal to the date in the code count; if anyone gives that date, it lands (rule name `adr-0034-empty-field-code-date`),
+and if no one does, it goes to a person.
 
-## 被否决的方案
+## Rationale
 
-- **保留两家一致的门槛。** ADR-0030 担心的 `ABW-358` 上架日问题真实存在，但它让大批只有
-  javdb 收录的片永远卡在人工，这里选择先有值。
-- **按字段来源顺序取排名最高的一家。** 顺序表管的是官方来源之间的先后，AVBase 根本不在表里；
-  把「社区之间听 javdb」写进顺序表会连带改动官方来源的署名逻辑。
-- **官方与 javdb 分歧时也取 javdb。** 用户比较的是 javdb 与 javbus，没有说 javdb 比官方准。
+- Filling empty fields overwrites nothing. If an empty cell gets a wrong value, the cost is one correction by the user, after which the field belongs to `user:manual`
+  and automatic writes never touch it again; the cost of leaving it empty is that the whole row sits in the queue waiting for a person.
+- Preferring javdb is the user's conclusion after checking item by item, and the examples in the local queue bear it out: for `MAAN-545`, AVBase gives the label
+  `DOC` and javdb gives `プレステージプレミアム` (Prestige Premium).
+- The date in the code is the studio's own numbering rule, which is firmer than any transcribing site. In the queue, for `092415_001`, javdb gives the release date
+  2016-06-16 and javbus gives 2015-09-24, and the code says the latter; javdb's date is a reseller's listing date, and without the third point
+  it would land in the ledger.
 
-## 后果
+## Rejected alternatives
 
-- 只有 javdb 一家收录的片，空字段直接补上；错值只能靠用户发现后手改。
-- `ABW-358` 这类「javdb 给的是 MGS 上架日」的错值会落库，发行日期字段的正确率低于两家印证时。
-- 回溯社区来源写入的值：`review_decision.note` 的 `rule` 分得出单家补空（`adr-0018-...-single-community-source`）、
-  javdb 取舍（`adr-0034-empty-field-javdb-preferred`）与番号日期（`adr-0034-empty-field-code-date`）。
+- **Keep the gate requiring two sources to agree.** The `ABW-358` listing-date problem ADR-0030 worried about is real, but that gate leaves large numbers of videos listed only by
+  javdb stuck in manual review forever; here the choice is to have a value first.
+- **Take the highest-ranked source by the field source order.** The order table governs precedence among official sources, and AVBase isn't in the table at all;
+  writing "among community sources, defer to javdb" into the order table would also change the attribution logic for official sources.
+- **Also use javdb when it disagrees with an official source.** The user compared javdb with javbus and didn't say javdb is more accurate than official sources.
+
+## Consequences
+
+- For videos listed only by javdb, empty fields are filled directly; wrong values can only be fixed by hand after the user notices them.
+- Wrong values like `ABW-358`'s, where "javdb gives the MGS listing date", will land, and the release date field is less accurate than when two sources corroborate each other.
+- To trace values written from community sources: the `rule` in `review_decision.note` distinguishes single-source filling (`adr-0018-...-single-community-source`),
+  javdb settlement (`adr-0034-empty-field-javdb-preferred`), and code dates (`adr-0034-empty-field-code-date`).

@@ -1,155 +1,159 @@
-# 故障排查
+<!-- translated-from: docs/zh-CN/guide/TROUBLESHOOTING.md sha256:0932baf90369 -->
 
-这份文档写给 Peach 的使用者和部署者：页面打不开、设置文件出错、需要导出诊断报告、用 `peach doctor` 检查本机，以及数据库损坏后怎么恢复。一个问题一小节，按「现象 → 原因 → 怎么办」写。怎么反馈问题、诊断报告和遥测会发送什么见[诊断与数据分享](DIAGNOSTICS.md)；访问地址、证书与密码见[网络访问](../deploy/NETWORK_ACCESS.md)；Docker 的健康检查与容器日志见 [Docker 部署](../deploy/DOCKER.md#健康检查与容器日志)。
+# Troubleshooting
 
-| 现象 | 先看 |
+**English** · [简体中文](../zh-CN/guide/TROUBLESHOOTING.md)
+
+This document is for people who use or deploy Peach. It covers what to do when the page won't open, the settings file has errors, you need to export a diagnostics report, you want to check this computer with `peach doctor`, or the database is damaged and needs to be recovered. Each problem has its own section, written as "Symptom → Cause → What to do". For how to report a problem and what diagnostics reports and telemetry send, see [Diagnostics and data sharing](DIAGNOSTICS.md). For access addresses, certificates, and passwords, see [Network access](../deploy/NETWORK_ACCESS.md). For Docker health checks and container logs, see [Docker deployment](../deploy/DOCKER.md#health-checks-and-container-logs).
+
+| Symptom | Start with |
 | --- | --- |
-| 浏览器打不开 Peach | [页面打不开](#页面打不开) |
-| `peach serve` 拒绝启动、页面提示先运行 `peach init` | [设置文件出问题](#设置文件出问题) |
-| 页面能开，但功能出错或任务失败 | [查看系统诊断页](#查看系统诊断页)，再[导出诊断报告](#导出诊断报告) |
-| 页面打不开，但运行 Peach 的电脑上可以用终端 | [用 `peach doctor` 检查](#用-peach-doctor-检查) |
-| 资料读不出来，健康检查返回 503 | [数据库损坏](#数据库损坏) |
+| The browser can't open Peach | [The page won't open](#the-page-wont-open) |
+| `peach serve` refuses to start, or the page asks you to run `peach init` first | [Settings file problems](#settings-file-problems) |
+| The page opens, but features show errors or tasks fail | [Check the Diagnostics page](#check-the-diagnostics-page), then [export a diagnostics report](#export-a-diagnostics-report) |
+| The page won't open, but you can use a terminal on the computer running Peach | [Check with `peach doctor`](#check-with-peach-doctor) |
+| Metadata can't be read, and the health check returns 503 | [Damaged database](#damaged-database) |
 
-## 页面打不开
+## The page won't open
 
-### 地址不对
+### Wrong address
 
-**现象**：浏览器提示无法连接。
+**Symptom**: The browser says it can't connect.
 
-**原因**：访问地址取决于首次设置选的访问范围和部署方式。选了「只有这台电脑」时，其他设备一定打不开。
+**Cause**: The access address depends on the access scope you chose during first-time setup and on how Peach is deployed. If you chose "Only the computer running Peach", other devices can never open it.
 
-**怎么办**：按[从哪个地址打开](../deploy/NETWORK_ACCESS.md#从哪个地址打开)核对地址和端口。配置页「网络与访问」显示本机地址、手机连接地址和可用的备用 IP 地址；安装包可以在这里改成「同一局域网的设备」。
+**What to do**: Check the address and port against [Which address to open](../deploy/NETWORK_ACCESS.md#which-address-to-open). The **Network** section of Settings shows the local address, the address for connecting from a phone, and any available fallback IP addresses. With the installer version, you can change the scope to "Devices on the same LAN" there.
 
-### 其他设备打不开
+### Other devices can't open it
 
-**现象**：运行 Peach 的电脑上能打开，同一网络里的手机或其他电脑打不开。
+**Symptom**: Peach opens on the computer running it, but phones or other computers on the same network can't open it.
 
-**原因**：设备不在同一网络、路由器隔离了客户端，或防火墙挡住了 Peach。
+**Cause**: The devices aren't on the same network, the router isolates clients, or a firewall is blocking Peach.
 
-**怎么办**：按顺序检查：
+**What to do**: Check the following in order:
 
-1. 两台设备连的是同一个网络。
-2. 路由器没有开启「客户端隔离」（有时叫 AP 隔离）。
-3. Windows 防火墙允许 Peach 使用专用网络。Windows 第一次询问防火墙权限时，只勾选「专用网络」。
+1. Both devices are connected to the same network.
+2. The router doesn't have "client isolation" (sometimes called AP isolation) turned on.
+3. Windows Firewall allows Peach on private networks. When Windows first asks for firewall permission, select only "Private networks".
 
-### Android 打不开 `.local` 地址
+### Android can't open a `.local` address
 
-**现象**：电脑能用 `<名字>.local` 打开，Android 浏览器打不开。
+**Symptom**: A computer can open Peach at `<name>.local`, but the Android browser can't.
 
-**原因**：Android 浏览器常常解析不了 `.local` 名字。
+**Cause**: Android browsers often can't resolve `.local` names.
 
-**怎么办**：改用局域网 IP 打开。要安装 HTTPS 证书时，在运行 Peach 的电脑上用局域网 IP 打开配置页，二维码会换成 IP 地址，见[让其他设备信任 HTTPS 证书](../deploy/NETWORK_ACCESS.md#让其他设备信任-https-证书)。
+**What to do**: Use the LAN IP address instead. To install the HTTPS certificate, open the Settings page on the computer running Peach using its LAN IP address, so the QR code switches to the IP address. See [Make other devices trust the HTTPS certificate](../deploy/NETWORK_ACCESS.md#trust-the-https-certificate-on-other-devices).
 
-### macOS 浏览器打开 `.local` 返回 503
+### A macOS browser gets 503 for a `.local` address
 
-**现象**：浏览器打开 `.local` 地址返回 503，终端直接连接却正常。
+**Symptom**: Opening a `.local` address in the browser returns 503, but a direct connection from the terminal works.
 
-**原因**：系统代理把请求截走了，代理解析不了局域网名字。
+**Cause**: The system proxy intercepts the request, and the proxy can't resolve LAN names.
 
-**怎么办**：在 macOS 系统代理的例外列表里加上 `*.local`、`localhost`、`127.0.0.1` 和本机局域网网段。
+**What to do**: Add `*.local`, `localhost`, `127.0.0.1`, and this computer's LAN subnet to the exceptions list of the macOS system proxy.
 
-- 设置：`networksetup -setproxybypassdomains`
-- 检查：`scutil --proxy` 输出里的 `ExceptionsList`
+- Set it: `networksetup -setproxybypassdomains`
+- Check it: `ExceptionsList` in the output of `scutil --proxy`
 
-代理客户端重新设置系统代理后，这个列表可能被清空，需要再加一次。
+When a proxy client resets the system proxy, this list may be cleared, and you need to add the entries again.
 
-## 设置文件出问题
+## Settings file problems
 
-设置文件是 `<Peach 数据目录>/config.toml`，位置与各项设置见[配置参考](../deploy/CONFIGURATION.md#设置文件)。
+The settings file is `<Peach data directory>/config.toml`. For its location and the individual settings, see [Configuration reference](../deploy/CONFIGURATION.md#settings-file).
 
-### 没有设置文件
+### No settings file
 
-**现象**：页面提示先运行 `peach init`，`/healthz` 返回 `configured=false`。
+**Symptom**: The page asks you to run `peach init` first, and `/healthz` returns `configured=false`.
 
-**原因**：这台电脑还没完成首次设置，或 Peach 找的数据目录不对。
+**Cause**: This computer hasn't completed first-time setup, or Peach is looking in the wrong data directory.
 
-**怎么办**：完成首次设置或运行 `peach init`。原来有数据却又出现首次设置页时，在欢迎页选「使用已有数据」，填入原数据目录，不必重新初始化或删除数据。
+**What to do**: Complete first-time setup or run `peach init`. If you already had data but the first-time setup page appears again, choose **Use existing data** on the welcome page and enter the original data directory. You don't need to initialize again or delete data.
 
-### 设置文件有语法错误
+### The settings file has a syntax error
 
-**现象**：`peach serve`、`peach migrate`、`peach status` 拒绝运行，报出文件路径和出错的行。
+**Symptom**: `peach serve`, `peach migrate`, and `peach status` refuse to run and report the file path and the line with the error.
 
-**原因**：`config.toml` 写坏了。Peach 不会改用默认值继续运行，以免跑出错误的状态。
+**Cause**: `config.toml` is broken. Peach doesn't fall back to defaults and keep running, so that it doesn't end up in a wrong state.
 
-**怎么办**：按报错的行修改文件。改不好时运行 `peach init --force` 重新生成，这是唯一的自救入口；覆盖前它会把原文件复制为 `config.toml.bak`。
+**What to do**: Fix the file at the reported line. If you can't fix it, run `peach init --force` to regenerate it; this is the only self-recovery entry point. Before overwriting, it copies the original file to `config.toml.bak`.
 
-### `peach init` 返回 3
+### `peach init` returns 3
 
-**现象**：已有设置文件时运行 `peach init`，命令拒绝执行并返回 3。
+**Symptom**: When a settings file already exists, `peach init` refuses to run and returns 3.
 
-**原因**：防止覆盖这台电脑唯一的配置记录。
+**Cause**: This prevents overwriting the only configuration record on this computer.
 
-**怎么办**：确实要重建时加 `--force`。覆盖前会先复制一份 `config.toml.bak`，它记着这台电脑原来的配置，请保留。
+**What to do**: If you really want to rebuild it, add `--force`. Before overwriting, it first copies `config.toml.bak`, which records this computer's original configuration. Keep it.
 
-### `[media]` 下直接写了盘符
+### A drive letter is written directly under `[media]`
 
-**现象**：`peach serve` 拒绝启动，提示改写成 `[media.mounts]`。
+**Symptom**: `peach serve` refuses to start and tells you to move it to `[media.mounts]`.
 
-**原因**：`[media]` 下直接写盘符键（例如 `R = '...'`）不是有效写法。
+**Cause**: Drive letter keys written directly under `[media]` (for example `R = '...'`) aren't valid.
 
-**怎么办**：把盘符映射移到 `[media.mounts]`，写法见[路径映射](../deploy/CONFIGURATION.md#路径映射)。
+**What to do**: Move the drive letter mappings to `[media.mounts]`. For the syntax, see [Path mapping](../deploy/CONFIGURATION.md#path-mapping).
 
-## 查看系统诊断页
+## Check the Diagnostics page
 
-页面能打开时，先看系统诊断页：在「设置 → Peach 配置 → 系统诊断」，也可以从「应用与维护 → 运行信息」打开。
+If the page opens, check the Diagnostics page first: go to **Preferences → Settings → Diagnostics**, or open it from **Maintenance → Runtime**.
 
-- **检查结果**：配置与访问、数据库与迁移、媒体库与挂载、后台任务和工具分组列出状态与原因。打开诊断页不会发起来源抓取。
-- **启动诊断**：显示最近一次启动的各阶段、耗时和挂载检查计数。启动失败、中断、超过 30 秒或发现挂载异常时，这份记录会保留；一次普通的成功启动不会覆盖上一次诊断。
-- **库健康**：列出识别失败、补资料失败、缺封面、缺时长的作品，展开后可以打开作品、复制清单。每类最多显示 500 条，同时显示总数。失败来自最近处理任务的问题记录，暂停与未找到不计为失败。
-- **忽略问题**：在作品清单的「操作」列选择「忽略问题」，或勾选多项一起处理。忽略项从待处理数量中移出，可在「查看已忽略」里恢复；问题修复后自动离开忽略列表。忽略只是本机记录，原文件和问题日志都保留。
-- **来源状态**：资料站点显示上次成功时间和冷却截止时间。一天内有成功记录且不在冷却时显示正常；只有更早的记录时显示时间，当前状态为未取得。
+- **Check results**: Status and reasons are listed in groups: configuration and access, database and migrations, library and mounts, background tasks, and tools. Opening the Diagnostics page doesn't trigger any source fetching.
+- **Startup diagnostics**: Shows the stages, durations, and mount check counts of the most recent startup. The record is kept if startup failed, was interrupted, took longer than 30 seconds, or found mount problems; a normal successful startup doesn't overwrite the previous diagnostics.
+- **Collection health**: Lists videos that failed recognition, failed to get metadata, are missing a cover, or are missing a duration. Expand a list to open a video or copy the list. Each category shows up to 500 entries along with the total. Failures come from the issue records of recent processing tasks; paused and not-found items don't count as failures.
+- **Ignoring issues**: In the **Actions** column of a video list, choose **Ignore issue**, or select several items and handle them together. Ignored items are removed from the pending count, and you can restore them from **View ignored**. Once an issue is fixed, the item leaves the ignored list automatically. Ignoring is only a local record; the original file and the issue log are kept.
+- **Source status**: Metadata sites show the last successful time and when their cooldown ends. A site shows OK if it succeeded within the last day and isn't cooling down. If it only has older records, it shows the time, and its current status is not obtained.
 
-馆藏处理失败时，先在这里重试失败项，问题仍在再导出诊断报告。
+When collection processing fails, first retry the failed items here. If the problem persists, export a diagnostics report.
 
-## 导出诊断报告
+## Export a diagnostics report
 
-诊断报告是一个脱敏的 ZIP，反馈问题时附上它。报告里有什么、不含什么，见[诊断报告里有什么](DIAGNOSTICS.md#诊断报告里有什么)。
+A diagnostics report is a redacted ZIP. Attach it when you report a problem. For what the report does and doesn't contain, see [What a diagnostics report contains](DIAGNOSTICS.md#what-a-diagnostics-report-contains).
 
-| 情况 | 怎么导出 |
+| Situation | How to export |
 | --- | --- |
-| Windows，Peach 在运行 | 托盘菜单「导出诊断报告」。完成后可以打开所在目录、打开文件或关闭窗口 |
-| macOS，Peach 在运行 | 菜单栏「导出诊断报告」，完成后在访达中选中报告 |
-| 任何部署，页面能打开 | 「设置 → Peach 配置 → 系统诊断」点「下载诊断报告」 |
-| 启动失败 | 保留完整的错误弹窗，弹窗会给出自动保存的 `peach-support-*.zip` 位置 |
-| Windows 安装包，服务起不来 | 运行 `Peach.exe --diagnostic-report`，无需启动服务；要指定保存位置，把文件路径写在参数后面 |
-| 源码运行 | `python -m peach.support_bundle`，可在后面写保存位置 |
-| Docker | 见 [Docker 导出诊断报告](../deploy/DOCKER.md#导出诊断报告) |
+| Windows, Peach is running | Tray menu **Export diagnostics report**. When it finishes, you can open the containing folder, open the file, or close the window |
+| macOS, Peach is running | Menu bar **Export diagnostics report**. When it finishes, the report is selected in Finder |
+| Any deployment, the page opens | In **Preferences → Settings → Diagnostics**, click **Download report** |
+| Startup failed | Keep the complete error dialog; it shows where the automatically saved `peach-support-*.zip` is |
+| Windows installer, the service won't start | Run `Peach.exe --diagnostic-report`; the service doesn't need to start. To choose where to save it, put the file path after the argument |
+| Running from source | `python -m peach.support_bundle`; you can add a save location after it |
+| Docker | See [Docker: export a diagnostics report](../deploy/DOCKER.md#export-a-diagnostics-report) |
 
-- 还没完成首次设置也可以导出。
-- 指定的目标文件已存在时不会覆盖，换一个文件名。
-- 桌面部署只允许在运行 Peach 的电脑上下载报告；Docker 部署允许已登录的私有网络设备下载，经反向代理转发的请求会被拒绝。
-- 报告和错误日志默认保存在数据目录的 `logs`，目录不可写时使用系统临时目录下的 `Peach/logs`。
-- 诊断页的报告在后台生成，可以取消；刷新页面后仍能看到同一个任务。服务重启后需要重新生成。
-- 系统在 Python 启动前拦下程序、进程被直接结束或磁盘完全不可写时，Peach 自己可能来不及留下记录。这时请保留系统提示和完整的弹窗内容。
+- You can export even if first-time setup isn't complete.
+- If the target file you specify already exists, it isn't overwritten. Use a different file name.
+- Desktop deployments only allow downloading the report on the computer running Peach. Docker deployments allow signed-in devices on a private network to download it; requests forwarded through a reverse proxy are rejected.
+- Reports and error logs are saved in `logs` in the data directory by default. If that directory isn't writable, `Peach/logs` under the system temp directory is used.
+- The report on the Diagnostics page is generated in the background and can be canceled. After you refresh the page, you still see the same task. After the service restarts, you need to generate it again.
+- If the system blocks the program before Python starts, the process is killed directly, or the disk can't be written at all, Peach may not have time to leave a record. In that case, keep the system message and the complete dialog content.
 
-发送前打开报告检查一遍：去掉个人路径和来源网址，不要附上 `secrets` 目录、数据库、Cookie 或带签名的图片网址。
+Before sending, open the report and check it: remove personal paths and source URLs, and don't attach the `secrets` directory, the database, cookies, or signed image URLs.
 
-## 用 `peach doctor` 检查
+## Check with `peach doctor`
 
-在运行 Peach 的电脑上运行 `peach doctor`，逐项查看版本、配置、数据库迁移、工具路径、数据目录写入、媒体挂载、端口和最近一次任务失败。
+On the computer running Peach, run `peach doctor` to check the version, configuration, database migrations, tool paths, data directory writes, media mounts, ports, and the most recent task failure, item by item.
 
-| 参数 | 作用 |
+| Option | Effect |
 | --- | --- |
-| `--json` | 输出同一份脱敏报告的 JSON |
-| `--host`、`--port` | 检查指定的监听地址和端口。直接用 `peach serve` 启动、改过地址时使用 |
-| `--db` | 指定数据库文件 |
-| `--startup-diagnostics status` | 只读查看最近一次启动诊断 |
+| `--json` | Outputs the same redacted report as JSON |
+| `--host`, `--port` | Checks the given listening address and port. Use these if you started Peach directly with `peach serve` and changed the address |
+| `--db` | Specifies the database file |
+| `--startup-diagnostics status` | Shows the most recent startup diagnostics, read-only |
 
-- 不带参数时，安装包检查设置文件里的端口；源码部署有完整的 TLS 证书时检查托盘的 HTTPS 入口（Windows 443、macOS 8443）。
-- 结果为 `failed` 表示需要处理，命令退出码为 1；`warning` 或 `unknown` 会写明原因，退出码为 0。
-- 检查只在数据目录里创建并删掉一个临时文件来测试写入，不执行迁移或修复。
-- 端口被占用时只报告占用状态，占用的是哪个程序要另行核对。
+- Without options, the installer version checks the port in the settings file. A source deployment with a complete TLS certificate checks the tray's HTTPS endpoint (443 on Windows, 8443 on macOS).
+- A `failed` result means something needs attention, and the command exits with 1. `warning` or `unknown` states the reason, and the command exits with 0.
+- To test writes, the check only creates and deletes one temporary file in the data directory. It doesn't run migrations or repairs.
+- If a port is in use, it only reports that the port is occupied. Check separately which program is using it.
 
-## 数据库损坏
+## Damaged database
 
-**现象**：页面读不出资料，`/healthz?ready=1` 返回 503，系统诊断页的数据库检查显示损坏。
+**Symptom**: The page can't read metadata, `/healthz?ready=1` returns 503, and the database check on the Diagnostics page shows damage.
 
-**原因**：Peach 读到 SQLite 损坏错误后会停止写入数据库，避免损坏扩大。数据库缺失、损坏或迁移没有完成时，Peach 只开放健康检查和配置页，不启动后台任务，也不会自行创建或迁移数据库。
+**Cause**: When Peach reads a SQLite corruption error, it stops writing to the database to keep the damage from spreading. When the database is missing, damaged, or not fully migrated, Peach serves only the health check and the Settings page, doesn't start background tasks, and doesn't create or migrate the database on its own.
 
-**怎么办**：
+**What to do**:
 
-1. 打开配置页「应用与维护 → 备份与保留 → 账本备份」（账本即 Peach 的数据库）。数据库损坏时这一页照常可用。
-2. 选一份备份恢复。恢复在后台进行，进度只在这一页显示；恢复前会把当前数据库另存一份。
-3. 恢复通过完整性检查后，Peach 重新允许写入。如果有后续任务在故障期间停止，或者后台任务一直没有启动，恢复后重启 Peach。
+1. In Settings, open **Maintenance → Backups and retention → Backups**. This page works normally even when the database is damaged.
+2. Choose a backup to restore. The restore runs in the background, and its progress is shown only on this page. Before restoring, Peach saves a copy of the current database.
+3. After the restore passes the integrity check, Peach allows writes again. If any follow-up tasks stopped during the failure, or background tasks never started, restart Peach after the restore.
 
-备份的保留规则、恢复的检查步骤和中断后的处理见[账本备份与恢复](../deploy/OPERATIONS.md#账本备份与恢复)。
+For backup retention rules, restore checks, and what to do after an interruption, see [Database backup and restore](../deploy/OPERATIONS.md#database-backup-and-restore).

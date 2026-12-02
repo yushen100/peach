@@ -1,28 +1,32 @@
-# ADR-0102：清晰档案小图优先于封面裁片
+<!-- translated-from: docs/zh-CN/adr/0102-profile-avatar-priority.md sha256:827a53445340 -->
 
-- 状态：已采纳
-- 日期：2026-10-11
-- 修订：[ADR-0066](0066-small-gallery-pictures-vouch-and-stand-in.md)（小图安装次序与替换规则：清晰档案小图优先于封面裁片）
+# ADR-0102: Sharp profile images take priority over cover crops
 
-## 依据
+**English** · [简体中文](../zh-CN/adr/0102-profile-avatar-priority.md)
 
-用户确认 `深美みりあ` 的 Minnano 350×350 档案照可以接受，并要求优先于 204×204 的作品封面裁片。用户还指出同一图以“图库/来源”和“封面人脸/作品”各占一格的重复现象。本机核对见数据根 `review/fukami-avatar-audit.json`。
+- Status: Accepted
+- Date: 2026-10-11
+- Revises: [ADR-0066](0066-small-gallery-pictures-vouch-and-stand-in.md) (small image install order and replacement rules: sharp profile images take priority over cover crops)
 
-## 决策
+## Basis
 
-自动选择依次尝试标准图库人像、短边至少 300 像素的档案小图、单人作品封面截脸与馆外互证封面，最后才是更小的图库兜底。300 像素复用标准头像的短边下限；不降低标准图库的长边门槛。
+The user confirmed that the 350×350 Minnano profile photo of `深美みりあ` is acceptable, and asked for it to take priority over a 204×204 crop from a video cover. The user also pointed out that the same image appeared twice, once as "Gallery/source" and once as "Face from cover/video". The local check is in the data root at `review/fukami-avatar-audit.json`.
 
-身份判据保持一致：唯一合格名字命中沿用名字核对，多张同名候选仍须封面或图库互证。小图选择复用 `match_gallery`，小图证人不受安装尺寸限制。手选头像和标准图库头像保留，自动封面裁片可以被合格档案小图替换；合格档案小图保留到有标准图库人像可用。`gallery_small` 继续记录来源类型，`MATCH_RULE=7` 让既有自动兜底记录按新判据复核。
+## Decision
 
-候选列表仅按本机字节哈希和既有裁切函数的输出哈希去重：整图框选产生的重编副本、封面默认裁片与其历史项共用一格；不同裁切仍各占一格。在用状态保留，优先显示具体图库来源或作品番号；作品的封面与九宫格底图完整保留，与默认框完全一致的历史裁片可从同一框恢复，不重复增加底图入口。原图、历史缓存和人工选择不删除。
+Automatic selection tries, in order, standard gallery portraits, profile images with a short side of at least 300 pixels, face crops from single-performer video covers, and covers outside the library that corroborate each other, and only last the smaller gallery fallback. The 300 pixels reuse the short-side minimum of standard avatars; the long-side threshold for the standard gallery isn't lowered.
 
-展示去重不参与自动身份判定，避免把同名的多来源记录压成“唯一候选”。列表不为去重请求外部图片，不引入感知哈希或新的识别模型。
+Identity criteria stay the same: a unique qualified name hit keeps name verification, and multiple candidates with the same name still require cover or gallery corroboration. Small image selection reuses `match_gallery`, and small image witnesses aren't limited by the install size. Manually chosen avatars and standard gallery avatars are kept; automatic cover crops can be replaced by a qualified profile image, and a qualified profile image is kept until a standard gallery portrait is available. `gallery_small` still records the source type, and `MATCH_RULE=7` makes existing automatic fallback records get rechecked under the new criteria.
 
-## 影响面与验收
+The candidate list is deduplicated only by local byte hashes and output hashes of the existing crop function: re-encoded copies produced by whole-image cropping, and a cover's default crop and its history entries, share one cell; different crops still each take their own cell. In-use status is kept, with the specific gallery source or video code shown first. A video's cover and contact sheet base images are kept in full, and a history crop identical to the default frame can be restored from the same frame, without adding a duplicate base image entry. Original images, history caches, and manual choices aren't deleted.
 
-- 数据与契约：无 schema、ledger 真相字段或 API 字段修改；只调整头像后继与候选列表。
-- 页面：共用换头像弹层接收去重列表，既有框选底图承载历史；无布局或样式修改。
-- 反向状态：人工选择保留，相同裁片可按默认框恢复，不同历史图可重新框选；清晰小图可升级至标准图库人像。
-- 回归：覆盖 350×350 优先、自动裁片替换、同名核验、手选保护、尺寸边界、整图重编去重、局部裁切保留及作品底图完整性。
-- 运行核验、桌面与 390×844 视口证据保存在数据根 `review/avatar-profile-priority-verification/`。
-- 复用：沿用 Pillow 裁切、尺寸校验、Gfriends 名字链与既有 SFace 身份核验，无新增依赖。身份与来源优先级属于 Peach 领域规则。
+Display deduplication doesn't take part in automatic identity decisions, so multi-source records with the same name aren't collapsed into a "unique candidate". The list doesn't request external images for deduplication and doesn't introduce perceptual hashing or new recognition models.
+
+## Affected surfaces and acceptance
+
+- Data and contracts: No schema, ledger source-of-truth field, or API field changes; only the avatar follow-up and the candidate list are adjusted.
+- Pages: The shared change-avatar popover receives the deduplicated list, and the existing crop base image carries the history; no layout or style changes.
+- Reverse states: Manual choices are kept, identical crops can be restored from the default frame, different history images can be cropped again, and a sharp small image can be upgraded to a standard gallery portrait.
+- Regression: Covers 350×350 priority, automatic crop replacement, same-name verification, manual choice protection, size boundaries, deduplication of whole-image re-encodes, keeping partial crops, and the completeness of video base images.
+- Runtime verification, desktop, and 390×844 viewport evidence is saved in the data root at `review/avatar-profile-priority-verification/`.
+- Reuse: Keeps Pillow cropping, size checks, the Gfriends name chain, and the existing SFace identity verification, with no new dependencies. Identity and source priority are Peach domain rules.

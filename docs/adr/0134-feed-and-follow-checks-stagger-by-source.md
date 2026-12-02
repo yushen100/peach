@@ -1,48 +1,52 @@
-# ADR-0134：订阅源与追更检查按源到期，来源冷却只记一次
+<!-- translated-from: docs/zh-CN/adr/0134-feed-and-follow-checks-stagger-by-source.md sha256:dc4aea823cda -->
 
-- 状态：已采纳
-- 日期：2026-11-03
-- 关系：补充 [ADR-0042](0042-feeds-discover-codes-not-files.md) 第八条的定时机制；存量后继的派发节奏仍按 [ADR-0097](0097-feed-check-dispatches-avatar-stock.md) 跟着定时拉取走
+# ADR-0134: Subscription and follow checks come due per source, and source cooldowns are recorded only once
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0134-feed-and-follow-checks-stagger-by-source.md)
 
-用户反馈订阅一多，订阅源拉取和追更检查常撞上限流或冷却：任务中心的问题详情里，一整轮都写着「来源正在冷却，请稍后重试」。2026-11-03 对照本机账本只读核对：
+- Status: Accepted
+- Date: 2026-11-03
+- Relations: Supplements the scheduling mechanism of point 8 of [ADR-0042](0042-feeds-discover-codes-not-files.md); dispatching backlog follow-ups still follows the scheduled pull, per [ADR-0097](0097-feed-check-dispatches-avatar-stock.md)
 
-- **订阅源一轮的失败只有一个原因。** 10-21 和 11-02 两次整轮失败都是 1 条「拒绝访问」加 10 条「正在冷却」：第一个请求就被 JavDB 403，之前几小时没有别的任务问过 JavDB。403 的触发原因未取得。冷却第一档只有 15 分钟，但 11 个源全被按「现在 + 6 小时」排到下一轮。
-- **周期会漂。** `feeds.settle` 按「拉完那一刻 + 间隔」排下次，调度也是每 6 小时一跳，下一跳总比到期早一点。10-21 以来 18 轮定时拉取里有 4 轮一个源都没拉，那几个源实际 12 小时才拉一次。同一时刻加的源永远在同一跳一起到期。每轮最多 20 个源，订阅 100 个时每个源要 30 小时以上才轮到一次。
-- **追更每小时全查。** 105 个来源一轮最长约 14 分钟（逐源合计 837 秒），其中约四成最近一条已在 30 天以前。被限流冷却跳过的来源记成 `ok=False`，算进「N 个来源检查失败」，还会让调度层按倍数推迟下一轮。
+## Context
 
-## 决策
+Users reported that once they had many subscriptions, subscription pulls and follow checks often hit rate limits or cooldowns: in the issue details in **Tasks**, a whole round said "the source is cooling down, try again later". A read-only check against the local ledger on 2026-11-03 found:
 
-**一、订阅源按相位排下次。** 每个源在自己的间隔窗口里有一个由 id 决定的相位（黄金比例散列）。`feeds.next_fetch` 取「现在 + 间隔」附近、落在这个相位上的时刻，过渡那一轮的间隔在半个到一个半间隔之间，之后稳定为一个间隔，不再随拉取时刻漂移。升级不迁移数据：已有的源第一跳照旧一起拉，拉完各自回到相位。
+- **A failed subscription round has only one cause.** The two whole-round failures on 10-21 and 11-02 were both 1 "access denied" plus 10 "cooling down": the very first request got a 403 from JavDB, and no other task had asked JavDB in the hours before. The cause of the 403 was not obtained. The first cooldown tier is only 15 minutes, but all 11 sources were scheduled for the next round at "now + 6 hours".
+- **The period drifts.** `feeds.settle` schedules the next pull at "the moment the pull finished + interval", and scheduling also ticks every 6 hours, so the next tick always comes a little before the source is due. Of the 18 scheduled pulls since 10-21, 4 pulled no sources at all, and those sources were actually pulled only every 12 hours. Sources added at the same moment always come due together on the same tick. Each round handles at most 20 sources, so with 100 subscriptions each source only gets its turn every 30 hours or more.
+- **Follow checks check everything every hour.** A round over 105 sources takes up to about 14 minutes (837 seconds summed per source), and about 40% of them have their most recent item more than 30 days ago. Sources skipped because of rate-limit cooldown were recorded as `ok=False`, counted into "N sources failed to check", and also made the scheduling layer postpone the next round by a multiple.
 
-**二、调度每 30 分钟看一次谁到期。** `FollowUpdateScheduler` 收 `tick_minutes`，订阅源用 `feeds.TICK_MINUTES`，设置里显示的仍是每个源的周期。到期的源按 `next_fetch_at` 先到先拉。没有到期源的那一跳不起任务，任务中心不留空跑的一行。连续失败的退避从这一跳的间隔算起。
+## Decision
 
-**三、来源冷却整轮只记一次。** 拉取前先看这个地址所属的来源是否在冷却（`scraping_access.paused_until`）。本轮撞上 403 的那一条照常记失败，`next_fetch_at` 排到冷却结束，原因后面补一句「其余 N 个源顺延到冷却结束后再拉」。其余源不再请求、不进结果，只把下次时间挪到冷却结束，上次的结论不改。一开始就在冷却（别的任务撞出来的）时，用第一个源那一行说明，不发请求。本趟预算耗尽（`SourceBudgetExhausted`）不算来源冷却。
+**1. Subscription sources schedule their next pull by phase.** Each source has a phase within its own interval window, determined by its id (golden ratio hashing). `feeds.next_fetch` takes the moment near "now + interval" that falls on this phase. The transition round's interval is between half and one and a half intervals, after which it settles at one interval and no longer drifts with pull times. The upgrade doesn't migrate data: existing sources are pulled together on the first tick as before, and each returns to its phase after the pull.
 
-**四、存量后继隔 6 小时派一次。** 定时那几轮里，本轮新发现的番号照旧当场派取资料；旧壳重试、补封面、缺头像的存量女优与想要作品重试，一个进程里隔 `web_feeds.STOCK_INTERVAL`（6 小时）才派一次。手动检查不受限制。
+**2. Scheduling checks every 30 minutes for what's due.** `FollowUpdateScheduler` takes `tick_minutes`, and subscription sources use `feeds.TICK_MINUTES`; settings still show each source's period. Due sources are pulled first come, first served by `next_fetch_at`. A tick with no due sources doesn't start a task, so **Tasks** doesn't keep an empty row. Backoff after consecutive failures counts from this tick's interval.
 
-**五、追更定时检查按来源活跃度放慢。** 定时那一跳只查到期的来源（`follow_check.due_for_check`）。最近一条条目（发布时间，没有就用第一次见到的时间）在 7 天内的按设置里的间隔查，7～30 天乘 3，30～90 天乘 12，更早或一条都没有的一天一次，任何一档都不比基础间隔密。判据放宽半个基础间隔，避免和订阅源一样漂移。手动检查、点名检查、往回翻页与续跑冻结的那一批不按到期筛。不加列，按 `last_checked_at` 与条目时间现算。
+**3. A source cooldown is recorded only once per round.** Before pulling, it checks whether the source this address belongs to is cooling down (`scraping_access.paused_until`). The item that hit the 403 in this round is recorded as a failure as usual, its `next_fetch_at` is scheduled for the end of the cooldown, and the reason adds the sentence "the other N sources are postponed until the cooldown ends". The other sources make no requests and don't enter the results; only their next time moves to the end of the cooldown, and their previous conclusion doesn't change. When the cooldown is already in effect from the start (caused by another task), the first source's row explains it, without sending a request. Running out of this run's budget (`SourceBudgetExhausted`) doesn't count as a source cooldown.
 
-**六、追更冷却跳过不算失败。** 站点限流冷却中、这一轮没问的来源返回 `status="skipped"`，不进结果、不动 `last_checked_at`，下一跳照常到期。整轮结果带 `deferred` 计数。
+**4. Backlog follow-ups are dispatched every 6 hours.** In the scheduled rounds, codes newly discovered in this round are dispatched for metadata on the spot as before; retries of old shells, cover filling, backlog actresses missing avatars, and Wanted video retries are dispatched only once every `web_feeds.STOCK_INTERVAL` (6 hours) within a process. Manual checks aren't limited.
 
-## 理由
+**5. Scheduled follow checks slow down by source activity.** The scheduled tick only checks sources that are due (`follow_check.due_for_check`). Sources whose most recent item (by publish time, or first-seen time if there isn't one) is within 7 days are checked at the interval in settings; 7–30 days multiplies it by 3, 30–90 days by 12, and older or empty sources are checked once a day; no tier is denser than the base interval. The criterion is relaxed by half a base interval to avoid drifting like subscription sources did. Manual checks, targeted checks, paging back, and the frozen batch being resumed aren't filtered by due time. No column is added; it's computed on the fly from `last_checked_at` and item times.
 
-- 两次整轮失败都发生在第一个请求上，错峰拦不住；能改的是后果：一个 403 不该变成 11 条失败，冷却 15 分钟也不该让订阅等 6～12 小时。
-- 相位比随机抖动收敛得快，也不需要迁移：随机抖动要好几轮随机游走才铺开，而且每次拉取的间隔都在变；相位排法一轮就铺开，之后间隔恒定。
-- 存量后继本来各有逐条节流（12 小时重试、指纹记性），每跳派一次不会重复问同一条，但会把补头像这类本地计算与网络请求的派发次数放大十几倍。新番号不受影响，发现到取资料的延迟不变。
-- 追更按活跃度降频，用的是已经在账本里的时间，不需要新状态。本机样本里每日来源检查从约 2520 次降到约 1170 次。
+**6. Follow cooldown skips don't count as failures.** Sources not asked in this round because the site is in rate-limit cooldown return `status="skipped"`, don't enter the results, don't change `last_checked_at`, and come due on the next tick as usual. The round's result carries a `deferred` count.
 
-## 被否决的方案
+## Rationale
 
-- **跨任务的 JavDB 总请求预算（令牌桶）。** `library_processing.SOURCE_LIMITER` 已经让资料处理、想要、新作资料与订阅拉取共用一条 3 秒间隔的队列，冷却记录也是同一份。样本里「拉取后几分钟想要采集开跑」是串行派发，没有并发撞车；403 落在第一个请求上，预算拦不住。
-- **追更按 provider 并行。** 最大的一组（rule34xxx 25 个来源）就占 462 秒，并行后一轮最多从约 14 分钟降到约 8 分钟。降频后平均一轮约 6.5 分钟，并行还要改进度显示与写入并发，收益不抵复杂度。没有 429 或主机限速的证据，追更也不另接 `HostLimiter`。
-- **给追更来源加 `next_check_at` 列。** 到期可以由已有的检查时间与条目时间现算；存一份还要在每条返回路径上维护，冷却跳过时也要记得不写。
-- **订阅源下次时间加随机抖动。** 见理由第二条。
+- Both whole-round failures happened on the first request, so staggering couldn't have prevented them; what can change is the consequence: one 403 shouldn't become 11 failures, and a 15-minute cooldown shouldn't make subscriptions wait 6 to 12 hours.
+- Phases converge faster than random jitter and need no migration: random jitter takes several rounds of random walk to spread out, and the interval changes with every pull; phase scheduling spreads out in one round and keeps a constant interval afterwards.
+- Backlog follow-ups already have per-item throttling (12-hour retries, fingerprint memory), so dispatching on every tick wouldn't ask about the same item twice, but it would multiply the dispatch count of local computation and network requests such as avatar filling by more than ten. New codes aren't affected, and the delay from discovery to fetching metadata doesn't change.
+- Slowing follow checks by activity uses times already in the ledger and needs no new state. In the local sample, daily source checks dropped from about 2520 to about 1170.
 
-## 后果
+## Rejected alternatives
 
-- 订阅源对 JavDB 的请求回到设计频率：11 个源每小时约 1.8 次，均匀分在各跳里，不再一次 11 个；漂移修掉后比改动前实际的约 0.9 次多。订阅 100 个源时约每小时 17 次，仍远低于 3 秒间隔的每分钟 20 次。
-- 定时调度状态里的「上次运行」只记真正拉了源的那一跳。空跳不改上次运行时间、上次失败与连续失败计数：按成功结算的话，一次真实失败半小时后就从界面上消失，失败的源却还要等到下一次到期才重拉。
-- 设置页「自动检查更新」一行说明了按活跃度放慢的规则。
-- rule34xxx 每轮会重复补全约 281 条始终补不齐的详情，是追更请求最多的地方，不在本 ADR 范围。
+- **A cross-task total JavDB request budget (token bucket).** `library_processing.SOURCE_LIMITER` already makes metadata processing, Wanted, new release metadata, and subscription pulls share one queue with a 3-second interval, and the cooldown record is shared too. In the sample, "Wanted collection starts a few minutes after a pull" was serial dispatch with no concurrent collision; the 403 landed on the first request, which a budget couldn't stop.
+- **Run follow checks in parallel by provider.** The largest group (25 rule34xxx sources) alone takes 462 seconds, and parallelizing would cut a round from about 14 minutes to at most about 8. After slowing down, a round averages about 6.5 minutes, and parallelizing would also require changing progress display and write concurrency, so the benefit isn't worth the complexity. Without evidence of 429 or host rate limiting, follow checks don't add `HostLimiter` either.
+- **Add a `next_check_at` column to follow sources.** Due time can be computed on the fly from existing check times and item times; storing it would need maintenance on every return path, and remembering not to write it on cooldown skips.
+- **Add random jitter to subscription sources' next time.** See point 2 of the rationale.
+
+## Consequences
+
+- Subscription requests to JavDB return to the designed frequency: about 1.8 per hour for 11 sources, spread evenly across ticks instead of 11 at once; with the drift fixed, this is more than the roughly 0.9 per hour actually seen before the change. With 100 subscription sources it's about 17 per hour, still far below the 20 per minute allowed by the 3-second interval.
+- "Last run" in the scheduling state only records ticks that actually pulled sources. Empty ticks don't change the last run time, the last failure, or the consecutive failure count: if they settled as successes, a real failure would disappear from the interface half an hour later, while the failed source would still wait until its next due time to be pulled again.
+- The **Check for updates automatically** row on the settings page explains the rule of slowing down by activity.
+- rule34xxx repeatedly fills in about 281 details that can never be completed in every round, which is where follow checks make the most requests; this is outside the scope of this ADR.

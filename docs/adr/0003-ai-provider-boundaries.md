@@ -1,36 +1,40 @@
-# ADR-0003：可插拔 AI Provider 与凭据边界
+<!-- translated-from: docs/zh-CN/adr/0003-ai-provider-boundaries.md sha256:29fae3189c78 -->
 
-- 状态：已采纳
-- 日期：2026-08-14
-- 备注：接口边界；实现分阶段
-- 被修订：[ADR-0180](0180-ai-library-tasks-and-official-connections.md)（第一阶段「不发送真实模型请求」已不适用：馆藏 AI 任务经 API Key、ChatGPT 订阅与自定义服务商连接发送真实推理请求）
+# ADR-0003: Pluggable AI providers and credential boundaries
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0003-ai-provider-boundaries.md)
 
-Codex/Claude Code 是带线程、工具和权限的 agent runtime；OpenCode Go 提供推理 HTTP API。把它们伪装成完全等价的 `LLMProvider` 会隐藏协议、认证、取消和条款差异。
+- Status: Accepted
+- Date: 2026-08-14
+- Notes: Interface boundaries; implementation is phased
+- Revised by: [ADR-0180](0180-ai-library-tasks-and-official-connections.md) (the phase-one rule "no real model requests are sent" no longer applies: library AI tasks send real inference requests through API key, ChatGPT subscription, and custom provider connections)
 
-## 决策
+## Context
 
-- 分成 `InferenceProvider`（models/complete/stream/health）与 `AgentProvider`（start/resume/stream/cancel/status）。
-- OpenCode Go direct HTTP 是首个 Inference Provider 候选。
-- Codex 通过正式 SDK/app-server 的本地 stdio adapter 接入，由 Codex 自管 ChatGPT 登录；不得抽取登录 token 作为通用 OpenAI API 凭据。
-- Claude 正式发布默认使用 API key/云 provider。调用用户本机已登录 `claude` 的订阅 adapter 只标为 personal-local experimental；Peach 不实现 Claude.ai 登录、不读取或保存 OAuth 凭据。
-- 第一阶段只提交接口、配置与无副作用 health 边界，不发送真实模型请求。
-- 第一阶段 registry 与受认证的 `/api/providers` health 已实现；它只检查本机命令可用性并返回公开 capability，不联网、不读取凭据、不返回可执行文件路径。
-- OpenCode Go 的首个真实 adapter 仅实现公开模型发现：显式请求 `/api/providers/opencode-go/models` 时读取官方 `/zen/go/v1/models`，结果缓存 5 分钟并只返回规范字段。它不调用推理端点、不读取 OpenCode CLI 的凭据文件。
-- AI 只能生成候选、解释与补全；写入 ledger 真相字段必须经过 provenance/confidence/review。
+Codex and Claude Code are agent runtimes with threads, tools, and permissions; OpenCode Go provides an inference HTTP API. Disguising them as fully equivalent `LLMProvider`s would hide differences in protocol, authentication, cancellation, and terms.
 
-## 凭据
+## Decision
 
-`ledger.db` 只保存 `secret_ref` 和非敏感配置。API key 后续使用 Windows Credential Manager/DPAPI CurrentUser；Codex/Claude OAuth 由各自 CLI/SDK 保存。日志必须脱敏，子进程使用 argv 数组、`shell=False` 和最小环境。
+- Split into `InferenceProvider` (models/complete/stream/health) and `AgentProvider` (start/resume/stream/cancel/status).
+- OpenCode Go direct HTTP is the first Inference Provider candidate.
+- Codex is integrated through a local stdio adapter over its official SDK/app-server, and Codex manages its own ChatGPT sign-in; the sign-in token must not be extracted for use as a general OpenAI API credential.
+- For official releases, Claude uses an API key or cloud provider by default. A subscription adapter that calls the `claude` the user has already signed in to on the local computer is only marked personal-local experimental; Peach does not implement Claude.ai sign-in and does not read or store OAuth credentials.
+- Phase one only commits the interfaces, configuration, and a side-effect-free health boundary, and sends no real model requests.
+- The phase-one registry and the authenticated `/api/providers` health check are implemented; they only check whether commands are available on the local computer and return public capabilities, without going online, reading credentials, or returning executable paths.
+- The first real adapter for OpenCode Go only implements public model discovery: when `/api/providers/opencode-go/models` is requested explicitly, it reads the official `/zen/go/v1/models`, caches the result for 5 minutes, and returns only normalized fields. It doesn't call inference endpoints or read the OpenCode CLI's credential files.
+- AI can only generate candidates, explanations, and fill-ins; writing source-of-truth fields in the ledger must go through provenance/confidence/review.
 
-## 被否决的方案
+## Credentials
 
-- 抓浏览器 Cookie 或复制 OAuth token。
-- 把 Codex/Claude CLI stdout 当稳定的通用推理 API。
-- 阶段一增加独立 AI gateway 或微服务。
+`ledger.db` only stores `secret_ref` and non-sensitive configuration. API keys will later use Windows Credential Manager/DPAPI CurrentUser; Codex/Claude OAuth is stored by each one's own CLI/SDK. Logs must be redacted, and subprocesses use argv arrays, `shell=False`, and a minimal environment.
 
-## 协议依据
+## Rejected alternatives
 
-- OpenCode Go endpoints 与模型列表：<https://opencode.ai/docs/go/>
-- Provider/API key 配置边界：<https://opencode.ai/docs/providers>
+- Scraping browser cookies or copying OAuth tokens.
+- Treating Codex/Claude CLI stdout as a stable general inference API.
+- Adding a separate AI gateway or microservice in phase one.
+
+## Protocol basis
+
+- OpenCode Go endpoints and model list: <https://opencode.ai/docs/go/>
+- Provider/API key configuration boundaries: <https://opencode.ai/docs/providers>
