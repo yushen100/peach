@@ -382,22 +382,28 @@ def _task_selection(selection):
     return provider, model, effort
 
 
-def task_request(state, task, provider=None, *, allow_oauth=True, selection=None, on_usage=None, prompt_scope=None,
-                 prompt_language="zh-CN", selection_target=None, oauth_only=False):
-    if selection is not None:
-        provider, model, effort = _task_selection(selection)
-    store = ai_credentials.store_for(state)
-    profile = _task_profile(store, task) if task in TASKS else {}
+def _request_provider(state, store, profile, provider, *, allow_oauth, oauth_only):
+    """选定这次请求走的连接：局域网共享的订阅只能用 ChatGPT 授权；未指定时取任务配置，再取默认连接。"""
     if oauth_only:
         if provider is not None and provider != "openai-oauth":
             raise UserValueError("api.aiLibrary.lanSignIn", status_code=403)
-        provider = "openai-oauth"
+        return "openai-oauth"
     if provider is None:
         provider = profile.get("provider") or _default_provider(state, store, allow_oauth)
     if provider is None:
         raise UserValueError("api.aiLibrary.unconfigured")
     if not _known_provider(provider):
         raise UserValueError("api.aiLibrary.invalid")
+    return provider
+
+
+def task_request(state, task, provider=None, *, allow_oauth=True, selection=None, on_usage=None, prompt_scope=None,
+                 prompt_language="zh-CN", selection_target=None, oauth_only=False):
+    if selection is not None:
+        provider, model, effort = _task_selection(selection)
+    store = ai_credentials.store_for(state)
+    profile = _task_profile(store, task) if task in TASKS else {}
+    provider = _request_provider(state, store, profile, provider, allow_oauth=allow_oauth, oauth_only=oauth_only)
     oauth = provider == "openai-oauth"
     effort_protocol = ""
     if oauth:

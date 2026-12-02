@@ -1349,6 +1349,15 @@ def _official_tag_names(legacy_rows) -> set[str]:
     }
 
 
+def _network_playback_only(path: str | None) -> bool:
+    """本机播放器打不开、只能交给访问设备的播放器或网络播放地址：STRM 等非文件条目和直连 SMB 媒体。"""
+    from .local_playback import FILE_EXTENSIONS
+    from .smb_media import configured_root
+    path = path or ''
+    return (Path(path).suffix.lower() not in FILE_EXTENSIONS
+            or configured_root(path, settings_file.active()) is not None)
+
+
 def q_item(contract: WebContract, aid):
     """按 id 直取。
     ⚠️ 没有这个接口时，前端只能用「带筛选条件再查一遍然后 find」的绕法：
@@ -1451,11 +1460,7 @@ def q_item(contract: WebContract, aid):
     d["has_thumb"] = contract.has_snapshot(d["snapshot_path"])
     d['has_local_poster'] = (contract.poster_root / f"{d['id']}_4.jpg").is_file()
     attach_artwork_fields(contract, d)
-    from .local_playback import FILE_EXTENSIONS
-    from .smb_media import configured_root
-    path = d['path'] or ''
-    d['network_playback_only'] = (Path(path).suffix.lower() not in FILE_EXTENSIONS
-                                  or configured_root(path, settings_file.active()) is not None)
+    d['network_playback_only'] = _network_playback_only(d['path'])
     # 编辑资料的封面区要知道现在这张是不是用户换上的（ADR-0165）。
     from .item_cover import cover_state
     d.update(cover_state(contract.cover_root, artwork_key(d['id'], d.get('code'))))
