@@ -4,7 +4,7 @@
 
 A local-first video metadata scraper and media manager, packaged for self-hosting on a VPS or NAS.
 
-[Website](https://peach.video) · [Live demo](https://demo.peach.video) · [Source and full README](https://github.com/peach-mitao/peach) · [Docker guide (Chinese)](https://github.com/peach-mitao/peach/blob/master/docs/deploy/DOCKER.md) · [Releases](https://github.com/peach-mitao/peach/releases) · [Telegram channel](https://t.me/peach_mitao) · [Issues](https://github.com/peach-mitao/peach/issues) · [简体中文](https://github.com/peach-mitao/peach/blob/master/README.zh-CN.md)
+[Website](https://peach.video) · [Live demo](https://demo.peach.video) · [Source and full README](https://github.com/peach-mitao/peach) · [Docker guide](https://github.com/peach-mitao/peach/blob/master/docs/en/deploy/DOCKER.md) · [Docker 部署](https://github.com/peach-mitao/peach/blob/master/docs/deploy/DOCKER.md) · [Releases](https://github.com/peach-mitao/peach/releases) · [Telegram channel](https://t.me/peach_mitao) · [Issues](https://github.com/peach-mitao/peach/issues) · [简体中文](https://github.com/peach-mitao/peach/blob/master/README.zh-CN.md)
 
 [![Video library with search, filters and posters](https://peach.video/assets/screenshots/home-wide-20261118-2-en-1280.webp)](https://demo.peach.video)
 
@@ -32,7 +32,7 @@ Movie demo data; see [asset credits and licenses](https://peach.video/en/credits
 | `/data` | Settings, database, credentials and image cache; must be persistent |
 | `/media` | Your media, mounted read-only by default |
 
-The image includes Peach, the web UI, FFmpeg, FFprobe, OpenSSL and the amane scraping runtime. It runs headless; there is no desktop tray in the container.
+Both architectures include Peach, the web UI, FFmpeg, FFprobe, OpenSSL, the amane scraping runtime, cloudflared for tunnels and untrunc for MP4 index recovery. The untrunc and linked FFmpeg sources, licenses and rebuild scripts are included under `/usr/local/share/doc/untrunc`.
 
 ## Quick start with Docker Compose
 

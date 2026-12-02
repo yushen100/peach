@@ -21,5 +21,9 @@
 !scripts/locales/**
 !scripts/build_amane_runtime.py
 !scripts/amane_bridge.spec
+!scripts/build_untrunc_linux.sh
+!scripts/fetch_untrunc_sources.py
+!scripts/fetch_ffmpeg_sources.py
+!scripts/untrunc-sources.json
 **/__pycache__/
 **/*.pyc

@@ -77,7 +77,9 @@ html>body{padding-left:var(--railW)}
 [data-sidebar-range] input{position:absolute;inset:0;width:100%;height:28px;margin:0;background:none;pointer-events:none;appearance:none;-webkit-appearance:none}
 [data-sidebar-range] input::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--ground);border:2px solid var(--ink);pointer-events:auto;cursor:grab;transition:box-shadow .12s ease}
 [data-sidebar-range] input:hover::-webkit-slider-thumb{box-shadow:0 0 0 4px var(--hover)}
+[data-sidebar-range] input:hover::-moz-range-thumb{box-shadow:0 0 0 4px var(--hover)}
 [data-sidebar-range] input:focus-visible::-webkit-slider-thumb{outline:2px solid var(--tungsten);outline-offset:2px}
+[data-sidebar-range] input:focus-visible::-moz-range-thumb{outline:2px solid var(--tungsten);outline-offset:2px}
 [data-sidebar-range] input::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--ground);border:2px solid var(--ink);pointer-events:auto;cursor:grab}
 [data-sidebar-chip][data-offline]{opacity:.42;cursor:not-allowed;text-decoration:none}
 [data-sidebar-chip][data-offline] [data-sidebar-count]{text-decoration:none}
@@ -228,7 +230,8 @@ body[class~=drawer-open]{--railW:296px}
    位置不参与任何过渡，手柄要贴着指针走。 */
 body :is([data-sidebar-range] input)::-webkit-slider-thumb{appearance:none;width:20px;height:20px;border:1px solid var(--color-border-button-default);border-radius:50%;background:radial-gradient(circle at center,#fff 3px,#e5e5e5 3.5px,#fff 4px);box-shadow:0 2px 4px var(--sidebar-thumb-drop),inset 0 1px 0 #ffffffcc;cursor:grab;transition:scale calc(var(--spring-press-ms) * 1ms) var(--spring-press),box-shadow .15s}
 body :is([data-sidebar-range] input):active::-webkit-slider-thumb{scale:1.18;transition:scale .06s ease-out}
-body :is([data-sidebar-range] input)::-moz-range-thumb{width:18px;height:18px;border:1px solid var(--color-border-button-default);border-radius:50%;background:radial-gradient(circle at center,#fff 3px,#e5e5e5 3.5px,#fff 4px);box-shadow:0 2px 4px var(--sidebar-thumb-drop)}
+body :is([data-sidebar-range] input):active::-moz-range-thumb{scale:1.18;transition:scale .06s ease-out}
+body :is([data-sidebar-range] input)::-moz-range-thumb{width:18px;height:18px;border:1px solid var(--color-border-button-default);border-radius:50%;background:radial-gradient(circle at center,#fff 3px,#e5e5e5 3.5px,#fff 4px);box-shadow:0 2px 4px var(--sidebar-thumb-drop),inset 0 1px 0 #ffffffcc;cursor:grab;transition:scale calc(var(--spring-press-ms) * 1ms) var(--spring-press),box-shadow .15s}
 [data-sidebar-duration-numbers]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 [data-sidebar-duration-numbers] input{font-variant-numeric:tabular-nums}
 [data-sidebar-range]{margin-top:12px}

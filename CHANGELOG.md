@@ -22,6 +22,7 @@ Entries are written for users to scan: one sentence each, saying where something
 - **Library**: Choose the file to keep in a duplicate group and move the other files to trash (#135). / **馆藏**：可在重复组中选择要保留的文件，并将其余文件移入回收站（#135）。
 - **Playback**: Enable loudness balancing for local videos and fully cached follow videos in supported web players (#958). / **播放**：支持的网页播放器可为本地视频和已完整缓存的关注视频平衡音量（#958）。
 - **Settings**: Schedule loudness analysis, previews, thumbnails, and page preparation during idle hours (#958). / **配置**：可分别开启响度预分析、视频预览、图片缩略图和页面预计算，并指定闲时任务的运行时段（#958）。
+- **Settings**: Connect a NAS to ChatGPT from desktop Peach and manage subscription sharing in a paired browser (#973). / **配置**：可以在桌面 Peach 为 NAS 连接 ChatGPT，并在配对浏览器中管理订阅共享（#973）。
 
 ### Changed / 变更
 
@@ -44,6 +45,8 @@ Entries are written for users to scan: one sentence each, saying where something
 - **Interface**: English text now follows the glossary, with one name each for Wanted, the guided tour, Maintenance, videos, the collection, and directories. / **界面**：英文界面按术语表统一叫法（想要、新手教程、应用与维护、作品、馆藏、目录等），并修正几处错译。
 - **Interface**: English help answers from the AI assistant now use the same page and button names as the interface. / **界面**：AI 助手的英文使用说明改用与界面一致的页面和按钮名。
 - **Settings**: The page contents menu stays clear of the sticky settings navigation on narrow screens (#958). / **配置**：修复窄屏设置目录与吸顶导航重叠（#958）。
+- **Playback**: Open NAS media with a player on the viewing device or copy its network playback address (#973). / **播放**：可在访问设备上用外部播放器打开 NAS 媒体，或复制网络播放地址（#973）。
+- **Settings**: Show supported settings and guide steps for each host and browser, with separate copyable blocks for host commands (#973). / **配置**：设置和教程按主机与浏览器能力显示，需在宿主机执行的命令可单独复制（#973）。
 
 ## [0.64.0] - 2026-11-30
 

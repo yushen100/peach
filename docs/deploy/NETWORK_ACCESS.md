@@ -73,12 +73,12 @@ Android 打不开 `.local` 地址时，在运行 Peach 的电脑上改用局域�
 - 这不是稳定域名，也没有团队账号或 Cloudflare Access 这一层。
 - 随机地址只保存在数据目录的状态文件里。不要把它存进书签、文档或公开配置。
 - cloudflared 需要能出站访问 TCP／UDP `7844` 端口。被防火墙或代理挡住时页面显示失败；页面已经显示随机地址，不代表连接已经成功。
-- Windows、macOS 安装包自带经过 SHA-256 校验的 cloudflared。源码运行需要自己安装官方 cloudflared，查找顺序见 [工具查找顺序](CONFIGURATION.md#工具查找顺序)。
-- 安装包的公网入口连本机回环的 HTTP 端口；源码部署连本机实际的 HTTPS 服务，并用项目 CA 和 mDNS 名字校验。
+- Windows、macOS 安装包及标准 Docker 镜像自带经过 SHA-256 校验的 cloudflared。源码运行需要自己安装官方 cloudflared，查找顺序见 [工具查找顺序](CONFIGURATION.md#工具查找顺序)。
+- 安装包和标准 Docker 镜像的公网入口连各自回环的 HTTP 监听端口；源码部署连本机实际的 HTTPS 服务，并用项目 CA 和 mDNS 名字校验。
 
 ### 命名隧道
 
-地址固定、重启后不变的命名隧道只有源码部署支持，配置步骤见 [从源码运行](INSTALL_SOURCE.md#命名隧道)。
+源码和 Docker 部署支持地址固定、重启后不变的命名隧道。源码部署使用本机 HTTPS 服务，容器部署使用容器内 HTTP 回环服务。分别见[从源码运行](INSTALL_SOURCE.md#命名隧道)与 [Docker 部署](DOCKER.md#cloudflare-公网入口)。
 
 ### 搜索引擎
 

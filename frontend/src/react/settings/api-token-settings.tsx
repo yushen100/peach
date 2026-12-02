@@ -4,6 +4,7 @@
  * 换之前用 `confirmModal()` 说清谁要重新登录：用访问密码登录的浏览器不受影响；还没设
  * 访问密码的部署拿口令当登录凭据，其他浏览器全部退出，本机由服务端当场补签。
  * 新口令用 BoardUI 只读 `Input` 加复制键，形状同端口分区的地址行。 */
+import { writeClipboardText } from '../../ui-kit/clipboard';
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { confirmModal } from '@peach/legacy/ui';
@@ -13,6 +14,7 @@ import { Input } from '@/components/base/input/input';
 
 import { apiSend } from '../../api';
 import type { AccessState } from '../bundle';
+
 import { Note } from '../components/note';
 import { Footer, Help, Section, Stack } from './section';
 import { useAction } from './use-action';
@@ -79,7 +81,7 @@ export function ApiTokenSettings({ initial, mode, receipt }: {
             <div className="flex min-w-0 flex-wrap items-end gap-2">
               <Input className="min-w-0 flex-1" label={t('settings:accessToken.newToken')} value={rotated.token} isReadOnly autoComplete="off" />
               <Button variant="secondary" aria-label={t('settings:accessToken.copyNew')}
-                onClick={() => void copy.run('copy', () => navigator.clipboard.writeText(rotated.token), () => receipt(t('settings:accessToken.copied')))}>
+                onClick={() => void copy.run('copy', () => writeClipboardText(rotated.token), () => receipt(t('settings:accessToken.copied')))}>
                 {t('settings:accessToken.copy')}
               </Button>
             </div>

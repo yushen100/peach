@@ -783,6 +783,24 @@ class WebDataTests(unittest.TestCase):
         self.assertNotIn("path", result["items"][0])
         self.assertNotIn("snapshot_path", result["items"][0])
 
+    def test_item_detail_selects_network_players_for_strm_and_direct_smb(self):
+        from peach import media_configuration, media_identity, settings_file, smb_media
+
+        root = Path(self.db_path).parent
+        config = settings_file.PeachConfig(root, root / "config.toml", present=True, locations={})
+        sources = media_configuration.prepare_sources(
+            [dict(location="local", path="smb://nas/share/Movies", library="Movies", cost="free")],
+            windows=True, config=config)
+        config = media_identity.configure_sources(config, sources, windows=True)
+        with mock.patch.object(settings_file, "active", return_value=config), \
+                mock.patch.object(smb_media, "connection_for", side_effect=AssertionError("unneeded SMB connection")):
+            for path, expected in (("C:/Local/video.mp4", False), ("C:/Local/video.strm", True),
+                                   (sources[0]["root"] + "/video.mp4", True)):
+                with self.subTest(path=path):
+                    with self.contract.write_transaction() as connection:
+                        connection.execute("UPDATE asset SET path=? WHERE id=1", (path,))
+                    self.assertEqual(rm_web.q_item(self.contract, 1)["network_playback_only"], expected)
+
     def test_item_detail_marks_javinizer_and_fc2_official_tags(self):
         con = sqlite3.connect(self.db_path)
         con.executemany(

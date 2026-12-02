@@ -64,6 +64,8 @@ def plan(config, *, delete_data: bool, program: Path | None = None) -> dict:
 def snapshot(config) -> dict:
     result = {"available": False, **message_fields("labels.desktopUninstall.manual"), "data_root": str(config.data_root),
               "directories": [str(config.directory(key)) for key in settings_file.DIRECTORY_KEYS], "full_available": False}
+    if not distribution.desktop_host():
+        return result
     if sys.platform == "darwin" and distribution.standalone():
         # macOS 应用按系统惯例拖进废纸篓卸载，不另做卸载器；LaunchAgent 不随应用删除，要先关掉。
         result.update(message_fields("labels.desktopUninstall.macos"))
@@ -92,7 +94,7 @@ def _reason(error: ValueError) -> dict:
 
 
 def request(config, delete_data: bool) -> dict:
-    if not distribution.standalone() or sys.platform != "win32":
+    if not distribution.desktop_host() or not distribution.standalone() or sys.platform != "win32":
         current = snapshot(config)
         if current.get("message_code"):
             raise UserValueError(current["message_code"], current.get("message_params"))
@@ -225,7 +227,7 @@ def script_text() -> dict[str, str]:
 
 
 def poll(tray) -> None:
-    if not distribution.standalone() or sys.platform != "win32":
+    if not distribution.desktop_host() or not distribution.standalone() or sys.platform != "win32":
         return
     config = settings_file.load_config()
     path = config.directory("state") / "uninstall-request.json"

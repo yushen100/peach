@@ -435,7 +435,16 @@ describe('设置面板与壳的接缝', () => {
     await close(current);
   });
 
+  it('浏览器没有原生画中画时只显示站内小窗设置', async () => {
+    const current = await setup();
+    const panel = await open(current, '浏览与播放');
+    expect(panel.querySelector('#pictureInPictureSetting')).toBeNull();
+    expect(panel.querySelector('#miniplayerSetting')).not.toBeNull();
+    await close(current);
+  });
+
   it('画中画模式落盘，并保留离开详情时的站内小窗设置', async () => {
+    vi.stubGlobal('HTMLVideoElement', class { webkitSetPresentationMode() {} });
     const current = await setup();
     const panel = await open(current, '浏览与播放');
     const field = () => selectButton(panel, 'pictureInPictureSetting');

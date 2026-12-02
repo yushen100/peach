@@ -35,7 +35,7 @@ import { boundedPreference } from '../../number-setting';
 import { NAME_LANGUAGES, type NameLanguage } from '../../core/entity-names';
 import { normalizeGestures } from '../../player/gesture-settings';
 import { AFTER_PLAYBACK_ICONS, afterPlaybackLabel } from '../../player/after-playback';
-import { PICTURE_IN_PICTURE_MODES } from '../../player/pip';
+import { browserSupportsNativePip, PICTURE_IN_PICTURE_MODES } from '../../player/pip';
 import { GlowSettings } from './glow-settings';
 import { Icon, RemixIcon } from './icon';
 import { IconSwitch } from './legacy-controls';
@@ -574,13 +574,12 @@ function NotificationDeliverySettings({ host }: Pick<GroupProps, 'host'>) {
     <ToggleRow id="ingestToastsSetting" title={t('settings:notificationCenter.ingestToasts')}
       description={t('settings:notificationCenter.ingestToastsHelp')} copyKey="notificationCenter.ingestToasts"
       checked={settings.ingestToasts} onToggle={on => { settings.ingestToasts = on; host.saveLocal() }} />
-    <ToggleRow id="browserNoticesSetting" title={t('settings:notificationCenter.browser')}
+    {permission !== 'unavailable' ? <><ToggleRow id="browserNoticesSetting" title={t('settings:notificationCenter.browser')}
       description={t('settings:notificationCenter.browserHelp')} copyKey="notificationCenter.browser"
-      checked={settings.browserNotices} disabled={requesting || (!settings.browserNotices && permission === 'unavailable')}
+      checked={settings.browserNotices} disabled={requesting}
       onToggle={on => void toggleBrowser(on)} />
-    {permission === 'unavailable' || permission === 'denied' || (settings.browserNotices && permission !== 'granted')
-      ? <Row title={t(permission === 'unavailable' ? 'settings:notificationCenter.browserUnavailable'
-        : 'settings:notificationCenter.browserPermission')} /> : null}
+    {permission === 'denied' || (settings.browserNotices && permission !== 'granted')
+      ? <Row title={t('settings:notificationCenter.browserPermission')} /> : null}</> : null}
     {desktop.data?.available ? <ToggleRow id="desktopAlertsSetting" title={t('settings:notificationCenter.desktop')}
       description={t('settings:notificationCenter.desktopHelp')} copyKey="notificationCenter.desktop"
       checked={desktop.data.enabled} disabled={saveDesktop.isPending} onToggle={on => saveDesktop.mutate(on)} /> : null}
@@ -888,12 +887,12 @@ function PlaybackRows({ host: current, epoch }: Omit<GroupProps, 'tab'>) {
               onApply={(value) => { settings.resumeRestartPercent = boundedPreference(value, 0, 20, 5); save() }} />
           </div>
         </Row>
-        <Row title={t('settings:pictureInPicture.title')} description={t('settings:pictureInPicture.help')}>
+        {browserSupportsNativePip() ? <Row title={t('settings:pictureInPicture.title')} description={t('settings:pictureInPicture.help')}>
           <SelectField id="pictureInPictureSetting" label={t('settings:pictureInPicture.title')} epoch={epoch}
             options={PICTURE_IN_PICTURE_MODES.map(mode => [mode, t(`settings:pictureInPicture.${mode}`)] as Choice)}
             value={settings.pictureInPictureMode}
             onPick={value => { settings.pictureInPictureMode = allowedSetting(value, PICTURE_IN_PICTURE_MODES, 'auto'); save() }} />
-        </Row>
+        </Row> : null}
         <ToggleRow id="miniplayerSetting" title={t('settings:preferencesPanel.miniPlayer')} checked={settings.miniplayer}
           onToggle={(on) => { settings.miniplayer = on; save(); current.changed('miniplayer') }} />
       </SettingsCard>

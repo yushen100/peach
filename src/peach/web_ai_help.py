@@ -180,7 +180,7 @@ def _website_sources(state, query: str, *, topic: str | None, language: str) -> 
 
 
 def search(state, body: dict, *, allow_oauth, on_usage, prompt_language: str,
-           public_topic_only=False, classify_topic=True, observed=None) -> dict:
+           public_topic_only=False, classify_topic=True, observed=None, oauth_only=False) -> dict:
     query, attachment, attached = _help_input(body, observed)
     summarize = attached or body.get("summarize") is True
     search_query, topic, evidence = _search_context(body, query, prompt_language, attached=attached,
@@ -189,7 +189,7 @@ def search(state, body: dict, *, allow_oauth, on_usage, prompt_language: str,
 
     def request_model():
         return web_ai_library.task_request(
-            state, "search", allow_oauth=allow_oauth, selection=body.get("connection"),
+            state, "search", allow_oauth=allow_oauth, oauth_only=oauth_only, selection=body.get("connection"),
             on_usage=on_usage, prompt_scope="system", prompt_language=prompt_language,
         )[1]
 

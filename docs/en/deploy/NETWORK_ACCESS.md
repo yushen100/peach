@@ -1,4 +1,4 @@
-<!-- translated-from: docs/deploy/NETWORK_ACCESS.md sha256:b7f9afa92e42 -->
+<!-- translated-from: docs/deploy/NETWORK_ACCESS.md sha256:60d5c8e2dc3e -->
 
 # Network access
 
@@ -75,12 +75,12 @@ Notes:
 - This isn't a stable domain, and there is no team account or Cloudflare Access layer.
 - The random address is stored only in a state file in the data directory. Don't save it in bookmarks, documents, or public configuration.
 - cloudflared needs outbound access to TCP/UDP port `7844`. If a firewall or proxy blocks it, the page shows a failure. A random address appearing on the page doesn't mean the connection succeeded.
-- The Windows and macOS installers include cloudflared verified with SHA-256. When you run from source, install the official cloudflared yourself; for the lookup order, see [Tool lookup order](CONFIGURATION.md#tool-lookup-order).
-- With the installers, remote access connects to the local loopback HTTP port. A source deployment connects to the actual local HTTPS service and verifies it with the project CA and the mDNS name.
+- The Windows and macOS installers and the standard Docker image include cloudflared verified with SHA-256. When you run from source, install the official cloudflared yourself; for the lookup order, see [Tool lookup order](CONFIGURATION.md#tool-lookup-order).
+- With the installers and the standard Docker image, remote access connects to the HTTP port on the local loopback interface. A source deployment connects to the actual local HTTPS service and verifies it with the project CA and the mDNS name.
 
 ### Named tunnel
 
-A named tunnel, with a fixed address that doesn't change after a restart, is supported only in source deployments. For setup steps, see [Run from source](INSTALL_SOURCE.md#named-tunnel).
+A named tunnel provides a fixed address across restarts in source and Docker deployments. Source deployments use the local HTTPS service. Containers use their internal HTTP loopback service. See [Run from source](INSTALL_SOURCE.md#named-tunnel) and [Docker deployment](DOCKER.md#cloudflare-remote-access).
 
 ### Search engines
 

@@ -27,7 +27,7 @@ import { ActivityStatus } from '../components/activity-motion';
 import { PathLine } from '../components/path-line';
 import { pickServerFolder, type FolderReply } from '../components/server-path-dialog';
 import { Progress } from '../components/progress';
-import { CommandSteps, ErrorText, Fact, FactList, Footer, Help, Stack, Section, translateWithNodes } from './section';
+import { CommandSteps, Disclosure, ErrorText, Fact, FactList, Footer, Help, Stack, Section, translateWithNodes } from './section';
 import { CATEGORY_SWATCH, REST_SWATCH, StorageOverview } from './storage-charts';
 import { busyProps, useAction } from './use-action';
 import { StorageBudgetSettings } from './storage-budget-settings';
@@ -248,7 +248,10 @@ export function StorageSettings({ initial, receipt, active = true }: { initial: 
         {!storage.relocation.available ? <Help>{codedText(storage.relocation, 'message')}</Help> : null}
         {/* 设置页迁移不了的部署（容器）：宿主机上该做的几步，每步一句说明加一条可照抄的命令。 */}
         {!storage.relocation.available && storage.relocation.steps?.length
-          ? <CommandSteps label={t('settings:storageSpace.moveOnHost')} steps={storage.relocation.steps.map(localizeStep)} />
+          ? <Disclosure summary={<span data-copy-key="settings.storageSpace.moveOnHost">{t('settings:storageSpace.moveOnHost')}</span>}>
+              <Help>{t('settings:storageSpace.containerPanel')}</Help>
+              <CommandSteps label={t('settings:storageSpace.moveOnHost')} steps={storage.relocation.steps.map(localizeStep)} />
+            </Disclosure>
           : null}
         {storage.job.error ? <ErrorText>{codedText(storage.job, 'message')}</ErrorText> : null}
         {action.error ? <ErrorText>{action.error}</ErrorText> : null}
@@ -264,8 +267,8 @@ export function StorageSettings({ initial, receipt, active = true }: { initial: 
           <Button variant="secondary" disabled={locked || !available.length}
             onClick={() => clean(available, t('settings:storageSpace.cleanAllTitle'))}>{t('settings:storageSpace.cleanAll')}</Button>
         </> : null}
-        <Button variant="secondary" disabled={locked || !storage.relocation.available || !usage}
-          onClick={relocate} {...busyProps(action.busy === 'relocate')}>{t('settings:diskUsage.changeLocation')}</Button>
+        {storage.relocation.available ? <Button variant="secondary" disabled={locked || !usage}
+          onClick={relocate} {...busyProps(action.busy === 'relocate')}>{t('settings:diskUsage.changeLocation')}</Button> : null}
         <Button disabled={Boolean(accepted) || storage.job.state === 'cleaning'} onClick={measure}
           {...busyProps(action.busy === 'measure' || storage.job.state === 'measuring')}>
           {usage ? t('settings:diskUsage.measureAgain') : t('settings:diskUsage.measure')}

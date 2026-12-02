@@ -183,6 +183,8 @@
     "viewUpdate": "查看更新"
   },
   "codeBlock": {
+    "command": "终端命令",
+    "copyCommand": "复制命令",
     "label": "代码块",
     "copyAll": "复制完整内容",
     "copyCode": "复制代码",
@@ -491,8 +493,11 @@
     "accessToken": "访问口令",
     "signIn": "登录",
     "staySignedIn": "保持登录",
-    "tokenHintDocker": "在宿主机执行 {{command}} 查看。",
-    "tokenHintLocal": "在运行 Peach 的环境中执行 {{command}} 查看。",
+    "tokenHintDocker": "输入访问口令，或选择 Peach 数据卷中 secrets 目录下的 auth-token 文件。",
+    "tokenHintLocal": "输入访问口令，或选择 Peach 数据目录中 secrets 目录下的 auth-token 文件。",
+    "chooseTokenFile": "选择口令文件",
+    "invalidTokenFile": "请选择 Peach 的 auth-token 文件，或手动输入访问口令。",
+    "terminalHelp": "用终端查看口令",
     "wrongPassword": "访问密码不正确",
     "wrongToken": "访问口令不正确"
   },

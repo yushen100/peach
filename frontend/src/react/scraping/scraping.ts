@@ -52,6 +52,7 @@ export type BrowserMode = 'window' | 'headless';
 export interface ScrapingData {
   sources: Source[];
   browser_mode?: BrowserMode;
+  browser_available?: boolean;
 }
 
 /** 来源页面、图片 CDN、作品样本或已保存的登录会话。 */

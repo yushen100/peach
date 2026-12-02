@@ -1,4 +1,5 @@
 /* 文件面板的目录状态只在面板内变化，背景页面不参与导航。 */
+import { writeClipboardText } from '../../ui-kit/clipboard';
 import { useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -387,7 +388,7 @@ function DirectoryBrowser({ initial, revision }: { initial: string; revision: nu
     const separator = data?.path_separator ?? '/';
     const base = path.endsWith(separator) ? path : path + separator;
     try {
-      await navigator.clipboard.writeText(items.map(item => base + item.name).join('\n'));
+      await writeClipboardText(items.map(item => base + item.name).join('\n'));
       setReceipt(t('shell:mediaDirectory.pathsCopied', { count: items.length }));
     } catch (error) { setFailure([errorMessage(error)]) }
   };

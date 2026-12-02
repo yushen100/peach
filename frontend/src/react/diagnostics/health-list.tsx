@@ -1,3 +1,4 @@
+import { writeClipboardText } from '../../ui-kit/clipboard';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { RiEyeLine, RiEyeOffLine, RiFileCopyLine, RiFileListLine, RiPlayLine } from '@remixicon/react';
@@ -45,7 +46,7 @@ export function HealthList({ group: original, groupKey, openItem, receipt }: {
   const tints = useLibraryTints({ names: true });
   const libraryName = (item: LibraryItem) => tints.get(item.library_id || '')?.name || LOC[item.location] || item.location;
   const copy = (items: LibraryItem[]) => void action.run('copy',
-    () => navigator.clipboard.writeText(listText(items, libraryName)), () => receipt(t('manage:healthList.copied')));
+    () => writeClipboardText(listText(items, libraryName)), () => receipt(t('manage:healthList.copied')));
   const changeIgnored = (items: LibraryItem[]) => void action.run('ignore', async (signal) => {
     await apiSend('/api/diagnostics/library/ignored', { group: groupKey, ids: items.map(item => item.id), ignore: !ignored }, 'POST', signal);
     setSelected([]);

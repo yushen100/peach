@@ -166,6 +166,24 @@
     "doctorStartupDiagnostics": "Read startup diagnostics or retain the next report for a script",
     "aiConfigure": "Save an AI connection with a hidden API key prompt"
   },
+  "chatgptTransfer": {
+    "manage": "Manage the ChatGPT subscription on this instance",
+    "disconnected": "Disconnected the subscription and revoked authorization.",
+    "localDisconnect": "Removed the connection from this instance. OpenAI revocation was not confirmed.",
+    "shareFlag": "Allow devices on your LAN to use this ChatGPT plan when Peach is open without a password",
+    "shareOn": "LAN devices can now use this plan without signing in to Peach.",
+    "shareOff": "Plan access for devices without a login is off.",
+    "shareFailed": "Could not change sharing. Check the subscription connection on this instance.",
+    "help": "Authorize a new ChatGPT session for a Peach container over SSH",
+    "sshHost": "SSH destination or configured host alias",
+    "container": "Name of the running Peach container",
+    "saved": "Transfer complete. Refresh AI connections on the NAS.",
+    "destination": "Enter a valid SSH destination and container name.",
+    "alreadyConfigured": "The NAS already has a ChatGPT registration. Disconnect it in AI connections before replacing it.",
+    "expired": "The authorization expired. Start a new transfer.",
+    "permission_required": "Grant ChatGPT plan access before transferring the session.",
+    "failed": "Transfer failed. Check the SSH connection, Docker permissions and authorization result."
+  },
   "aiConfigure": {
     "provider": "Built-in provider ID, custom, or an existing custom connection ID",
     "model": "Model ID",

@@ -7,6 +7,7 @@
  * 结果分两张表不是为了好看：`linktr.ee` 回 403 是挡爬虫、`x.com` 回 500 是临时错误，
  * 链接本身好好的。混成一张会让人顺手把好链接一起删掉，所以「地址已失效」和「本次未
  * 访问成功」各占一张，只有前一张接得上删除。 */
+import { writeClipboardText } from '../../ui-kit/clipboard';
 import { useEffect, useState, type ReactNode } from 'react';
 import { RiDeleteBinLine, RiExternalLinkLine, RiFileCopyLine, RiRefreshLine } from '@remixicon/react';
 import { useQuery } from '@tanstack/react-query';
@@ -130,7 +131,7 @@ function LinkTable(
         rowLabel={(item) => t('cleanup:links.rowLabel', { entity: item.entity, link: linkLabel(item.label) || item.url })}
         selected={picked.map(String)} onSelected={(ids) => onPick(ids.map(Number))}
         contextOperations={(item) => [
-          { id: 'copy', label: t('cleanup:links.copyLink'), icon: RiFileCopyLine, run: () => navigator.clipboard.writeText(item.url) },
+          { id: 'copy', label: t('cleanup:links.copyLink'), icon: RiFileCopyLine, run: () => writeClipboardText(item.url) },
           ...(retry ? [{ id: 'retry', label: t('manage:shared.retryNow'), icon: RiRefreshLine,
             disabled: retrying, run: () => retry(item.id) }] : []),
         ]}

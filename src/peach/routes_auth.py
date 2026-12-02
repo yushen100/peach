@@ -84,8 +84,9 @@ def _client(request: Request) -> dict:
             "network": access.network_of(key.removeprefix("cf:")), "remote": key.startswith("cf:")}
 
 
-def valid_session(request: Request, policy: dict) -> bool:
-    return access.valid_session(policy, request.cookies.get(access.COOKIE, ""), sessions(request), **_client(request))
+def valid_session(request: Request, policy: dict, *, require_password: bool = False) -> bool:
+    return access.valid_session(policy, request.cookies.get(access.COOKIE, ""), sessions(request),
+                                require_password=require_password, **_client(request))
 
 
 def _first_query_values(request: Request) -> dict[str, str]:
@@ -287,6 +288,15 @@ def authenticated_client(request: Request) -> bool:
     return valid_session(request, policy)
 
 
+def open_access(request: Request) -> bool:
+    return _policy(request)["mode"] == "open"
+
+
+def password_session(request: Request) -> bool:
+    policy = _policy(request)
+    return valid_session(request, policy, require_password=True)
+
+
 def require_authenticated_client(request: Request) -> None:
     """错误上报须有有效登录凭据，开放访问模式不提供匿名上报。"""
     same_origin(request)
@@ -323,7 +333,8 @@ def set_auth_cookie(response: Response, request: Request, *, days: int = 30, log
     policy = _policy(request)
     response.headers["Cache-Control"] = "no-store"
     if token and policy["mode"] in {"password", "legacy"} and (login or _query_token_matches(request)):
-        value, max_age = access.issue(policy, days, sessions(request), **_client(request))
+        value, max_age = access.issue(policy, days, sessions(request),
+                                      password_login=login and policy["mode"] == "password", **_client(request))
         response.set_cookie(access.COOKIE, value, max_age=max_age, path="/", httponly=True,
                             samesite="lax", secure=request.url.scheme == "https")
         response.delete_cookie("tok", path="/")

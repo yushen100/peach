@@ -71,6 +71,91 @@ class OpenAiOAuthTests(unittest.TestCase):
         signature = self._private_key.sign(parts.encode("ascii"), padding.PKCS1v15(), hashes.SHA256())
         return parts + "." + oauth._encode(signature)
 
+    def test_nas_browser_management_requires_approval_on_the_issuing_host_and_expires(self):
+        from peach import chatgpt_transfer as transfer
+
+        state = self.state(lambda _request: self.fail("unexpected provider request"))
+        store = store_for(state)
+        cookie = "b" * 43
+        now = int(time.time())
+        with patch.object(transfer.time, "time", return_value=now):
+            code = transfer.browser_challenge(state, cookie)
+            self.assertFalse(transfer.browser_owner(state, cookie))
+            other = SimpleNamespace(settings=SimpleNamespace(secrets_root=Path(self.temp) / "second"))
+            with self.assertRaises(InferenceError):
+                transfer.approve_browser(store_for(other), code)
+            transfer.approve_browser(store, code)
+            self.assertTrue(transfer.browser_owner(state, cookie))
+            self.assertFalse(transfer.browser_owner(state, "c" * 43))
+        with patch.object(transfer.time, "time", return_value=now + 601):
+            with self.assertRaises(InferenceError):
+                transfer.approve_browser(store, code)
+        with patch.object(transfer.time, "time", return_value=now + transfer.OWNER_SECONDS + 1):
+            self.assertFalse(transfer.browser_owner(state, cookie))
+
+    def test_nas_desktop_status_uses_an_authenticated_noninteractive_ssh_connection(self):
+        from peach import chatgpt_transfer as transfer
+
+        body = {"action": "status", "host": "owner@my-nas", "container": "peach-1"}
+        result = SimpleNamespace(returncode=0, stdout=b'{"configured":false,"status":"disconnected","shared":false}\n')
+        with patch.object(transfer.subprocess, "run", return_value=result) as ssh:
+            self.assertFalse(transfer.desktop_action(None, body)["configured"])
+            command = ssh.call_args.args[0]
+            self.assertIn("StrictHostKeyChecking=yes", command)
+            self.assertIn("BatchMode=yes", command)
+            self.assertEqual(command[command.index("--") + 1:], [
+                "owner@my-nas", "docker", "exec", "-i", "peach-1", "python", "-m",
+                "peach.chatgpt_transfer", "--ui-action", "status"])
+            with self.assertRaises(InferenceError):
+                transfer.desktop_action(None, {**body, "action": "unknown"})
+            self.assertEqual(ssh.call_count, 1)
+
+    def test_nas_transfer_binds_consent_to_challenge_and_takes_over_refresh(self):
+        from peach import chatgpt_transfer
+
+        refreshes = []
+
+        def upstream(request):
+            if str(request.url) == oauth._JWKS:
+                return httpx.Response(200, json=self._jwks)
+            self.assertEqual(str(request.url), oauth._TOKEN)
+            grant = parse_qs(request.content.decode("ascii"))
+            self.assertEqual(grant["client_id"], [ISSUED_CLIENT])
+            refreshes.append(grant["refresh_token"])
+            return httpx.Response(200, json=tokens(access="nas-access", refresh="nas-refresh"))
+
+        state = self.state(upstream)
+        store = store_for(state)
+        payload = {**session(), "id_token": self.signed_id_token("nas-challenge")}
+        del payload["access_token"]
+        with self.assertRaises(InferenceError):
+            chatgpt_transfer._accept(state.http_transport.client, store, "different-challenge", payload)
+        self.assertIsNone(store.load(oauth._ENTRY))
+        self.assertEqual(refreshes, [])
+        chatgpt_transfer._accept(state.http_transport.client, store, "nas-challenge", payload)
+        self.assertTrue(oauth.migrated(state))
+        self.assertEqual(oauth.status(state, transfer_only=True)["status"], "connected")
+        self.assertEqual(oauth._session(store)["refresh_token"], "nas-refresh")
+        with self.assertRaises(InferenceError):
+            oauth._active(state, require_shared=True)
+        oauth.set_lan_sharing(store, True)
+        self.assertTrue(oauth._active(state, require_shared=True)["share_with_lan"])
+        oauth.set_lan_sharing(store, False)
+        with self.assertRaises(InferenceError):
+            oauth._active(state, require_shared=True)
+        with self.assertRaises(InferenceError) as occupied:
+            chatgpt_transfer._accept(state.http_transport.client, store, "nas-challenge", payload)
+        self.assertEqual(occupied.exception.code, "alreadyConfigured")
+        self.assertEqual(refreshes, [["refresh-fixture"]])
+
+    def test_nas_admin_can_remove_an_unmigrated_registration_without_revoking_the_original(self):
+        state = self.state(lambda request: self.fail("unexpected provider request"))
+        oauth._protected_store(store_for(state), session())
+        self.assertFalse(oauth.migrated(state))
+        self.assertEqual(oauth.status(state, transfer_only=True)["status"], "error")
+        self.assertFalse(oauth.disconnect(state, transfer_only=True)["revoked"])
+        self.assertEqual(oauth.status(state, transfer_only=True)["status"], "disconnected")
+
     def wait_for_callback(self, state):
         deadline = time.monotonic() + 5
         while time.monotonic() < deadline:

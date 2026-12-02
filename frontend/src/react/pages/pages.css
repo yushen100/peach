@@ -10,6 +10,7 @@
 @import "../boardui/styles/typography.css";
 @import "../components/surface-motion.css";
 @import "../base.css";
+@import "../../ui-kit/overlay-scrollbar.css";
 @import "../components/selection-dock.css";
 @import "../batch-dock/batch-dock.css";
 @import "./copy-editor-page.css";
@@ -21,6 +22,8 @@
 @source "../settings/password-pair.tsx";
 @source "../settings/section.tsx";
 @source "../components/note.tsx";
+@source "../components/code-block.tsx";
+@source "../components/card.tsx";
 @source "../components/segmented.tsx";
 @source "../components/configuration-fields.tsx";
 @source "../components/modal-frame.tsx";

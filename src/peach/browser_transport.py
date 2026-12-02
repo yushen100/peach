@@ -139,6 +139,17 @@ def find_browser(environ: dict[str, str] | None = None, system: str | None = Non
     return next((str(path) for path in candidates if path.is_file()), None)
 
 
+def window_session() -> bool:
+    """当前服务能打开供用户操作的浏览器窗口。"""
+    if os.environ.get("PEACH_DISTRIBUTION") == "docker" or platform.system() not in {"Windows", "Darwin"}:
+        return bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
+    return os.environ.get("PEACH_HEADLESS_MANAGED") != "1"
+
+
+def interactive_browser() -> str | None:
+    return find_browser() if window_session() else None
+
+
 def proxy_flags(*, direct: bool, proxy: str) -> tuple[str, ...] | None:
     """来源的连接方式换成浏览器的启动参数。
 

@@ -156,8 +156,8 @@ def catalog_choices(provider: str, models: list[dict], *, protocol: str = "") ->
     return rows
 
 
-def oauth_model_catalog(state):
-    return {"models": catalog_choices("openai-oauth", ai_openai_oauth.models(state)["models"])}
+def oauth_model_catalog(state, *, require_shared=False):
+    return {"models": catalog_choices("openai-oauth", ai_openai_oauth.models(state, require_shared=require_shared)["models"])}
 
 
 def _task_profile(store, task):
@@ -382,18 +382,28 @@ def _task_selection(selection):
     return provider, model, effort
 
 
-def task_request(state, task, provider=None, *, allow_oauth=True, selection=None, on_usage=None, prompt_scope=None,
-                 prompt_language="zh-CN", selection_target=None):
-    if selection is not None:
-        provider, model, effort = _task_selection(selection)
-    store = ai_credentials.store_for(state)
-    profile = _task_profile(store, task) if task in TASKS else {}
+def _request_provider(state, store, profile, provider, *, allow_oauth, oauth_only):
+    """选定这次请求走的连接：局域网共享的订阅只能用 ChatGPT 授权；未指定时取任务配置，再取默认连接。"""
+    if oauth_only:
+        if provider is not None and provider != "openai-oauth":
+            raise UserValueError("api.aiLibrary.lanSignIn", status_code=403)
+        return "openai-oauth"
     if provider is None:
         provider = profile.get("provider") or _default_provider(state, store, allow_oauth)
     if provider is None:
         raise UserValueError("api.aiLibrary.unconfigured")
     if not _known_provider(provider):
         raise UserValueError("api.aiLibrary.invalid")
+    return provider
+
+
+def task_request(state, task, provider=None, *, allow_oauth=True, selection=None, on_usage=None, prompt_scope=None,
+                 prompt_language="zh-CN", selection_target=None, oauth_only=False):
+    if selection is not None:
+        provider, model, effort = _task_selection(selection)
+    store = ai_credentials.store_for(state)
+    profile = _task_profile(store, task) if task in TASKS else {}
+    provider = _request_provider(state, store, profile, provider, allow_oauth=allow_oauth, oauth_only=oauth_only)
     oauth = provider == "openai-oauth"
     effort_protocol = ""
     if oauth:
@@ -446,7 +456,7 @@ def task_request(state, task, provider=None, *, allow_oauth=True, selection=None
         if oauth:
             if video_url is not None:
                 raise UserValueError("api.aiLibrary.videoAttachmentUnsupported")
-            return ai_openai_oauth.infer_oauth(state, model=model, **options)
+            return ai_openai_oauth.infer_oauth(state, model=model, require_shared=oauth_only, **options)
         if video_url is not None:
             if protocol != "openai" or not base:
                 raise UserValueError("api.aiLibrary.videoAttachmentUnsupported")
@@ -493,13 +503,13 @@ def _tag_suggestions(result, task, source, allowed):
     return values
 
 
-def suggest(state, asset_id, body, *, allow_oauth=True, prompt_language="zh-CN"):
+def suggest(state, asset_id, body, *, allow_oauth=True, prompt_language="zh-CN", oauth_only=False):
     task = body.get("task")
     if task not in ASSET_TASKS:
         raise UserValueError("api.aiLibrary.invalid")
     mode = body.get("image")
     prompt_scope = mode if task == "vision" and mode in ("timeline", "official") else task
-    provider, request = task_request(state, task, body.get("provider"), allow_oauth=allow_oauth,
+    provider, request = task_request(state, task, body.get("provider"), allow_oauth=allow_oauth, oauth_only=oauth_only,
                                      prompt_scope=prompt_scope, prompt_language=prompt_language)
     contract = state.web_contract
     item, source, excluded = _source(contract, asset_id)

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/deploy/INSTALL_SOURCE.md sha256:5aaa3fafb3b9 -->
+<!-- translated-from: docs/deploy/INSTALL_SOURCE.md sha256:f3781b706d9e -->
 
 # Run from source
 
@@ -65,7 +65,7 @@ When you run from source, you need to install the official cloudflared yourself;
 
 ### Named tunnel
 
-A named tunnel has a fixed address that doesn't change after a restart, and only source deployments support it. If an installer build reads a named tunnel configuration, it refuses to start the tunnel, and Settings doesn't show this section.
+A named tunnel keeps its address after a restart. The steps below apply to source deployments. For the service address inside a container, see [Docker deployment](DOCKER.md#cloudflare-remote-access). Desktop installers provide quick tunnel links.
 
 1. In Cloudflare Zero Trust, under Networks → Tunnels, create a Cloudflared tunnel and copy its tunnel token.
 2. Add a Public hostname to the tunnel, using your own domain as the hostname. Set Service to this computer's HTTPS address: `https://<LAN IP>:443` (on macOS, use the actual TLS port). Under Additional settings, set Origin Server Name to `<mdns_name>.local` and add the project CA to CA Pool; otherwise the self-signed local certificate fails verification.

@@ -75,6 +75,23 @@ class ServerTests(unittest.TestCase):
             self.assertEqual(cli.main(["serve", "--host", "0.0.0.0", "--no-mdns"]), 0)
         route.assert_not_called()
 
+    def test_docker_tunnel_receives_the_listening_port_without_lan_discovery(self):
+        from peach import cli
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            config = settings_file.PeachConfig(root, root / "config.toml")
+            with patch.dict("os.environ", PEACH_DISTRIBUTION="docker"), \
+                    patch.object(settings_file, "active", return_value=config), \
+                    patch.object(cli, "_require_readable_settings"), patch.object(cli, "_serve_token", return_value="test"), \
+                    patch.object(cli, "_build_sync", return_value=None), patch.object(cli, "TUNNEL_ENABLED", True), \
+                    patch("peach.api.create_app") as app, patch("peach.mdns.lan_ipv4") as route, \
+                    patch("peach.listening.bind", return_value=(MagicMock(), True)), patch("peach.listening.serve"):
+                self.assertEqual(cli.main(["serve", "--host", "0.0.0.0", "--port", "18902", "--no-mdns"]), 0)
+        route.assert_not_called()
+        settings = app.call_args.args[0]
+        self.assertEqual(settings.tunnel_origin_port, 18902)
+        self.assertFalse(settings.tunnel_standalone or settings.tls_enabled)
+
     def test_every_served_listener_gets_the_handler_that_can_listen_again(self):
         """客户端在 accept 完成前断开、监听被标准库关掉时，处理器要拿着 uvicorn 的 Server 才能重新监听。"""
         import asyncio

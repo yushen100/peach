@@ -6,4 +6,5 @@ export { setCollapseOpen } from '../../ui-kit/collapse';
 export { setActionBusy, wireContextCard } from '../../ui-kit/controls';
 export { spinnerHtml } from '../../ui-kit/markup';
 export { MEDIA_SOURCE_ICONS } from '../../ui-kit/media-source-icons';
+export { attachOverlayScrollbar } from '../../ui-kit/overlay-scrollbar';
 export { moveGlidePane } from '../../ui-kit/scroll';

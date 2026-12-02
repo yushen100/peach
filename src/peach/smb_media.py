@@ -363,13 +363,10 @@ class _OwnedReader(io.IOBase):
         return True
 
 
-def resolve(raw, config=None):
-    """仅解析已声明的 SMB 根；普通本机文件返回 None。"""
-    if isinstance(raw, SmbResource):
-        return raw
-    from . import media_identity, settings_file
+def configured_root(raw, config):
+    """按账本路径找直连 SMB 根，不读取连接凭据。"""
+    from . import media_identity
     from .platform import resolve_root
-    config = config or settings_file.active()
     if not any(value.get('transport') == 'smb' for value in getattr(config, 'storage_roots', {}).values()):
         return None
     location, index, tail = resolve_root(str(raw), config.locations)
@@ -382,7 +379,20 @@ def resolve(raw, config=None):
     if found is None or found[1].get('transport') != 'smb':
         return None
     key, value = found
-    return SmbResource(key, declared, value['mount'], tail, connection_for(config, key, value['mount']))
+    return key, declared, value['mount'], tail
+
+
+def resolve(raw, config=None):
+    """仅解析已声明的 SMB 根；普通本机文件返回 None。"""
+    if isinstance(raw, SmbResource):
+        return raw
+    from . import settings_file
+    config = config or settings_file.active()
+    found = configured_root(raw, config)
+    if found is None:
+        return None
+    key, declared, uri, tail = found
+    return SmbResource(key, declared, uri, tail, connection_for(config, key, uri))
 
 
 def input_url(source):

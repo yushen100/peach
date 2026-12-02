@@ -17,7 +17,7 @@ import {
   disposePlayer, mountPlayer, preparePlayerFrame, resizeSoon, setDetailPlayer,
   type PlayerHost, type PlayerItem, type PlayerMedia, type PlayerResume, type VjsPlayer,
 } from '../../player';
-import { inNativePip, nativePipFailure, readyForNativePip, supportsNativePip, toggleNativePip } from '../../player/pip';
+import { browserSupportsNativePip, inNativePip, nativePipFailure, readyForNativePip, supportsNativePip, toggleNativePip } from '../../player/pip';
 import { t } from '../../i18n';
 
 export type StageKind = 'item' | 'follow';
@@ -433,7 +433,7 @@ export function togglePictureInPicture(): void {
   const active = inNativePip(video);
   const supported = video && supportsNativePip(video);
   const ready = video && readyForNativePip(video);
-  if (!active && (mode === 'inline' || (mode === 'auto' && (!supported || !ready)))) { toggleInlinePip(); return }
+  if (!active && (mode === 'inline' || (!supported && !browserSupportsNativePip()) || (mode === 'auto' && (!supported || !ready)))) { toggleInlinePip(); return }
   if (!video || (!active && (!supported || !ready))) {
     playerHost.toast(t(supported ? 'catalog:playerPip.notReady' : 'catalog:playerPip.unsupported'), { warn: true });
     return;

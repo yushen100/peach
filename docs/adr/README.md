@@ -326,7 +326,8 @@ ADR 是历史记录：合入后正文保持原样，后来的变化由新的 ADR
 | 编号 | 标题 | 状态 | 结论 | 关系 |
 | --- | --- | --- | --- | --- |
 | [0003](0003-ai-provider-boundaries.md) | 可插拔 AI Provider 与凭据边界 | 已采纳 | AI 分推理与智能体两类接口，凭据不进账本，不抽取登录 token，AI 输出只作候选。 | 被 0180 修订 |
-| [0180](0180-ai-library-tasks-and-official-connections.md) | 馆藏 AI 任务与官方模型连接 | 已采纳 | 馆藏 AI 任务通过 API Key、ChatGPT 订阅或自定义服务商连接运行，结果仍需确认。 | 修订 0003 |
+| [0180](0180-ai-library-tasks-and-official-connections.md) | 馆藏 AI 任务与官方模型连接 | 已采纳 | 馆藏 AI 任务通过 API Key、ChatGPT 订阅或自定义服务商连接运行，结果仍需确认。 | 修订 0003；被 0184 修订 |
+| [0184](0184-self-hosted-chatgpt-authorization.md) | 在 NAS 上使用专用的 ChatGPT 授权 | 已采纳 | 桌面通过 SSH 把专用授权交给目标 NAS，由 NAS 刷新凭据；管理员可批准一个临时管理浏览器。 | 修订 0180 |
 
 ### 诊断与共建
 

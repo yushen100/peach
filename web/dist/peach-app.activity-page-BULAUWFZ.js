@@ -1,18 +1,17 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "96624054-a82e-45fd-b894-d9586ddfd1e1", e._sentryDebugIdIdentifier = "sentry-dbid-96624054-a82e-45fd-b894-d9586ddfd1e1");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "146862b1-85b0-4b0d-b205-9f6b8e8e0fd4", e._sentryDebugIdIdentifier = "sentry-dbid-146862b1-85b0-4b0d-b205-9f6b8e8e0fd4");
 	} catch {}
 })();
-import { ActionSpinner as e, AnimatedNumber as t, BackgroundIssues as n, Button as r, Chip as i, DataTableFooter as a, Disclosure as o, DownloadsPanel as s, EmptyState as c, Gg as l, HN as u, IndexSearch as d, IssueRow as f, LinkButton as p, NameLink as m, Note as h, OV as g, ProcessingMode as _, QueryErrorNote as v, RUNNING_POLL_MS as y, TASKS_KEY as b, TRIGGER_LABELS as x, TaskIcon as S, TaskProgress as C, TaskStage as w, __toESM as T, activityKind as E, apiGet as D, busyProps as O, cardClass as ee, codedText as te, confirmModal as ne, controlTask as k, cx as A, elapsedText as j, errorMessage as M, fetchTasks as re, fmtSize as ie, foldByKind as ae, foldRoutine as oe, followupDetail as se, followupTally as N, groupFollowups as ce, hasResultProblems as P, i2 as le, interfaceLanguage as ue, isActive as F, isRoutine as de, latestOfKind as fe, momentText as I, pollInterval as pe, problemDestination as me, progressLabel as he, progressText as L, readableErrorHeadline as R, require_jsx_runtime as ge, require_react as _e, runError as z, setTaskSpeed as ve, statusLabel as ye, summaryItems as be, t as B, taskIssues as xe, taskName as V, taskRunSectionsSkeleton as Se, taskSubject as H, uo as Ce, useMutation as U, useMutationState as we, useQuery as W, useQueryClient as Te, withBackoff as Ee } from "./peach-app.js";
-import { CodeBlock as De } from "./peach-app.code-block-xC__8-Lk.js";
+import { ActionSpinner as e, AnimatedNumber as t, BackgroundIssues as n, Button as r, Chip as i, CodeBlock as a, DataTableFooter as o, Disclosure as s, DownloadsPanel as c, EmptyState as l, Gg as u, HN as d, IndexSearch as f, IssueRow as p, LinkButton as m, NameLink as h, Note as g, OV as _, ProcessingMode as v, QueryErrorNote as y, RUNNING_POLL_MS as b, TASKS_KEY as x, TRIGGER_LABELS as S, TaskIcon as C, TaskProgress as w, TaskStage as T, __toESM as E, activityKind as D, apiGet as O, busyProps as k, cardClass as ee, codedText as te, confirmModal as A, controlTask as ne, cx as re, elapsedText as j, errorMessage as M, fetchTasks as ie, fmtSize as ae, foldByKind as oe, foldRoutine as se, followupDetail as ce, followupTally as N, groupFollowups as le, hasResultProblems as P, i2 as ue, interfaceLanguage as de, isActive as F, isRoutine as fe, latestOfKind as pe, momentText as I, pollInterval as me, problemDestination as he, progressLabel as ge, progressText as L, readableErrorHeadline as R, require_jsx_runtime as _e, require_react as ve, runError as z, setTaskSpeed as ye, statusLabel as be, summaryItems as xe, t as B, taskIssues as Se, taskName as V, taskRunSectionsSkeleton as Ce, taskSubject as H, uo as we, useMutation as U, useMutationState as Te, useQuery as W, useQueryClient as Ee, withBackoff as De } from "./peach-app.js";
 import { Page as Oe } from "./peach-app.page-QAncjzM1.js";
 import { ErrorDetails as ke, ErrorExcerpt as Ae } from "./peach-app.error-excerpt-Ugft6I5o.js";
 // src/react/activity/task-controls.tsx
-var G = /* @__PURE__ */ T(_e(), 1), K = ge(), q = ["task-control"], je = {
-	pause: g,
-	resume: l,
-	cancel: u
+var G = /* @__PURE__ */ E(ve(), 1), K = _e(), q = ["task-control"], je = {
+	pause: _,
+	resume: u,
+	cancel: d
 }, Me = {
 	pause: B("manage:shared.pause"),
 	resume: B("manage:shared.resume"),
@@ -24,7 +23,7 @@ var G = /* @__PURE__ */ T(_e(), 1), K = ge(), q = ["task-control"], je = {
 }, Pe = (0, G.createContext)(null);
 function Fe({ command: e, error: t, className: n }) {
 	let r = (e.followups ? Ne : Me)[e.action];
-	return /* @__PURE__ */ (0, K.jsx)(h, {
+	return /* @__PURE__ */ (0, K.jsx)(g, {
 		tone: "error",
 		className: n,
 		title: B("manage:taskControls.actionFailed", {
@@ -38,7 +37,7 @@ function Ie({ children: e }) {
 	let [t, n] = (0, G.useState)(() => /* @__PURE__ */ new Set()), r = (0, G.useCallback)((e) => (n((t) => new Set(t).add(e)), () => n((t) => {
 		let n = new Set(t);
 		return n.delete(e), n;
-	})), []), i = we({
+	})), []), i = Te({
 		filters: { mutationKey: q },
 		select: (e) => ({
 			id: e.mutationId,
@@ -70,16 +69,16 @@ function Ie({ children: e }) {
 	});
 }
 function Le({ run: t, runs: n = [t], visible: i = !0 }) {
-	let a = (0, G.useContext)(Pe), o = Te(), s = (0, G.useRef)({
+	let a = (0, G.useContext)(Pe), o = Ee(), s = (0, G.useRef)({
 		change: !1,
 		cancel: !1,
 		confirmation: !1
 	}), c = () => {
-		o.invalidateQueries({ queryKey: b });
+		o.invalidateQueries({ queryKey: x });
 	}, l = async (e) => {
 		let t = null;
 		for (let r of n) try {
-			await k(r.id, e.action);
+			await ne(r.id, e.action);
 		} catch (e) {
 			t ??= e;
 		}
@@ -106,11 +105,11 @@ function Le({ run: t, runs: n = [t], visible: i = !0 }) {
 		}
 	}), f = U({
 		mutationFn: async (e) => {
-			let t = (await Promise.allSettled(n.map((t) => ve(t.id, e)))).find((e) => e.status === "rejected");
+			let t = (await Promise.allSettled(n.map((t) => ye(t.id, e)))).find((e) => e.status === "rejected");
 			if (t?.status === "rejected") throw t.reason;
 		},
 		onSettled: c
-	}), p = (t.control?.actions || []).filter((e) => e !== "set_speed"), m = !!(t.control?.actions.includes("set_speed") && t.control.speed_mode), g = !F(t), v = d.isPending || d.isSuccess, y = !!p.length || m, x = a?.failed.get(t.id), S = i && y, C = a?.registerInline;
+	}), p = (t.control?.actions || []).filter((e) => e !== "set_speed"), m = !!(t.control?.actions.includes("set_speed") && t.control.speed_mode), h = !F(t), _ = d.isPending || d.isSuccess, y = !!p.length || m, b = a?.failed.get(t.id), S = i && y, C = a?.registerInline;
 	if ((0, G.useLayoutEffect)(() => {
 		if (S) return C?.(t.id);
 	}, [
@@ -123,21 +122,21 @@ function Le({ run: t, runs: n = [t], visible: i = !0 }) {
 			id: t.id,
 			label: V(t),
 			action: e,
-			followups: g
+			followups: h
 		};
 		if (e === "cancel") {
 			if (s.current.cancel || s.current.confirmation || d.isSuccess) return;
-			s.current.confirmation = !0, ne({
-				title: B(g ? "manage:taskControls.cancelFollowupsTitle" : "manage:taskControls.cancelTaskTitle", { task: V(t) }),
-				body: g ? n.length > 1 ? B("manage:taskControls.cancelBatchFollowupsBody", { count: n.length }) : B("manage:taskControls.cancelFollowupsBody") : B("manage:taskControls.cancelTaskBody"),
-				confirmLabel: B(g ? "manage:taskControls.cancelFollowups" : "manage:shared.cancelTask"),
+			s.current.confirmation = !0, A({
+				title: B(h ? "manage:taskControls.cancelFollowupsTitle" : "manage:taskControls.cancelTaskTitle", { task: V(t) }),
+				body: h ? n.length > 1 ? B("manage:taskControls.cancelBatchFollowupsBody", { count: n.length }) : B("manage:taskControls.cancelFollowupsBody") : B("manage:taskControls.cancelTaskBody"),
+				confirmLabel: B(h ? "manage:taskControls.cancelFollowups" : "manage:shared.cancelTask"),
 				danger: !0,
 				onConfirm: async () => (s.current.cancel = !0, await d.mutateAsync(r))
 			}).finally(() => {
 				s.current.confirmation = !1;
 			});
 		} else {
-			if (s.current.change || s.current.cancel || v) return;
+			if (s.current.change || s.current.cancel || _) return;
 			s.current.change = !0, u.mutate(r);
 		}
 	};
@@ -147,15 +146,15 @@ function Le({ run: t, runs: n = [t], visible: i = !0 }) {
 		children: [
 			/* @__PURE__ */ (0, K.jsxs)("div", {
 				role: "group",
-				"aria-label": B(g ? "manage:taskControls.followupsGroupLabel" : "manage:taskControls.groupLabel", { task: V(t) }),
+				"aria-label": B(h ? "manage:taskControls.followupsGroupLabel" : "manage:taskControls.groupLabel", { task: V(t) }),
 				className: "flex flex-wrap items-center justify-end gap-2",
-				children: [m ? /* @__PURE__ */ (0, K.jsx)(_, {
+				children: [m ? /* @__PURE__ */ (0, K.jsx)(v, {
 					value: t.control.speed_mode,
-					busy: f.isPending || v,
+					busy: f.isPending || _,
 					animate: t.control?.state === "running",
 					onChange: (e) => f.mutate(e)
 				}) : null, p.map((t) => {
-					let n = (g ? Ne : Me)[t], i = t === "cancel" ? d.isPending : u.isPending && u.variables?.action === t, a = t === "cancel" ? v : u.isPending || v;
+					let n = (h ? Ne : Me)[t], i = t === "cancel" ? d.isPending : u.isPending && u.variables?.action === t, a = t === "cancel" ? _ : u.isPending || _;
 					return /* @__PURE__ */ (0, K.jsx)(r, {
 						type: "button",
 						variant: "secondary",
@@ -163,21 +162,21 @@ function Le({ run: t, runs: n = [t], visible: i = !0 }) {
 						leadingIcon: i ? e : je[t],
 						"aria-label": n,
 						title: n,
-						...O(i),
+						...k(i),
 						"aria-disabled": a || void 0,
 						onClick: () => w(t),
 						children: /* @__PURE__ */ (0, K.jsx)("span", {
-							"data-copy-key": `tasks.control.action.${g ? "followups." : ""}${t}`,
+							"data-copy-key": `tasks.control.action.${h ? "followups." : ""}${t}`,
 							children: n
 						})
 					}, t);
 				})]
 			}),
-			S && x && x.command.action !== "cancel" ? /* @__PURE__ */ (0, K.jsx)(Fe, {
-				...x,
+			S && b && b.command.action !== "cancel" ? /* @__PURE__ */ (0, K.jsx)(Fe, {
+				...b,
 				className: "mt-2"
 			}) : null,
-			f.error ? /* @__PURE__ */ (0, K.jsx)(h, {
+			f.error ? /* @__PURE__ */ (0, K.jsx)(g, {
 				tone: "error",
 				children: M(f.error)
 			}) : null
@@ -193,7 +192,7 @@ var Re = {
 function ze({ color: e, high: t, ...n }) {
 	return t ? /* @__PURE__ */ (0, K.jsx)("span", {
 		...n,
-		className: A("inline-flex items-center justify-center rounded-md px-1.5 py-1 whitespace-nowrap text-caption-1-medium", Re[e])
+		className: re("inline-flex items-center justify-center rounded-md px-1.5 py-1 whitespace-nowrap text-caption-1-medium", Re[e])
 	}) : /* @__PURE__ */ (0, K.jsx)(i, {
 		variant: "caption",
 		color: e,
@@ -219,7 +218,7 @@ function Ve(e) {
 	return e.state === "sampling" ? B("manage:taskResources.sampling") : e.via === "cloud" ? B("manage:taskResources.viaCloudDrive") : B("manage:taskResources.unavailable");
 }
 function He(e, t) {
-	return t === 0 ? B("manage:taskResources.idle") : e === "network" ? `${ie(t)}/s` : `${t.toLocaleString(ue, { maximumFractionDigits: 1 })}%`;
+	return t === 0 ? B("manage:taskResources.idle") : e === "network" ? `${ae(t)}/s` : `${t.toLocaleString(de, { maximumFractionDigits: 1 })}%`;
 }
 function J({ run: e, active: n = F(e) || !!e.control }) {
 	if (!n || !e.resources) return null;
@@ -257,7 +256,7 @@ function J({ run: e, active: n = F(e) || !!e.control }) {
 	});
 }
 // src/react/activity/activity-page.tsx
-var Ue = Ee(pe), We = (e) => Ee(() => e ? y : !1), Ge = /* @__PURE__ */ new Set(["upgrade-repairs"]), Ke = /* @__PURE__ */ new Set(["asset_id", "name"]), qe = {
+var Ue = De(me), We = (e) => De(() => e ? b : !1), Ge = /* @__PURE__ */ new Set(["upgrade-repairs"]), Ke = /* @__PURE__ */ new Set(["asset_id", "name"]), qe = {
 	succeeded: "lime",
 	failed: "rose",
 	cancelled: "rose",
@@ -282,18 +281,18 @@ function Y({ run: e }) {
 	let n = e.status === "failed" && e.task_key === "library-processing" && e.result_summary?.outcome === "partial", r = n || e.status === "succeeded" && P(e);
 	return /* @__PURE__ */ (0, K.jsx)(i, {
 		color: r ? "yellow" : qe[e.status] ?? "neutral",
-		children: n ? B("manage:taskStatus.partial") : r ? B("manage:taskStatus.issuesFound") : ye(e.status)
+		children: n ? B("manage:taskStatus.partial") : r ? B("manage:taskStatus.issuesFound") : be(e.status)
 	});
 }
 function Ye({ rows: e, visible: t }) {
 	let [n, r] = (0, G.useState)({
 		pageIndex: 0,
 		pageSize: 20
-	}), { pageSize: i } = n, s = Math.min(n.pageIndex, Math.max(0, Math.ceil(e.length / i) - 1));
+	}), { pageSize: i } = n, c = Math.min(n.pageIndex, Math.max(0, Math.ceil(e.length / i) - 1));
 	return /* @__PURE__ */ (0, K.jsxs)(K.Fragment, { children: [/* @__PURE__ */ (0, K.jsx)("ul", {
 		className: "-mr-5 flex min-w-0 flex-col",
-		children: e.slice(s * i, (s + 1) * i).map((e) => {
-			let n = se(e);
+		children: e.slice(c * i, (c + 1) * i).map((e) => {
+			let n = ce(e);
 			return /* @__PURE__ */ (0, K.jsxs)("li", {
 				"data-status": e.status,
 				"data-followup-key": e.followup_key,
@@ -304,7 +303,7 @@ function Ye({ rows: e, visible: t }) {
 						children: [/* @__PURE__ */ (0, K.jsxs)("div", {
 							className: "flex min-w-0 flex-1 basis-40 flex-wrap items-center gap-x-2 gap-y-1",
 							children: [
-								/* @__PURE__ */ (0, K.jsx)(S, {
+								/* @__PURE__ */ (0, K.jsx)(C, {
 									taskKey: e.task_key,
 									className: "size-4 shrink-0 text-text-secondary"
 								}),
@@ -326,11 +325,11 @@ function Ye({ rows: e, visible: t }) {
 					/* @__PURE__ */ (0, K.jsx)(J, { run: e }),
 					Object.keys(e.result_summary || {}).length ? /* @__PURE__ */ (0, K.jsx)("div", {
 						className: "w-full min-w-0",
-						children: /* @__PURE__ */ (0, K.jsx)(o, {
+						children: /* @__PURE__ */ (0, K.jsx)(s, {
 							findable: !0,
 							summary: B("manage:taskCenter.technicalDetails"),
 							contentClassName: "pb-2.5",
-							children: /* @__PURE__ */ (0, K.jsx)(De, {
+							children: /* @__PURE__ */ (0, K.jsx)(a, {
 								code: JSON.stringify(e.result_summary, null, 2),
 								language: "json",
 								label: B("manage:taskCenter.taskTechnicalDetails", { task: V(e) })
@@ -340,27 +339,27 @@ function Ye({ rows: e, visible: t }) {
 				]
 			}, e.id);
 		})
-	}), /* @__PURE__ */ (0, K.jsx)(a, {
+	}), /* @__PURE__ */ (0, K.jsx)(o, {
 		label: B("manage:taskCenter.taskDetails"),
 		total: e.length,
 		pagination: {
 			...n,
-			pageIndex: s
+			pageIndex: c
 		},
 		onChange: r
 	})] });
 }
-function X({ run: e, meta: t, progress: n, children: r, error: i, issues: a, followups: s, followupTotal: c = 0, badge: l, resourceActive: u, controlled: d }) {
-	let [f, p] = (0, G.useState)(!!s?.some(F)), h = (d || [e]).map((e) => e.id), g = c > (s?.length || 0), _ = W({
+function X({ run: e, meta: t, progress: n, children: r, error: i, issues: o, followups: c, followupTotal: l = 0, badge: u, resourceActive: d, controlled: f }) {
+	let [p, m] = (0, G.useState)(!!c?.some(F)), g = (f || [e]).map((e) => e.id), _ = l > (c?.length || 0), v = W({
 		queryKey: [
-			...b,
+			...x,
 			"followups",
-			h
+			g
 		],
-		enabled: f && g,
-		queryFn: async ({ signal: e }) => (await Promise.all(h.map((t) => D(`/api/tasks/${t}`, e)))).flatMap((e) => e.followups),
-		refetchInterval: We(u)
-	}), y = (e) => e.status === "running" ? 3 : e.status === "pending" ? 2 : +(e.status === "failed" || e.status === "interrupted"), x = [...(g ? _.data : void 0) || s || []].sort((e, t) => y(t) - y(e) || t.id - e.id), C = x.length, w = Math.max(s?.length || 0, c), T = H(e), E = String(i || "").trim(), O = R(E);
+		enabled: p && _,
+		queryFn: async ({ signal: e }) => (await Promise.all(g.map((t) => O(`/api/tasks/${t}`, e)))).flatMap((e) => e.followups),
+		refetchInterval: We(d)
+	}), b = (e) => e.status === "running" ? 3 : e.status === "pending" ? 2 : +(e.status === "failed" || e.status === "interrupted"), S = [...(_ ? v.data : void 0) || c || []].sort((e, t) => b(t) - b(e) || t.id - e.id), w = S.length, T = Math.max(c?.length || 0, l), E = H(e), D = String(i || "").trim(), k = R(D);
 	return /* @__PURE__ */ (0, K.jsxs)("li", {
 		id: `run-${e.id}`,
 		"data-status": e.status,
@@ -380,7 +379,7 @@ function X({ run: e, meta: t, progress: n, children: r, error: i, issues: a, fol
 						children: [/* @__PURE__ */ (0, K.jsxs)("div", {
 							className: "flex min-w-0 flex-1 basis-48 flex-wrap items-center gap-2",
 							children: [
-								/* @__PURE__ */ (0, K.jsx)(S, {
+								/* @__PURE__ */ (0, K.jsx)(C, {
 									taskKey: e.task_key,
 									className: "size-5 shrink-0 text-text-secondary"
 								}),
@@ -388,11 +387,11 @@ function X({ run: e, meta: t, progress: n, children: r, error: i, issues: a, fol
 									className: "min-w-0 break-words text-title-3-medium text-text-primary",
 									children: V(e)
 								}),
-								l ?? /* @__PURE__ */ (0, K.jsx)(Y, { run: e })
+								u ?? /* @__PURE__ */ (0, K.jsx)(Y, { run: e })
 							]
 						}), /* @__PURE__ */ (0, K.jsx)(Le, {
 							run: e,
-							runs: d
+							runs: f
 						})]
 					}),
 					n,
@@ -402,72 +401,72 @@ function X({ run: e, meta: t, progress: n, children: r, error: i, issues: a, fol
 					}),
 					/* @__PURE__ */ (0, K.jsx)(J, {
 						run: e,
-						active: u
+						active: d
 					}),
-					T ? /* @__PURE__ */ (0, K.jsx)(m, {
-						href: T.href,
+					E ? /* @__PURE__ */ (0, K.jsx)(h, {
+						href: E.href,
 						"data-task-subject": e.id,
-						title: T.label,
+						title: E.label,
 						className: "min-w-0 max-w-full self-start truncate text-text-primary",
-						children: T.label
+						children: E.label
 					}) : null,
-					O ? /* @__PURE__ */ (0, K.jsx)("p", {
+					k ? /* @__PURE__ */ (0, K.jsx)("p", {
 						"data-task-error": "",
 						className: "text-caption-1-regular text-text-secondary wrap-anywhere",
-						children: O
+						children: k
 					}) : null,
 					r
 				]
 			}),
-			a ? /* @__PURE__ */ (0, K.jsx)("div", {
+			o ? /* @__PURE__ */ (0, K.jsx)("div", {
 				className: "border-t border-separator-border",
-				children: a
+				children: o
 			}) : null,
-			O && E !== O ? /* @__PURE__ */ (0, K.jsx)("div", {
+			k && D !== k ? /* @__PURE__ */ (0, K.jsx)("div", {
 				className: "border-t border-separator-border",
-				children: /* @__PURE__ */ (0, K.jsx)(o, {
+				children: /* @__PURE__ */ (0, K.jsx)(s, {
 					row: !0,
 					findable: !0,
 					summary: B("manage:taskCenter.errorDetails"),
 					contentClassName: "pb-5",
 					children: /* @__PURE__ */ (0, K.jsx)(ke, {
 						label: B("manage:taskCenter.taskErrorDetails", { task: V(e) }),
-						children: E
+						children: D
 					})
 				})
 			}) : null,
-			w ? /* @__PURE__ */ (0, K.jsx)("div", {
+			T ? /* @__PURE__ */ (0, K.jsx)("div", {
 				className: "border-t border-separator-border",
-				children: /* @__PURE__ */ (0, K.jsxs)(o, {
+				children: /* @__PURE__ */ (0, K.jsxs)(s, {
 					row: !0,
-					summary: B("manage:taskCenter.taskDetailsCount", { count: w }),
+					summary: B("manage:taskCenter.taskDetailsCount", { count: T }),
 					contentClassName: "pb-5",
-					isOpen: f,
-					onOpenChange: p,
+					isOpen: p,
+					onOpenChange: m,
 					children: [
-						_.error ? /* @__PURE__ */ (0, K.jsx)(v, {
+						v.error ? /* @__PURE__ */ (0, K.jsx)(y, {
 							titleKey: "manage:taskCenter.detailLoadFailed",
-							query: _
+							query: v
 						}) : null,
-						C < w ? /* @__PURE__ */ (0, K.jsx)("p", {
+						w < T ? /* @__PURE__ */ (0, K.jsx)("p", {
 							className: "text-caption-1-regular text-text-secondary",
-							children: B("manage:taskCenter.showingCount", { count: C })
+							children: B("manage:taskCenter.showingCount", { count: w })
 						}) : null,
 						/* @__PURE__ */ (0, K.jsx)(Ye, {
-							rows: x,
-							visible: f
+							rows: S,
+							visible: p
 						})
 					]
 				})
 			}) : null,
-			Object.keys(e.result_summary || {}).some((e) => !(T && Ke.has(e))) ? /* @__PURE__ */ (0, K.jsx)("div", {
+			Object.keys(e.result_summary || {}).some((e) => !(E && Ke.has(e))) ? /* @__PURE__ */ (0, K.jsx)("div", {
 				className: "border-t border-separator-border",
-				children: /* @__PURE__ */ (0, K.jsx)(o, {
+				children: /* @__PURE__ */ (0, K.jsx)(s, {
 					row: !0,
 					findable: !0,
 					summary: B("manage:taskCenter.technicalDetails"),
 					contentClassName: "pb-5",
-					children: /* @__PURE__ */ (0, K.jsx)(De, {
+					children: /* @__PURE__ */ (0, K.jsx)(a, {
 						code: JSON.stringify(e.result_summary, null, 2),
 						language: "json",
 						label: B("manage:taskCenter.taskTechnicalDetails", { task: V(e) })
@@ -478,10 +477,10 @@ function X({ run: e, meta: t, progress: n, children: r, error: i, issues: a, fol
 	});
 }
 function Xe({ run: e, followups: n, followupTotal: r }) {
-	let i = e.progress_total || 0, a = e.progress_current || 0, o = e.control?.state, s = o && o !== "running", c = s ? Je[o] : he(e) || B("manage:taskCenter.inProgress"), l = i > 0 ? B("manage:taskCenter.progressItems", { progress: L(a, i) }) : "", u = `${o || e.status}:${e.progress_params?.stage || e.progress_code || ""}`, d = /* @__PURE__ */ (0, K.jsx)(w, {
+	let i = e.progress_total || 0, a = e.progress_current || 0, o = e.control?.state, s = o && o !== "running", c = s ? Je[o] : ge(e) || B("manage:taskCenter.inProgress"), l = i > 0 ? B("manage:taskCenter.progressItems", { progress: L(a, i) }) : "", u = `${o || e.status}:${e.progress_params?.stage || e.progress_code || ""}`, d = /* @__PURE__ */ (0, K.jsx)(T, {
 		phase: u,
 		children: c
-	}), f = j(e.elapsed_seconds), p = [x[e.trigger] || e.trigger, f && B("manage:taskCenter.runningFor", { elapsed: f })].filter(Boolean).join(" · ");
+	}), f = j(e.elapsed_seconds), p = [S[e.trigger] || e.trigger, f && B("manage:taskCenter.runningFor", { elapsed: f })].filter(Boolean).join(" · ");
 	return /* @__PURE__ */ (0, K.jsx)(X, {
 		run: e,
 		meta: p,
@@ -491,9 +490,9 @@ function Xe({ run: e, followups: n, followupTotal: r }) {
 			"data-copy-key": `tasks.control.state.${o}`,
 			className: "text-caption-1-regular text-text-secondary",
 			children: c
-		}) : /* @__PURE__ */ (0, K.jsx)(C, {
+		}) : /* @__PURE__ */ (0, K.jsx)(w, {
 			embedded: !0,
-			kind: E(e.task_key, String(e.progress_params?.stage || "") || null),
+			kind: D(e.task_key, String(e.progress_params?.stage || "") || null),
 			label: l ? `${c} · ${l}` : c,
 			labelContent: l ? /* @__PURE__ */ (0, K.jsxs)(K.Fragment, { children: [
 				d,
@@ -505,16 +504,16 @@ function Xe({ run: e, followups: n, followupTotal: r }) {
 		})
 	});
 }
-function Z({ run: e, followups: t, runs: n, latest: r, followupTotal: a, followupFailed: s = 0, followupCancelled: c = 0 }) {
-	let l = !!(n && n.length > 1 && a), u = l ? [B("manage:taskCenter.processedTotal", { count: a }), s ? B("manage:taskCenter.failedCount", { count: s }) : ""].filter(Boolean) : be(H(e) ? {
+function Z({ run: e, followups: t, runs: n, latest: r, followupTotal: a, followupFailed: o = 0, followupCancelled: c = 0 }) {
+	let l = !!(n && n.length > 1 && a), u = l ? [B("manage:taskCenter.processedTotal", { count: a }), o ? B("manage:taskCenter.failedCount", { count: o }) : ""].filter(Boolean) : xe(H(e) ? {
 		...e.result_summary,
 		name: ""
-	} : e.result_summary).filter((t) => t !== z(e) && t !== R(z(e))), d = xe(e), m = me(e, r), h = j(e.elapsed_seconds), g = n && n.length > 1 ? n[n.length - 1] : void 0, _ = (g ? [
-		x[e.trigger] || e.trigger,
+	} : e.result_summary).filter((t) => t !== z(e) && t !== R(z(e))), d = Se(e), f = he(e, r), h = j(e.elapsed_seconds), g = n && n.length > 1 ? n[n.length - 1] : void 0, _ = (g ? [
+		S[e.trigger] || e.trigger,
 		B("manage:taskCenter.lastRuns", { count: n.length }),
 		`${I(g.finished_at)} – ${I(e.finished_at)}`
 	] : [
-		x[e.trigger] || e.trigger,
+		S[e.trigger] || e.trigger,
 		I(e.finished_at),
 		h && B("manage:taskCenter.took", { elapsed: h })
 	]).filter(Boolean).join(" · ");
@@ -525,7 +524,7 @@ function Z({ run: e, followups: t, runs: n, latest: r, followupTotal: a, followu
 		followups: t,
 		followupTotal: a,
 		controlled: n,
-		issues: d.length ? /* @__PURE__ */ (0, K.jsx)(o, {
+		issues: d.length ? /* @__PURE__ */ (0, K.jsx)(s, {
 			row: !0,
 			findable: !0,
 			summary: B("manage:taskCenter.issueDetailsCount", { count: d.length }),
@@ -535,7 +534,7 @@ function Z({ run: e, followups: t, runs: n, latest: r, followupTotal: a, followu
 				children: /* @__PURE__ */ (0, K.jsx)("ul", {
 					className: "flex min-w-0 flex-col whitespace-normal",
 					"data-task-issues": "",
-					children: d.map((e, t) => /* @__PURE__ */ (0, K.jsx)(f, {
+					children: d.map((e, t) => /* @__PURE__ */ (0, K.jsx)(p, {
 						title: /* @__PURE__ */ (0, K.jsxs)(K.Fragment, { children: [e.label, e.provider || e.kind ? /* @__PURE__ */ (0, K.jsxs)("span", {
 							className: "text-body-2-regular text-text-secondary",
 							children: [" · ", [e.provider, e.kind].filter(Boolean).join(" · ")]
@@ -554,7 +553,7 @@ function Z({ run: e, followups: t, runs: n, latest: r, followupTotal: a, followu
 				"data-copy-key": `tasks.followups.cancelled.${c === a ? "all" : "partial"}`,
 				children: B(c === a ? "manage:taskCenter.followupsCanceled" : "manage:taskCenter.someFollowupsCanceled")
 			})
-		}) : l && s ? /* @__PURE__ */ (0, K.jsx)(i, {
+		}) : l && o ? /* @__PURE__ */ (0, K.jsx)(i, {
 			color: "yellow",
 			children: B("manage:taskStatus.issuesFound")
 		}) : void 0,
@@ -574,19 +573,19 @@ function Z({ run: e, followups: t, runs: n, latest: r, followupTotal: a, followu
 				className: "text-body-2-regular text-text-secondary",
 				children: B("manage:taskCenter.noIssueDetails")
 			}) : null,
-			m ? /* @__PURE__ */ (0, K.jsx)(p, {
-				href: m.href,
+			f ? /* @__PURE__ */ (0, K.jsx)(m, {
+				href: f.href,
 				size: "small",
-				trailingIcon: le,
+				trailingIcon: ue,
 				className: "self-start",
-				children: m.label
+				children: f.label
 			}) : null
 		]
 	});
 }
 function Ze({ runs: e, followups: n, counts: r }) {
 	let a = e[0], o = e[e.length - 1], s = N(r, e), c = Math.max(s.total, n.length), l = s.total ? s.settled : n.filter((e) => !F(e)).length, u = s.total ? s.failed : n.filter((e) => e.status === "failed" || e.status === "interrupted").length, d = B("manage:taskCenter.processedProgress", { progress: L(l, c) }), f = u ? B("manage:taskCenter.failedSuffix", { count: u }) : "", p = [
-		x[a.trigger] || a.trigger,
+		S[a.trigger] || a.trigger,
 		e.length > 1 ? B("manage:taskCenter.batches", { count: e.length }) : "",
 		B("manage:taskCenter.startedAt", { time: I(o.started_at || o.finished_at) })
 	].filter(Boolean).join(" · ");
@@ -601,9 +600,9 @@ function Ze({ runs: e, followups: n, counts: r }) {
 			color: "blue",
 			children: B("manage:taskStatus.running")
 		}),
-		progress: /* @__PURE__ */ (0, K.jsx)(C, {
+		progress: /* @__PURE__ */ (0, K.jsx)(w, {
 			embedded: !0,
-			kind: E(a.task_key),
+			kind: D(a.task_key),
 			value: l,
 			total: c,
 			label: d + f,
@@ -634,14 +633,14 @@ function $({ live: e = !1, paginate: t = !0, children: n }) {
 	let [r, i] = (0, G.useState)({
 		pageIndex: 0,
 		pageSize: 20
-	}), o = G.Children.toArray(n), { pageSize: s } = r, c = Math.min(r.pageIndex, Math.max(0, Math.ceil(o.length / s) - 1));
+	}), a = G.Children.toArray(n), { pageSize: s } = r, c = Math.min(r.pageIndex, Math.max(0, Math.ceil(a.length / s) - 1));
 	return /* @__PURE__ */ (0, K.jsxs)(K.Fragment, { children: [/* @__PURE__ */ (0, K.jsx)("ul", {
 		"aria-live": e ? "polite" : void 0,
 		className: "flex min-w-0 flex-col gap-3",
-		children: t ? o.slice(c * s, (c + 1) * s) : o
-	}), t ? /* @__PURE__ */ (0, K.jsx)(a, {
+		children: t ? a.slice(c * s, (c + 1) * s) : a
+	}), t ? /* @__PURE__ */ (0, K.jsx)(o, {
 		label: B("manage:taskCenter.taskList"),
-		total: o.length,
+		total: a.length,
 		pagination: {
 			...r,
 			pageIndex: c
@@ -653,25 +652,25 @@ function Qe() {
 	return /* @__PURE__ */ (0, K.jsx)(Oe, { children: /* @__PURE__ */ (0, K.jsxs)(Ie, { children: [
 		/* @__PURE__ */ (0, K.jsx)(n, {}),
 		/* @__PURE__ */ (0, K.jsx)($e, {}),
-		/* @__PURE__ */ (0, K.jsx)(s, {})
+		/* @__PURE__ */ (0, K.jsx)(c, {})
 	] }) });
 }
 function $e() {
-	let [e, t] = (0, G.useState)(1), [n, r] = (0, G.useState)(20), [i, o] = (0, G.useState)(""), s = W({
-		queryKey: e === 1 && n === 20 && !i ? b : [
-			...b,
+	let [e, t] = (0, G.useState)(1), [n, r] = (0, G.useState)(20), [i, a] = (0, G.useState)(""), s = W({
+		queryKey: e === 1 && n === 20 && !i ? x : [
+			...x,
 			"page",
 			e,
 			n,
 			i
 		],
-		queryFn: ({ signal: t }) => re(t, e, n, i),
+		queryFn: ({ signal: t }) => ie(t, e, n, i),
 		refetchInterval: Ue,
 		placeholderData: (e) => e
-	}), [l, u] = (0, G.useState)(s.data);
-	s.data && s.data !== l && u(s.data);
-	let f = s.data || l;
-	if (!f) return s.error ? /* @__PURE__ */ (0, K.jsx)(v, {
+	}), [c, u] = (0, G.useState)(s.data);
+	s.data && s.data !== c && u(s.data);
+	let d = s.data || c;
+	if (!d) return s.error ? /* @__PURE__ */ (0, K.jsx)(y, {
 		titleKey: "manage:taskCenter.loadFailed",
 		query: s
 	}) : /* @__PURE__ */ (0, K.jsx)("div", {
@@ -682,26 +681,26 @@ function $e() {
 			className: "flex flex-col gap-8",
 			inert: !0,
 			"aria-hidden": "true",
-			dangerouslySetInnerHTML: { __html: Se() }
+			dangerouslySetInnerHTML: { __html: Ce() }
 		})
 	});
-	let p = f.finished || [], m = f.working_parents || [], g = [
-		...f.running || [],
-		...f.skipped || [],
+	let p = d.finished || [], m = d.working_parents || [], h = [
+		...d.running || [],
+		...d.skipped || [],
 		...p,
 		...m
-	], _ = ce(g), y = new Set(g.map((e) => e.id)), x = (e) => e.filter((e) => !(e.followup_key && e.parent_run_id != null && y.has(e.parent_run_id))), S = x(p), C = f.followup_counts || {}, w = (e) => e.flatMap((e) => _.get(e.id) || []), T = [...S, ...x(m)].filter((e) => N(C, [e]).active > 0 || _.get(e.id)?.some(F)).sort((e, t) => t.id - e.id), E = x(f.running || []), D = x(f.skipped || []), O = S.filter((e) => !T.includes(e) && !D.some((t) => t.id === e.id)), ee = (e) => (_.get(e.id) || []).every((e) => e.status === "succeeded" && !P(e)) && N(C, [e]).failed === 0, te = oe(O, (e) => de(e) && (ee(e) || Ge.has(e.task_key))), ne = ae(T, (e) => e.control?.state || "").sort((e, t) => t.run.id - e.run.id), k = fe(g), A = !E.length && !T.length && !D.length && !O.length && !i;
+	], _ = le(h), v = new Set(h.map((e) => e.id)), b = (e) => e.filter((e) => !(e.followup_key && e.parent_run_id != null && v.has(e.parent_run_id))), S = b(p), C = d.followup_counts || {}, w = (e) => e.flatMap((e) => _.get(e.id) || []), T = [...S, ...b(m)].filter((e) => N(C, [e]).active > 0 || _.get(e.id)?.some(F)).sort((e, t) => t.id - e.id), E = b(d.running || []), D = b(d.skipped || []), O = S.filter((e) => !T.includes(e) && !D.some((t) => t.id === e.id)), k = (e) => (_.get(e.id) || []).every((e) => e.status === "succeeded" && !P(e)) && N(C, [e]).failed === 0, ee = se(O, (e) => fe(e) && (k(e) || Ge.has(e.task_key))), te = oe(T, (e) => e.control?.state || "").sort((e, t) => t.run.id - e.run.id), A = pe(h), ne = !E.length && !T.length && !D.length && !O.length && !i;
 	return /* @__PURE__ */ (0, K.jsxs)(K.Fragment, { children: [
-		s.error ? /* @__PURE__ */ (0, K.jsx)(v, {
+		s.error ? /* @__PURE__ */ (0, K.jsx)(y, {
 			titleKey: "manage:taskCenter.loadFailed",
 			query: s
 		}) : null,
-		f.available === !1 ? /* @__PURE__ */ (0, K.jsx)(h, {
+		d.available === !1 ? /* @__PURE__ */ (0, K.jsx)(g, {
 			tone: "warning",
-			children: f.message || B("manage:taskCenter.tableNotReady")
+			children: d.message || B("manage:taskCenter.tableNotReady")
 		}) : null,
-		A ? /* @__PURE__ */ (0, K.jsx)(c, {
-			icon: Ce,
+		ne ? /* @__PURE__ */ (0, K.jsx)(l, {
+			icon: we,
 			title: B("manage:taskCenter.emptyTitle"),
 			children: B("manage:taskCenter.emptyText")
 		}) : /* @__PURE__ */ (0, K.jsxs)(K.Fragment, { children: [
@@ -713,12 +712,12 @@ function $e() {
 						run: e,
 						followups: _.get(e.id),
 						followupTotal: N(C, [e]).total
-					}, e.id)), ne.map(({ run: e, runs: t }) => /* @__PURE__ */ (0, K.jsx)(Ze, {
+					}, e.id)), te.map(({ run: e, runs: t }) => /* @__PURE__ */ (0, K.jsx)(Ze, {
 						runs: t,
 						followups: w(t),
 						counts: C
 					}, e.id))]
-				}) : /* @__PURE__ */ (0, K.jsx)(h, {
+				}) : /* @__PURE__ */ (0, K.jsx)(g, {
 					tone: "neutral",
 					children: B("manage:taskCenter.noneRunning")
 				})
@@ -727,32 +726,32 @@ function $e() {
 				title: B("manage:taskCenter.skipped"),
 				children: /* @__PURE__ */ (0, K.jsx)($, { children: D.map((e) => /* @__PURE__ */ (0, K.jsx)(Z, {
 					run: e,
-					latest: k.has(e.id),
+					latest: A.has(e.id),
 					followups: _.get(e.id)
 				}, e.id)) })
 			}) : null,
-			O.length || f.finished_total || i ? /* @__PURE__ */ (0, K.jsxs)(Q, {
+			O.length || d.finished_total || i ? /* @__PURE__ */ (0, K.jsxs)(Q, {
 				title: B("manage:taskCenter.recentlyCompleted"),
-				action: /* @__PURE__ */ (0, K.jsx)(d, {
+				action: /* @__PURE__ */ (0, K.jsx)(f, {
 					label: B("manage:taskCenter.search"),
 					value: i,
 					onQuery: (e) => {
-						o(e), t(1);
+						a(e), t(1);
 					}
 				}),
 				children: [
-					i && !f.finished_total ? /* @__PURE__ */ (0, K.jsx)(h, {
+					i && !d.finished_total ? /* @__PURE__ */ (0, K.jsx)(g, {
 						tone: "neutral",
 						children: B("manage:taskCenter.noMatches")
 					}) : null,
 					O.length ? /* @__PURE__ */ (0, K.jsx)($, {
 						paginate: !1,
-						children: te.map(({ run: e, runs: t }) => {
+						children: ee.map(({ run: e, runs: t }) => {
 							let n = N(C, t);
 							return /* @__PURE__ */ (0, K.jsx)(Z, {
 								run: e,
 								runs: t,
-								latest: k.has(e.id),
+								latest: A.has(e.id),
 								followups: w(t),
 								followupTotal: n.total,
 								followupFailed: n.failed,
@@ -760,13 +759,13 @@ function $e() {
 							}, e.id);
 						})
 					}) : null,
-					/* @__PURE__ */ (0, K.jsx)(a, {
+					/* @__PURE__ */ (0, K.jsx)(o, {
 						label: B("manage:taskCenter.recentlyCompleted"),
-						total: f.finished_total ?? S.length,
+						total: d.finished_total ?? S.length,
 						unit: B("manage:taskCenter.footerUnit"),
 						pageUnit: B("manage:taskCenter.footerPageUnit"),
 						pagination: {
-							pageIndex: (f.finished_page || e) - 1,
+							pageIndex: (d.finished_page || e) - 1,
 							pageSize: n
 						},
 						onChange: (i) => {
@@ -780,4 +779,4 @@ function $e() {
 }
 export { Qe as ActivityPage };
 
-//# debugId=96624054-a82e-45fd-b894-d9586ddfd1e1
+//# debugId=146862b1-85b0-4b0d-b205-9f6b8e8e0fd4

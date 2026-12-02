@@ -77,11 +77,11 @@ function GitHubMark() {
 }
 
 /** 收起来源时保留表单草稿和检查结果。 */
-function SourceCard({ source, toast, open, onOpenChange }: {
-  source: Source; open: boolean; onOpenChange: (open: boolean) => void;
+function SourceCard({ source, browserAvailable, toast, open, onOpenChange }: {
+  source: Source; browserAvailable: boolean; open: boolean; onOpenChange: (open: boolean) => void;
 } & ScrapingProps) {
   const javdb = source.source === 'javdb';
-  const supportsBrowserLogin = javdb || source.browser_login === true;
+  const supportsBrowserLogin = browserAvailable && (javdb || source.browser_login === true);
   const [network, setNetwork] = useState(source.network);
   const [cookie, setCookie] = useState('');
   const [apiKey, setApiKey] = useState('');
@@ -232,9 +232,9 @@ function SourceCard({ source, toast, open, onOpenChange }: {
         {source.accepts_cookie && !source.browser ? <>
           <div className="flex flex-col gap-2"><span className="self-start"><StatusLabel tone={source.cookie_saved ? 'success' : 'neutral'}>{source.cookie_saved ? t('manage:sourceSettings.cookieSaved') : t('manage:sourceSettings.cookieNotSet')}</StatusLabel></span>
             <p className="text-body-2-regular text-text-secondary">
-              {t(javdb ? 'manage:sourceSettings.javdbSessionHint' : source.cookie_saved ? 'manage:sourceSettings.signInUnverified' : 'manage:sourceSettings.provideCookieHint')}
+              {t(javdb && login.data?.available ? 'manage:sourceSettings.javdbSessionHint' : source.cookie_saved ? 'manage:sourceSettings.signInUnverified' : 'manage:sourceSettings.provideCookieHint')}
             </p>
-            {supportsBrowserLogin ? <div className="flex flex-wrap gap-2">
+            {supportsBrowserLogin || javdb ? <div className="flex flex-wrap gap-2">
               <SourceBrowserLoginButton login={login} disabled={busy} onStart={verifySession.reset} />
               {javdb ? <Button variant="secondary" {...busyProps(busy)} onClick={() => {
                 if (busy) return;
@@ -620,6 +620,7 @@ export function ScrapingPage({ toast }: ScrapingProps) {
         {groups.map(group => <SourceGroup key={group.id} id={group.id} title={group.title}>
           <div className="flex flex-col gap-2">
             {group.sources.map(source => <SourceCard key={source.source} source={source} toast={toast}
+              browserAvailable={Boolean(sources.data?.browser_available)}
               open={openSources.has(`source-${source.source}`)}
               onOpenChange={open => setSourceOpen(`source-${source.source}`, open)} />)}
           </div>

@@ -1,14 +1,14 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "742c2573-a24b-4fb5-b9fc-8bf951747f1c", e._sentryDebugIdIdentifier = "sentry-dbid-742c2573-a24b-4fb5-b9fc-8bf951747f1c");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "2867af16-0dfa-4ec5-b946-33b9ab6381b8", e._sentryDebugIdIdentifier = "sentry-dbid-2867af16-0dfa-4ec5-b946-33b9ab6381b8");
 	} catch {}
 })();
-import { ActionSpinner as e, ApiError as t, BC as n, Button as r, ButtonLink as i, Chip as a, DIAGNOSTICS_KEY as o, DataTable as s, Disclosure as c, EmptyState as l, Fact as u, FactList as d, Fieldset as f, FieldsetTitle as p, Gg as m, Input as h, ItemLibrary as g, LOC as _, LinkButton as v, Note as y, QueryErrorNote as b, Section as x, SectionToc as S, SettingsCard as C, SiteMark as w, Stack as T, StartupCapture as E, TaskProgress as D, Xt as ee, Yt as te, __toESM as O, activityKind as k, apiGet as A, apiSend as j, busyProps as M, checkText$1 as N, codedText as P, configurationSection as F, cx as I, diagnosticHeaders as L, diagnosticsSkeleton as R, errorMessage as z, fetchDiagnostics as B, fmtDur as ne, fmtSize as re, interfaceLanguage as ie, queryClient as ae, require_jsx_runtime as oe, require_react as se, settingsPath as ce, stageText as V, t as H, tl as le, useAction as U, useLibraryFilterOptions as ue, useLibraryTints as de, useQuery as W, useQueryClient as fe, withBackoff as pe } from "./peach-app.js";
-import { ErrorExcerpt as me } from "./peach-app.error-excerpt-Ugft6I5o.js";
-import { useCheckReceipt as he } from "./peach-app.use-check-receipt-CVw_ZYdx.js";
+import { ActionSpinner as e, ApiError as t, BC as n, Button as r, ButtonLink as i, Chip as a, DIAGNOSTICS_KEY as o, DataTable as s, Disclosure as c, EmptyState as l, Fact as u, FactList as d, Fieldset as f, FieldsetTitle as p, Gg as m, Input as h, ItemLibrary as g, LOC as _, LinkButton as v, Note as y, QueryErrorNote as b, Section as x, SectionToc as S, SettingsCard as C, SiteMark as w, Stack as T, StartupCapture as E, TaskProgress as D, Xt as ee, Yt as te, __toESM as O, activityKind as k, apiGet as A, apiSend as j, busyProps as M, checkText$1 as N, codedText as P, configurationSection as F, cx as I, diagnosticHeaders as L, diagnosticsSkeleton as R, errorMessage as z, fetchDiagnostics as B, fmtDur as ne, fmtSize as re, interfaceLanguage as ie, queryClient as ae, require_jsx_runtime as oe, require_react as se, settingsPath as ce, stageText as V, t as H, tl as le, useAction as U, useLibraryFilterOptions as ue, useLibraryTints as de, useQuery as W, useQueryClient as fe, withBackoff as pe, writeClipboardText as me } from "./peach-app.js";
+import { ErrorExcerpt as he } from "./peach-app.error-excerpt-Ugft6I5o.js";
+import { useCheckReceipt as ge } from "./peach-app.use-check-receipt-CVw_ZYdx.js";
 // src/react/diagnostics/health-list.tsx
-var G = /* @__PURE__ */ O(se(), 1), K = oe(), q = (e) => e.title || e.name || e.code || H("manage:healthList.videoFallback", { id: e.id }), ge = (e, t) => [[
+var G = /* @__PURE__ */ O(se(), 1), K = oe(), q = (e) => e.title || e.name || e.code || H("manage:healthList.videoFallback", { id: e.id }), _e = (e, t) => [[
 	H("manage:shared.video"),
 	H("manage:shared.code"),
 	H("manage:shared.fileName"),
@@ -25,7 +25,7 @@ var G = /* @__PURE__ */ O(se(), 1), K = oe(), q = (e) => e.title || e.name || e.
 	e.duration ?? "",
 	e.size ?? ""
 ])].map((e) => e.map((e) => String(e ?? "").replace(/[\t\r\n]+/g, " ")).join("	")).join("\n");
-function _e({ group: e, groupKey: t, openItem: i, receipt: a }) {
+function ve({ group: e, groupKey: t, openItem: i, receipt: a }) {
 	let [u, d] = (0, G.useState)({}), [f, p] = (0, G.useState)(!1), h = fe(), x = JSON.stringify(u), S = W({
 		queryKey: [
 			"diagnostics-library",
@@ -43,7 +43,7 @@ function _e({ group: e, groupKey: t, openItem: i, receipt: a }) {
 		...e,
 		items: [],
 		count: e.ignored_count ?? 0
-	} : e), w = ue(), E = U(), D = P(C, "label"), [O, k] = (0, G.useState)([]), N = de({ names: !0 }), F = (e) => N.get(e.library_id || "")?.name || _[e.location] || e.location, I = (e) => void E.run("copy", () => navigator.clipboard.writeText(ge(e, F)), () => a(H("manage:healthList.copied"))), L = (e) => void E.run("ignore", async (n) => {
+	} : e), w = ue(), E = U(), D = P(C, "label"), [O, k] = (0, G.useState)([]), N = de({ names: !0 }), F = (e) => N.get(e.library_id || "")?.name || _[e.location] || e.location, I = (e) => void E.run("copy", () => me(_e(e, F)), () => a(H("manage:healthList.copied"))), L = (e) => void E.run("ignore", async (n) => {
 		await j("/api/diagnostics/library/ignored", {
 			group: t,
 			ids: e.map((e) => e.id),
@@ -271,12 +271,12 @@ function _e({ group: e, groupKey: t, openItem: i, receipt: a }) {
 	});
 }
 // src/react/diagnostics/scraping-export.tsx
-var J = "/api/diagnostics/exports", Y = ["diagnostic-export"], ve = pe((e) => ["running", "cancelling"].includes(e?.status || "") ? 1e3 : !1);
+var J = "/api/diagnostics/exports", Y = ["diagnostic-export"], ye = pe((e) => ["running", "cancelling"].includes(e?.status || "") ? 1e3 : !1);
 function X({ kind: n, codes: a = "", children: o }) {
 	let s = U(), c = W({
 		queryKey: Y,
 		queryFn: ({ signal: e }) => A(J, e),
-		refetchInterval: ve
+		refetchInterval: ye
 	}), l = c.data, u = s.busy === "start", d = s.busy === "cancel", f = !u && l?.kind === n ? l : void 0, p = l?.status === "running" || l?.status === "cancelling", m = f?.status === "cancelling", h = m ? 0 : f?.total, g = H(n === "support" ? "manage:diagnosticsExport.downloadReport" : "manage:diagnosticsExport.exportFetchLog"), _ = (e) => {
 		ae.setQueryData(Y, e);
 	}, v = () => void s.run("start", async (e) => {
@@ -375,7 +375,7 @@ function X({ kind: n, codes: a = "", children: o }) {
 		]
 	});
 }
-function ye() {
+function be() {
 	let [e, t] = (0, G.useState)("");
 	return /* @__PURE__ */ (0, K.jsx)(f, {
 		layout: "stack",
@@ -412,7 +412,7 @@ function ye() {
 	});
 }
 // src/react/diagnostics/diagnostics-page.tsx
-var be = {
+var xe = {
 	ok: H("manage:diagnostics.statusOk"),
 	warning: H("manage:diagnostics.statusWarning"),
 	failed: H("manage:diagnostics.statusFailed"),
@@ -420,7 +420,7 @@ var be = {
 	disabled: H("manage:diagnostics.statusDisabled"),
 	stale: H("manage:diagnostics.statusStale"),
 	unchecked: H("manage:diagnostics.statusUnchecked")
-}, xe = { "/tasks": H("manage:diagnostics.viewTasks") }, Se = [
+}, Se = { "/tasks": H("manage:diagnostics.viewTasks") }, Ce = [
 	[H("manage:diagnostics.groupLibraries"), ["media_mounts", "data_root"]],
 	[H("manage:diagnostics.groupDatabase"), ["database", "schema"]],
 	[H("manage:diagnostics.groupTools"), ["ffmpeg"]],
@@ -431,7 +431,7 @@ var be = {
 		"version"
 	]],
 	[H("manage:diagnostics.groupTasks"), ["tasks"]]
-], Z = (e) => new Date(e).toLocaleString(ie), Ce = /* @__PURE__ */ new Set([
+], Z = (e) => new Date(e).toLocaleString(ie), Q = /* @__PURE__ */ new Set([
 	"warning",
 	"failed",
 	"unknown"
@@ -441,10 +441,10 @@ function we({ status: e }) {
 		variant: "caption",
 		"data-diagnostic-status": e,
 		color: e === "failed" ? "rose" : e === "ok" ? "lime" : e === "warning" || e === "stale" ? "yellow" : "neutral",
-		children: be[e] ?? H("manage:shared.notFound")
+		children: xe[e] ?? H("manage:shared.notFound")
 	});
 }
-function Q({ name: e, check: t, compact: n = !1 }) {
+function Te({ name: e, check: t, compact: n = !1 }) {
 	let r = t.target === "/settings/library" && (e === "security" || e === "port") ? ce("network") : t.target, a = n ? "h4" : "h3", o = N(t);
 	return /* @__PURE__ */ (0, K.jsxs)("div", {
 		"data-diagnostic-check": e,
@@ -475,7 +475,7 @@ function Q({ name: e, check: t, compact: n = !1 }) {
 				size: "small",
 				variant: "secondary",
 				href: r,
-				children: r.startsWith("/settings/") ? H("manage:diagnostics.openSection", { section: F(r) }) : xe[r] ?? H("manage:diagnostics.openRelated")
+				children: r.startsWith("/settings/") ? H("manage:diagnostics.openSection", { section: F(r) }) : Se[r] ?? H("manage:diagnostics.openRelated")
 			})
 		}) : null]
 	});
@@ -491,7 +491,7 @@ function $({ source: e }) {
 					children: [/* @__PURE__ */ (0, K.jsx)(w, { source: e.source }), e.label]
 				}), /* @__PURE__ */ (0, K.jsx)(we, { status: e.status })]
 			}),
-			/* @__PURE__ */ (0, K.jsx)(me, {
+			/* @__PURE__ */ (0, K.jsx)(he, {
 				text: P(e, "reason"),
 				className: "text-body-regular text-text-primary"
 			}),
@@ -515,7 +515,7 @@ function $({ source: e }) {
 		] }) })
 	});
 }
-function Te({ sources: e }) {
+function Ee({ sources: e }) {
 	let t = e.filter((e) => e.status === "ok" || e.status === "unchecked" || e.status === "disabled"), n = e.filter((e) => !t.includes(e));
 	return /* @__PURE__ */ (0, K.jsxs)("section", {
 		id: "diagnostics-sessions",
@@ -545,12 +545,12 @@ function Te({ sources: e }) {
 		]
 	});
 }
-function Ee(t) {
+function De(t) {
 	let n = W({
 		queryKey: o,
 		queryFn: ({ signal: e }) => B(e),
 		staleTime: 1e4
-	}), i = U(), { checked: a, checkFailed: s } = he(), [l, u] = (0, G.useState)(""), d = () => void i.run("refresh", async () => {
+	}), i = U(), { checked: a, checkFailed: s } = ge(), [l, u] = (0, G.useState)(""), d = () => void i.run("refresh", async () => {
 		let e = await n.refetch();
 		if (e.error) throw e.error;
 	}, () => {
@@ -582,7 +582,7 @@ function Ee(t) {
 		label: H("manage:diagnosticsExport.fetchLogTitle")
 	}, _ = /* @__PURE__ */ (0, K.jsx)("div", {
 		id: g.id,
-		children: /* @__PURE__ */ (0, K.jsx)(ye, {})
+		children: /* @__PURE__ */ (0, K.jsx)(be, {})
 	}), v = n.data;
 	if (!v && n.isPending) return /* @__PURE__ */ (0, K.jsx)("div", {
 		role: "status",
@@ -608,7 +608,7 @@ function Ee(t) {
 			_
 		]
 	});
-	let b = Object.entries(v.checks).filter(([, e]) => Ce.has(e.status)), w = Object.entries(v.checks).filter(([, e]) => !Ce.has(e.status)), D = [
+	let b = Object.entries(v.checks).filter(([, e]) => Q.has(e.status)), w = Object.entries(v.checks).filter(([, e]) => !Q.has(e.status)), D = [
 		m,
 		...b.length ? [{
 			id: "diagnostics-attention",
@@ -643,7 +643,7 @@ function Ee(t) {
 				id: "diagnostics-attention",
 				guide: "attention",
 				title: H("manage:diagnostics.attentionTitle", { count: b.length }),
-				children: b.map(([e, t]) => /* @__PURE__ */ (0, K.jsx)(Q, {
+				children: b.map(([e, t]) => /* @__PURE__ */ (0, K.jsx)(Te, {
 					name: e,
 					check: t
 				}, e))
@@ -656,7 +656,7 @@ function Ee(t) {
 				children: /* @__PURE__ */ (0, K.jsxs)(T, { children: [v.library.issue_at ? /* @__PURE__ */ (0, K.jsx)("p", {
 					className: "text-body-2-regular text-text-secondary",
 					children: H("manage:diagnostics.healthRecordedAtTime", { time: Z(v.library.issue_at) })
-				}) : null, Object.entries(v.library.groups).map(([e, n]) => /* @__PURE__ */ (0, K.jsx)(_e, {
+				}) : null, Object.entries(v.library.groups).map(([e, n]) => /* @__PURE__ */ (0, K.jsx)(ve, {
 					groupKey: e,
 					group: n,
 					...t
@@ -669,7 +669,7 @@ function Ee(t) {
 					findable: !0,
 					summary: H("manage:diagnostics.otherChecks", { count: w.length }),
 					contentClassName: "gap-5",
-					children: Se.map(([e, t]) => {
+					children: Ce.map(([e, t]) => {
 						let n = w.filter(([e]) => t.some((t) => t === e));
 						return n.length ? /* @__PURE__ */ (0, K.jsxs)("section", {
 							"aria-label": e,
@@ -681,7 +681,7 @@ function Ee(t) {
 									className: "text-caption-1-regular text-text-secondary",
 									children: H("manage:diagnostics.groupCount", { count: n.length })
 								})]
-							}), /* @__PURE__ */ (0, K.jsx)(C, { children: n.map(([e, t]) => /* @__PURE__ */ (0, K.jsx)(Q, {
+							}), /* @__PURE__ */ (0, K.jsx)(C, { children: n.map(([e, t]) => /* @__PURE__ */ (0, K.jsx)(Te, {
 								name: e,
 								check: t,
 								compact: !0
@@ -691,10 +691,10 @@ function Ee(t) {
 				})
 			}) : null,
 			_,
-			/* @__PURE__ */ (0, K.jsx)(Te, { sources: v.sources })
+			/* @__PURE__ */ (0, K.jsx)(Ee, { sources: v.sources })
 		]
 	});
 }
-export { Ee as DiagnosticsPage };
+export { De as DiagnosticsPage };
 
-//# debugId=742c2573-a24b-4fb5-b9fc-8bf951747f1c
+//# debugId=2867af16-0dfa-4ec5-b946-33b9ab6381b8

@@ -309,9 +309,10 @@ def refresh_launch_agent(config) -> bool:
 
 def snapshot(config=None) -> dict:
     config = config or settings_file.load_config()
-    if sys.platform not in {"win32", "darwin"}:
+    if not distribution.desktop_host():
         return {"available": False, "enabled": False, "silent": True,
-                **_said("message", "labels.desktopStartup.noLoginItem"), **desktop_snapshot(config)}
+                **_said("message", "labels.desktopStartup.noLoginItem"), "desktop": False,
+                **_said("desktop_message", _NO_DESKTOP)}
     try:
         preference = json.loads((config.directory("state") / "desktop-startup.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -337,6 +338,8 @@ def snapshot(config=None) -> dict:
 def save(config, *, enabled: bool, silent: bool, desktop: bool, executable: Path | None = None) -> dict:
     if type(enabled) is not bool or type(silent) is not bool or type(desktop) is not bool:
         raise UserValueError("errors.desktopStartup.optionsNotBoolean")
+    if not distribution.desktop_host():
+        raise UserValueError("errors.desktopStartup.platformUnsupported")
     if desktop and sys.platform != "win32":
         raise UserValueError("errors.desktopStartup.desktopShortcutUnsupported")
     program, args, directory = target(config, executable=executable)
