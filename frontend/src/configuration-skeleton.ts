@@ -28,6 +28,8 @@ export interface CredentialsShape { done: string[] }
 /** 每个索引器一项：是否默认展开（还没有地址的那条展开）。 */
 export interface IndexersShape { open: boolean[] }
 export interface JavBrowserShape { enabled: boolean; ready: boolean }
+/** 运行 Peach 的设备上有没有可供采集的浏览器；没有时来源与订阅里不画采集浏览器分区。 */
+export interface ScrapingBrowserShape { available: boolean }
 /** 每个网盘账号一项：[数据代理走代理, API 代理走代理]，走代理时多出地址、端口与认证三行。 */
 export interface CloudProxyShape { configured: boolean; accounts: [boolean, boolean][]; unlinked: number }
 export interface DownloadsShape { cloud: boolean; has115: boolean; pikpak: boolean; pikpakRoots: boolean; pikpakLoggedIn: boolean; browserLogin: boolean; localDownload: boolean }
@@ -43,7 +45,7 @@ export interface MaintenanceShape {
 export interface ConfigurationShape {
   media: MediaShape; discovery: DiscoveryShape; credentials: CredentialsShape; indexers: IndexersShape;
   javBrowser: JavBrowserShape; cloudProxy: CloudProxyShape; downloads: DownloadsShape; network: NetworkShape;
-  devices: DevicesShape; maintenance: MaintenanceShape;
+  devices: DevicesShape; maintenance: MaintenanceShape; scrapingBrowser: ScrapingBrowserShape;
 }
 type Shapes = { [K in keyof ConfigurationShape]?: Partial<ConfigurationShape[K]> };
 
@@ -290,6 +292,8 @@ const subscriptions = () => configurationGroupsSkeleton([
     + scheduleRow(t('settings:followFetch.feedSchedule'), t('settings:followSchedule.feedScheduleHelp'))
     + row(t('settings:followFetch.initialRange'), t('settings:followFetch.initialRangeHelp'), 'ui-configuration-skeleton-select')
     + valueRow(t('settings:followFetch.avatarRefresh'), t('settings:followFetch.avatarRefreshHelp')) + valueRow(t('settings:followFetch.faviconRefresh'), t('settings:followFetch.faviconRefreshHelp')))],
+  ...(rememberedShape('scrapingBrowser')?.available === false ? [] : [[t('settings:scrapingBrowser.title'),
+    section(t('settings:scrapingBrowser.title'), row(t('settings:scrapingBrowser.mode'), t('settings:scrapingBrowser.modeHelp'), 'ui-configuration-skeleton-select'))] as [string, string]]),
   [t('settings:coverFallback.title'), section(t('settings:coverFallback.title'), row(t('settings:coverFallback.javdb'), t('settings:coverFallback.javdbHelp')))],
   [t('settings:entryLinks.title'), section(t('settings:entryLinks.title'), stack(`<p class="text-body-2-regular text-text-secondary">${ENTRY_LINKS_HELP}</p>${inputField(marked(t('settings:entryLinks.siteAddress', { site: 'JavDB' })), ENTRY_LINKS_HINT)}${inputField(marked(t('settings:entryLinks.siteAddress', { site: 'MISSAV' })), ENTRY_LINKS_HINT)}`), button(t('settings:shared.saveSettings')))],
   [t('settings:indexers.title'), indexersSkeleton()],
@@ -423,7 +427,7 @@ const maintenance = () => {
     controlRow(t('settings:backgroundWork.windowLabel'), t('settings:backgroundWork.windowHelp'), block('8em', '36px'))
     + ['loudness', 'previews', 'timeline', 'images', 'idlePages', 'precompute'].map(key =>
       row(t(`settings:backgroundWork.${key}`), t(`settings:backgroundWork.${key}Help`))).join(''));
-  const runtimeCards = (on(shape?.startup) ? section(t('settings:startup.title'),
+  const runtimeCards = (given(shape?.startup) ? section(t('settings:startup.title'),
       row(t('settings:startup.launchAtStartup'), t('settings:startup.launchAtStartupHelp'))
       + row(t('settings:startup.trayOnly'), t('settings:startup.trayOnlyHelp'))
       + (on(shape?.desktopShortcut) ? row(t('settings:startup.desktopShortcut'), on(shape?.desktopNote) ? text('12em') : '') : '')
