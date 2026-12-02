@@ -2123,16 +2123,6 @@
     "reusedSummary": "This merge commit's content tree already passed on the pull request; reusing that run's test proof: {{url}}",
     "description": "Build the CI matrix from the verified baseline and the commit's impact; unknown scope and manual runs use the full suite."
   },
-  "ci_scope": {
-    "pipelinesNotArray": "The pipeline list is not an array",
-    "noVerifiedAncestor": "No recent successful master pipeline is an ancestor of this commit",
-    "noVerifiedPipeline": "Could not get the verified master pipelines ({{error}})",
-    "cannotCompare": "Cannot compare against {{base}} ({{error}})",
-    "pipelineChanged": "Pipeline definitions changed: {{files}}",
-    "baseline": "Baseline {{base}}; {{explanation}}",
-    "selection": "Master test selection: {{reason}}",
-    "description": "Test selection for the GitGud master pipeline: the domains changed since the last verified master, plus each platform's platform-sensitive tests.\n\nThe CI script reads the output line by line: the first line is `full` or the verified baseline commit; when a baseline is available, each following line is one\n`-Focus` selector. No baseline, a baseline outside the current history, or changes on a surface that requires full all yield `full`.\nTag pipelines skip this and run the full suite (ADR-0119).\n"
-  },
   "ci_test_evidence": {
     "planJobOnly": "Test proof is only produced by the Test plan job",
     "noFreshProof": "The current run attempt has no unexpired test proof",
