@@ -61,8 +61,8 @@ const press = (target: Element, key: string) => act(async () => {
   target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
 });
 
-it('打开维护分区才读取开机自启状态', async () => {
-  const fetcher = serve({ ...full(), startup: undefined });
+it.each([true, false])('打开维护分区按主机能力读取开机自启状态，支持启动项 %s', async supported => {
+  const fetcher = serve({ ...full(), startup_supported: supported, startup: undefined });
   await prefetchConfiguration(new AbortController().signal);
   const host = await mount(<QueryClientProvider client={queryClient}>
     <ConfigurationPage receipt={vi.fn()} reopenTutorial={vi.fn()} />
@@ -72,8 +72,8 @@ it('打开维护分区才读取开机自启状态', async () => {
   expect(startupReads()).toBe(0);
   await click(tabs(host).find(tab => tab.textContent === '应用与维护')!);
   await settle();
-  expect(startupReads()).toBe(1);
-  expect(section(host, '开机自启')?.querySelector('[role="switch"]')).toBeInstanceOf(HTMLElement);
+  expect(startupReads()).toBe(supported ? 1 : 0);
+  expect(Boolean(section(host, '开机自启')?.querySelector('[role="switch"]'))).toBe(supported);
 });
 
 it('Peach 配置按用途分类，媒体库与入库默认打开，各分类关联独立面板', async () => {

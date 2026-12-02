@@ -58,7 +58,7 @@ export interface AccessSettingsProps {
 }
 
 export interface StartupState {
-  available: boolean; enabled: boolean; silent: boolean; message: string; desktop: boolean; desktop_message: string;
+  available: boolean; enabled: boolean; silent: boolean; message: string; desktop: boolean; desktop_message: string; desktop_message_code?: string;
 }
 
 export interface UninstallState {
@@ -404,6 +404,7 @@ export interface ConfigurationData {
   remote_reporting?: import('./settings/remote-reporting-settings').RemoteReportingState;
   library_sharing?: import('./settings/library-sharing-settings').LibrarySharingState;
   ledger_read_only?: boolean;
+  startup_supported?: boolean;
   startup?: StartupState;
   uninstall?: UninstallState;
   storage?: StorageState;

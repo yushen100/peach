@@ -9,10 +9,20 @@ Peach 的 Docker 镜像用于单人 VPS 与 NAS，从浏览器访问，不使用
 ## NAS 快速开始
 
 1. 在 `compose.yaml` 同目录创建 `.env`，写 `PEACH_MEDIA_ROOT=<宿主机媒体目录>` 和 `PEACH_BIND=<NAS 局域网 IP>`。Compose 默认只绑定 `127.0.0.1`，不改时只有 NAS 自己能打开，容器照样显示运行中。
-2. 运行 `docker compose up -d`。
+2. 在 NAS 容器管理器中导入 Compose 配置并启动项目，或在终端运行 `docker compose up -d`。
 3. 在另一台电脑的浏览器打开 `http://<NAS 局域网 IP>:8900`，在首次设置页设访问密码或选择免登录。Peach 没有初始密码。
 
 `.env` 各项与局域网访问见[飞牛、其他 NAS 与局域网访问](#飞牛其他-nas-与局域网访问)，首次设置的细节见[首次运行与访问](#首次运行与访问)。
+
+## 使用 ChatGPT 订阅
+
+从手机、平板或电脑直连 NAS，打开「设置 → AI 接入 → ChatGPT 订阅」。密码模式沿用 Peach 的浏览器登录。在免登录模式下，管理员可以选择是否允许局域网设备使用订阅额度。
+
+1. 在装有 Peach 和 SSH 客户端的 Windows 或 Mac 电脑上[打开 NAS 订阅管理页](http://127.0.0.1:8900/settings/ai?connection=chatgpt&nas=1)。桌面 Peach 使用自定义端口时，将链接中的 `8900` 改为该端口。填写已信任、可用 SSH 密钥登录的 NAS 地址或别名，以及容器名。该 SSH 用户需要能管理此容器。
+2. 点「读取 NAS 连接状态」，再点「为 NAS 连接 ChatGPT」。在打开的浏览器完成本次授权。NAS 接管后续刷新，电脑可以关机。桌面设置里可以开关免登录局域网共享、断开并更换账号。
+3. 要从 NAS 网页管理已有连接，在桌面管理页展开「授权 NAS 浏览器」，输入 NAS 的 Peach HTTPS 网址（本机回环地址也支持 HTTP），打开配对页并生成配对码。在桌面管理页粘贴配对码并批准，再刷新 NAS 页面的连接状态。配对码 10 分钟有效，批准后的管理权限持续 24 小时。新批准的浏览器替换上一个。
+
+使用命令行的管理员也可通过 `peach chatgpt-transfer` 和容器内的 `peach chatgpt-manage` 完成授权与管理。[访问范围与凭据处理](../adr/0184-self-hosted-chatgpt-authorization.md)
 
 ## 数据与媒体
 
@@ -27,6 +37,8 @@ CloudDrive2 与 Peach 分别运行：
 - 需要云下载或自动发现新文件时，Peach 里的 CloudDrive2 地址填同一容器网络的服务名或可达的宿主机地址；容器里的 `127.0.0.1` 只指向 Peach 自己。
 
 NAS 的 SMB 共享也可以作为 [SMB 媒体来源](../guide/SMB.md)直接连接，按账号权限读写，不用挂进媒体目录；Peach 数据卷仍单独保留。
+
+在 Windows 或 macOS 的 Docker Desktop 上，可让运行 CloudDrive2 的主机把已挂载的媒体目录共享为 SMB。只通过 SMB 读取媒体时，从 Compose 的 `peach.volumes` 移除目标为 `/media` 的整项绑定，保留数据卷。启动 Peach 后，在「设置 → 媒体库与入库」添加「SMB 共享」，填写容器能访问的共享地址和账号，点击「测试连接」再保存。只读账号即可扫描和播放。原件修复需要可写的本地媒体挂载。[SMB 媒体来源](../guide/SMB.md)
 
 ### 运行 UID/GID
 
@@ -179,9 +191,14 @@ local = '/media'
 
 `[server]` 的 `host`、`port` 只用于直接运行 `peach serve`，Docker 部署由 Compose 决定。独立 Docker 部署保持 `[replication] enabled = false`，不用配置桌面托盘或 SMB 复制。
 
+## Cloudflare 公网入口
+
+先在局域网为 Peach 设置访问密码，在「设置 → 网络与访问 → Cloudflare 公网入口」启动临时隧道。cloudflared 将请求转发到容器内 Peach 实际监听的 HTTP 回环端口。需要固定地址时，在 Cloudflare 创建命名隧道和公开主机名，标准镜像的服务地址填写 `http://127.0.0.1:8900`。在 Peach 中选择命名隧道，保存公开主机名和隧道令牌。宿主机发布的端口用于从容器外访问 Peach。[网络访问](NETWORK_ACCESS.md#命名隧道)
+
 ## 镜像内容
 
 - FFmpeg、FFprobe、OpenSSL，以及 Mesa VAAPI 驱动、Intel iHD 驱动（`intel-media-va-driver`，仅 amd64 镜像）与 `vainfo`。
+- cloudflared 和 untrunc 在 amd64、arm64 镜像中均可用。cloudflared 是 Cloudflare 官方发布的 Linux 程序，构建时按架构校验 SHA-256，Apache-2.0 许可证在 `/usr/local/share/doc/cloudflared/LICENSE`。untrunc 用于修复 MP4 索引，对应源码、许可证与重建脚本在 `/usr/local/share/doc/untrunc`。已有部署拉取新镜像并重建容器即可使用。[官方发行记录](https://github.com/cloudflare/cloudflared/releases/tag/2026.9.0)
 - OpenCV 和头像取景与比对用的人脸模型（YuNet 为 MIT，SFace 为 Apache-2.0，许可证在同一目录），位于 `/app/tools/face-models`，由 `PEACH_FACE_MODELS` 指向，容器不联网也能用。
 - 刮削运行环境 amane，位于 `/app/amane-runtime`，由 `PEACH_AMANE_RUNTIME` 定位。全新 `/data` 卷可直接使用刮削站点，首次运行不用安装依赖；站点请求走所选的连接方式。版本由 [`tools/amane-bridge/uv.lock`](../../tools/amane-bridge/uv.lock) 固定，目录里的 `manifest.json` 记录版本与固定 revision。来源能否连上需要在部署环境检查。运行环境损坏时，重新拉取镜像并重建容器，保留 `/data` 卷。
 - 该目录同时带 GPL-3.0 许可证、来源说明和 `amane-corresponding-source.zip`（amane 完整源码、Peach 桥、锁文件、构建入口和 certifi 固定源码）。其他第三方组件见 [第三方声明](../../THIRD_PARTY_NOTICES.md)。

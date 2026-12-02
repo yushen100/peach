@@ -74,7 +74,7 @@ def record(state_root: Path, provider: str, model: str, task: str, usage: TokenU
               usage.input_tokens if usage else 0, usage.output_tokens if usage else 0))
 
 
-def summary(state_root: Path, *, include_oauth: bool, days: int = _DAYS) -> dict:
+def summary(state_root: Path, *, include_oauth: bool, days: int = _DAYS, oauth_only=False) -> dict:
     path = state_root / "ai-usage.db"
     rows = []
     daily = []
@@ -84,12 +84,13 @@ def summary(state_root: Path, *, include_oauth: bool, days: int = _DAYS) -> dict
     if path.exists():
         with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as conn:
             conn.row_factory = sqlite3.Row
-            params = (start, end, include_oauth)
+            params = (start, end, include_oauth, oauth_only)
             rows = [dict(row) for row in conn.execute("""
                 SELECT provider, model, task, SUM(requests) AS requests, SUM(measured) AS measured,
                        CASE WHEN SUM(measured)>0 THEN SUM(input_tokens) END AS input_tokens,
                        CASE WHEN SUM(measured)>0 THEN SUM(output_tokens) END AS output_tokens
                 FROM ai_usage WHERE day BETWEEN ? AND ? AND (? OR provider <> 'openai-oauth')
+                    AND (NOT ? OR provider = 'openai-oauth')
                 GROUP BY provider, model, task ORDER BY provider, SUM(requests) DESC, model, task
             """, params)]
             daily = [dict(row) for row in conn.execute("""
@@ -97,6 +98,7 @@ def summary(state_root: Path, *, include_oauth: bool, days: int = _DAYS) -> dict
                        CASE WHEN SUM(measured)>0 THEN SUM(input_tokens) END AS input_tokens,
                        CASE WHEN SUM(measured)>0 THEN SUM(output_tokens) END AS output_tokens
                 FROM ai_usage WHERE day BETWEEN ? AND ? AND (? OR provider <> 'openai-oauth')
+                    AND (NOT ? OR provider = 'openai-oauth')
                 GROUP BY day, provider ORDER BY day, provider
             """, params)]
     return {"days": days, "start": start, "end": end, "rows": rows, "daily": daily}

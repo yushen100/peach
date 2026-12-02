@@ -1,16 +1,15 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "4d832609-1564-4413-9326-7c6e913c24b4", e._sentryDebugIdIdentifier = "sentry-dbid-4d832609-1564-4413-9326-7c6e913c24b4");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "2c733800-59b7-40e2-afab-d8303d962a13", e._sentryDebugIdIdentifier = "sentry-dbid-2c733800-59b7-40e2-afab-d8303d962a13");
 	} catch {}
 })();
-import { $fe21c36db05242bb$export$d7b12c4107be0d61 as e, AMANE_BRIDGE_CHECK_URL as t, AMANE_BRIDGE_KEY as n, AMANE_BRIDGE_REBUILD_URL as r, ActionSpinner as i, ApiError as a, Button as o, CHECK_ALL_KEY as s, COVER_JOB_KEY as c, CUSTOM_SOURCES_KEY as l, CUSTOM_SOURCES_URL as u, Checkbox as d, Disclosure as f, ErrorText as p, ExternalLink as m, Fact as h, FactList as g, FieldLabel as _, FileDropField as v, Footer as y, Help as b, Input as x, IssueRow as S, JAVDB_BROWSER_LOGIN_URL as C, LinkButton as ee, Note as w, QueryErrorNote as T, Rows as E, SCRAPING_CHECK_ALL_URL as D, SCRAPING_CHECK_URL as O, SCRAPING_COVER_URL as k, SCRAPING_KEY as A, SCRAPING_SETTINGS_URL as te, SEGMENT as ne, SEGMENTED_TRACK as re, Section as j, SectionToc as ie, SegmentedRadioGroup as ae, Select$1 as oe, SelectField as se, SelectItem$1 as ce, SettingsCard as le, SettingsRow as ue, SiteMark as de, Stack as M, StatusLabel as N, TaskProgress as P, __toESM as F, activityKind as fe, apiSend as I, busyProps as L, checkText as pe, codedText as R, composingKey as z, confirmModal as me, errorMessage as B, esc as V, fetchAmaneBridge as H, fetchCheckAllJob as U, fetchCoverJob as W, fetchCustomSources as G, fetchSources as he, i2 as ge, interfaceLanguage as _e, jobText as K, joinList as ve, momentText as ye, partsLabel as q, queryClient as be, require_jsx_runtime as xe, require_react as J, serverLabel as Se, spinnerHtml as Y, t as X, useAction as Ce, useBackgroundJob as we, useMutation as Z, useQuery as Te } from "./peach-app.js";
-import { ConnectionStatus as Ee } from "./peach-app.connection-status-C8hVIgjG.js";
-import { Page as De } from "./peach-app.page-QAncjzM1.js";
-import { SourceBrowserLoginButton as Oe, SourceBrowserLoginStatus as ke, sourceBrowserLoginUrl as Ae, useSourceBrowserLogin as je } from "./peach-app.source-browser-login-x7L-xBDi.js";
-import { CodeBlock as Me } from "./peach-app.code-block-xC__8-Lk.js";
+import { $fe21c36db05242bb$export$d7b12c4107be0d61 as e, AMANE_BRIDGE_CHECK_URL as t, AMANE_BRIDGE_KEY as n, AMANE_BRIDGE_REBUILD_URL as r, ActionSpinner as i, ApiError as a, Button as o, CHECK_ALL_KEY as s, COVER_JOB_KEY as c, CUSTOM_SOURCES_KEY as l, CUSTOM_SOURCES_URL as u, Checkbox as d, CodeBlock as f, Disclosure as p, ErrorText as m, ExternalLink as h, Fact as g, FactList as _, FieldLabel as v, FileDropField as ee, Footer as y, Help as b, Input as x, IssueRow as S, JAVDB_BROWSER_LOGIN_URL as C, LinkButton as te, Note as w, QueryErrorNote as T, Rows as E, SCRAPING_CHECK_ALL_URL as D, SCRAPING_CHECK_URL as O, SCRAPING_COVER_URL as k, SCRAPING_KEY as A, SCRAPING_SETTINGS_URL as ne, SEGMENT as re, SEGMENTED_TRACK as ie, Section as j, SectionToc as ae, SegmentedRadioGroup as oe, Select$1 as se, SelectField as ce, SelectItem$1 as le, SettingsCard as ue, SettingsRow as de, SiteMark as fe, Stack as M, StatusLabel as N, TaskProgress as P, __toESM as F, activityKind as pe, apiSend as I, busyProps as L, checkText as me, codedText as R, composingKey as z, confirmModal as he, errorMessage as B, esc as V, fetchAmaneBridge as H, fetchCheckAllJob as U, fetchCoverJob as W, fetchCustomSources as G, fetchSources as ge, i2 as _e, interfaceLanguage as ve, jobText as K, joinList as ye, momentText as be, partsLabel as q, queryClient as xe, require_jsx_runtime as Se, require_react as J, serverLabel as Ce, spinnerHtml as Y, t as X, useAction as we, useBackgroundJob as Te, useMutation as Z, useQuery as Ee } from "./peach-app.js";
+import { ConnectionStatus as De } from "./peach-app.connection-status-C8hVIgjG.js";
+import { Page as Oe } from "./peach-app.page-QAncjzM1.js";
+import { SourceBrowserLoginButton as ke, SourceBrowserLoginStatus as Ae, sourceBrowserLoginUrl as je, useSourceBrowserLogin as Me } from "./peach-app.source-browser-login-x7L-xBDi.js";
 // src/react/scraping/custom-sources.tsx
-var Q = /* @__PURE__ */ F(J(), 1), $ = xe(), Ne = [
+var Q = /* @__PURE__ */ F(J(), 1), $ = Se(), Ne = [
 	["code", X("manage:shared.code")],
 	["title", X("manage:shared.title")],
 	["studio", X("manage:customSources.fieldStudio")],
@@ -38,10 +37,10 @@ var Q = /* @__PURE__ */ F(J(), 1), $ = xe(), Ne = [
 	content_types: ["censored"]
 });
 function Ie({ receipt: e }) {
-	let [t, n] = (0, Q.useState)(null), r = Te({
+	let [t, n] = (0, Q.useState)(null), r = Ee({
 		queryKey: l,
 		queryFn: ({ signal: e }) => G(e)
-	}), i = Ce(), a = (e) => be.setQueryData(l, e), s = !!(r.isPending || r.error || r.data?.items.length || i.error), c = /* @__PURE__ */ (0, $.jsx)(o, {
+	}), i = we(), a = (e) => xe.setQueryData(l, e), s = !!(r.isPending || r.error || r.data?.items.length || i.error), c = /* @__PURE__ */ (0, $.jsx)(o, {
 		variant: "secondary",
 		onClick: () => n(Fe()),
 		children: /* @__PURE__ */ (0, $.jsx)("span", {
@@ -101,7 +100,7 @@ function Ie({ receipt: e }) {
 						}),
 						/* @__PURE__ */ (0, $.jsx)(o, {
 							variant: "secondary",
-							onClick: () => me({
+							onClick: () => he({
 								title: X("manage:customSources.deleteTitle"),
 								body: X("manage:customSources.deleteBody", { name: V(t.name) }),
 								confirmLabel: X("manage:customSources.deleteConfirm"),
@@ -118,7 +117,7 @@ function Ie({ receipt: e }) {
 						})
 					]
 				}, t.id)),
-				i.error ? /* @__PURE__ */ (0, $.jsx)(p, { children: i.error }) : null
+				i.error ? /* @__PURE__ */ (0, $.jsx)(m, { children: i.error }) : null
 			] }) : null,
 			t ? null : s ? /* @__PURE__ */ (0, $.jsx)(y, { children: c }) : /* @__PURE__ */ (0, $.jsxs)(M, { children: [/* @__PURE__ */ (0, $.jsx)(b, { children: /* @__PURE__ */ (0, $.jsx)("span", {
 				"data-copy-key": "manage.customSources.emptyGuide",
@@ -138,19 +137,19 @@ function Ie({ receipt: e }) {
 	});
 }
 function Le({ initial: e, cancel: t, saved: n }) {
-	let [r, i] = (0, Q.useState)(e), [s, c] = (0, Q.useState)(""), [l, f] = (0, Q.useState)(""), m = (0, Q.useRef)(null), [h, g] = (0, Q.useState)(!1), [v, S] = (0, Q.useState)(""), C = r.name.trim() ? "" : X("server:errors.customMetadata.nameLength"), ee = r.endpoint.trim().replace("{code}", ""), w = !r.endpoint.includes("{code}") || /[{}]/.test(ee) ? X("server:errors.customMetadata.endpointNeedsCode") : "", T = () => requestAnimationFrame(() => m.current?.querySelector("input[aria-invalid=\"true\"]")?.focus()), E = (0, Q.useRef)(0), D = Ce(), O = (e) => {
+	let [r, i] = (0, Q.useState)(e), [s, c] = (0, Q.useState)(""), [l, p] = (0, Q.useState)(""), h = (0, Q.useRef)(null), [g, _] = (0, Q.useState)(!1), [ee, S] = (0, Q.useState)(""), C = r.name.trim() ? "" : X("server:errors.customMetadata.nameLength"), te = r.endpoint.trim().replace("{code}", ""), w = !r.endpoint.includes("{code}") || /[{}]/.test(te) ? X("server:errors.customMetadata.endpointNeedsCode") : "", T = () => requestAnimationFrame(() => h.current?.querySelector("input[aria-invalid=\"true\"]")?.focus()), E = (0, Q.useRef)(0), D = we(), O = (e) => {
 		E.current++, i((t) => ({
 			...t,
 			...e
-		})), f("");
+		})), p("");
 	};
 	return /* @__PURE__ */ (0, $.jsxs)("form", {
-		ref: m,
+		ref: h,
 		noValidate: !0,
 		"aria-label": X("manage:customSources.formLabel"),
 		"aria-busy": D.busy === "preview",
 		onSubmit: (e) => {
-			if (e.preventDefault(), g(!0), C || w) {
+			if (e.preventDefault(), _(!0), C || w) {
 				T();
 				return;
 			}
@@ -166,8 +165,8 @@ function Le({ initial: e, cancel: t, saved: n }) {
 				maxLength: 80,
 				isRequired: !0,
 				validationBehavior: "aria",
-				isInvalid: h && !!C,
-				hint: h && C || void 0,
+				isInvalid: g && !!C,
+				hint: g && C || void 0,
 				onChange: (e) => O({ name: e })
 			}),
 			/* @__PURE__ */ (0, $.jsx)(x, {
@@ -176,8 +175,8 @@ function Le({ initial: e, cancel: t, saved: n }) {
 				maxLength: 2048,
 				isRequired: !0,
 				validationBehavior: "aria",
-				isInvalid: h && !!(w || v),
-				hint: h && (w || v) || void 0,
+				isInvalid: g && !!(w || ee),
+				hint: g && (w || ee) || void 0,
 				placeholder: "https://example.com/api/movies/{code}",
 				onChange: (e) => {
 					S(""), O({ endpoint: e });
@@ -185,7 +184,7 @@ function Le({ initial: e, cancel: t, saved: n }) {
 			}),
 			/* @__PURE__ */ (0, $.jsxs)("div", {
 				className: "flex flex-col gap-2",
-				children: [/* @__PURE__ */ (0, $.jsx)(_, { children: X("manage:customSources.network") }), /* @__PURE__ */ (0, $.jsx)(se, {
+				children: [/* @__PURE__ */ (0, $.jsx)(v, { children: X("manage:customSources.network") }), /* @__PURE__ */ (0, $.jsx)(ce, {
 					id: "custom-source-network",
 					label: X("manage:customSources.network"),
 					epoch: 0,
@@ -196,7 +195,7 @@ function Le({ initial: e, cancel: t, saved: n }) {
 			}),
 			/* @__PURE__ */ (0, $.jsxs)("div", {
 				className: "flex flex-col gap-2",
-				children: [/* @__PURE__ */ (0, $.jsx)(_, { children: X("manage:customSources.codeFormat") }), /* @__PURE__ */ (0, $.jsx)(se, {
+				children: [/* @__PURE__ */ (0, $.jsx)(v, { children: X("manage:customSources.codeFormat") }), /* @__PURE__ */ (0, $.jsx)(ce, {
 					id: "custom-source-code-format",
 					label: X("manage:customSources.codeFormat"),
 					epoch: 0,
@@ -238,7 +237,7 @@ function Le({ initial: e, cancel: t, saved: n }) {
 				label: X("manage:customSources.testCode"),
 				value: s,
 				onChange: (e) => {
-					E.current++, c(e), f("");
+					E.current++, c(e), p("");
 				},
 				onKeyDown: (e) => {
 					if (e.key !== "Enter" || z(e.nativeEvent)) return;
@@ -249,7 +248,7 @@ function Le({ initial: e, cancel: t, saved: n }) {
 						code: s,
 						action: "preview"
 					}, "POST", e), (e) => {
-						t === E.current && f(JSON.stringify(e.record, null, 2));
+						t === E.current && p(JSON.stringify(e.record, null, 2));
 					}, (e) => {
 						t === E.current && D.setError(B(e));
 					});
@@ -259,12 +258,12 @@ function Le({ initial: e, cancel: t, saved: n }) {
 				role: "status",
 				children: [/* @__PURE__ */ (0, $.jsx)("span", { dangerouslySetInnerHTML: { __html: Y(X("manage:customSources.testing")) } }), X("manage:customSources.testing")]
 			}) : null,
-			l ? /* @__PURE__ */ (0, $.jsx)(Me, {
+			l ? /* @__PURE__ */ (0, $.jsx)(f, {
 				code: l,
 				language: "json",
 				label: X("manage:customSources.response")
 			}) : null,
-			D.error ? /* @__PURE__ */ (0, $.jsx)(p, { children: D.error }) : null
+			D.error ? /* @__PURE__ */ (0, $.jsx)(m, { children: D.error }) : null
 		] }), /* @__PURE__ */ (0, $.jsxs)(y, { children: [/* @__PURE__ */ (0, $.jsx)(o, {
 			variant: "secondary",
 			type: "button",
@@ -291,28 +290,28 @@ function Be(e) {
 }
 var Ve = [["paste", X("manage:sourceSettings.pasteCookie")], ["file", X("manage:sourceSettings.uploadFile")]], He = [A];
 function Ue() {
-	return /* @__PURE__ */ (0, $.jsx)(de, { source: "github" });
+	return /* @__PURE__ */ (0, $.jsx)(fe, { source: "github" });
 }
-function We({ source: t, toast: n, open: r, onOpenChange: i }) {
-	let a = t.source === "javdb", s = a || t.browser_login === !0, [c, l] = (0, Q.useState)(t.network), [u, d] = (0, Q.useState)(""), [h, g] = (0, Q.useState)(""), [_, b] = (0, Q.useState)(""), [S, T] = (0, Q.useState)(Ve[0][0]), [D, k] = (0, Q.useState)(""), [j, ie] = (0, Q.useState)(null), [se, P] = (0, Q.useState)(""), F = (0, Q.useRef)(0), [fe, z] = (0, Q.useState)(!1);
-	function me() {
-		d(""), g(""), b(""), k(""), P(""), ++F.current, z(!1);
+function We({ source: t, browserAvailable: n, toast: r, open: i, onOpenChange: a }) {
+	let s = t.source === "javdb", c = n && (s || t.browser_login === !0), [l, u] = (0, Q.useState)(t.network), [d, f] = (0, Q.useState)(""), [g, _] = (0, Q.useState)(""), [v, b] = (0, Q.useState)(""), [S, T] = (0, Q.useState)(Ve[0][0]), [D, k] = (0, Q.useState)(""), [j, ae] = (0, Q.useState)(null), [ce, P] = (0, Q.useState)(""), F = (0, Q.useRef)(0), [pe, z] = (0, Q.useState)(!1);
+	function he() {
+		f(""), _(""), b(""), k(""), P(""), ++F.current, z(!1);
 	}
 	let V = Z({
-		mutationFn: (e) => I(te, {
+		mutationFn: (e) => I(ne, {
 			source: t.source,
-			network: c,
-			cookie: u,
-			cookies_text: _,
+			network: l,
+			cookie: d,
+			cookies_text: v,
 			revoke: e,
-			...h ? { api_key: h } : {}
-		}, "POST", void 0, D && !e ? ie : void 0),
-		onSettled: () => ie(null),
-		onSuccess: (e, r) => {
-			be.setQueryData(A, (t) => t && {
+			...g ? { api_key: g } : {}
+		}, "POST", void 0, D && !e ? ae : void 0),
+		onSettled: () => ae(null),
+		onSuccess: (e, n) => {
+			xe.setQueryData(A, (t) => t && {
 				...t,
 				sources: t.sources.map((t) => t.source === e.saved.source ? e.saved : t)
-			}), me(), n(X(r ? t.accepts_api_key ? "manage:sourceSettings.apiKeyRemoved" : "manage:sourceSettings.cookieRevoked" : "manage:sourceSettings.saved"));
+			}), he(), r(X(n ? t.accepts_api_key ? "manage:sourceSettings.apiKeyRemoved" : "manage:sourceSettings.cookieRevoked" : "manage:sourceSettings.saved"));
 		}
 	}), H = Z({ mutationFn: () => I(O, {
 		source: t.source,
@@ -320,14 +319,14 @@ function We({ source: t, toast: n, open: r, onOpenChange: i }) {
 	}) }), U = Z({ mutationFn: () => I(O, {
 		source: t.source,
 		verify_session: !0
-	}) }), W = je(a ? C : Ae(t.source), s && r, He), G = fe || V.isPending || H.isPending || U.isPending || W.busy, he = (e) => {
+	}) }), W = Me(s ? C : je(t.source), c && i, He), G = pe || V.isPending || H.isPending || U.isPending || W.busy, ge = (e) => {
 		e.preventDefault(), G || (H.reset(), U.reset(), V.mutate(!1));
 	}, K = () => {
 		G || (H.reset(), U.reset(), V.mutate(!0));
-	}, ve = () => {
+	}, ye = () => {
 		G || (V.reset(), H.mutate());
 	};
-	async function ye(e) {
+	async function be(e) {
 		let t = ++F.current;
 		if (b(""), k(""), P(""), !e.name.toLowerCase().endsWith(".txt")) P(X("shell:fileTransfer.textOnly"));
 		else if (e.size > 262144) P(X("manage:sourceSettings.cookieTooLarge"));
@@ -344,29 +343,29 @@ function We({ source: t, toast: n, open: r, onOpenChange: i }) {
 			}
 		}
 	}
-	let q = se || (V.error ? B(V.error) : "") || (H.error ? B(H.error) : "") || (U.error ? B(U.error) : "") || W.error, xe = H.data?.results ?? [], J = U.data?.results[0], Se = c === "peach" || t.accepts_cookie || t.accepts_api_key || t.browser || !!q || xe.length > 0, Y = R(t, "label"), Ce = /* @__PURE__ */ (0, $.jsxs)("form", {
+	let q = ce || (V.error ? B(V.error) : "") || (H.error ? B(H.error) : "") || (U.error ? B(U.error) : "") || W.error, Se = H.data?.results ?? [], J = U.data?.results[0], Ce = l === "peach" || t.accepts_cookie || t.accepts_api_key || t.browser || !!q || Se.length > 0, Y = R(t, "label"), we = /* @__PURE__ */ (0, $.jsxs)("form", {
 		"aria-label": Y,
 		noValidate: !0,
-		onSubmit: he,
+		onSubmit: ge,
 		className: "min-w-0 wrap-anywhere",
 		children: [
 			t.login ? /* @__PURE__ */ (0, $.jsx)("div", {
 				className: "flex pb-2 pr-3",
-				children: /* @__PURE__ */ (0, $.jsx)(m, {
-					href: a ? new URL("/login", t.login).href : t.login,
-					children: a ? X("manage:sourceSettings.javdbSignIn") : Be(t.login)
+				children: /* @__PURE__ */ (0, $.jsx)(h, {
+					href: s ? new URL("/login", t.login).href : t.login,
+					children: s ? X("manage:sourceSettings.javdbSignIn") : Be(t.login)
 				})
 			}) : null,
-			/* @__PURE__ */ (0, $.jsx)(E, { children: /* @__PURE__ */ (0, $.jsx)(ue, {
+			/* @__PURE__ */ (0, $.jsx)(E, { children: /* @__PURE__ */ (0, $.jsx)(de, {
 				label: X("manage:sourceSettings.connectionMode"),
-				children: /* @__PURE__ */ (0, $.jsx)(oe, {
+				children: /* @__PURE__ */ (0, $.jsx)(se, {
 					"aria-label": X("manage:sourceSettings.connectionMode"),
 					className: "w-44 min-w-0",
-					selectedKey: c,
+					selectedKey: l,
 					onSelectionChange: (e) => {
-						e !== null && l(String(e));
+						e !== null && u(String(e));
 					},
-					children: ze(c).map(([e, t]) => /* @__PURE__ */ (0, $.jsx)(ce, {
+					children: ze(l).map(([e, t]) => /* @__PURE__ */ (0, $.jsx)(le, {
 						id: e,
 						children: t
 					}, e))
@@ -379,18 +378,18 @@ function We({ source: t, toast: n, open: r, onOpenChange: i }) {
 					children: [/* @__PURE__ */ (0, $.jsx)(N, {
 						tone: "warning",
 						children: X("manage:sourceSettings.coolingDown")
-					}), /* @__PURE__ */ (0, $.jsx)("span", { children: X("manage:sourceSettings.retryAfter", { time: (/* @__PURE__ */ new Date(t.cooldown_until * 1e3)).toLocaleString(_e) }) })]
+					}), /* @__PURE__ */ (0, $.jsx)("span", { children: X("manage:sourceSettings.retryAfter", { time: (/* @__PURE__ */ new Date(t.cooldown_until * 1e3)).toLocaleString(ve) }) })]
 				})
 			}) : null,
-			Se ? /* @__PURE__ */ (0, $.jsxs)(M, {
+			Ce ? /* @__PURE__ */ (0, $.jsxs)(M, {
 				divided: !0,
 				children: [
-					c === "peach" ? /* @__PURE__ */ (0, $.jsx)("span", {
+					l === "peach" ? /* @__PURE__ */ (0, $.jsx)("span", {
 						className: "self-start",
-						children: /* @__PURE__ */ (0, $.jsx)(ee, {
+						children: /* @__PURE__ */ (0, $.jsx)(te, {
 							href: "/settings/network#peachProxy",
 							size: "small",
-							trailingIcon: ge,
+							trailingIcon: _e,
 							children: X("manage:sourceSettings.setUpProxy")
 						})
 					}) : null,
@@ -415,8 +414,8 @@ function We({ source: t, toast: n, open: r, onOpenChange: i }) {
 							type: "password",
 							label: X("manage:sourceSettings.apiKey"),
 							autoComplete: "off",
-							value: h,
-							onChange: g
+							value: g,
+							onChange: _
 						})
 					] }) : null,
 					t.accepts_cookie && !t.browser ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [
@@ -432,15 +431,15 @@ function We({ source: t, toast: n, open: r, onOpenChange: i }) {
 								}),
 								/* @__PURE__ */ (0, $.jsx)("p", {
 									className: "text-body-2-regular text-text-secondary",
-									children: X(a ? "manage:sourceSettings.javdbSessionHint" : t.cookie_saved ? "manage:sourceSettings.signInUnverified" : "manage:sourceSettings.provideCookieHint")
+									children: X(s && W.data?.available ? "manage:sourceSettings.javdbSessionHint" : t.cookie_saved ? "manage:sourceSettings.signInUnverified" : "manage:sourceSettings.provideCookieHint")
 								}),
-								s ? /* @__PURE__ */ (0, $.jsxs)("div", {
+								c || s ? /* @__PURE__ */ (0, $.jsxs)("div", {
 									className: "flex flex-wrap gap-2",
-									children: [/* @__PURE__ */ (0, $.jsx)(Oe, {
+									children: [/* @__PURE__ */ (0, $.jsx)(ke, {
 										login: W,
 										disabled: G,
 										onStart: U.reset
-									}), a ? /* @__PURE__ */ (0, $.jsx)(o, {
+									}), s ? /* @__PURE__ */ (0, $.jsx)(o, {
 										variant: "secondary",
 										...L(G),
 										onClick: () => {
@@ -449,26 +448,26 @@ function We({ source: t, toast: n, open: r, onOpenChange: i }) {
 										children: X("manage:sourceSettings.testJavdbSession")
 									}) : null]
 								}) : null,
-								/* @__PURE__ */ (0, $.jsx)(ke, {
+								/* @__PURE__ */ (0, $.jsx)(Ae, {
 									login: W,
 									saved: t.cookie_saved
 								}),
 								J ? /* @__PURE__ */ (0, $.jsx)(w, {
 									tone: J.ok ? "success" : J.kind === "unchecked" ? "neutral" : "warning",
-									children: pe(J, Y)
+									children: me(J, Y)
 								}) : null
 							]
 						}),
-						/* @__PURE__ */ (0, $.jsx)(ae, {
+						/* @__PURE__ */ (0, $.jsx)(oe, {
 							"aria-label": X("manage:sourceSettings.cookieMethod"),
 							value: S,
 							onChange: (e) => {
-								T(e), me();
+								T(e), he();
 							},
-							className: re,
+							className: ie,
 							children: Ve.map(([t, n]) => /* @__PURE__ */ (0, $.jsx)(e, {
 								value: t,
-								className: ne,
+								className: re,
 								children: n
 							}, t))
 						}),
@@ -476,9 +475,9 @@ function We({ source: t, toast: n, open: r, onOpenChange: i }) {
 							type: "password",
 							label: "Cookie",
 							autoComplete: "off",
-							value: u,
-							onChange: d
-						}) : /* @__PURE__ */ (0, $.jsx)(v, {
+							value: d,
+							onChange: f
+						}) : /* @__PURE__ */ (0, $.jsx)(ee, {
 							label: X("manage:sourceSettings.cookieFileLabel"),
 							choose: X("manage:sourceSettings.chooseFile"),
 							accept: ".txt",
@@ -487,20 +486,20 @@ function We({ source: t, toast: n, open: r, onOpenChange: i }) {
 							disabled: G,
 							uploading: !!D && V.isPending && !V.variables,
 							reading: j,
-							onFile: ye
+							onFile: be
 						})
 					] }) : null,
-					q ? /* @__PURE__ */ (0, $.jsx)(p, { children: q }) : null,
-					xe.map((e) => {
+					q ? /* @__PURE__ */ (0, $.jsx)(m, { children: q }) : null,
+					Se.map((e) => {
 						let n = e.kind === "unchecked" ? "neutral" : e.ok ? "success" : "error", r = e.target === "lookup" ? X(e.ok ? "manage:sourceSettings.sampleMatched" : "manage:sourceSettings.sampleFailed") : e.kind === "unchecked" ? X("manage:sourceSettings.unchecked") : e.ok ? X("manage:sourceSettings.reachable") : X("manage:sourceSettings.connectionFailed");
 						return /* @__PURE__ */ (0, $.jsx)(w, {
 							tone: n,
 							children: /* @__PURE__ */ (0, $.jsxs)("span", {
 								className: "flex flex-col items-start gap-1",
-								children: [/* @__PURE__ */ (0, $.jsx)(Ee, {
+								children: [/* @__PURE__ */ (0, $.jsx)(De, {
 									tone: n,
 									children: r
-								}), /* @__PURE__ */ (0, $.jsx)("span", { children: pe(e, R(t, "label")) })]
+								}), /* @__PURE__ */ (0, $.jsx)("span", { children: me(e, R(t, "label")) })]
 							})
 						}, e.label);
 					})
@@ -521,7 +520,7 @@ function We({ source: t, toast: n, open: r, onOpenChange: i }) {
 				}) : null,
 				/* @__PURE__ */ (0, $.jsx)(o, {
 					variant: "secondary",
-					onClick: ve,
+					onClick: ye,
 					...L(G),
 					children: X("manage:sourceSettings.testConnection")
 				}),
@@ -536,16 +535,16 @@ function We({ source: t, toast: n, open: r, onOpenChange: i }) {
 	return /* @__PURE__ */ (0, $.jsx)("div", {
 		id: `source-${t.source}`,
 		className: "[&_summary]:pr-3",
-		children: /* @__PURE__ */ (0, $.jsx)(le, { children: /* @__PURE__ */ (0, $.jsx)(f, {
-			isOpen: r,
-			onOpenChange: i,
+		children: /* @__PURE__ */ (0, $.jsx)(ue, { children: /* @__PURE__ */ (0, $.jsx)(p, {
+			isOpen: i,
+			onOpenChange: a,
 			trailing: !0,
 			contentClassName: "pt-0",
 			summary: /* @__PURE__ */ (0, $.jsxs)("span", {
 				className: "flex min-w-0 items-center gap-2 py-3 pr-2 text-body-medium text-text-primary",
-				children: [/* @__PURE__ */ (0, $.jsx)(de, { source: t.source }), /* @__PURE__ */ (0, $.jsx)("span", { children: Y })]
+				children: [/* @__PURE__ */ (0, $.jsx)(fe, { source: t.source }), /* @__PURE__ */ (0, $.jsx)("span", { children: Y })]
 			}),
-			children: Ce
+			children: we
 		}) })
 	});
 }
@@ -569,12 +568,12 @@ function qe(e, t) {
 	return t.target === "cdn" ? X("manage:connectionCheck.hdImages", { source: n }) : n;
 }
 function Je({ toast: e }) {
-	let { job: t, running: n, start: r, query: i } = we({
+	let { job: t, running: n, start: r, query: i } = Te({
 		queryKey: s,
 		queryFn: ({ signal: e }) => U(e),
 		start: (e) => I(D, { retry_failed: e }),
 		onFinish: (t) => {
-			be.invalidateQueries({
+			xe.invalidateQueries({
 				queryKey: A,
 				exact: !0
 			}), t.status === "complete" && e(t.failed ? X("manage:connectionCheck.doneWithFailures", { count: t.failed }) : X("manage:connectionCheck.doneAllReachable"));
@@ -587,8 +586,8 @@ function Je({ toast: e }) {
 		check: t
 	}))), l = (e, t) => /* @__PURE__ */ (0, $.jsxs)("span", {
 		className: "inline-flex min-w-0 items-center gap-1.5",
-		children: [/* @__PURE__ */ (0, $.jsx)(de, { source: e }), t]
-	}), u = c.filter(({ check: e }) => e.outcome === "ok"), d = c.some(({ check: e }) => e.outcome === "network" || e.outcome === "http" && e.reason !== "rate_limited"), p = c.filter(({ check: e }) => e.outcome !== "ok").sort((e, t) => Ke.indexOf(e.check.outcome) - Ke.indexOf(t.check.outcome)), m = r.error ? B(r.error) : i.error ? B(i.error) : t?.status === "failed" ? K(t, "error") || X("manage:connectionCheck.notFinished") : "", _ = t?.status === "complete" && t.completed_at ? [ye((/* @__PURE__ */ new Date(t.completed_at * 1e3)).toISOString()), t.elapsed_s === void 0 ? "" : X("manage:connectionCheck.elapsed", { seconds: t.elapsed_s.toFixed(1) })].filter(Boolean).join(" · ") : "";
+		children: [/* @__PURE__ */ (0, $.jsx)(fe, { source: e }), t]
+	}), u = c.filter(({ check: e }) => e.outcome === "ok"), d = c.some(({ check: e }) => e.outcome === "network" || e.outcome === "http" && e.reason !== "rate_limited"), f = c.filter(({ check: e }) => e.outcome !== "ok").sort((e, t) => Ke.indexOf(e.check.outcome) - Ke.indexOf(t.check.outcome)), m = r.error ? B(r.error) : i.error ? B(i.error) : t?.status === "failed" ? K(t, "error") || X("manage:connectionCheck.notFinished") : "", h = t?.status === "complete" && t.completed_at ? [be((/* @__PURE__ */ new Date(t.completed_at * 1e3)).toISOString()), t.elapsed_s === void 0 ? "" : X("manage:connectionCheck.elapsed", { seconds: t.elapsed_s.toFixed(1) })].filter(Boolean).join(" · ") : "";
 	return /* @__PURE__ */ (0, $.jsxs)(j, {
 		id: "check-all",
 		title: X("manage:connectionCheck.title"),
@@ -629,9 +628,9 @@ function Je({ toast: e }) {
 					}, e) : null;
 				})
 			}) : null,
-			p.length ? /* @__PURE__ */ (0, $.jsx)("ul", {
+			f.length ? /* @__PURE__ */ (0, $.jsx)("ul", {
 				className: "flex min-w-0 flex-col",
-				children: p.map(({ source: e, name: t, check: n }) => /* @__PURE__ */ (0, $.jsx)(S, {
+				children: f.map(({ source: e, name: t, check: n }) => /* @__PURE__ */ (0, $.jsx)(S, {
 					title: l(e, t),
 					children: /* @__PURE__ */ (0, $.jsxs)("span", {
 						className: "flex flex-wrap items-center gap-2",
@@ -653,15 +652,15 @@ function Je({ toast: e }) {
 					})
 				}, t))
 			}) : null,
-			u.length ? /* @__PURE__ */ (0, $.jsx)(f, {
+			u.length ? /* @__PURE__ */ (0, $.jsx)(p, {
 				summary: X("manage:connectionCheck.reachableCount", { count: u.length }),
-				children: /* @__PURE__ */ (0, $.jsx)(g, { children: u.map(({ source: e, name: t, check: n }) => /* @__PURE__ */ (0, $.jsx)(h, {
+				children: /* @__PURE__ */ (0, $.jsx)(_, { children: u.map(({ source: e, name: t, check: n }) => /* @__PURE__ */ (0, $.jsx)(g, {
 					term: l(e, t),
 					children: [n.width ? `${n.width} × ${n.height}` : "", n.elapsed_s === void 0 ? "" : X("manage:connectionCheck.seconds", { seconds: n.elapsed_s.toFixed(2) })].filter(Boolean).join(" · ")
 				}, t)) })
 			}) : null
 		] }), /* @__PURE__ */ (0, $.jsxs)(y, {
-			status: _ ? X("manage:connectionCheck.lastChecked", { time: _ }) : void 0,
+			status: h ? X("manage:connectionCheck.lastChecked", { time: h }) : void 0,
 			children: [d ? /* @__PURE__ */ (0, $.jsx)(o, {
 				variant: "secondary",
 				disabled: n || r.isPending,
@@ -676,9 +675,9 @@ function Je({ toast: e }) {
 		})]
 	});
 }
-var Ye = (e) => Se(e.result_code ?? "", e.result ?? "", e.result_params), Xe = (e) => q(e.error_parts, K(e, "error"));
+var Ye = (e) => Ce(e.result_code ?? "", e.result ?? "", e.result_params), Xe = (e) => q(e.error_parts, K(e, "error"));
 function Ze({ toast: e }) {
-	let [t, n] = (0, Q.useState)(""), { running: r, outcome: a, start: s, query: l } = we({
+	let [t, n] = (0, Q.useState)(""), { running: r, outcome: a, start: s, query: l } = Te({
 		queryKey: c,
 		queryFn: ({ signal: e }) => W(e),
 		start: () => I(k, { code: t }),
@@ -721,7 +720,7 @@ function Ze({ toast: e }) {
 			}),
 			r ? /* @__PURE__ */ (0, $.jsx)(P, {
 				embedded: !0,
-				kind: fe("scraping-cover"),
+				kind: pe("scraping-cover"),
 				label: X("manage:hdCover.fetching")
 			}) : null,
 			f ? /* @__PURE__ */ (0, $.jsx)(w, {
@@ -736,7 +735,7 @@ function Ze({ toast: e }) {
 	});
 }
 function Qe({ toast: e }) {
-	let { query: a, running: s, outcome: c, start: l } = we({
+	let { query: a, running: s, outcome: c, start: l } = Te({
 		queryKey: n,
 		queryFn: ({ signal: e }) => H(e),
 		start: () => I(r, {}),
@@ -757,30 +756,30 @@ function Qe({ toast: e }) {
 			children: B(a.error)
 		}) })
 	}) : null;
-	let p = s || l.isPending || u.isPending, _ = l.isPending || l.isError ? null : c, v = l.error ? B(l.error) : u.error ? B(u.error) : _?.status === "failed" ? K(_, "error") || X("manage:amaneRuntime.rebuildNotFinished") : "";
+	let f = s || l.isPending || u.isPending, m = l.isPending || l.isError ? null : c, v = l.error ? B(l.error) : u.error ? B(u.error) : m?.status === "failed" ? K(m, "error") || X("manage:amaneRuntime.rebuildNotFinished") : "";
 	return /* @__PURE__ */ (0, $.jsxs)(j, {
 		id: "amane",
 		title: "amane",
-		aside: /* @__PURE__ */ (0, $.jsx)(m, {
+		aside: /* @__PURE__ */ (0, $.jsx)(h, {
 			href: d.repository,
 			leadingIcon: Ue,
 			children: d.repository
 		}),
 		children: [
-			/* @__PURE__ */ (0, $.jsxs)(g, { children: [
-				/* @__PURE__ */ (0, $.jsx)(h, {
+			/* @__PURE__ */ (0, $.jsxs)(_, { children: [
+				/* @__PURE__ */ (0, $.jsx)(g, {
 					term: X("manage:amaneRuntime.installedVersion"),
 					children: d.installed_version || X("manage:amaneRuntime.notInstalled")
 				}),
-				/* @__PURE__ */ (0, $.jsx)(h, {
+				/* @__PURE__ */ (0, $.jsx)(g, {
 					term: X("manage:amaneRuntime.latestVersion"),
 					children: u.data ? R(u.data, "latest") : X("manage:amaneRuntime.notChecked")
 				}),
-				/* @__PURE__ */ (0, $.jsx)(h, {
+				/* @__PURE__ */ (0, $.jsx)(g, {
 					term: X("manage:amaneRuntime.runtime"),
 					children: d.installed ? X("manage:amaneRuntime.installed") : X("manage:amaneRuntime.notInstalled")
 				}),
-				/* @__PURE__ */ (0, $.jsx)(h, {
+				/* @__PURE__ */ (0, $.jsx)(g, {
 					term: X("manage:amaneRuntime.builtInSites"),
 					children: X("manage:amaneRuntime.siteCount", { count: d.sites.length })
 				})
@@ -788,11 +787,11 @@ function Qe({ toast: e }) {
 			/* @__PURE__ */ (0, $.jsxs)(M, {
 				divided: !0,
 				children: [
-					d.sites.length ? /* @__PURE__ */ (0, $.jsx)(f, {
+					d.sites.length ? /* @__PURE__ */ (0, $.jsx)(p, {
 						summary: X("manage:amaneRuntime.showSites"),
 						children: /* @__PURE__ */ (0, $.jsx)("p", {
 							className: "text-body-2-regular text-text-secondary",
-							children: ve(d.sites.map((e) => R(e, "label")))
+							children: ye(d.sites.map((e) => R(e, "label")))
 						})
 					}) : null,
 					d.problem ? /* @__PURE__ */ (0, $.jsx)(w, {
@@ -804,30 +803,30 @@ function Qe({ toast: e }) {
 					}) }),
 					s ? /* @__PURE__ */ (0, $.jsx)(P, {
 						embedded: !0,
-						kind: fe("amane-bridge"),
+						kind: pe("amane-bridge"),
 						label: X("manage:amaneRuntime.rebuilding")
 					}) : null,
 					v ? /* @__PURE__ */ (0, $.jsx)(w, {
 						tone: "error",
 						children: v
 					}) : null,
-					_?.status === "complete" ? /* @__PURE__ */ (0, $.jsx)(w, {
+					m?.status === "complete" ? /* @__PURE__ */ (0, $.jsx)(w, {
 						tone: "success",
-						children: R(_, "result") || X("manage:amaneRuntime.rebuilt")
+						children: R(m, "result") || X("manage:amaneRuntime.rebuilt")
 					}) : null
 				]
 			}),
 			/* @__PURE__ */ (0, $.jsxs)(y, { children: [/* @__PURE__ */ (0, $.jsx)(o, {
 				variant: "secondary",
 				onClick: () => {
-					p || u.mutate();
+					f || u.mutate();
 				},
 				...L(u.isPending),
 				children: X("manage:amaneRuntime.checkUpstream")
 			}), /* @__PURE__ */ (0, $.jsx)(o, {
 				disabled: !!d.problem,
 				onClick: () => {
-					p || l.mutate();
+					f || l.mutate();
 				},
 				leadingIcon: l.isPending ? i : void 0,
 				...L(s || l.isPending),
@@ -900,9 +899,9 @@ function et({ id: e, title: t, children: n }) {
 	});
 }
 function tt({ toast: e }) {
-	let t = Te({
+	let t = Ee({
 		queryKey: A,
-		queryFn: ({ signal: e }) => he(e)
+		queryFn: ({ signal: e }) => ge(e)
 	}), [n, r] = (0, Q.useState)(() => /* @__PURE__ */ new Set([location.hash.slice(1)])), i = (0, Q.useCallback)((e, t) => {
 		e.startsWith("source-") && !e.startsWith("source-group-") && r((n) => {
 			if (n.has(e) === t) return n;
@@ -915,7 +914,7 @@ function tt({ toast: e }) {
 		return window.addEventListener("hashchange", e), () => window.removeEventListener("hashchange", e);
 	}, [i]);
 	let a = t.data;
-	if (!a) return /* @__PURE__ */ (0, $.jsx)(De, { children: /* @__PURE__ */ (0, $.jsx)(w, {
+	if (!a) return /* @__PURE__ */ (0, $.jsx)(Oe, { children: /* @__PURE__ */ (0, $.jsx)(w, {
 		tone: "error",
 		title: X("manage:scrapingSources.loadFailedTitle"),
 		children: t.error ? B(t.error) : X("manage:scrapingSources.loadFailed")
@@ -934,10 +933,10 @@ function tt({ toast: e }) {
 		sources: c
 	});
 	let l = o.filter((e) => e.sources.length), u = X("manage:scrapingSources.groups.tools");
-	return /* @__PURE__ */ (0, $.jsxs)(De, { children: [/* @__PURE__ */ (0, $.jsx)("p", {
+	return /* @__PURE__ */ (0, $.jsxs)(Oe, { children: [/* @__PURE__ */ (0, $.jsx)("p", {
 		className: "text-body-2-regular text-text-secondary",
 		children: X("manage:scrapingSources.proxyHint")
-	}), /* @__PURE__ */ (0, $.jsxs)(ie, {
+	}), /* @__PURE__ */ (0, $.jsxs)(ae, {
 		label: X("manage:scrapingSources.contents"),
 		entries: [...l.map((e) => ({
 			id: e.id,
@@ -946,19 +945,20 @@ function tt({ toast: e }) {
 			id: "source-tools",
 			label: u
 		}],
-		children: [l.map((t) => /* @__PURE__ */ (0, $.jsx)(et, {
-			id: t.id,
-			title: t.title,
+		children: [l.map((r) => /* @__PURE__ */ (0, $.jsx)(et, {
+			id: r.id,
+			title: r.title,
 			children: /* @__PURE__ */ (0, $.jsx)("div", {
 				className: "flex flex-col gap-2",
-				children: t.sources.map((t) => /* @__PURE__ */ (0, $.jsx)(We, {
-					source: t,
+				children: r.sources.map((r) => /* @__PURE__ */ (0, $.jsx)(We, {
+					source: r,
 					toast: e,
-					open: n.has(`source-${t.source}`),
-					onOpenChange: (e) => i(`source-${t.source}`, e)
-				}, t.source))
+					browserAvailable: !!t.data?.browser_available,
+					open: n.has(`source-${r.source}`),
+					onOpenChange: (e) => i(`source-${r.source}`, e)
+				}, r.source))
 			})
-		}, t.id)), /* @__PURE__ */ (0, $.jsx)(et, {
+		}, r.id)), /* @__PURE__ */ (0, $.jsx)(et, {
 			id: "source-tools",
 			title: u,
 			children: /* @__PURE__ */ (0, $.jsxs)("div", {
@@ -978,4 +978,4 @@ function tt({ toast: e }) {
 }
 export { tt as ScrapingPage, Be as linkHost, ze as networkOptions };
 
-//# debugId=4d832609-1564-4413-9326-7c6e913c24b4
+//# debugId=2c733800-59b7-40e2-afab-d8303d962a13

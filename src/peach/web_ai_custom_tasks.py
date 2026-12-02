@@ -80,7 +80,7 @@ def configure(state, body, *, allow_oauth):
     return {"id": task_id, **list_tasks(state, edit=True, allow_oauth=allow_oauth)}
 
 
-def run(state, body, *, allow_oauth, on_usage, prompt_language):
+def run(state, body, *, allow_oauth, on_usage, prompt_language, oauth_only=False):
     item = _task(_store(state), body.get("id"))
     text = _text(body.get("text", ""), 500, required=False)
     attachment = web_ai_attachment.prepare(body)
@@ -88,7 +88,7 @@ def run(state, body, *, allow_oauth, on_usage, prompt_language):
     selection = {field: item[field] for field in ("provider", "model", "effort")} if item.get("provider") else None
     provider, request = web_ai_library.task_request(
         state, "custom", selection=selection, selection_target=item if selection else None,
-        allow_oauth=allow_oauth, on_usage=on_usage, prompt_scope="system", prompt_language=prompt_language,
+        allow_oauth=allow_oauth, oauth_only=oauth_only, on_usage=on_usage, prompt_scope="system", prompt_language=prompt_language,
     )
     instructions = (
         "Run this user's saved task. Return an object with an answer string. Use the supplied text or attachment. "

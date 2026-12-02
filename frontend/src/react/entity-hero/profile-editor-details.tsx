@@ -1,3 +1,4 @@
+import { randomId } from '../../core/random-id';
 import { Button } from '@/components/base/buttons/button';
 import { IconButton } from '@/components/base/buttons/icon-button';
 import { Input } from '@/components/base/input/input';
@@ -78,7 +79,7 @@ export function ProfileEditorDetails({ kind, values, originalLinks, disabled, on
             disabled={disabled || !link.url && !key.startsWith('user:')} onClick={() => onRemove(key)} />
         </div>)}
         <Button data-copy-interact="" variant="secondary" size="small" className="self-start" disabled={disabled}
-          onClick={() => onLink(`user:${crypto.randomUUID()}`, { label: '', url: '' })}>{localLabel('addLink')}</Button>
+          onClick={() => onLink(`user:${randomId()}`, { label: '', url: '' })}>{localLabel('addLink')}</Button>
       </div>
       </Disclosure>
     </div> : null}

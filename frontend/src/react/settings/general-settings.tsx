@@ -43,8 +43,6 @@ export function StartupSettings({ startup, receipt }: { startup: StartupState; r
   const [silent, setSilent] = useState(startup.silent);
   const [desktop, setDesktop] = useState(startup.desktop);
   const action = useAction();
-  // 桌面快捷方式只有 Windows 有，桌面上已经摆着另一份安装的图标时也不给动；两种情况后端
-  // 都在 desktop_message 里说了原因，所以按它有没有内容判禁用，不在前端判平台。
   const desktopReady = startup.available && !startup.desktop_message;
   const desktopMessage = codedText(startup, 'desktop_message');
   const message = codedText(startup, 'message');
@@ -56,6 +54,7 @@ export function StartupSettings({ startup, receipt }: { startup: StartupState; r
       () => receipt(t('settings:shared.settingsSaved')));
   };
 
+  if (!startup.available) return <Section guide="startup" title={t('settings:startup.title')}><Stack><Help>{message}</Help></Stack></Section>;
   return (
     <Section guide="startup" title={t('settings:startup.title')} onSubmit={submit}>
       <Rows>
@@ -65,9 +64,9 @@ export function StartupSettings({ startup, receipt }: { startup: StartupState; r
         <SettingsRow label={t('settings:startup.trayOnly')} description={t('settings:startup.trayOnlyHelp')}>
           <Switch aria-label={t('settings:startup.trayOnly')} isSelected={silent} isDisabled={!startup.available || !enabled} onChange={setSilent} />
         </SettingsRow>
-        <SettingsRow label={t('settings:startup.desktopShortcut')} description={desktopMessage || undefined}>
+        {startup.desktop_message_code !== 'labels.desktopStartup.noDesktop' ? <SettingsRow label={t('settings:startup.desktopShortcut')} description={desktopMessage || undefined}>
           <Switch aria-label={t('settings:startup.desktopShortcut')} isSelected={desktop} isDisabled={!desktopReady} onChange={setDesktop} />
-        </SettingsRow>
+        </SettingsRow> : null}
       </Rows>
       {message || action.error ? (
         <Stack divided>

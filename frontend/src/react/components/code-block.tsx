@@ -1,3 +1,4 @@
+import { writeClipboardText } from '../../ui-kit/clipboard';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/base/buttons/button';
 import { cx } from '@/utils/cx';
@@ -6,9 +7,9 @@ import { useOverlayScrollbar } from './overlay-scrollbar';
 import { t } from '../../i18n';
 
 /** 只读代码块，复制使用完整原文。 */
-export function CodeBlock({ code, language, label, maxCharacters, bounded = true, copyLabel, onCopy, surface = 'card' }: {
+export function CodeBlock({ code, language, label, maxCharacters, bounded = true, copyLabel, onCopy, surface = 'card', wrap = false }: {
   code: string; language?: string; label?: string; maxCharacters?: number;
-  bounded?: boolean; copyLabel?: string; onCopy?(): void;
+  bounded?: boolean; copyLabel?: string; onCopy?(): void; wrap?: boolean;
   surface?: 'card' | 'embedded';
 }) {
   const scroll = useOverlayScrollbar<HTMLPreElement>();
@@ -23,7 +24,7 @@ export function CodeBlock({ code, language, label, maxCharacters, bounded = true
   const truncated = maxCharacters !== undefined && code.length > maxCharacters;
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(code);
+      await writeClipboardText(code);
       setFailed(false); setCopied(true); onCopy?.();
       clearTimeout(receipt.current);
       receipt.current = setTimeout(() => setCopied(false), 4000);
@@ -39,13 +40,14 @@ export function CodeBlock({ code, language, label, maxCharacters, bounded = true
       <span className="text-caption-1-medium text-text-secondary">{language?.toUpperCase() || t('shell:codeBlock.label')}</span>
       <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-2">
         <span role="status" className="text-caption-1-regular text-text-secondary empty:sr-only">{copied ? t('shell:shared.copied') : null}</span>
-        <Button variant={embedded ? 'ghost' : 'secondary'} size={embedded ? 'xs' : 'small'}
+        <Button type="button" variant={embedded ? 'ghost' : 'secondary'} size={embedded ? 'xs' : 'small'}
           onClick={() => void copy()}>{copyLabel || (truncated ? t('shell:codeBlock.copyAll') : t('shell:codeBlock.copyCode'))}</Button>
       </div>
     </div>
     <div className="relative min-w-0">
       <pre ref={scroll} tabIndex={0} aria-label={label ?? t('shell:codeBlock.label')}
-        className={cx('m-0 overflow-auto overscroll-contain font-mono text-caption-1-regular whitespace-pre text-text-primary',
+        className={cx('m-0 overflow-auto overscroll-contain select-text font-mono text-caption-1-regular text-text-primary',
+          wrap ? 'whitespace-pre-wrap wrap-anywhere' : 'whitespace-pre',
           embedded ? 'py-2' : 'p-3', bounded && 'max-h-80')}>
         <code>{maxCharacters === undefined ? code : code.slice(0, maxCharacters)}</code>
       </pre>
@@ -54,4 +56,9 @@ export function CodeBlock({ code, language, label, maxCharacters, bounded = true
       {t('shell:codeBlock.copyFailed')}
     </p> : null}
   </div>;
+}
+
+export function CommandBlock({ command }: { command: string }) {
+  return <CodeBlock code={command} language={t('shell:codeBlock.command')} label={t('shell:codeBlock.command')}
+    copyLabel={t('shell:codeBlock.copyCommand')} wrap />;
 }

@@ -28,6 +28,8 @@ export interface CredentialsShape { done: string[] }
 /** 每个索引器一项：是否默认展开（还没有地址的那条展开）。 */
 export interface IndexersShape { open: boolean[] }
 export interface JavBrowserShape { enabled: boolean; ready: boolean }
+/** 运行 Peach 的设备上有没有可供采集的浏览器；没有时来源与订阅里不画采集浏览器分区。 */
+export interface ScrapingBrowserShape { available: boolean }
 /** 每个网盘账号一项：[数据代理走代理, API 代理走代理]，走代理时多出地址、端口与认证三行。 */
 export interface CloudProxyShape { configured: boolean; accounts: [boolean, boolean][]; unlinked: number }
 export interface DownloadsShape { cloud: boolean; has115: boolean; pikpak: boolean; pikpakRoots: boolean; pikpakLoggedIn: boolean; browserLogin: boolean; localDownload: boolean }
@@ -35,6 +37,7 @@ export interface NetworkShape { port: boolean; addresses?: number; networkEditab
 /** 已登录的设备：行数，以及底栏有没有「撤销其他设备」。 */
 export interface DevicesShape { rows: number; manageable: boolean }
 export interface MaintenanceShape {
+  automatic: boolean; autoDownload: boolean; startup: boolean; desktopShortcut: boolean; relocate: boolean; uninstallFull: boolean;
   releaseFacts: number; releaseNotes: number; startupNote: boolean; desktopNote: boolean;
   storage: boolean; storageRows: number; storageNotes: number; reporting: boolean; reportingIdle: boolean;
   sharingIdle: boolean; facts: string[]; uninstall: boolean; uninstallHelp: boolean;
@@ -42,7 +45,7 @@ export interface MaintenanceShape {
 export interface ConfigurationShape {
   media: MediaShape; discovery: DiscoveryShape; credentials: CredentialsShape; indexers: IndexersShape;
   javBrowser: JavBrowserShape; cloudProxy: CloudProxyShape; downloads: DownloadsShape; network: NetworkShape;
-  devices: DevicesShape; maintenance: MaintenanceShape;
+  devices: DevicesShape; maintenance: MaintenanceShape; scrapingBrowser: ScrapingBrowserShape;
 }
 type Shapes = { [K in keyof ConfigurationShape]?: Partial<ConfigurationShape[K]> };
 
@@ -289,7 +292,8 @@ const subscriptions = () => configurationGroupsSkeleton([
     + scheduleRow(t('settings:followFetch.feedSchedule'), t('settings:followSchedule.feedScheduleHelp'))
     + row(t('settings:followFetch.initialRange'), t('settings:followFetch.initialRangeHelp'), 'ui-configuration-skeleton-select')
     + valueRow(t('settings:followFetch.avatarRefresh'), t('settings:followFetch.avatarRefreshHelp')) + valueRow(t('settings:followFetch.faviconRefresh'), t('settings:followFetch.faviconRefreshHelp')))],
-  [t('settings:scrapingBrowser.title'), section(t('settings:scrapingBrowser.title'), row(t('settings:scrapingBrowser.mode'), t('settings:scrapingBrowser.modeHelp'), 'ui-configuration-skeleton-select'))],
+  ...(rememberedShape('scrapingBrowser')?.available === false ? [] : [[t('settings:scrapingBrowser.title'),
+    section(t('settings:scrapingBrowser.title'), row(t('settings:scrapingBrowser.mode'), t('settings:scrapingBrowser.modeHelp'), 'ui-configuration-skeleton-select'))] as [string, string]]),
   [t('settings:coverFallback.title'), section(t('settings:coverFallback.title'), row(t('settings:coverFallback.javdb'), t('settings:coverFallback.javdbHelp')))],
   [t('settings:entryLinks.title'), section(t('settings:entryLinks.title'), stack(`<p class="text-body-2-regular text-text-secondary">${ENTRY_LINKS_HELP}</p>${inputField(marked(t('settings:entryLinks.siteAddress', { site: 'JavDB' })), ENTRY_LINKS_HINT)}${inputField(marked(t('settings:entryLinks.siteAddress', { site: 'MISSAV' })), ENTRY_LINKS_HINT)}`), button(t('settings:shared.saveSettings')))],
   [t('settings:indexers.title'), indexersSkeleton()],
@@ -414,21 +418,24 @@ const maintenance = () => {
     + footer(button(t('settings:communitySharing.preview'), 'secondary'), chip('5em'));
   const updates = section(t('settings:releaseUpdates.check'), facts(releaseFacts) + (releaseNotes ? stack(help(text('50%')).repeat(releaseNotes), true) : ''),
     button(t('settings:releaseUpdates.check')), { aside: chip('4em'), status: text('5em') })
-    + section(t('settings:autoUpdate.title'),
+    + (on(shape?.automatic) ? section(t('settings:autoUpdate.title'),
       row(t('settings:autoUpdate.autoCheck'), t('settings:autoUpdate.autoCheckHelp'))
       + row(t('settings:autoUpdate.frequency'), '', 'ui-configuration-skeleton-select')
-      + row(t('settings:autoUpdate.autoDownload'), t('settings:autoUpdate.autoDownloadHelp')),
-    button(t('settings:shared.saveSettings')));
+      + (on(shape?.autoDownload) ? row(t('settings:autoUpdate.autoDownload'), t('settings:autoUpdate.autoDownloadHelp')) : ''),
+    button(t('settings:shared.saveSettings'))) : '');
   const backgroundTasks = section(t('settings:backgroundWork.title'),
     controlRow(t('settings:backgroundWork.windowLabel'), t('settings:backgroundWork.windowHelp'), block('8em', '36px'))
     + ['loudness', 'previews', 'timeline', 'images', 'idlePages', 'precompute'].map(key =>
       row(t(`settings:backgroundWork.${key}`), t(`settings:backgroundWork.${key}Help`))).join(''));
-  const runtimeCards = section(t('settings:startup.title'), row(t('settings:startup.launchAtStartup'), t('settings:startup.launchAtStartupHelp')) + row(t('settings:startup.trayOnly'), t('settings:startup.trayOnlyHelp')) +row(t('settings:startup.desktopShortcut'), on(shape?.desktopNote) ? text('12em') : '')
-      + (on(shape?.startupNote) ? stack(help(text('60%')), true) : ''), button(t('settings:shared.saveSettings')))
+  const runtimeCards = (given(shape?.startup) ? section(t('settings:startup.title'),
+      row(t('settings:startup.launchAtStartup'), t('settings:startup.launchAtStartupHelp'))
+      + row(t('settings:startup.trayOnly'), t('settings:startup.trayOnlyHelp'))
+      + (on(shape?.desktopShortcut) ? row(t('settings:startup.desktopShortcut'), on(shape?.desktopNote) ? text('12em') : '') : '')
+      + (on(shape?.startupNote) ? stack(help(text('60%')), true) : ''), button(t('settings:shared.saveSettings'))) : '')
     + (storage ? backgroundTasks + section(t('settings:diskUsage.title'), facts([t('settings:shared.dataDirectory'), t('settings:diskUsage.disk')])
       + (storageRows ? Array.from({ length: storageRows }, () => controlRow(text('6em'), '', text('4em'))).join('') : stack(help(t('settings:diskUsage.emptyHelp')), true))
       + (storageNotes ? stack(help(text('80%')).repeat(storageNotes), true) : ''),
-    button(t('settings:diskUsage.changeLocation'), 'secondary') + button(storageRows ? t('settings:diskUsage.measureAgain') : t('settings:diskUsage.measure'))) : '')
+    (on(shape?.relocate) ? button(t('settings:diskUsage.changeLocation'), 'secondary') : '') + button(storageRows ? t('settings:diskUsage.measureAgain') : t('settings:diskUsage.measure'))) : '')
     + section(t('settings:runtimeInfo.title'), facts(runtime.length ? runtime : RUNTIME_FACTS))
     + `<section aria-label="${t('settings:tour.guidedTour')}" class="w-full"><div class="flex w-full flex-col rounded-2xl bg-background-secondary-default pl-3">${controlRow(t('settings:tour.guidedTour'), t('settings:tour.reopenDescription'), button(t('settings:tour.reopen'), 'secondary'))}</div></section>`;
   const backupCards = ledgerBackupsSkeleton() + section(t('settings:retention.title'),
@@ -442,8 +449,10 @@ const maintenance = () => {
       (reporting ? section(t('settings:dataSharing.diagnosticsTitle'), reporting) : '')
       + section(t('settings:dataSharing.communityTitle'), sharing)],
   ];
-  const uninstall = given(shape?.uninstall) ? section(t('settings:uninstall.title'), (on(shape?.uninstallHelp) ? stack(help(t('settings:uninstall.help'))) : '')
-      + row(t('settings:uninstall.full'), t('settings:uninstall.fullHelp')) + stack(summary(t('settings:shared.dataDirectory')), true), button(t('settings:uninstall.title')), { status: text('16em') }) : '';
+  const uninstall = on(shape?.uninstall) ? section(t('settings:uninstall.title'), on(shape?.uninstallHelp)
+    ? stack(help(t('settings:uninstall.help'))) + (on(shape?.uninstallFull) ? row(t('settings:uninstall.full'), t('settings:uninstall.fullHelp')) : '')
+      + stack(summary(t('settings:shared.dataDirectory')), true) : stack(help(text('60%'))),
+    on(shape?.uninstallHelp) ? button(t('settings:uninstall.title')) : '') : '';
   const labels = groups.map(([label]) => label);
   if (uninstall) labels.push(t('settings:uninstall.title'));
   return `<div class="flex min-w-0 flex-col gap-5">${configurationContentsSkeleton(labels)}

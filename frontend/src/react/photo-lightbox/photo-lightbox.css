@@ -382,9 +382,14 @@
   border: 1px solid var(--line);
   border-radius: 50%;
   background: radial-gradient(circle at center, #fff 3px, #e5e5e5 3.5px, #fff 4px);
-  box-shadow: 0 2px 4px var(--photo-thumb-drop);
+  box-shadow: 0 2px 4px var(--photo-thumb-drop), inset 0 1px 0 #ffffffcc;
+  cursor: grab;
+  transition: scale calc(var(--spring-press-ms) * 1ms) var(--spring-press), box-shadow .15s;
 }
 .peach-react [data-photo-zoom] input:hover::-webkit-slider-thumb {
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, .22);
+}
+.peach-react [data-photo-zoom] input:hover::-moz-range-thumb {
   box-shadow: 0 0 0 4px rgba(255, 255, 255, .22);
 }
 /* 抓住的时候手柄涨一圈，松开按同一条弹簧收回去。位置不参与过渡：手柄要贴着指针走。 */
@@ -392,10 +397,18 @@
   scale: 1.18;
   transition: scale .06s ease-out;
 }
+.peach-react [data-photo-zoom] input:active::-moz-range-thumb {
+  scale: 1.18;
+  transition: scale .06s ease-out;
+}
 .peach-react [data-photo-lightbox] [data-photo-zoom] input:focus-visible {
   outline: none;
 }
 .peach-react [data-photo-zoom] input:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.peach-react [data-photo-zoom] input:focus-visible::-moz-range-thumb {
   outline: 2px solid #fff;
   outline-offset: 2px;
 }

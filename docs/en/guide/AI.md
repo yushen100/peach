@@ -1,4 +1,4 @@
-<!-- translated-from: docs/guide/AI.md sha256:f059eb95ba0e -->
+<!-- translated-from: docs/guide/AI.md sha256:f5e3b522f594 -->
 
 # AI features: connect a service and use the AI Assistant
 
@@ -13,10 +13,10 @@ Peach lets you use saved AI services only when you open it directly on its own c
 | How you open Peach | Use AI features | Change AI connections, tasks, and prompts | Use a ChatGPT plan |
 | --- | --- | --- | --- |
 | On the computer running Peach (a loopback address, that computer's LAN address, or its `.local` name) | Yes, no access password needed | Yes | Yes |
-| From another device on the same LAN, directly through a private address or the `.local` name | Set an access password on the computer running Peach first, then sign in on this device | Not in the desktop app; in Docker and other headless deployments, yes after you sign in | No |
+| From another device on the same LAN, directly through a private address or the `.local` name | Sign in to use saved AI services. Devices without sign-in can use only a ChatGPT plan shared by the administrator | Manage desktop settings on the computer running Peach. Docker and other headless deployments allow configuration after sign-in | Sign in with the access password to use a connected plan, or use the allowance shared by the administrator in no-sign-in mode |
 | Through a public domain, Cloudflare remote access, or a reverse proxy | No | No | No |
 
-Devices that can't change settings can still open the "AI connections" page, which is shown read-only.
+Subscription guests without sign-in see only the subscription card. A NAS administrator can separately approve one browser to manage the subscription temporarily. That approval applies only to the subscription.
 
 To submit an API key in the web app, you also need to open Peach over HTTPS or a local loopback address (such as `http://127.0.0.1`). For a NAS you manage over HTTP on your LAN, enter the key with the [terminal command](#hosts-without-a-desktop) instead.
 
@@ -65,7 +65,7 @@ You can add several custom providers. Each one keeps its own address and key. Af
 
 ### Connect a ChatGPT plan
 
-The top of the OpenAI card switches between "API Key" and "ChatGPT plan". You must authorize a ChatGPT plan on the computer running Peach, because the authorization result returns to that computer:
+At the top of the OpenAI card, you can switch between “API Key” and “ChatGPT plan”. Use the steps below to connect a plan for desktop Peach. For a Docker deployment, start a [dedicated NAS authorization](../deploy/DOCKER.md#use-a-chatgpt-subscription) from a Windows or Mac computer.
 
 1. On the computer running Peach, open "Settings → AI connections" and switch to "ChatGPT plan".
 2. Click "Connect a ChatGPT plan", then "Continue to ChatGPT". Sign in on the ChatGPT page that opens, and allow Peach to use your plan.
@@ -73,7 +73,7 @@ The top of the OpenAI card switches between "API Key" and "ChatGPT plan". You mu
 
 If the status stays at "Waiting for authorization", click "Resume authorization" to finish. Clicking "Disconnect" removes the authorization saved on this computer. If Peach shows "The local connection was removed. ChatGPT revocation could not be confirmed.", Peach no longer keeps the authorization, but the state on the ChatGPT side wasn't confirmed.
 
-You can use a ChatGPT plan only on the computer running Peach. When you open the AI Assistant from another device, the plan isn't in the model menu, and custom tasks set to use it don't appear. Peach obtains this authorization itself, separately from the ChatGPT sign-in of Codex or other programs on the same computer.
+If Peach allows access without sign-in, you can choose whether to share your plan allowance before connecting. Devices on the same LAN can use the shared allowance. Other API keys and general settings keep their own access controls. In password mode, sign in with the access password to use the plan. Peach obtains its own authorization independently of the ChatGPT sign-in used by Codex or other programs on the same computer.
 
 ### Hosts without a desktop
 

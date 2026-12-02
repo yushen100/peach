@@ -63,7 +63,7 @@ macOS 的开机自启是一个 LaunchAgent，也可以在终端管理：`python 
 
 ### 命名隧道
 
-命名隧道的地址固定，重启后不变，只有源码部署支持。安装包读到命名隧道配置会拒绝启动隧道，配置页也不显示这一块。
+命名隧道的地址在重启后保持不变。下列步骤适用于源码部署。Docker 的容器内服务地址见 [Docker 部署](DOCKER.md#cloudflare-公网入口)。桌面安装包提供临时链接。
 
 1. 在 Cloudflare Zero Trust 的 Networks → Tunnels 里新建一条 Cloudflared 隧道，复制它的隧道令牌（Token）。
 2. 给这条隧道加一个 Public hostname，主机名用自己的域名。Service 填本机的 HTTPS 地址：`https://<局域网 IP>:443`（macOS 按实际 TLS 端口）。在 Additional settings 里把 Origin Server Name 填成 `<mdns_name>.local`，并把项目 CA 填进 CA Pool，否则本机自签证书过不了校验。

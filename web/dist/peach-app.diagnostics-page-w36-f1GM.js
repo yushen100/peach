@@ -1,14 +1,14 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "221464d2-747a-4048-8970-853161fcad70", e._sentryDebugIdIdentifier = "sentry-dbid-221464d2-747a-4048-8970-853161fcad70");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "4580ad74-8f28-4d90-8a01-f92c9f699f1b", e._sentryDebugIdIdentifier = "sentry-dbid-4580ad74-8f28-4d90-8a01-f92c9f699f1b");
 	} catch {}
 })();
-import { ActionSpinner as e, ApiError as t, BC as n, Button as r, ButtonLink as i, Chip as a, DIAGNOSTICS_KEY as o, DataTable as s, Disclosure as c, EmptyState as l, Fact as u, FactList as d, Fieldset as f, FieldsetTitle as p, IndexSearch as m, Input as h, ItemLibrary as g, LOC as _, LinkButton as v, Note as y, OpenDetailsIcon as b, QueryErrorNote as x, Section as S, SectionToc as C, SettingsCard as w, SiteMark as T, Stack as E, StartupCapture as D, TaskProgress as O, Xt as ee, Yt as te, __toESM as k, activityKind as A, apiGet as j, apiSend as M, busyProps as N, checkText$1 as P, codedText as F, configurationSection as I, cx as L, diagnosticHeaders as R, diagnosticsSkeleton as z, errorMessage as B, fetchDiagnostics as V, fmtDur as ne, fmtSize as re, interfaceLanguage as H, queryClient as U, require_jsx_runtime as ie, require_react as ae, settingsPath as oe, stageText as W, t as G, tl as se, useAction as K, useLibraryFilterOptions as ce, useLibraryTints as le, useQuery as q, useQueryClient as ue, withBackoff as de } from "./peach-app.js";
-import { ErrorExcerpt as fe } from "./peach-app.error-excerpt-Ugft6I5o.js";
-import { useCheckReceipt as pe } from "./peach-app.use-check-receipt-CVw_ZYdx.js";
+import { ActionSpinner as e, ApiError as t, BC as n, Button as r, ButtonLink as i, Chip as a, DIAGNOSTICS_KEY as o, DataTable as s, Disclosure as c, EmptyState as l, Fact as u, FactList as d, Fieldset as f, FieldsetTitle as p, IndexSearch as m, Input as h, ItemLibrary as g, LOC as _, LinkButton as v, Note as y, OpenDetailsIcon as b, QueryErrorNote as x, Section as S, SectionToc as C, SettingsCard as w, SiteMark as T, Stack as E, StartupCapture as D, TaskProgress as O, Xt as ee, Yt as te, __toESM as k, activityKind as A, apiGet as j, apiSend as M, busyProps as N, checkText$1 as P, codedText as F, configurationSection as I, cx as L, diagnosticHeaders as R, diagnosticsSkeleton as z, errorMessage as B, fetchDiagnostics as V, fmtDur as ne, fmtSize as re, interfaceLanguage as H, queryClient as U, require_jsx_runtime as ie, require_react as ae, settingsPath as oe, stageText as W, t as G, tl as se, useAction as K, useLibraryFilterOptions as ce, useLibraryTints as le, useQuery as q, useQueryClient as ue, withBackoff as de, writeClipboardText as fe } from "./peach-app.js";
+import { ErrorExcerpt as pe } from "./peach-app.error-excerpt-Ugft6I5o.js";
+import { useCheckReceipt as me } from "./peach-app.use-check-receipt-CVw_ZYdx.js";
 // src/react/diagnostics/health-list.tsx
-var J = /* @__PURE__ */ k(ae(), 1), Y = ie(), X = (e) => e.title || e.name || e.code || G("manage:healthList.videoFallback", { id: e.id }), me = (e, t) => [[
+var J = /* @__PURE__ */ k(ae(), 1), Y = ie(), X = (e) => e.title || e.name || e.code || G("manage:healthList.videoFallback", { id: e.id }), he = (e, t) => [[
 	G("manage:shared.video"),
 	G("manage:shared.code"),
 	G("manage:shared.fileName"),
@@ -25,7 +25,7 @@ var J = /* @__PURE__ */ k(ae(), 1), Y = ie(), X = (e) => e.title || e.name || e.
 	e.duration ?? "",
 	e.size ?? ""
 ])].map((e) => e.map((e) => String(e ?? "").replace(/[\t\r\n]+/g, " ")).join("	")).join("\n");
-function he({ group: e, groupKey: t, openItem: i, receipt: a }) {
+function ge({ group: e, groupKey: t, openItem: i, receipt: a }) {
 	let [u, d] = (0, J.useState)({}), [f, p] = (0, J.useState)(""), [h, S] = (0, J.useState)(!1), C = ue(), w = JSON.stringify(u), T = q({
 		queryKey: [
 			"diagnostics-library",
@@ -45,7 +45,7 @@ function he({ group: e, groupKey: t, openItem: i, receipt: a }) {
 		...e,
 		items: [],
 		count: e.ignored_count ?? 0
-	} : e), O = ce(), k = K(), A = F(D, "label"), [P, I] = (0, J.useState)([]), L = le({ names: !0 }), R = (e) => L.get(e.library_id || "")?.name || _[e.location] || e.location, z = (e) => void k.run("copy", () => navigator.clipboard.writeText(me(e, R)), () => a(G("manage:healthList.copied"))), B = (e) => void k.run("ignore", async (n) => {
+	} : e), O = ce(), k = K(), A = F(D, "label"), [P, I] = (0, J.useState)([]), L = le({ names: !0 }), R = (e) => L.get(e.library_id || "")?.name || _[e.location] || e.location, z = (e) => void k.run("copy", () => fe(he(e, R)), () => a(G("manage:healthList.copied"))), B = (e) => void k.run("ignore", async (n) => {
 		await M("/api/diagnostics/library/ignored", {
 			group: t,
 			ids: e.map((e) => e.id),
@@ -281,12 +281,12 @@ function he({ group: e, groupKey: t, openItem: i, receipt: a }) {
 	});
 }
 // src/react/diagnostics/scraping-export.tsx
-var Z = "/api/diagnostics/exports", Q = ["diagnostic-export"], ge = de((e) => ["running", "cancelling"].includes(e?.status || "") ? 1e3 : !1);
-function _e({ kind: n, codes: a = "", children: o }) {
+var Z = "/api/diagnostics/exports", Q = ["diagnostic-export"], _e = de((e) => ["running", "cancelling"].includes(e?.status || "") ? 1e3 : !1);
+function ve({ kind: n, codes: a = "", children: o }) {
 	let s = K(), c = q({
 		queryKey: Q,
 		queryFn: ({ signal: e }) => j(Z, e),
-		refetchInterval: ge
+		refetchInterval: _e
 	}), l = c.data, u = s.busy === "start", d = s.busy === "cancel", f = !u && l?.kind === n ? l : void 0, p = l?.status === "running" || l?.status === "cancelling", m = f?.status === "cancelling", h = m ? 0 : f?.total, g = G(n === "support" ? "manage:diagnosticsExport.downloadReport" : "manage:diagnosticsExport.exportFetchLog"), _ = (e) => {
 		U.setQueryData(Q, e);
 	}, v = () => void s.run("start", async (e) => {
@@ -385,12 +385,12 @@ function _e({ kind: n, codes: a = "", children: o }) {
 		]
 	});
 }
-function ve() {
+function ye() {
 	let [e, t] = (0, J.useState)("");
 	return /* @__PURE__ */ (0, Y.jsx)(f, {
 		layout: "stack",
 		labelledBy: "scraping-export-title",
-		footer: /* @__PURE__ */ (0, Y.jsx)(_e, {
+		footer: /* @__PURE__ */ (0, Y.jsx)(ve, {
 			kind: "scraping",
 			codes: e
 		}),
@@ -422,7 +422,7 @@ function ve() {
 	});
 }
 // src/react/diagnostics/diagnostics-page.tsx
-var ye = {
+var be = {
 	ok: G("manage:diagnostics.statusOk"),
 	warning: G("manage:diagnostics.statusWarning"),
 	failed: G("manage:diagnostics.statusFailed"),
@@ -430,7 +430,7 @@ var ye = {
 	disabled: G("manage:diagnostics.statusDisabled"),
 	stale: G("manage:diagnostics.statusStale"),
 	unchecked: G("manage:diagnostics.statusUnchecked")
-}, be = { "/tasks": G("manage:diagnostics.viewTasks") }, xe = [
+}, xe = { "/tasks": G("manage:diagnostics.viewTasks") }, Se = [
 	[G("manage:diagnostics.groupLibraries"), ["media_mounts", "data_root"]],
 	[G("manage:diagnostics.groupDatabase"), ["database", "schema"]],
 	[G("manage:diagnostics.groupTools"), ["ffmpeg"]],
@@ -441,20 +441,20 @@ var ye = {
 		"version"
 	]],
 	[G("manage:diagnostics.groupTasks"), ["tasks"]]
-], $ = (e) => new Date(e).toLocaleString(H), Se = /* @__PURE__ */ new Set([
+], $ = (e) => new Date(e).toLocaleString(H), Ce = /* @__PURE__ */ new Set([
 	"warning",
 	"failed",
 	"unknown"
 ]);
-function Ce({ status: e }) {
+function we({ status: e }) {
 	return /* @__PURE__ */ (0, Y.jsx)(a, {
 		variant: "caption",
 		"data-diagnostic-status": e,
 		color: e === "failed" ? "rose" : e === "ok" ? "lime" : e === "warning" || e === "stale" ? "yellow" : "neutral",
-		children: ye[e] ?? G("manage:shared.notFound")
+		children: be[e] ?? G("manage:shared.notFound")
 	});
 }
-function we({ name: e, check: t, compact: n = !1 }) {
+function Te({ name: e, check: t, compact: n = !1 }) {
 	let r = t.target === "/settings/library" && (e === "security" || e === "port") ? oe("network") : t.target, a = n ? "h4" : "h3", o = P(t);
 	return /* @__PURE__ */ (0, Y.jsxs)("div", {
 		"data-diagnostic-check": e,
@@ -467,7 +467,7 @@ function we({ name: e, check: t, compact: n = !1 }) {
 					children: [/* @__PURE__ */ (0, Y.jsx)(a, {
 						className: L("text-text-primary", n ? "text-body-2-medium" : "text-body-medium"),
 						children: o.label
-					}), /* @__PURE__ */ (0, Y.jsx)(Ce, { status: t.status })]
+					}), /* @__PURE__ */ (0, Y.jsx)(we, { status: t.status })]
 				}),
 				/* @__PURE__ */ (0, Y.jsx)("p", {
 					"data-check-reason": !0,
@@ -485,12 +485,12 @@ function we({ name: e, check: t, compact: n = !1 }) {
 				size: "small",
 				variant: "secondary",
 				href: r,
-				children: r.startsWith("/settings/") ? G("manage:diagnostics.openSection", { section: I(r) }) : be[r] ?? G("manage:diagnostics.openRelated")
+				children: r.startsWith("/settings/") ? G("manage:diagnostics.openSection", { section: I(r) }) : xe[r] ?? G("manage:diagnostics.openRelated")
 			})
 		}) : null]
 	});
 }
-function Te({ source: e }) {
+function Ee({ source: e }) {
 	return /* @__PURE__ */ (0, Y.jsx)("article", {
 		"data-diagnostic-source": e.source,
 		children: /* @__PURE__ */ (0, Y.jsx)(w, { children: /* @__PURE__ */ (0, Y.jsxs)(E, { children: [
@@ -499,9 +499,9 @@ function Te({ source: e }) {
 				children: [/* @__PURE__ */ (0, Y.jsxs)("h3", {
 					className: "flex min-w-0 items-center gap-2 text-body-medium text-text-primary",
 					children: [/* @__PURE__ */ (0, Y.jsx)(T, { source: e.source }), e.label]
-				}), /* @__PURE__ */ (0, Y.jsx)(Ce, { status: e.status })]
+				}), /* @__PURE__ */ (0, Y.jsx)(we, { status: e.status })]
 			}),
-			/* @__PURE__ */ (0, Y.jsx)(fe, {
+			/* @__PURE__ */ (0, Y.jsx)(pe, {
 				text: F(e, "reason"),
 				className: "text-body-regular text-text-primary"
 			}),
@@ -525,7 +525,7 @@ function Te({ source: e }) {
 		] }) })
 	});
 }
-function Ee({ sources: e }) {
+function De({ sources: e }) {
 	let t = e.filter((e) => e.status === "ok" || e.status === "unchecked" || e.status === "disabled"), n = e.filter((e) => !t.includes(e));
 	return /* @__PURE__ */ (0, Y.jsxs)("section", {
 		id: "diagnostics-sessions",
@@ -545,22 +545,22 @@ function Ee({ sources: e }) {
 					children: G("manage:diagnostics.openSources")
 				})]
 			}),
-			n.map((e) => /* @__PURE__ */ (0, Y.jsx)(Te, { source: e }, e.source)),
+			n.map((e) => /* @__PURE__ */ (0, Y.jsx)(Ee, { source: e }, e.source)),
 			t.length ? /* @__PURE__ */ (0, Y.jsx)(c, {
 				findable: !0,
 				summary: G("manage:diagnostics.otherSources", { count: t.length }),
 				contentClassName: "gap-3",
-				children: t.map((e) => /* @__PURE__ */ (0, Y.jsx)(Te, { source: e }, e.source))
+				children: t.map((e) => /* @__PURE__ */ (0, Y.jsx)(Ee, { source: e }, e.source))
 			}) : null
 		]
 	});
 }
-function De(t) {
+function Oe(t) {
 	let n = q({
 		queryKey: o,
 		queryFn: ({ signal: e }) => V(e),
 		staleTime: 1e4
-	}), i = K(), { checked: a, checkFailed: s } = pe(), [l, u] = (0, J.useState)(""), d = () => void i.run("refresh", async () => {
+	}), i = K(), { checked: a, checkFailed: s } = me(), [l, u] = (0, J.useState)(""), d = () => void i.run("refresh", async () => {
 		let e = await n.refetch();
 		if (e.error) throw e.error;
 	}, () => {
@@ -571,7 +571,7 @@ function De(t) {
 	}), f = i.busy === "refresh", p = /* @__PURE__ */ (0, Y.jsx)("div", {
 		id: "diagnostics-report",
 		"data-guide-target": "report",
-		children: /* @__PURE__ */ (0, Y.jsx)(_e, {
+		children: /* @__PURE__ */ (0, Y.jsx)(ve, {
 			kind: "support",
 			children: /* @__PURE__ */ (0, Y.jsx)(r, {
 				variant: "secondary",
@@ -592,7 +592,7 @@ function De(t) {
 		label: G("manage:diagnosticsExport.fetchLogTitle")
 	}, _ = /* @__PURE__ */ (0, Y.jsx)("div", {
 		id: g.id,
-		children: /* @__PURE__ */ (0, Y.jsx)(ve, {})
+		children: /* @__PURE__ */ (0, Y.jsx)(ye, {})
 	}), v = n.data;
 	if (!v && n.isPending) return /* @__PURE__ */ (0, Y.jsx)("div", {
 		role: "status",
@@ -618,7 +618,7 @@ function De(t) {
 			_
 		]
 	});
-	let b = Object.entries(v.checks).filter(([, e]) => Se.has(e.status)), x = Object.entries(v.checks).filter(([, e]) => !Se.has(e.status)), T = [
+	let b = Object.entries(v.checks).filter(([, e]) => Ce.has(e.status)), x = Object.entries(v.checks).filter(([, e]) => !Ce.has(e.status)), T = [
 		m,
 		...b.length ? [{
 			id: "diagnostics-attention",
@@ -653,7 +653,7 @@ function De(t) {
 				id: "diagnostics-attention",
 				guide: "attention",
 				title: G("manage:diagnostics.attentionTitle", { count: b.length }),
-				children: b.map(([e, t]) => /* @__PURE__ */ (0, Y.jsx)(we, {
+				children: b.map(([e, t]) => /* @__PURE__ */ (0, Y.jsx)(Te, {
 					name: e,
 					check: t
 				}, e))
@@ -666,7 +666,7 @@ function De(t) {
 				children: /* @__PURE__ */ (0, Y.jsxs)(E, { children: [v.library.issue_at ? /* @__PURE__ */ (0, Y.jsx)("p", {
 					className: "text-body-2-regular text-text-secondary",
 					children: G("manage:diagnostics.healthRecordedAtTime", { time: $(v.library.issue_at) })
-				}) : null, Object.entries(v.library.groups).map(([e, n]) => /* @__PURE__ */ (0, Y.jsx)(he, {
+				}) : null, Object.entries(v.library.groups).map(([e, n]) => /* @__PURE__ */ (0, Y.jsx)(ge, {
 					groupKey: e,
 					group: n,
 					...t
@@ -679,7 +679,7 @@ function De(t) {
 					findable: !0,
 					summary: G("manage:diagnostics.otherChecks", { count: x.length }),
 					contentClassName: "gap-5",
-					children: xe.map(([e, t]) => {
+					children: Se.map(([e, t]) => {
 						let n = x.filter(([e]) => t.some((t) => t === e));
 						return n.length ? /* @__PURE__ */ (0, Y.jsxs)("section", {
 							"aria-label": e,
@@ -691,7 +691,7 @@ function De(t) {
 									className: "text-caption-1-regular text-text-secondary",
 									children: G("manage:diagnostics.groupCount", { count: n.length })
 								})]
-							}), /* @__PURE__ */ (0, Y.jsx)(w, { children: n.map(([e, t]) => /* @__PURE__ */ (0, Y.jsx)(we, {
+							}), /* @__PURE__ */ (0, Y.jsx)(w, { children: n.map(([e, t]) => /* @__PURE__ */ (0, Y.jsx)(Te, {
 								name: e,
 								check: t,
 								compact: !0
@@ -701,10 +701,10 @@ function De(t) {
 				})
 			}) : null,
 			_,
-			/* @__PURE__ */ (0, Y.jsx)(Ee, { sources: v.sources })
+			/* @__PURE__ */ (0, Y.jsx)(De, { sources: v.sources })
 		]
 	});
 }
-export { De as DiagnosticsPage };
+export { Oe as DiagnosticsPage };
 
-//# debugId=221464d2-747a-4048-8970-853161fcad70
+//# debugId=4580ad74-8f28-4d90-8a01-f92c9f699f1b

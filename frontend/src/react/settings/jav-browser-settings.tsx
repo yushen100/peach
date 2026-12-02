@@ -1,4 +1,5 @@
 /* JAV 用户脚本的默认下载渠道、专用令牌与没搜到资源时是否加入想要。 */
+import { writeClipboardText } from '../../ui-kit/clipboard';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { SettingsRow } from '@/components/application/settings/settings-rows';
@@ -94,7 +95,7 @@ function BrowserForm({ initial, receipt }: { initial: State; receipt(message: st
       {token ? <>
         <Input label={t('settings:browserAdd.token')} type="password" value={token} isReadOnly autoComplete="new-password" />
         <div><Button variant="secondary" type="button" onClick={() => {
-          void action.run('copy', async () => navigator.clipboard.writeText(JSON.stringify({
+          void action.run('copy', async () => writeClipboardText(JSON.stringify({
             peach_pairing: 1, base: window.location.origin, token,
           })), () => receipt(t('settings:browserAdd.pairingCopied')));
         }} {...busyProps(action.busy === 'copy')}>{t('settings:browserAdd.copyPairing')}</Button></div>

@@ -5,7 +5,8 @@
 * text=auto eol=lf
 
 # 变更日志的未发布节只增不改：几个分支各加一条时按并集合并，两边的行都留下，
-# rebase 与合并不再为它停下。重复的分组标题在定版时并成一组（`scripts/changelog.py`）。
+# rebase 与合并不再为它停下。两边各写同名分组时会拼出重复标题和重复条目，`integrate`
+# 合入时按 `scripts/changelog.py --tidy` 的规则整理；`tests/test_changelog.py` 拦下没整理就进来的。
 CHANGELOG.md merge=union
 
 # 第三方自托管产物按原样保存，不做任何换行改写。

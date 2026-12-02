@@ -1,3 +1,4 @@
+import { act } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { ErrorPage } from '../../src/react/pages/error/error-page';
@@ -71,12 +72,30 @@ describe('登录页的模式', () => {
     expect(host.textContent).not.toContain('peach token');
   });
 
+  it('从本地口令文件填入访问口令后由用户提交', async () => {
+    const host = await mount(<LoginPage data={{ mode: 'legacy' }} />);
+    const submitted = vi.fn();
+    host.querySelector('form')?.addEventListener('submit', submitted);
+    const picker = host.querySelector<HTMLInputElement>('input[type=file]')!;
+    const choose = async (name: string) => {
+      Object.defineProperty(picker, 'files', { configurable: true, value: [new File(['sample-token\n'], name)] });
+      await act(async () => { picker.dispatchEvent(new Event('change', { bubbles: true })); });
+    };
+    await choose('other-file');
+    expect(tokenInput(host)?.value).toBe('');
+    await choose('auth-token');
+    expect(tokenInput(host)?.value).toBe('sample-token');
+    expect(submitted).not.toHaveBeenCalled();
+    expect(entries(host)).toContainEqual(['token', 'sample-token']);
+  });
+
   it('非 Docker 还没有访问策略时填访问口令，说明用 peach token 查看', async () => {
     const host = await mount(<LoginPage data={{ next: '/', mode: 'legacy', invalid: 'true' }} />);
     expect(label(host)).toContain('访问口令');
     expect(alerts(host).map((node) => node.textContent)).toEqual([WRONG_TOKEN]);
     await type(tokenInput(host), 'again');
-    expect(host.querySelector('code')?.textContent).toBe('peach token');
+    expect(host.querySelector('[data-code-block] pre > code')?.textContent).toBe('peach token');
+    expect(host.querySelector('[data-code-block] button')?.getAttribute('type')).toBe('button');
     expect(host.textContent).not.toContain('docker compose');
   });
 

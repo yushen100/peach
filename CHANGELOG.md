@@ -16,6 +16,14 @@ Entries are written for users to scan: one sentence each, saying where something
 
 ## [Unreleased]
 
+### Added / 新增
+
+- **Settings**: Show, hide, and reorder sidebar filter groups, and reset navigation, filters, or toolbar to their defaults. / **配置**：可显隐、拖动排序侧栏筛选分组，并分别恢复导航、筛选和工具栏默认。
+- **Library**: Choose the file to keep in a duplicate group and move the other files to trash (#135). / **馆藏**：可在重复组中选择要保留的文件，并将其余文件移入回收站（#135）。
+- **Playback**: Enable loudness balancing for local videos and fully cached follow videos in supported web players (#958). / **播放**：支持的网页播放器可为本地视频和已完整缓存的关注视频平衡音量（#958）。
+- **Settings**: Schedule loudness analysis, previews, thumbnails, and page preparation during idle hours (#958). / **配置**：可分别开启响度预分析、视频预览、图片缩略图和页面预计算，并指定闲时任务的运行时段（#958）。
+- **Settings**: Connect a NAS to ChatGPT from desktop Peach and manage subscription sharing in a paired browser (#973). / **配置**：可以在桌面 Peach 为 NAS 连接 ChatGPT，并在配对浏览器中管理订阅共享（#973）。
+
 ### Changed / 变更
 
 - **Interface**: Sorting menus mark the selected direction and separate adjacent options. / **界面**：排序菜单用勾标出当前方向，选项之间留出间距。
@@ -28,32 +36,19 @@ Entries are written for users to scan: one sentence each, saying where something
 - **Interface**: Search within work tables, use consistent row actions, and review dead links separately from links that can be retried (#970). / **界面**：作品表格支持表内搜索并统一行操作，链接检查将失效地址和可重试地址分组显示（#970）。
 - **Interface**: File uploads show transfer progress and switch to a processing status while waiting for the result (#970). / **界面**：文件上传显示实际传输进度，传输完成后显示处理状态（#970）。
 - **Updates**: Serve macOS incremental updates from GitHub Releases and keep a Cloudflare backup (#911). / **更新**：macOS 增量包从 GitHub Release 下载，Cloudflare 保留备份（#911）。
-
-### Fixed / 修复
-
-- **Interface**: AI help opens the matching Chinese or English manual section for the running version, including offline help references. / **界面**：AI 帮助按运行版本打开对应的中英文手册章节，离线说明也可查看对应来源。
-- **Desktop**: Open Peach from the macOS menu bar in your default browser (#896). / **桌面**：从 macOS 菜单栏在系统默认浏览器中打开 Peach（#896）。
-- **Interface**: Label the userscript’s page codes button and keep it aligned as Add to wanted loads (peach-mitao/peach-userscript#51). / **界面**：用户脚本使用「查看本页番号」文字按钮，「加入想要」加载时保持对齐（peach-mitao/peach-userscript#51）。
-### Added / 新增
-
-- **Settings**: Show, hide, and reorder sidebar filter groups, and reset navigation, filters, or toolbar to their defaults. / **配置**：可显隐、拖动排序侧栏筛选分组，并分别恢复导航、筛选和工具栏默认。
-- **Library**: Choose the file to keep in a duplicate group and move the other files to trash (#135). / **馆藏**：可在重复组中选择要保留的文件，并将其余文件移入回收站（#135）。
-- **Playback**: Enable loudness balancing for local videos and fully cached follow videos in supported web players (#958). / **播放**：支持的网页播放器可为本地视频和已完整缓存的关注视频平衡音量（#958）。
-- **Settings**: Schedule loudness analysis, previews, thumbnails, and page preparation during idle hours (#958). / **配置**：可分别开启响度预分析、视频预览、图片缩略图和页面预计算，并指定闲时任务的运行时段（#958）。
-
-### Changed / 变更
-
-- **Updates**: Serve macOS incremental updates from GitHub Releases and keep a Cloudflare backup (#911). / **更新**：macOS 增量包从 GitHub Release 下载，Cloudflare 保留备份（#911）。
 - **Library**: Open performer and author profiles from search suggestions and expand stacked avatars for works with multiple performers. / **馆藏**：可从搜索建议打开艺人和作者资料，并展开共演作品的堆叠头像。
 - **Interface**: Processing options show sample time and resource costs. Settings and empty states use shorter instructions (#958). / **界面**：处理选项就地说明样例耗时和资源占用，精简设置与空状态的重复提示（#958）。
 
 ### Fixed / 修复
 
+- **Interface**: AI help opens the matching Chinese or English manual section for the running version, including offline help references. / **界面**：AI 帮助按运行版本打开对应的中英文手册章节，离线说明也可查看对应来源。
 - **Desktop**: Open Peach from the macOS menu bar in your default browser (#896). / **桌面**：从 macOS 菜单栏在系统默认浏览器中打开 Peach（#896）。
 - **Interface**: Align table header typography and hover feedback, restore thin detail close icons, and make light-theme sidebar dividers easier to see. / **界面**：统一列表表头和悬停反馈，恢复详情页细线关闭图标，并加深浅色侧栏分隔线。
 - **Interface**: English text now follows the glossary, with one name each for Wanted, the guided tour, Maintenance, videos, the collection, and directories. / **界面**：英文界面按术语表统一叫法（想要、新手教程、应用与维护、作品、馆藏、目录等），并修正几处错译。
 - **Interface**: English help answers from the AI assistant now use the same page and button names as the interface. / **界面**：AI 助手的英文使用说明改用与界面一致的页面和按钮名。
 - **Settings**: The page contents menu stays clear of the sticky settings navigation on narrow screens (#958). / **配置**：修复窄屏设置目录与吸顶导航重叠（#958）。
+- **Playback**: Open NAS media with a player on the viewing device or copy its network playback address (#973). / **播放**：可在访问设备上用外部播放器打开 NAS 媒体，或复制网络播放地址（#973）。
+- **Settings**: Show supported settings and guide steps for each host and browser, with separate copyable blocks for host commands (#973). / **配置**：设置和教程按主机与浏览器能力显示，需在宿主机执行的命令可单独复制（#973）。
 
 ## [0.64.0] - 2026-11-30
 
@@ -61,12 +56,9 @@ Entries are written for users to scan: one sentence each, saying where something
 
 - **Library**: From catalog pages, create performers, studios, series, agencies, and tags and assign videos by search or folder (#549, #947). / **馆藏**：可从名册新建艺人、厂牌、系列、事务所和标签，并通过搜索或文件夹批量归类视频（#549、#947）。 <!-- release-highlight -->
 - **Library**: Edit names, aliases, descriptions, and artwork in one profile window, and switch catalog indexes to a sortable table (#947). / **馆藏**：从同一个资料窗口编辑名称、别名、简介和档案图片，索引页可切换至可排序的表格（#947）。
-
 - **Library**: Organize PikPak files by template and roll back the batch after verifying moves in CloudDrive (#928). / **馆藏**：可按模板整理 PikPak 文件，并在 CloudDrive 核对文件位置后回滚上一批（#928）。
-
 - **Interface**: Search official setup and troubleshooting guides from the AI Assistant and open the source pages (#926). / **界面**：AI 助手可查询官方安装与排障说明，并打开原文（#926）。
 - **Settings**: Connect OpenCode from AI settings and open its usage page there (#898). / **配置**：在 AI 配置中接入 OpenCode，并从服务卡打开用量页面（#898）。
-
 - **Settings**: Configure AI API keys on a headless host from a hidden terminal prompt (#917). / **配置**：无桌面主机可在终端隐藏输入 AI API 密钥（#917）。
 - **Settings**: Use one opt-in for feature statistics, library research, and public metadata contributions (#924). / **配置**：功能统计、馆藏研究与公开资料贡献共用一个可选遥测开关（#924）。
 - **Interface**: Show, hide, reorder, and reset top toolbar buttons in Appearance settings (#918). / **界面**：外观与导航可设置顶部工具栏按钮的显隐和顺序，并恢复默认（#918）。
@@ -74,76 +66,57 @@ Entries are written for users to scan: one sentence each, saying where something
 - **Following**: Hide a tag and block its works independently, with scope choices for Following and JAV New Releases (#918). / **关注**：可分别隐藏在线标签和屏蔽作品，屏蔽范围可选关注动态和 JAV 新作（#918）。
 - **Settings**: Choose whether to precompute Taste, Review, Junk Review and Following at startup (#912). / **配置**：可选择启动时是否在后台预先计算口味、复核、垃圾复核和关注页面（#912）。
 - **Updates**: Download smaller signed desktop updates when a patch matches your installed version (#911). / **更新**：有适用补丁时，桌面版会下载体积更小的签名增量更新（#911）。
-
 - **Settings**: Export recent server and child-process resource samples and media first-response timings in local diagnostics (#909). / **配置**：本机诊断可导出近期服务进程与子进程的资源记录，以及媒体首段响应耗时（#909）。
-
 - **Settings**: Record slow page loads, playback planning, startup and buffering in local diagnostics (#907). / **配置**：本机诊断记录页面加载、播放计划、起播和缓冲耗时（#907）。
 - **Interface**: Open updates, playback, recommendations, and issues in the notification center. Undo marking as read and set browser and desktop alerts (#905). / **界面**：顶栏通知中心可打开近期更新、继续观看、推荐和待处理事项，支持撤销已读并设置浏览器和桌面提醒（#905）。
 - **Settings**: Group related preferences, show save receipts, and flag invalid fields before submitting configuration (#905). / **配置**：设置按用途分组，保存后显示回执，配置提交前在对应字段提示错误（#905）。
 - **Settings**: Record startup diagnostics automatically and show the result in Diagnostics (#905). / **配置**：自动记录启动诊断，在诊断页查看最近一次启动结果（#905）。
-
 - **Interface**: Learn AI Assistant, folder mode, and JAV views in the tutorial, or finish the tutorial directly (#563). / **界面**：新手教程加入 AI 助手、文件夹模式和 JAV 视图导览，并支持直接结束整套教程（#563）。
-
 - **Settings**: Choose Peach curated or original source tags for JAV scraping, online browsing, and work details (#902). / **配置**：JAV 的抓取标签可切换「Peach 优选」和「来源原文」，适用于后续采集和在线浏览（#902）。
 
 ### Changed / 变更
 
 - **Interface**: Ask for Peach help and work with your library in one chat, attach files, and open sources at the relevant section (#942). / **界面**：AI 助手可在同一对话里解答使用问题、处理馆藏、接收附件，并打开来源的对应章节（#942）。
 - **Interface**: Give dialogs consistent titles, close controls, and scroll boundaries. Group feedback details and keep send actions visible (#932). / **界面**：统一弹窗标题、关闭按钮和滚动边缘。反馈表单按内容分组，发送操作固定在底部（#932）。
-
 - **Playback**: Use one picture-in-picture mode for the toolbar, context menu, and I key, with automatic fallback to the Peach window (#910). / **播放**：工具栏、右键和 I 键共用画中画模式，自动模式在浏览器画中画不可用时使用 Peach 站内小窗（#910）。
 - **Desktop**: Windows lightweight installs fetch optional recognition models when they are first needed (#914). / **桌面**：Windows 轻量安装在首次使用识别功能时下载所需模型（#914）。
-
 - **Desktop**: Reduce Windows installer and application size by dropping an unused OpenCV video plugin (#909). / **桌面**：移除未使用的 OpenCV 视频插件，缩小 Windows 安装包和解压后的应用体积（#909）。
 - **Library**: Compute viewing-history analysis when the Taste page is opened (#909). / **馆藏**：打开口味页时再计算观看历史分析，减少服务启动时的后台工作（#909）。
-
 - **Interface**: Switch JAV Discover between cards and list, use shared controls in Online Catalog, and open performer profiles directly from the new releases row (#891). / **界面**：JAV 发现支持卡片和列表，在线目录复用列表控件，新作横排的署名可直接打开艺人资料页（#891）。
 
 ### Fixed / 修复
 
 - **Library**: Show cropped covers, performer portraits, and studio marks when editing a work, with direct access to cover cropping (#947). / **馆藏**：编辑作品时显示裁切封面、艺人头像和厂牌标识，并可直接调整封面裁切（#947）。
-
 - **Library**: Open the File Browser action menu with a right-click or long press and drag to select several rows (#946). / **馆藏**：浏览文件支持右键或长按调出操作菜单，也可拖动框选多行（#946）。
 - **Interface**: Keep drag selection responsive in the library grid and shared lists (#946). / **界面**：改善馆藏网格和共用列表的框选拖动响应（#946）。
 - **Following**: Load the Following feed and additional pages faster, including large image collections (#946). / **关注**：加快关注动态首屏与翻页加载，包括含大量图片的帖子（#946）。
-
 - **Library**: File Browser can move, rename, trash and restore files on mapped CloudDrive2 115 mounts (#939). / **馆藏**：浏览文件可在已关联 CloudDrive2 的 115 挂载上移动、重命名、移入回收站和还原（#939）。
 - **Interface**: Use regular text for update banner actions and align headings, counts, and secondary labels with the app's type scale (#945). / **界面**：更新横幅按钮使用常规字重，标题、计数和辅助文字统一采用应用字阶（#945）。
-
 - **Desktop**: Prevent the Windows tray from crashing during exit if the service becomes ready at the same time (#938). / **桌面**：修复 Windows 托盘退出时恰逢服务就绪而崩溃的问题（#938）。
-
 - **Library**: The Trash shows files from all storage sources by default, including other mounted drives (#933). / **馆藏**：回收站默认显示所有来源的条目，包括其他已挂载网盘（#933）。
-
 - **Interface**: Remove the extra lines along the outside of the settings sidebar (#932). / **界面**：修复设置弹窗左栏外沿的重复描边（#932）。
-
 - **Interface**: Improve small control hit areas and restore the sidebar navigation's glass highlight (#926). / **界面**：扩大部分小控件的点击范围，并恢复侧栏导航的玻璃高亮（#926）。
-
 - **Library**: Restore qBittorrent login on newer versions and read Windows download paths reported by the client (#894). / **馆藏**：修复新版 qBittorrent 的登录兼容性，并支持客户端上报的 Windows 下载路径（#894）。
 - **Library**: Show, sort, and filter import times consistently on hosts outside UTC, including older records (#916). / **馆藏**：非 UTC 主机的入库时间显示、排序和筛选使用同一时刻，兼容旧记录（#916）。
 - **Sourcing**: Keep corroborated covers when the official catalog is unfinished and clear their obsolete retries (#144). / **采集**：官方目录尚未完成时保留已有多方印证的封面，撤下对应的旧重试项（#144）。
-
 - **Interface**: Keep text and counts legible over translucent navigation, filter, and cover controls (#918). / **界面**：提高侧栏、筛选栏和封面浮层上文字与计数的对比度，选中底色保留原背景色（#918）。
 - **Interface**: Keep the feedback title and close button visible while the form scrolls (#918). / **界面**：滚动反馈表单时，标题和关闭按钮固定在顶部（#918）。
 - **Interface**: Keep filter controls in place while tags and counts load (#918). / **界面**：标签和计数加载时，筛选控件留在原位（#918）。
 - **Playback**: Keep the top of the video clear on scroll and keep preview repair controls clear of the duration (#918). / **播放**：详情滚动时移除视频上沿的白色渐变，补全预览按钮为时长留出空间（#918）。
 - **Library**: Hide items from removed media roots on Home while keeping their records and viewing history (#909). / **馆藏**：从首页隐藏已移除媒体目录中的条目，保留原记录和观看历史（#909）。
 - **Playback**: Reuse file status when planning playback and reuse the plan when opening segmented streams (#873, #907). / **播放**：制定起播计划时复用片源文件状态，打开分片播放时复用起播计划（#873、#907）。
-
 - **Playback**: Repair missing MP4 timestamp tables when only a few frames cannot be decoded (#176). / **播放**：MP4 只有极少数帧无法解码时仍可修复缺失的时间戳表（#176）。 <!-- release-highlight -->
 - **Interface**: Align the JAV New Releases avatar rows with Home and move the card and list switch to the lower filter row (#891). / **界面**：JAV 新作的艺人与厂牌横排和首页对齐，卡片与列表切换移回筛选栏下排（#891）。
 - **Library**: Remove recovered scan problems from current notices and retry lists while keeping the original task history (#907). / **馆藏**：已恢复的扫描问题自动从现行提醒和重试清单撤下，保留原任务记录（#907）。
 - **Settings**: Clear an automatic download error after the same update is ready (#907). / **配置**：同一版本更新下载就绪后，撤下此前的自动下载错误（#907）。
 - **Sourcing**: Retry the source that failed while keeping results from other sources (#905). / **采集**：单独重试失败的来源，保留其他来源已返回的结果（#905）。
-
 - **Playback**: Swipe farther to skip more 15-second steps. A full swipe spans about 4% of the video, at least 150 seconds. Hold anywhere to temporarily speed up (#684). / **播放**：横滑越远，跳过的 15 秒档数越多。整屏横滑约跨越片长的 4%，至少两分半。长按画面任意位置临时倍速（#684）。
 - **Sourcing**: Use consistent JAV tags across languages and separate bridal roles, wedding dresses, and studio affiliations (#902). / **采集**：统一 JAV 日英来源的同类标签，区分新娘角色、婚纱服装和厂牌归属（#902）。
 - **Interface**: Show reviewed names in the JAV online catalog and make filter searches easier to see in light mode (#902). / **界面**：JAV 在线目录显示已复核的艺名，亮色下的筛选查找框更清晰（#902）。
 - **Interface**: Align empty file-browser results with the header, match the fullscreen and close buttons, and show one retry notice for a directory read error (#376). / **界面**：浏览文件的空状态与表头对齐，全屏和关闭使用同款按钮，目录读取失败时只显示一条重试提示（#376）。
 - **Interface**: Render the feedback button's translucent layers separately and use the BoardUI close button in feedback and similar dialogs (#882). / **界面**：右下角反馈按钮的半透明文字、图标和底色独立绘制，反馈等同类弹窗统一使用 BoardUI 关闭按钮（#882）。
 - **Library**: Group batch results by work with covers and credits, start AI tasks by button, and place Edit right before Delete in work details (#903). / **馆藏**：批量资源按作品展示封面与出演资料，作品 AI 在选好任务后由按钮启动，详情工具把编辑放在删除前（#903）。
-
 - **Desktop**: Open Peach from the Windows tray in your default browser (#896). / **桌面**：点击 Windows 托盘时，在系统默认浏览器中打开 Peach（#896）。 <!-- release-highlight -->
-
 - **Settings**: Configure AI on the Peach host without an access password. The AI settings page stays visible and read-only when access is restricted (#393). / **配置**：Peach 主机无需访问密码即可配置 AI，受限时仍可浏览只读的 AI 接入页面（#393）。
 - **Settings**: Connect ChatGPT plans from the Peach host’s local network address and see why AI authorization or settings reads fail (#393). / **配置**：支持在 Peach 主机通过局域网地址连接 ChatGPT 订阅，并显示授权和 AI 配置读取失败的原因（#393）。 <!-- release-highlight -->
 - **Interface**: Show failure reasons and provide an in-place retry or a link to the relevant settings or task records (#886). / **界面**：任务、下载、目录、JAV 和设置等操作失败时保留原因，并提供原位重试、对应设置或任务记录入口（#886）。
@@ -178,7 +151,7 @@ Entries are written for users to scan: one sentence each, saying where something
 ### Fixed / 修复
 
 - **Interface**: Error notices report the specific failure and include available recovery actions (#624). / **界面**：错误提示说明具体原因，可处理时在提示条内提供入口（#624）。
-- **Interface**: The userscript explains paused downloads and keeps the status in the queue and details in sync (peach-mitao/peach-userscript#49). / **界面**：用户脚本显示下载暂停原因，列表与详情的任务状态保持一致（peach-mitao/peach-userscript#49）。
+- **Sourcing**: Browser add reports each cloud download channel's actual problem, so paused tasks show the real reason (#883). / **采集**：浏览器入库会返回各网盘下载渠道的实际问题，暂停的任务显示真实原因（#883）。
 - **Library**: Repair, organize and scan continue to the next readable file after a stalled file, even when the file reader starts slowly (#879). / **馆藏**：读盘进程启动较慢时，修复、整理和扫描在遇到读盘卡住的文件后仍会处理下一份可读文件（#879）。
 - **Interface**: Keep the JAV library usable after an avatar fails to load (#880). / **界面**：头像加载失败后仍可正常离开 JAV 馆藏分区（#880）。
 - **Playback**: Keep the current browser's resume position when an external player updates the same work (#874). / **播放**：外部播放器更新同一作品的进度时，网页仍保留当前浏览器的续播位置（#874）。
@@ -233,7 +206,6 @@ Entries are written for users to scan: one sentence each, saying where something
 ### Fixed / 修复
 
 - **Sourcing**: Retry malformed Vixen responses without waiting for the missing-scene cache to expire (#816). / **采集**：Vixen 接口坏响应不再缓存为没有作品，升级后可重新采集受影响影片（#816）。
-
 - **Library**: Save covers when an optional crop model cannot load, including in Windows folders with non-ASCII names (#820). / **馆藏**：Windows 的非 ASCII 目录可加载封面取景模型，模型不可用时仍保存封面（#820）。
 - **Library**: Resume or cancel a paused scan after restarting Peach, with the original selection and progress preserved (#815). / **馆藏**：重启后可继续或取消已暂停的扫描，继续时保留原来的范围和进度（#815）。
 - **Library**: Reuse the Windows directory reader during a scan and show timings for each scan stage (#817). / **馆藏**：Windows 扫描时复用目录读取进程，扫描详情显示各阶段耗时（#817）。
@@ -251,7 +223,6 @@ Entries are written for users to scan: one sentence each, saying where something
 - **Ledger**: Start Docker ledger upgrades without loading media playback modules into the migration process (#805). / **账本**：Docker 的账本升级不再因提前加载媒体播放模块而中断（#805）。
 - **Ledger**: Detect SQLite damage in use, halt writes, and keep backup restore available if the task table is damaged (#806). / **账本**：发现 SQLite 损坏后停止写入，任务表损坏时仍可从备份恢复（#806）。
 - **Desktop**: Run the bundled Windows OCR helper with its own PowerShell process policy (#807). / **桌面**：随包的 Windows OCR 助手使用独立的 PowerShell 进程执行策略（#807）。
-
 - **Settings**: Retry explicitly rate-limited diagnostic counts and show their delivery separately from error events (#802). / **配置**：明确被限流的故障计数会退避后补传，计数与错误事件分别记录回执（#802）。
 - **Ledger**: Follow-up workers keep claiming tasks after temporary database lock contention (#802). / **账本**：数据库写锁释放后，后继任务继续领取待执行项目（#802）。
 - **Sourcing**: Preview generation can finish when a frame cannot be checked for QR codes (#794). / **采集**：个别画面无法识别二维码时，仍可完成预览生成（#794）。
@@ -334,9 +305,6 @@ Entries are written for users to scan: one sentence each, saying where something
 - **Playback**: Software transcoding of a whole video uses at most half the CPU cores, so other playing videos are not slowed down (#174). / **播放**：服务端软件转码整部视频时最多占一半 CPU 核，同时在播的视频不再被拖慢（#174）。
 - **Playback**: New videos start at the volume last set in this browser instead of 100% (#161). / **播放**：新打开的视频从这台浏览器上次调过的音量起播，不再每次都是 100%（#161）。
 - **Updates**: The changelog and release pages put English first; Chinese notes and downloads are folded by language (#680). / **更新**：更新日志与发布页改为英文在前，中文说明和下载说明按语言折叠（#680）。
-- **Sourcing**: Bundled userscript 0.7.20 shows the source, retry reason and local retry time (peach-mitao/peach-userscript#40). / **采集**：随附用户脚本 0.7.20 显示重试来源、原因及本地时间（peach-mitao/peach-userscript#40）。
-- **Sourcing**: Userscript card notices sit above a full-width main action and paired icon buttons (peach-mitao/peach-userscript#37, peach-mitao/peach-userscript#38). / **采集**：提示置顶，主按钮单列、其余成对（peach-mitao/peach-userscript#37、peach-mitao/peach-userscript#38）
-- **Sourcing**: The userscript scrolls codes and performer names that don't fit back and forth within the panel row (peach-mitao/peach-userscript#34). / **采集**：用户脚本浮卡里放不下的番号、女优名改为在行内来回滚动（peach-mitao/peach-userscript#34）。
 - **Updates**: Repairs and migrations is grouped by kind, and repairs awaiting your OK can be started all at once or a group at a time (#723). / **更新**：「修复与迁移」按类分组，等确认的修复可一次全部开始或按组开始（#723）。
 
 ### Fixed / 修复
@@ -348,14 +316,10 @@ Entries are written for users to scan: one sentence each, saying where something
 - **Review**: Software dependency files and ordinary course folders containing “App” stay out of promotional junk candidates (#719). / **复核**：软件依赖文件和名称含普通 App 字样的课程目录不再误判为推广垃圾（#719）。
 - **Library**: Junk review preserves release artwork and FC2 bonus clips alongside the main movie (#752). / **馆藏**：垃圾复核保留作品封面、九宫格和与正片并存的 FC2 特典（#752）。
 - **Interface**: Filter text actions use standard buttons. Single-file trash uses a click, bulk trash confirms with a hold, and number labels remain editable (#752). / **界面**：筛选文字动作统一标准按钮，单文件单击回收，整批确认长按执行，带数字的按钮文案可编辑（#752）。
-
 - **Library**: Starting playback reuses catalog, folder and junk caches while watched counts stay current; repairs follow configured roots (#718). / **馆藏**：起播复用编目、目录和垃圾缓存，观看统计及时更新，补修只处理当前配置的媒体根（#718）。
 - **Settings**: When the data folder can't be written to, diagnostics no longer resend the same error every time it happens (#331). / **配置**：数据目录写不进去时，错误诊断不再在每次发生时重复上传同一个错误（#331）。
-
 - **Interface**: Table filters gray out offline libraries and show standard loading feedback at the bottom while fetching options (#751). / **界面**：表格筛选中的离线媒体库置灰，下拉读取与续页时在列表底部显示标准加载态（#751）。
 - **Interface**: Multi-select action bars stay above the sidebar and page content (#690). / **界面**：多选操作浮条置于侧栏和页面内容上方（#690）。
-- **Interface**: The userscript's floating panel keeps its position and appearance on pages with sidebar styles (peach-mitao/peach-userscript#41). / **界面**：网页的侧栏样式不再挤压用户脚本的悬浮面板（peach-mitao/peach-userscript#41）。
-
 - **Sourcing**: Retrying download organization keeps completed previews and metadata and reports the current attempt's result (#730). / **采集**：重试下载后的整理会保留已完成的预览和资料，并按本次处理结果结算（#730）。
 - **Library**: Upgrading fixes profile links containing `&amp;` and shows archive, blog and catalog link names in the interface language (#715). / **馆藏**：升级会修正地址含 `&amp;` 的资料页链接，官网存档、博客、作品页等链接名随界面语言显示（#715）。
 - **Updates**: Upgrading fixes FC2 sellers saved as labels, garbled FC2 titles, labels and series saved under aliases, and retired and old NFO tags (#715). / **更新**：升级会修正记成厂牌的 FC2 卖家、乱码 FC2 标题、写成别名的厂牌和系列，以及退役标签与旧 NFO 标签（#715）。
@@ -364,7 +328,6 @@ Entries are written for users to scan: one sentence each, saying where something
 - **Updates**: Peach backs up the ledger before fixing confirmed duplicates in file records or r18.dev profiles created from English names (#715). / **更新**：确认后修正重复文件记录和 r18.dev 英文名建成的重复实体，执行这些修复前会备份账本（#715）。
 - **Interface**: The guided tour lines up with its tabs, keeps its buttons on the left and fits each tab's content; subscription stat figures sit on one line (#729). / **界面**：新手教程的引导区与页签对齐、按钮统一靠左，窗口高度随页签内容伸缩；关注管理顶部读数的数字对齐在同一条线上（#729）。
 - **Following**: Older rule34video characters and rule34.xxx tag types, upload times and video lengths are filled in the background after upgrade (#723). / **关注**：旧版漏记的 rule34video 角色与 rule34.xxx 标签分类、上传时间和视频时长，升级后在后台自动补齐（#723）。
-
 - **Settings**: Cloud download works with a CloudDrive2 token limited to a folder instead of saying the folder or offline capability is missing (#211). / **配置**：CloudDrive2 令牌限定了根目录时云下载照常可用，不再报找不到文件夹或云下载能力未取得（#211）。
 - **Library**: NFO files, posters and screenshot thumbnails that older versions listed as works leave the collection on upgrade; the files stay on disk (#715). / **馆藏**：旧版当成作品登记的 NFO、海报和截图缩略图升级后移出馆藏，盘上文件不动（#715）。
 - **Library**: Avatars installed while the face model was unavailable get face framing after upgrade, using only local images (#715). / **馆藏**：人脸模型不可用时装上的头像，升级后补上按脸取景，只读本机图片（#715）。
@@ -411,12 +374,10 @@ Entries are written for users to scan: one sentence each, saying where something
 - **Library**: The post-upgrade repair that copies details between copies of a code scans the library once and no longer holds the ledger for long (#690). / **馆藏**：升级后的同番号照抄补修整库只扫一遍番号，不再长时间占住账本写入（#690）。
 - **Playback**: Fullscreen on phones and tablets rotates to landscape and restores on exit; iPhone native fullscreen stays in sync (#664). / **播放**：手机和平板点全屏后自动转成横屏，退出时恢复；iPhone 原生全屏的状态也能同步（#664）。
 - **Interface**: Cover, avatar and photo placeholders no longer match the surface they sit on in the dark theme (#690). / **界面**：封面、头像与照片格的占位底在暗色下不再和所在的面同色（#690）。
-- **Sourcing**: The userscript no longer reports words like File05 in titles, or uncensored codes on MISSAV and Jable, as conflicts (peach-mitao/peach-userscript#34). / **采集**：用户脚本不再把标题中 File05 这类词及 MISSAV、Jable 无码番号误报为冲突（peach-mitao/peach-userscript#34）。
 - **Sourcing**: MGStage codes with an extra numeric prefix and AIRAV codes carrying the source name are found; studio sites add director, plot and stills (#653). / **采集**：MGStage 番号前多一段数字、AIRAV 番号带来源名的作品能查到了，片商官网另取导演、剧情与剧照（#653）。
 - **Sourcing**: DMM titles sold in parts (such as SORA-613A) are searched and added by the full-title code, and codes with a trailing letter reach source search (#662). / **采集**：DMM 分段发售的作品（如 SORA-613A）按整片番号搜资源和添加，带尾字母的番号能进资源搜索（#662）。
 - **Updates**: Check for updates hides unusable packages for source, Docker and up-to-date installs, and leaves space above the installer note (#663). / **更新**：源码运行、Docker 或已是最新版时隐藏用不上的下载内容，安装包下载说明与上一行留出间距（#663）。
 - **Library**: TMA codes like `T28-612` and `T38-076` are recognized; such videos already in the library get their code and metadata on the next processing (#656). / **馆藏**：认出 TMA 的 `T28-612`、`T38-076` 这类番号，已入库的此类影片下次处理时补上番号和资料（#656）。
-- **Sourcing**: The userscript recognizes codes starting with T28 and T38 on pages such as JAVtiful (peach-mitao/peach-userscript#35). / **采集**：用户脚本能认出 JAVtiful 等页面上 T28、T38 开头的番号（peach-mitao/peach-userscript#35）。
 - **Library**: Later copies of the same title get its cast and creators, FC2 titles get their seller after metadata lands, and existing ones are filled on upgrade (#681). / **馆藏**：同一部片后入库的副本补上演员和创作者，FC2 作品资料落库后自动挂上卖家，已入库的升级后补一次（#681）。
 - **Review**: Performers written as "family given" on studio sites, and Western stage names, land automatically instead of holding the row in Review (#681). / **复核**：片商官网写成「姓 名」的演员与欧美艺名能自动落库，不再整行留在复核队列（#681）。
 - **Library**: Video enhancement model tags such as `_prob4` no longer become part of creator names, aliases or search terms (#681). / **馆藏**：视频增强软件的模型代号（如 `_prob4`）不再算进创作者名，也不再登记成别名和搜索词（#681）。
@@ -447,10 +408,7 @@ Entries are written for users to scan: one sentence each, saying where something
 - **Sourcing**: When browser add finds no source, the video code goes to Wants (turn off in Add from browser settings); the userscript can add to Wants directly (#638). / **采集**：浏览器入库没搜到资源时自动把番号加入「想要」，可在浏览器添加设置里关闭；用户脚本也能直接加入想要（#638）。
 - **Sourcing**: For DMM titles with a bonus edition, browser add lets you pick the bonus or regular edition, and downloads prefer the chosen one. / **采集**：DMM 作品有特典版时，浏览器入库可选特典版或通常版，下载优先所选版本。
 - **Sourcing**: Queued browser add tasks can use Prioritize to jump to the front of the search queue. / **采集**：浏览器入库排队中的任务可以「提前处理」，排到搜索队列最前面。
-- **Sourcing**: The userscript recognizes codes on FANZA clip pages and avoids false conflicts on DMM and MGS pages. / **采集**：用户脚本识别 FANZA 剪辑页的番号，并避免在 DMM 和 MGS 页误报冲突。
-- **Sourcing**: The userscript lists all Other tasks, counts failed tasks separately, puts them first in red and shows connection, pause and update notices (#624). / **采集**：用户脚本列出全部其他任务，失败项单独计数并标红置顶，连接异常、渠道暂停和更新使用提示框（#624）。
-- **Sourcing**: The userscript's on-page video code list sorts ascending or descending; progress pages for codes already in the library offer Open in library. / **采集**：用户脚本的本页番号列表可按番号升序、倒序排列；已入库番号的进度页可直接「打开馆藏」。
-- **Sourcing**: Click the video code in the userscript's floating card or progress page title to copy it. / **采集**：用户脚本浮卡与进度页标题上的番号点一下即复制。
+- **Sourcing**: Browser add recognizes video codes on FANZA clip pages (#526). / **采集**：浏览器入库能识别 FANZA 剪辑页的番号（#526）。
 - **Interface**: English covers web pages, menus, tutorials, common server errors, update notes and dates while keeping titles, names and tags in their original form. / **界面**：英文界面覆盖网页、菜单、教程、常见服务端报错、更新说明和日期，作品标题、人名和标签保留原文。
 - **Interface**: In English, Tasks shows current stages, batch actions, skip or stop reasons, results and image sources. / **界面**：英文界面的任务中心显示英文的当前阶段、批量操作、跳过或停止原因、处理结果和图片来源。
 - **Desktop**: The tray menu and desktop notifications support English. / **桌面**：托盘菜单和桌面通知支持英文。
@@ -469,8 +427,6 @@ Entries are written for users to scan: one sentence each, saying where something
 - **Playback**: In the English UI, the player's online subtitle search looks for English subtitles and shows language names in the UI language. / **播放**：英文界面下，播放器的在线字幕搜索改找英文字幕，语言名也按界面语言显示。
 - **Interface**: Long descriptions and confirmation dialogs in Settings, Manage, Following, title details and First-time setup are shorter. / **界面**：设置、管理区、关注、作品详情与首次设置里偏长的说明和确认框改短。
 - **Interface**: Idle or background pages send fewer requests and slow retries when the server is unreachable; an idle server stops checking for resumable tasks every second. / **界面**：页面闲着或在后台时少发请求，连不上服务时逐步放慢重试；服务闲着时也不再每秒检查待恢复的任务。
-- **Sourcing**: Bundled userscript 0.7.12 stops polling Peach with no active tasks or in background tabs; progress pages put retry first, card buttons sit below Other tasks. / **采集**：随附用户脚本更新至 0.7.12，没有进行中的任务或页面在后台时不再定时查询 Peach；进度页以重试等主要动作为主按钮，浮卡按钮统一排在「其他任务」下方。
-- **Sourcing**: Userscript performer pages show a pressed Subscribed to new releases after subscribing, hover to cancel; Settings hides Check for updates once an update shows. / **采集**：用户脚本女优页订阅后显示按下态的「已订阅新作」，悬停可取消；设置页已提示可更新时不再显示「检查更新」。
 - **Ledger**: Aspect, duration and quality tiers, generic link names and performer flags use English ids, migrated on upgrade and shown in English UI; old bookmarks work. / **账本**：画幅、时长与画质分档、通用链接名和出演者标记改存英文 id，升级时自动迁移；英文界面下这几处显示英文，旧书签照常可用。
 - **Interface**: In the English UI, edition badges, version names, FC2 part names, untitled galleries, tablet device names and taste bookmark sources no longer show Chinese. / **界面**：英文界面下，版次徽章、版本名、FC2 分卷名、未命名图集、平板设备名与口味书签来源不再显示中文。
 - **Settings**: Version stats and error reports sends only type, code location and count for offline drives, damaged media, full disks or busy databases, not full diagnostics. / **配置**：「版本统计与错误诊断」对盘掉线、媒体损坏、磁盘满和数据库忙这类环境问题只上报类别、代码位置和次数，不再发完整诊断。
@@ -631,7 +587,6 @@ Entries are written for users to scan: one sentence each, saying where something
 - **Review**: Metadata differing only in spelling or disputed only by community sites skips review; auto-written metadata can be withdrawn item by item on Review. / **复核**：只差写法或只有社区站异议的资料不再进复核；自动写入的资料可在复核页逐条撤回。
 - **Playback**: Titles opened in mpv, VLC or IINA are recorded as watched; seek bars in mini player and immersive mode preview frames. / **播放**：用 mpv、VLC、IINA 打开的作品也记下观看；小窗和沉浸模式的进度条可预览画面。
 - **Following**: Feeds fetch at staggered times, long-quiet sources are checked less and less often, and JavDB refetches automatically after cooldown. / **关注**：订阅源错开时间拉取，久未更新的来源逐级放慢检查，JavDB 冷却结束后自动重拉。
-- **Sourcing**: Bundled userscript 0.7.4 keeps finished tasks on the floating card until marked read and recognizes DMM amateur and FC2 product pages. / **采集**：随附用户脚本更新至 0.7.4，任务结束后留在浮卡直到标为已读，并识别 DMM 素人与 FC2 商品页。
 
 ### Fixed / 修复
 
@@ -659,7 +614,6 @@ Entries are written for users to scan: one sentence each, saying where something
 - **Interface**: Task cards get category icons, follow-ups are named object + action, zero readings show Idle, video repair cards list their files; cards lose the outline. / **界面**：任务卡按类别加图标，后续任务改用「对象 + 动作」的名字，读数为 0 写「未使用」，视频修复卡列出正在修复的文件；各页卡片去掉外圈描边。
 - **Interface**: The video wall zooms around the pointer on scroll, `+`/`-` zoom and `0` resets; the tool panel becomes two round buttons at the top left. / **界面**：播放墙滚轮改为以指针为中心缩放，键盘 `+`／`-` 缩放、`0` 回到起点；工具面板拆成左上角两枚圆键。
 - **Interface**: Up next shows rare tags the two titles share, with unified cards; details pages collapse tags beyond 24 behind an N more link. / **界面**：「接着看」写出两部作品共有的少见标签，卡片统一；详情页标签超过 24 枚时先折叠，点「还有 N 个」展开。
-- **Sourcing**: The bundled userscript updates to 0.7.1: the floating card can retry organizing and list other tasks, and source pages share task progress. / **采集**：随附用户脚本更新至 0.7.1，浮卡可「重试整理」、列出其他任务，多个来源页共享任务进度。
 - **Sourcing**: Scan and fetch issue notices merge into one box with Won't ask again for 7 days, the full log, and export; archiving can be undone. / **采集**：扫描与采集的问题提示合成一块，「7 天内不再问」、完整记录和导出都在同一个框里，归档可撤销。
 - **Settings**: Version stats and error reports upload far less data; Settings descriptions sit directly under each option. / **配置**：「版本统计与错误诊断」大幅减少上传量；配置页的说明直接写在每一项设置下方。
 - **Updates**: App, sourcing bridge, and interface dependencies update for compatibility, keeping current source APIs, web metadata parsing, and file locking. / **更新**：更新应用、采集桥与界面的兼容依赖，保持现有来源接口、网页资料解析和文件锁行为。
@@ -672,7 +626,6 @@ Entries are written for users to scan: one sentence each, saying where something
 - **Library**: Stop task for scan and fetch becomes Cancel task, Sync explains why it waits while a task runs, and command-line scans show file counts. / **馆藏**：扫描与采集的「停止任务」改为「取消任务」，任务未结束时点同步会说明原因，命令行扫描显示文件数。
 - **Library**: Promo clips, URL text files, and QR code images in cloud download folders move to the Trash automatically instead of entering the library. / **馆藏**：云下载落地目录里的推广短视频、网址文本和二维码图片自动移入回收站，不再混进馆藏。
 - **Interface**: Video wall, Home, and Library tools skeletons match their pages; video wall dragging is smoother and narrow screens no longer go black on return. / **界面**：播放墙、首页和数据管理各页的加载骨架与页面一致；播放墙拖动更顺，窄屏重新进入不再整面黑屏。
-- **Sourcing**: Userscript cards switch without flicker, ignore comment bylines when finding codes, and show one avatar for amateur titles. / **采集**：用户脚本浮卡切换稳定，查找番号时忽略评论署名，素人作品显示单人头像。
 - **Following**: Deleting titles or emptying the Trash no longer removes New releases and Wants covers as cache; missing creator avatars fall back to the archive site's copy. / **关注**：删除作品或清空回收站后，新作与想要清单的封面不再被当成缓存删掉；作者头像取不到时改用归档站那张。
 - **Desktop**: Local proxy or security software rewrites no longer trigger a false Submit from the Peach setup page; Windows relistens right after a client disconnects early. / **桌面**：本机代理或安全软件改写请求时，不再误报「请从 Peach 设置页提交」；Windows 上客户端提前断开后服务立即重新监听。
 - **Library**: `MCDV-24` (uncensored) and `MCDV-024` (censored) are no longer treated as the same title; each gets its own metadata and cover. / **馆藏**：`MCDV-24`（无码）与 `MCDV-024`（有码）不再被当成同一部，资料和封面各取各的。
@@ -703,7 +656,7 @@ The author started playing Phantom Blade Zero on October 29, 2026; updates and m
 ### Changed / 变更
 
 - **Updates**: The standalone macOS app downloads the DMG for your architecture to drag into Applications; on macOS the auto-download setting only checks for new versions. / **更新**：macOS 独立包改为下载对应本机架构的 DMG，拖入「应用程序」替换；自动下载设置在 macOS 上只检查新版本。
-- **Updates**: Bundled userscript 0.6.10: the install page offers a refresh and a reload prompt after confirming; MGStage codes with store prefixes are recognized. / **更新**：随附用户脚本更新至 0.6.10：打开安装入口后提供刷新操作，确认新版后提示刷新本页；MGStage 带店铺前缀的番号也能识别。
+- **Sourcing**: Browser add turns MGStage codes with store prefixes such as SOD into the plain code. / **采集**：浏览器入库会把 MGStage 带店铺前缀（如 SOD）的番号归一为裸番号。
 - **Playback**: Contact sheets for the same video reuse the existing decode probe, cutting repeated work. / **播放**：同一部影片生成九宫格时复用已取得的解码探测，减少重复开销。
 - **Updates**: App, sourcing bridge, and interface dependencies update for compatibility, keeping current source APIs, file watching, and metadata protection rules. / **更新**：更新应用、采集桥与界面的兼容依赖，保持现有来源接口、文件监视和资料保护规则。
 - **Updates**: watchdog 7, pyobjc-core 13, and amane 0.24.1 are held back this release; the sourcing bridge stays on amane 0.22.1. / **更新**：watchdog 7、pyobjc-core 13 与 amane 0.24.1 三项依赖本版暂缓升级，采集桥继续使用 amane 0.22.1。
@@ -730,7 +683,6 @@ The author started playing Phantom Blade Zero on October 29, 2026; updates and m
 
 - **Library**: While upgrade backfill runs, scan and fetch wait for background tasks instead of failing on a held lock; tasks can still be stopped while waiting. / **馆藏**：升级补全正在运行时，扫描与采集等待后台任务让路，避免因处理锁被占用而立即失败；等待期间仍可停止任务。
 - **Updates**: App and sourcing bridge dependencies update for compatibility, keeping current source APIs and metadata protection rules. / **更新**：更新应用与采集桥的兼容依赖，保持现有来源接口和资料保护规则。
-- **Sourcing**: The bundled userscript updates to 0.6.8: Codes on this page checks real status, so owned titles and running tasks no longer show as pending or count in Add all. / **采集**：随附用户脚本更新至 0.6.8，「本页番号」先查询真实状态，已有影片与进行中任务不再显示「待加入」或计入「全部加入」。更新脚本并刷新来源页面后生效。
 - **Playback**: Title detail stats, image links, and load speed controls share one height, sitting side by side when there's room and wrapping when there isn't. / **播放**：作品详情的统计、图片入口与加载速度控件保持同高，宽度足够时并排显示，空间不足时自动换行。
 - **Library**: Performer and studio rollups at the top of Home and the JAV page are no longer slow under some database statistics. / **馆藏**：修复部分数据库统计下首页和 JAV 页顶部人物、厂牌聚合过慢的问题。
 - **Playback**: MP4s missing a display timestamp table with a trailing index get a rebuilt playback header; old failed caches recheck, and unclear edit starts still transcode. / **播放**：缺少显示时间戳表的 MP4 可在索引位于文件末尾时重建播放头；旧版失败缓存会重新检查这类布局，无法判断编辑起点的文件继续转码。
@@ -754,7 +706,7 @@ The author started playing Phantom Blade Zero on October 29, 2026; updates and m
 - **Settings**: Disk usage shows each data type's share with cleanup checkboxes; moving the data directory works for source and headless installs; Docker shows host-side steps. / **配置**：存储空间页显示各类数据的占用比例，可勾选清理；更改数据目录位置支持源码运行和无桌面服务部署，Docker 部署在界面上给出宿主机的迁移步骤。
 - **Review**: Review can filter by field and highlights text differences between candidate and current values. / **复核**：可按字段筛选，候选值与当前值的文字差异高亮显示。
 - **Review**: Pending items can be marked Later or Ignore, each counted separately with restore history kept. / **复核**：待处理条目可标为「稍后」或「忽略」，分别计数并保留恢复记录。
-- **Sourcing**: The browser userscript supports manual video code entry and local performer profiles, and adds bulk add and appearance settings. / **采集**：浏览器脚本支持手动填写番号、查看本地人物资料，并加入批量添加与外观设置。
+- **Sourcing**: Browser add looks up local performer profiles by name for the userscript, reading only what is already in the library. / **采集**：浏览器入库可按名字查本地人物资料供用户脚本显示，只读馆藏里已有的内容。
 - **Sourcing**: Failed JAV browser adds say whether magnet or cloud drive failed; retry with another unused magnet; details match local performers by name or bracketed alias. / **采集**：浏览器添加 JAV 失败时分清是磁力还是网盘的问题；可以换一个磁力重新搜索，用过的磁力不再选；详情页按出演者名字匹配本地人物，括号里的别名也认。
 - **Library**: Syncing new files and browsing the library use the same media library scope. / **馆藏**：同步新增文件与馆藏浏览使用同一个媒体库范围。
 
@@ -771,7 +723,6 @@ The author started playing Phantom Blade Zero on October 29, 2026; updates and m
 - **Sourcing**: JavDB's new anonymous signature is supported, restoring download links on detail pages. / **采集**：适配 JavDB 新的匿名签名，详情页的资源链接恢复。
 - **Sourcing**: Mixed local and SMB media roots fetch normally; STRM files are no longer treated as junk videos; fetch failures record full diagnostic evidence. / **采集**：本地与 SMB 混合的媒体根能正常采集；STRM 文件不再被当成垃圾视频；采集失败时记录完整的取证信息。
 - **Sourcing**: Scan and fetch tasks stop safely and fill in the new import range and issue list. / **采集**：扫描与采集任务可以安全终止，补齐新入库范围与问题清单。
-- **Sourcing**: Userscript 0.6.7 updates lookup, magnet switching, full-page scans, installation, the list panel and the FANZA settings bar. / **采集**：随附用户脚本 0.6.7 更新自动查询、换磁力、整页扫描、安装入口、列表面板和 FANZA 设置栏。
 - **Sourcing**: Garbled magnet trackers are dropped so 115 accepts cloud downloads; refused tasks can retry; magnet swaps check all sources; browser-added avatars crop to face. / **采集**：云下载提交前去掉磁力里的乱码 tracker，115 不再拒收；网盘没收下的任务可原样重试；换磁力时查完所有来源；浏览器添加的人物头像按人脸取景。
 - **Library**: Filters no longer stall when database statistics drift, and use the cache even with no tag selected. / **馆藏**：筛选项在数据库统计偏差时不再卡顿，未选标签时也使用缓存。
 - **Library**: File monitoring ignores events from before startup; face models load from paths with Chinese characters. / **馆藏**：文件监控忽略启动前的历史事件；人脸模型放在中文路径下也能加载。

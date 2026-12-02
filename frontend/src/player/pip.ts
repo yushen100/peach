@@ -24,6 +24,12 @@ export function supportsNativePip(video: WebkitVideo): boolean {
     && (video.webkitSupportsPresentationMode?.('picture-in-picture') ?? true)));
 }
 
+export function browserSupportsNativePip(): boolean {
+  const video: WebkitVideo = HTMLVideoElement.prototype;
+  return (!!document.pictureInPictureEnabled && typeof video.requestPictureInPicture === 'function')
+    || typeof video.webkitSetPresentationMode === 'function';
+}
+
 export function readyForNativePip(video: HTMLVideoElement): boolean {
   return video.readyState > 0 && video.videoWidth > 0;
 }

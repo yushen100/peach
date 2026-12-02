@@ -41,6 +41,21 @@ it('播放器菜单只列检测到的程序和通用网络播放方式', async (
   ]);
 });
 
+it('网络媒体沿用同名播放器协议，打开前无需探测本机或签发链接', async () => {
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Windows NT 10.0; Win64; x64)');
+  localStorage.setItem('peach.playback-target.v1', 'local:vlc');
+  const fetcher = vi.fn();
+  vi.stubGlobal('fetch', fetcher);
+  const host = await mount(<ExternalPlayback id={8} networkOnly />);
+  await settle();
+  expect(fetcher).not.toHaveBeenCalled();
+  expect(playerSelect(host)?.textContent?.trim()).toBe('VLC');
+  await click(playerSelect(host));
+  expect([...document.querySelectorAll('[role="option"]')].map(node => node.textContent?.trim())).toEqual([
+    'PotPlayer', 'VLC', 'M3U 播放列表', '网络播放地址 / VR',
+  ]);
+});
+
 it('本机可选择已安装播放器并在打开成功后回执，失败保留原因', async () => {
   const opened = vi.fn();
   const fetcher = vi.fn(async (url: string) => new Response(JSON.stringify(url === '/api/local-players'

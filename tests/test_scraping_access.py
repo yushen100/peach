@@ -183,7 +183,13 @@ class ScrapingAccessTests(unittest.TestCase):
         with patch("peach.browser_transport.shared") as shared:
             transport._browser_for("javten")
         headless = shared.call_args.kwargs["headless"]
+        session = patch("peach.browser_transport.window_session", return_value=True)
+        self.addCleanup(session.stop)
+        display = session.start()
         self.assertFalse(headless())
+        display.return_value = False
+        self.assertTrue(headless())
+        display.return_value = True
         self.assertEqual(save_browser_mode(self.root, "headless"), "headless")
         self.assertTrue(headless())
         with self.assertRaises(ValueError):
@@ -191,8 +197,14 @@ class ScrapingAccessTests(unittest.TestCase):
         self.assertEqual(browser_mode(self.root), "headless")
         from peach.web_scraping import w_scraping_settings
         contract = SimpleNamespace(follow_secrets_root=self.root)
-        self.assertEqual(w_scraping_settings(contract, {"browser_mode": "window"}),
-                         {"ok": True, "browser_mode": "window"})
+        with patch("peach.browser_transport.find_browser", return_value=None):
+            self.assertFalse(q_scraping(contract, {})["browser_available"])
+            with self.assertRaises(ValueError):
+                w_scraping_settings(contract, {"browser_mode": "window"})
+            self.assertEqual(browser_mode(self.root), "headless")
+        with patch("peach.browser_transport.find_browser", return_value="chromium"):
+            self.assertEqual(w_scraping_settings(contract, {"browser_mode": "window"}),
+                             {"ok": True, "browser_mode": "window"})
         self.assertEqual(q_scraping(contract, {})["browser_mode"], "window")
         (self.root / "scraping-browser.json").write_text("{broken", encoding="utf-8")
         self.assertEqual(browser_mode(self.root), "window", "存坏了按默认")

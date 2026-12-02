@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { queryClient } from '../query';
+import { CONFIGURATION_KEY, fetchConfiguration } from '../settings/configuration';
 import { createPortal, flushSync } from 'react-dom';
 import { Button } from '@/components/base/buttons/button';
 import { RiFolderLine, RiListCheck3, RiPlayCircleLine, RiRocketLine, RiRssLine, RiBarChartLine, RiDownloadCloudLine, RiSmartphoneLine, RiCheckboxCircleLine } from '@remixicon/react';
@@ -13,7 +16,7 @@ import type { GuideSession } from '../../onboarding/guide-driver';
 import type { ShellActions } from '../router/shell-actions';
 import { Disclosure } from '../settings/section';
 import { ModalClose, ModalFrame } from '../components/modal-frame';
-import { GuideBanner, GuideDirectory } from './guide-directory';
+import { GuideBanner, GuideDirectory, guideForConfiguration, needsGuideConfiguration } from './guide-directory';
 import { Note } from '../components/note';
 import { useOverlayScrollbar } from '../components/overlay-scrollbar';
 import { mountGuidePopover } from './guide-popover';
@@ -67,6 +70,7 @@ function GettingStarted({ go }: { go(path: string): void }) {
 }
 
 const SYNC_TOAST = 'tutorial-sync';
+const guideConfiguration = { queryKey: CONFIGURATION_KEY, queryFn: ({ signal }: { signal: AbortSignal }) => fetchConfiguration(signal) };
 
 function focusNavigationIfNeeded() {
   if (document.activeElement === document.body) document.getElementById('filterBtn')?.focus({ preventScroll: true });
@@ -77,6 +81,7 @@ export function TutorialCenter({ actions }: { actions: ShellActions }) {
   const [invitation, setInvitation] = useState(false);
   const [tab, setTab] = useState<'start' | 'interface' | 'settings'>('interface');
   const [query, setQuery] = useState('');
+  const config = useQuery({ ...guideConfiguration, enabled: open && tab === 'settings' }, queryClient);
   const [progress, setProgress] = useState<GuideProgress>(emptyProgress);
   const [ready, setReady] = useState(false);
   const [syncError, setSyncError] = useState('');
@@ -254,12 +259,16 @@ export function TutorialCenter({ actions }: { actions: ShellActions }) {
     if (chapter.steps.some(step => step.surface) && stageApi()?.miniplayerActive()) {
       setNotice(t('onboarding:tutorialCenter.closeMiniPlayer')); return;
     }
-    const from = stepPosition ?? (resume ? guideResumePosition(progressRef.current, chapter) : 0);
     if (dirty.current && chapter.steps.some(item => item.route && item.route !== location.pathname)) {
       setNotice(t('onboarding:tutorialCenter.unsavedFormChapter')); return;
     }
     const ticket = ++epoch.current; setLoading(true); setNotice('');
     try {
+      if (needsGuideConfiguration(chapter)) {
+        const data = await queryClient.ensureQueryData(guideConfiguration);
+        chapter = guideForConfiguration(GUIDE_CHAPTERS.find(item => item.id === chapter.id)!, data);
+      }
+      const from = stepPosition ?? (resume ? guideResumePosition(progressRef.current, chapter) : 0);
       const { createGuideSession } = await import('../../onboarding/guide-driver');
       if (ticket !== epoch.current) return;
       const background = isPreferencePath(location.pathname) ? navigationBackground() : null;
@@ -307,7 +316,7 @@ export function TutorialCenter({ actions }: { actions: ShellActions }) {
     finally { if (ticket === epoch.current) setLoading(false) }
   };
   startRequest.current = (chapter, resume) => { void start(chapter, resume) };
-  const context = contextualChapter(location.pathname + location.search);
+  const context = guideForConfiguration(contextualChapter(location.pathname + location.search), config.data);
   return createPortal(<>
     <ModalFrame isOpen={open} onOpenChange={value => { if (!value) close() }} width="tutorial" label={t('onboarding:tutorialCenter.title')} surfaceClassName="peach-react peach-guide-center">
       <header ref={centerHeader} data-modal-header="">
@@ -324,7 +333,7 @@ export function TutorialCenter({ actions }: { actions: ShellActions }) {
       <div ref={body} className="peach-guide-body" data-modal-body={progress.completed ? '' : 'footer'}>
         {syncError ? <Note tone="error" className="mb-4" action={<Button size="small" onClick={() => { void refresh() }}>{t('onboarding:tutorialCenter.reload')}</Button>}>{syncError}</Note> : null}
         {notice ? <Note tone="neutral" className="mb-4">{notice}</Note> : null}
-        {tab === 'start' ? <GettingStarted go={go} /> : <GuideDirectory key={tab} kind={tab} query={query} setQuery={setQuery} context={context} progress={progress} loading={loading} start={start} />}
+        {tab === 'start' ? <GettingStarted go={go} /> : <GuideDirectory key={tab} chapters={GUIDE_CHAPTERS.map(chapter => guideForConfiguration(chapter, config.data))} kind={tab} query={query} setQuery={setQuery} context={context} progress={progress} loading={loading} start={start} />}
       </div>
       </div>
       {progress.completed ? null : <footer data-modal-footer="spread">

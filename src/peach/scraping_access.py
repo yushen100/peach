@@ -523,7 +523,7 @@ def browser_mode(root: Path) -> str:
 
 
 def browser_headless(root: Path) -> bool:
-    return browser_mode(root) == "headless"
+    return not browser_transport.window_session() or browser_mode(root) == "headless"
 
 
 def save_browser_mode(root: Path, mode: str) -> str:

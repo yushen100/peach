@@ -166,6 +166,24 @@
     "doctorStartupDiagnostics": "查看启动诊断，或由脚本要求保留下次记录",
     "aiConfigure": "保存 AI 接入，输入时隐藏 API 密钥"
   },
+  "chatgptTransfer": {
+    "manage": "管理本实例的 ChatGPT 订阅",
+    "disconnected": "已断开订阅并撤销授权。",
+    "localDisconnect": "已移除本实例连接。未取得 OpenAI 撤销确认。",
+    "shareFlag": "免登录时允许局域网设备使用本次授权的 ChatGPT 额度",
+    "shareOn": "已允许局域网设备在免登录模式使用此订阅。",
+    "shareOff": "已关闭免登录设备的订阅访问。",
+    "shareFailed": "无法更改共享设置。请检查当前实例的订阅连接。",
+    "help": "通过 SSH 为 Peach 容器迁入一次新的 ChatGPT 授权",
+    "sshHost": "NAS 的 SSH 地址或已配置的主机别名",
+    "container": "正在运行的 Peach 容器名",
+    "saved": "迁移完成。请刷新 NAS 的「AI 接入」。",
+    "destination": "请输入有效的 SSH 地址和容器名。",
+    "alreadyConfigured": "NAS 已有 ChatGPT 注册，请先在「AI 接入」断开原连接。",
+    "expired": "授权已过期，请重新发起迁移。",
+    "permission_required": "迁移会话需要先同意使用 ChatGPT 订阅额度。",
+    "failed": "迁移失败，请检查 SSH 连接、Docker 权限和授权结果。"
+  },
   "aiConfigure": {
     "provider": "内置服务商 ID、custom 或现有自定义连接 ID",
     "model": "模型 ID",

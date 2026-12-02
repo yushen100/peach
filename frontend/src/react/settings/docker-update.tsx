@@ -5,9 +5,9 @@
  * 连不上时按退避放慢、页面隐藏时暂停，换成新版本就提示刷新，15 分钟没换就报告未完成。 */
 import { useEffect, useRef, useState } from 'react';
 
-import { apiGet, apiSend } from '../../api';
+import { ApiError, apiGet, apiSend, errorMessage } from '../../api';
 import { pollUntil } from '../../polling';
-import { CommandSteps, ErrorText, Help, Stack } from './section';
+import { CommandSteps, Disclosure, ErrorText, Help, Stack } from './section';
 import { TaskProgress } from '../components/task-progress';
 import { useAction } from './use-action';
 import { t } from '../../i18n';
@@ -44,6 +44,7 @@ export function useDockerUpdate(currentVersion: string) {
   const [job, setJob] = useState<DockerJob>({ state: 'idle' });
   const action = useAction();
   const started = useRef(0);
+  const [recoveryCommand, setRecoveryCommand] = useState('');
 
   useEffect(() => {
     if (job.state !== 'updating') return undefined;
@@ -53,10 +54,17 @@ export function useDockerUpdate(currentVersion: string) {
     return () => controller.abort();
   }, [job.state, currentVersion]);
 
-  const run = () => action.run('docker-update',
-    (signal) => apiSend<{ state: string }>('/api/configuration/docker-update', {}, 'POST', signal),
-    () => { started.current = Date.now(); setJob({ state: 'updating' }); });
-  return { job, run, busy: action.busy === 'docker-update', error: action.error };
+  const run = () => action.run('docker-update', (signal) => {
+    setRecoveryCommand('');
+    return apiSend<{ state: string }>('/api/configuration/docker-update', {}, 'POST', signal);
+  }, () => { started.current = Date.now(); setJob({ state: 'updating' }); }, cause => {
+    const body = cause instanceof ApiError ? cause.body as { message_code?: string; message_params?: { command?: string } } | null : null;
+    if (body?.message_code === 'errors.dockerUpdate.tokenMismatch' && body.message_params?.command) {
+      setRecoveryCommand(body.message_params.command);
+      action.setError(t('settings:dockerUpdate.tokenRecovery'));
+    } else action.setError(errorMessage(cause));
+  });
+  return { job, run, busy: action.busy === 'docker-update', error: action.error, recoveryCommand };
 }
 
 export function DockerUpdateProgress({ job }: { job: DockerJob }) {
@@ -68,8 +76,11 @@ export function DockerUpdateProgress({ job }: { job: DockerJob }) {
   if (job.state === 'timeout') {
     return <Stack>
       <ErrorText>{t('settings:dockerUpdate.timeout')}</ErrorText>
-      <CommandSteps label={t('settings:dockerUpdate.logsLabel')} steps={[{ text: t('settings:dockerUpdate.watchtowerLog'), command: 'docker compose logs watchtower' },
-        { text: t('settings:dockerUpdate.peachLog'), command: 'docker compose logs peach' }]} />
+      <Help>{t('settings:dockerUpdate.panelLogs')}</Help>
+      <Disclosure summary={t('settings:dockerUpdate.logsLabel')}>
+        <CommandSteps label={t('settings:dockerUpdate.logsLabel')} steps={[{ text: t('settings:dockerUpdate.watchtowerLog'), command: 'docker compose logs watchtower' },
+          { text: t('settings:dockerUpdate.peachLog'), command: 'docker compose logs peach' }]} />
+      </Disclosure>
     </Stack>;
   }
   return null;

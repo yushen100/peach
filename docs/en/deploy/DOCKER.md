@@ -1,4 +1,4 @@
-<!-- translated-from: docs/deploy/DOCKER.md sha256:c7ff27c510e9 -->
+<!-- translated-from: docs/deploy/DOCKER.md sha256:e8089e3a7303 -->
 
 # Docker deployment
 
@@ -11,10 +11,20 @@ For a new installation, start at [NAS quick start](#nas-quick-start). Before you
 ## NAS quick start
 
 1. In the same folder as `compose.yaml`, create `.env` and add `PEACH_MEDIA_ROOT=<media folder on the host>` and `PEACH_BIND=<NAS LAN IP>`. By default Compose binds only to `127.0.0.1`. If you don't change it, only the NAS itself can open Peach, even though the container shows as running.
-2. Run `docker compose up -d`.
+2. Import the Compose configuration into your NAS container manager and start the project, or run `docker compose up -d` in a terminal.
 3. On another computer, open `http://<NAS LAN IP>:8900` in a browser. On the first-time setup page, set an access password or choose to skip sign-in. Peach has no default password.
 
 For each `.env` entry and LAN access, see [fnOS, other NAS systems, and LAN access](#fnos-other-nas-systems-and-lan-access). For first-time setup details, see [First run and access](#first-run-and-access).
+
+## Use a ChatGPT subscription
+
+On a phone, tablet, or computer connected directly to the NAS, open **Settings → AI connections → ChatGPT plan**. In password mode, devices use their Peach browser sign-in. If Peach allows access without sign-in, the administrator can choose whether LAN devices may use the subscription quota.
+
+1. On a Windows or Mac computer with Peach and an SSH client, [open NAS subscription management](http://127.0.0.1:8900/settings/ai?connection=chatgpt&nas=1). If desktop Peach uses a custom port, replace `8900` in the link. Enter the trusted SSH host or alias and the Peach container name. The SSH account must be able to sign in with a key and manage that container.
+2. Select **Check NAS connection**, then **Connect ChatGPT to NAS**. Complete the authorization in the browser that opens. The NAS handles token refreshes, so you can turn off the computer afterwards. The desktop form can change quota sharing for LAN devices without sign-in or disconnect the account so you can connect another.
+3. To manage an existing subscription from a NAS browser, expand **Authorize NAS browser** on the desktop. Enter the HTTPS address you use to access Peach on the NAS (a loopback address can also use HTTP). Open the pairing page, generate a code, paste it into the desktop form and approve it. Refresh the connection status on the NAS. The pairing code expires after 10 minutes. Approval lasts 24 hours and replaces the previous management browser.
+
+Administrators using the CLI can authorize with `peach chatgpt-transfer` and manage the subscription with `peach chatgpt-manage` inside the container. [Access scope and credential handling](../../adr/0184-self-hosted-chatgpt-authorization.md)
 
 ## Data and media
 
@@ -29,6 +39,8 @@ CloudDrive2 and Peach run separately:
 - If you need cloud downloads or automatic discovery of new files, set the CloudDrive2 address in Peach to the service name on the same container network or to a reachable host address. Inside the container, `127.0.0.1` points only to Peach itself.
 
 You can also connect an SMB share on the NAS directly as an [SMB media source](../guide/SMB.md). Peach then reads and writes with that account's permissions, and you don't need to mount the share into the media folder. Keep the Peach data volume separately either way.
+
+On Windows or macOS with Docker Desktop, the host running CloudDrive2 can expose its mounted media folder as an SMB share. If Peach reads media only through SMB, remove the entire bind mount targeting `/media` from `peach.volumes` in Compose and keep the data volume. In Peach, add an SMB share under **Settings → Library**, enter a share address the container can reach and its account details, test the connection, then save. A read-only account supports scanning and playback. Repairing original media files requires a writable local mount. [SMB media sources](../guide/SMB.md)
 
 ### Runtime UID/GID
 
@@ -181,9 +193,14 @@ If you already have videos, `[media.locations]` must keep matching the path pref
 
 `host` and `port` under `[server]` apply only when you run `peach serve` directly; in a Docker deployment, Compose decides them. A standalone Docker deployment keeps `[replication] enabled = false` and doesn't need the desktop tray or SMB replication.
 
+## Cloudflare remote access
+
+Set an access password for Peach on the LAN, then start a quick tunnel under **Settings → Network → Cloudflare remote access**. cloudflared forwards requests to the HTTP loopback port on which Peach is listening inside the container. For a fixed address, create a named tunnel and a public hostname in Cloudflare. For the standard image, set the service URL to `http://127.0.0.1:8900`. Select the named tunnel in Peach and save the public hostname and tunnel token. The published host port is for clients accessing Peach from outside the container. [Network access](NETWORK_ACCESS.md#named-tunnel)
+
 ## Image contents
 
 - FFmpeg, FFprobe, OpenSSL, the Mesa VAAPI driver, the Intel iHD driver (`intel-media-va-driver`, amd64 image only), and `vainfo`.
+- Both amd64 and arm64 images include cloudflared and untrunc. The build verifies the architecture-specific SHA-256 of the official Cloudflare Linux binary. Its Apache-2.0 license is at `/usr/local/share/doc/cloudflared/LICENSE`. untrunc repairs MP4 indexes. Its corresponding sources, licenses and rebuild scripts are in `/usr/local/share/doc/untrunc`. Pull the updated image and recreate the container to use these tools. [Cloudflare release](https://github.com/cloudflare/cloudflared/releases/tag/2026.9.0)
 - OpenCV and the face models used for avatar framing and matching (YuNet under MIT, SFace under Apache-2.0; licenses are in the same folder), located at `/app/tools/face-models` and pointed to by `PEACH_FACE_MODELS`. They work without network access in the container.
 - The scraping runtime amane, located at `/app/amane-runtime` and found through `PEACH_AMANE_RUNTIME`. A fresh `/data` volume can use the scraping sites right away; the first run doesn't need to install dependencies. Site requests go through the connection method you choose. The version is pinned by [`tools/amane-bridge/uv.lock`](../../../tools/amane-bridge/uv.lock), and `manifest.json` in that folder records the version and the pinned revision. Whether sources are reachable has to be checked in your deployment. If the runtime is damaged, pull the image again and recreate the container, keeping the `/data` volume.
 - That folder also contains the GPL-3.0 license, a source notice, and `amane-corresponding-source.zip` (the complete amane source, the Peach bridge, the lock file, the build entry point, and the pinned certifi source). For other third-party components, see [Third-party notices](../../../THIRD_PARTY_NOTICES.md).

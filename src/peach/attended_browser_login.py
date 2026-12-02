@@ -11,7 +11,7 @@ from contextlib import contextmanager, nullcontext
 from pathlib import Path
 from typing import Callable
 
-from .browser_transport import BrowserLaunchFailed, BrowserUnavailable, _Browser, find_browser, proxy_flags
+from .browser_transport import BrowserLaunchFailed, BrowserUnavailable, _Browser, interactive_browser, proxy_flags
 from .user_messages import UserValueError, message_fields, nested_message
 
 IDLE, WAITING, DONE, CANCELLED, TIMEOUT, FAILED = "idle", "waiting", "done", "cancelled", "timeout", "failed"
@@ -72,7 +72,7 @@ class AttendedBrowserLogin:
     logger: logging.Logger
 
     def __init__(self, profile: Path, persist: Callable[[dict], bool | None], *,
-                 find: Callable[[], str | None] = find_browser,
+                 find: Callable[[], str | None] = interactive_browser,
                  browser: Callable[[str, Path], _Browser],
                  clock: Callable[[], float] = time.monotonic, sleep: Callable[[float], None] = time.sleep,
                  wait_seconds: float = WAIT_SECONDS, on_done: Callable[[], None] | None = None):

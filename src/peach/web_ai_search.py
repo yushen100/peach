@@ -68,14 +68,14 @@ _HELP_INTENT = (
 )
 
 
-def _help(state, body, text, topic, *, allow_oauth, on_usage, prompt_language, summarize, observation=None):
+def _help(state, body, text, topic, *, allow_oauth, on_usage, prompt_language, summarize, observation=None, oauth_only=False):
     topic = topic if isinstance(topic, str) and topic in GUIDES else None
     if not topic and observation:
         topic = next(iter(guide_topics(text, None)), None)
     result = web_ai_help.search(
         state, {"query": text, "topic": topic, "summarize": summarize,
                 "previous_help": body.get("previous_help"), "connection": body.get("connection")},
-        allow_oauth=allow_oauth, on_usage=on_usage, prompt_language=prompt_language, public_topic_only=True, classify_topic=False,
+        allow_oauth=allow_oauth, oauth_only=oauth_only, on_usage=on_usage, prompt_language=prompt_language, public_topic_only=True, classify_topic=False,
         observed=(topic, observation) if observation is not None else None,
     )
     return {"filters": {}, "help": result}
@@ -126,32 +126,32 @@ def clean(data, scope):
     return result
 
 
-def plan(state, body, *, allow_oauth, on_usage=None, prompt_language="zh-CN"):
+def plan(state, body, *, allow_oauth, on_usage=None, prompt_language="zh-CN", oauth_only=False):
     text, scope, attachment, attached = _search_input(body)
     assistant = body.get("assistant") is True
     if assistant and body.get("use_model") is False and not attached:
         topics = guide_topics(text, None)
         # Without a model, only recognize documented support questions before running a local lookup.
         if topics and _SUPPORT_QUESTION.search(text):
-            return _help(state, body, text, topics[0], allow_oauth=allow_oauth, on_usage=on_usage,
+            return _help(state, body, text, topics[0], allow_oauth=allow_oauth, oauth_only=oauth_only, on_usage=on_usage,
                          prompt_language=prompt_language, summarize=False)
         if scope != "library":
             raise UserValueError("api.aiLibrary.unconfigured")
         return {"filters": {"q": text}}
     previous = body.get("previous_filters")
     previous = clean(previous, scope) if isinstance(previous, dict) else {}
-    provider, request = web_ai_library.task_request(state, "search", allow_oauth=allow_oauth,
+    provider, request = web_ai_library.task_request(state, "search", allow_oauth=allow_oauth, oauth_only=oauth_only,
                                                selection=body.get("connection"), on_usage=on_usage,
                                                prompt_language=prompt_language)
     if attached:
         result = _plan_attachment(request, provider, text, attachment, previous, scope, assistant=assistant)
         if result.get("help") is not None:
-            return _help(state, body, text, result["help"], allow_oauth=allow_oauth, on_usage=on_usage,
+            return _help(state, body, text, result["help"], allow_oauth=allow_oauth, oauth_only=oauth_only, on_usage=on_usage,
                          prompt_language=prompt_language, summarize=True, observation=result["observation"])
         return result
     planned = _plan_text(body, request, provider, text, scope, previous, assistant=assistant)
     if "help_topic" in planned:
-        return _help(state, body, text, planned["help_topic"], allow_oauth=allow_oauth,
+        return _help(state, body, text, planned["help_topic"], allow_oauth=allow_oauth, oauth_only=oauth_only,
                      on_usage=on_usage, prompt_language=prompt_language, summarize=True)
     return planned
 

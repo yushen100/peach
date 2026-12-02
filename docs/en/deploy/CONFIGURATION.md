@@ -1,4 +1,4 @@
-<!-- translated-from: docs/deploy/CONFIGURATION.md sha256:04080ea86acf -->
+<!-- translated-from: docs/deploy/CONFIGURATION.md sha256:9fcbcb93cbf3 -->
 
 # Configuration reference
 
@@ -50,7 +50,7 @@ Each time the settings page saves, it first copies the previous settings file to
 | `[replication]` | `enabled`, `shared_root`, `smb_host`, `smb_share`, `smb_user` | Database replication between two computers. See [Replication between two computers](#replication-between-two-computers) |
 | `[tunnel]` | `enabled` | Cloudflare remote access switch. Off by default; you must set an access password first |
 | | `binary` | Location of cloudflared. If empty, Peach looks it up by [Tool lookup order](#tool-lookup-order) |
-| | `mode` | `quick` is a temporary link with a random address; `named` is a self-managed named tunnel, available only for source deployments |
+| | `mode` | `quick` is a temporary link with a random address; `named` is a self-managed named tunnel, available in source and Docker deployments |
 | | `hostname`, `token` | Public hostname and tunnel token for the named tunnel. The token is a credential, and this file is its only storage location. Don't copy it elsewhere or commit it to Git |
 
 Values in the settings file are only strings, booleans, integers, and string tables. If a type is wrong (for example, a port written as `true`), the settings file is rejected and the key name is reported.

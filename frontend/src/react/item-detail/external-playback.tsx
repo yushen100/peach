@@ -38,7 +38,7 @@ function savedTarget() {
   catch { return 'local:default' }
 }
 
-export function ExternalPlayback({ id, onOpened }: { id: number; onOpened?(): void }) {
+export function ExternalPlayback({ id, networkOnly = false, onOpened }: { id: number; networkOnly?: boolean; onOpened?(): void }) {
   const [players, setPlayers] = useState<LocalPlayer[] | null>(null);
   const [player, setPlayer] = useState(savedTarget);
   const [links, setLinks] = useState<{ url: string; playlist: string } | null>(null);
@@ -47,14 +47,17 @@ export function ExternalPlayback({ id, onOpened }: { id: number; onOpened?(): vo
   const action = useAction();
   useEffect(() => {
     const controller = new AbortController();
-    apiGet<{ players: LocalPlayer[] }>('/api/local-players', controller.signal).then(result => {
+    const options = networkOnly ? Promise.resolve({ players: [] as LocalPlayer[] })
+      : apiGet<{ players: LocalPlayer[] }>('/api/local-players', controller.signal);
+    options.then(result => {
       if (controller.signal.aborted) return;
       setPlayers(result.players);
       setPlayer(current => {
         if (result.players.some(item => `local:${item.id}` === current) || NETWORK_TARGETS.some(([key]) => key === current)
           || schemeTargets(result.players).some(([key]) => key === current)) return current;
         if (result.players.length) return `local:${result.players[0]!.id}`;
-        return 'm3u';
+        const scheme = current.startsWith('local:') ? 'scheme:' + current.slice(6) : '';
+        return schemeTargets(result.players).some(([key]) => key === scheme) ? scheme : 'm3u';
       });
     }).catch(cause => {
       if (controller.signal.aborted) return;
@@ -64,7 +67,7 @@ export function ExternalPlayback({ id, onOpened }: { id: number; onOpened?(): vo
       setLoadError(String(cause.message || cause));
     });
     return () => controller.abort();
-  }, [epoch]);
+  }, [epoch, networkOnly]);
   const open = () => void action.run('open', async signal => {
     if (player.startsWith('local:')) {
       const { opened } = await apiSend<{ opened: boolean }>(

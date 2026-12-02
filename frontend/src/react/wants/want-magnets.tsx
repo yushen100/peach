@@ -1,4 +1,5 @@
 /* 卡片下方的磁链候选。可见时查询，提交复用云下载的幂等与失败分类。 */
+import { writeClipboardText } from '../../ui-kit/clipboard';
 import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { RiHardDrive2Line, RiFileList2Line,
   RiCalendarLine, RiPriceTag3Line, RiExternalLinkLine, RiFileCopyLine, RiCloudLine, RiRefreshLine } from '@remixicon/react';
@@ -155,7 +156,7 @@ export function WantMagnets({ want, readOnly, downloads, provider, toast, onSour
     });
   };
   const copy = (candidate: MagnetCandidate) => {
-    void action.run(`copy:${candidate.id}`, () => navigator.clipboard.writeText(candidate.uri),
+    void action.run(`copy:${candidate.id}`, () => writeClipboardText(candidate.uri),
       () => toast(t('catalog:wantMagnets.linkCopied')));
   };
   const waiting = query.isFetching || query.data?.state === 'busy';

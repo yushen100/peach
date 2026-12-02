@@ -25,6 +25,11 @@ it('开机自启：静默启动跟着开机自启解锁，保存发出三颗开�
   expect(receipt).toHaveBeenCalledWith('已保存配置');
 });
 
+it('macOS 启动设置只提供登录启动和托盘选项', async () => {
+  const host = await mount(<StartupSettings startup={{ ...startup, desktop_message_code: 'labels.desktopStartup.noDesktop' }} receipt={vi.fn()} />);
+  expect(switches(host).map(input => input.getAttribute('aria-label'))).toEqual(['开机后启动 Peach', '只启动托盘，不打开网页']);
+});
+
 it('桌面快捷方式被别的安装占着时只锁那一颗，并说出原因', async () => {
   // 桌面上摆着另一份 Peach 的图标不该连开机自启都不让改，那一格自己还是好的。
   const host = await mount(<StartupSettings

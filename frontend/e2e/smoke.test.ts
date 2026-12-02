@@ -277,7 +277,7 @@ describe('路由冒烟', () => {
     });
     try {
       const page = opened.page;
-      const notice = page.getByRole('note').filter({ hasText: /运行 Peach 的电脑.*网络与访问.*访问密码/ });
+      const notice = page.getByRole('note').filter({ hasText: /请登录 Peach 以使用已保存的 AI 连接.*局域网共享/ });
       await notice.waitFor();
       assert.equal(await notice.count(), 1);
       const services = page.locator('#ai-services');
@@ -327,7 +327,7 @@ describe('路由冒烟', () => {
           await setup.getByRole('img', { name: 'OpenAI', exact: true }).waitFor();
           assert.equal(await setup.locator('[data-ai-provider-logo]').count(), 1);
         } else {
-          await page.getByRole('note').getByText(/请在运行 Peach 的电脑上修改 AI 配置/).waitFor();
+          await page.getByRole('note').getByText(/请登录 Peach 以使用已保存的 AI 连接/).waitFor();
           assert.equal(await configure.count(), 0);
           assert.equal(await page.locator('[data-ai-composer-trigger="end"]').isDisabled(), true);
         }
@@ -445,7 +445,7 @@ describe('路由冒烟', () => {
     }
   });
 
-  it('登录的其他设备可打开 ChatGPT 订阅并看到主机授权提示', { timeout: 30_000 }, async () => {
+  it('没有开放 ChatGPT 订阅的设备只显示 API Key 配置', { timeout: 30_000 }, async () => {
     const opened = await visit(browser, '/settings/ai', DESKTOP, async page => {
       await page.route('**/api/ai-library/connections', route => route.fulfill({ json: { settings_editable: false, providers: [
         { id: 'openai', label: 'OpenAI', model: '', configured: false },
@@ -453,10 +453,10 @@ describe('路由冒烟', () => {
     });
     try {
       const page = opened.page;
-      await page.getByRole('tab', { name: 'ChatGPT 订阅', exact: true }).click();
-      const panel = page.getByRole('tabpanel', { name: 'ChatGPT 订阅', exact: true });
-      await panel.getByRole('note').filter({ hasText: /运行 Peach 的电脑/ }).waitFor();
-      assert.equal(await panel.getByRole('button', { name: '连接 ChatGPT 订阅', exact: true }).count(), 0);
+      const form = page.locator('#ai-services').getByRole('form', { name: 'OpenAI', exact: true });
+      await form.getByLabel('API Key', { exact: true }).waitFor();
+      assert.equal(await page.getByRole('tab', { name: 'ChatGPT 订阅', exact: true }).count(), 0);
+      assert.equal(await page.getByRole('button', { name: '连接 ChatGPT 订阅', exact: true }).count(), 0);
     } finally {
       await opened.close();
     }

@@ -60,6 +60,8 @@ class ConfigurationIsolationTests(unittest.TestCase):
         )
         for failed, *_ in readers:
             with self.subTest(failed=failed), ExitStack() as stack:
+                stack.enter_context(patch.object(routes.distribution, "desktop_host", return_value=True))
+                stack.enter_context(patch.object(routes.distribution, "standalone", return_value=True))
                 for key, module, name, value in readers:
                     stack.enter_context(patch.object(module, name, side_effect=RuntimeError("private-detail"))
                                         if key == failed else patch.object(module, name, return_value=value))
@@ -108,6 +110,19 @@ class ConfigurationIsolationTests(unittest.TestCase):
                 self.assertEqual(result["port"], 8900)
                 for key in {"tunnel", "automatic_updates", "push_discovery", "downloads"} - {failed}:
                     self.assertIn(key, result)
+
+    def test_container_configuration_omits_desktop_actions_and_probes(self):
+        from peach import routes_configuration as routes
+
+        with (patch.object(routes.distribution, "desktop_host", return_value=False),
+              patch.object(routes.desktop_startup, "snapshot") as startup,
+              patch.object(routes.desktop_uninstall, "snapshot") as uninstall):
+            result = routes.snapshot(self.config)
+        self.assertFalse(result["startup_supported"])
+        self.assertNotIn("startup", result)
+        self.assertNotIn("uninstall", result)
+        startup.assert_not_called()
+        uninstall.assert_not_called()
 
     def test_settings_can_read_startup_separately_without_probing_it_in_the_main_snapshot(self):
         from peach import routes_configuration as routes

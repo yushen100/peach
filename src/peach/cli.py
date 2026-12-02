@@ -123,7 +123,8 @@ def _serve_web(args: argparse.Namespace) -> int:
     with startup_diagnostics.stage("bind_listener"):
         sock, ipv6 = listening.bind(args.host, args.port, ipv4_only=args.ipv4_only)
     tunnel_lan_address = None
-    if not distribution.standalone() and not _is_loopback(args.host) and (publish_mdns or TUNNEL_ENABLED):
+    http_origin = distribution.standalone() or (distribution.docker() and not tls_enabled)
+    if not http_origin and not _is_loopback(args.host) and (publish_mdns or TUNNEL_ENABLED):
         from .mdns import lan_ipv4
         tunnel_lan_address = args.mdns_address or lan_ipv4()
     with startup_diagnostics.stage("access"):
@@ -151,7 +152,7 @@ def _serve_web(args: argparse.Namespace) -> int:
         tunnel_hostname=TUNNEL_HOSTNAME,
         tunnel_standalone=distribution.standalone(),
         tunnel_lan_address=tunnel_lan_address,
-        tunnel_origin_port=(args.port if distribution.standalone() or tls_enabled else None),
+        tunnel_origin_port=args.port if http_origin or tls_enabled else None,
         tunnel_state_root=settings_file.active().directory("state"),
         tunnel_log_root=settings_file.active().directory("logs"),
     )
@@ -695,13 +696,14 @@ def _tunnel(args: argparse.Namespace) -> int:
 
     token = auth.resolve_token("", config.directory("secrets"))
     lan_address = args.lan_address
-    if not distribution.standalone() and not lan_address:
+    http_origin = distribution.standalone() or distribution.docker()
+    if not http_origin and not lan_address:
         from .mdns import lan_ipv4
         lan_address = lan_ipv4()
     origin_port = getattr(args, "https_port", None)
     if origin_port is None:
         origin_port = (
-            config.server.port if distribution.standalone()
+            config.server.port if http_origin
             else (8443 if sys.platform == "darwin" else 443)
         )
     plan = tunnel.plan_for_config(
@@ -711,6 +713,7 @@ def _tunnel(args: argparse.Namespace) -> int:
         standalone_mode=distribution.standalone(),
         lan_address=lan_address,
         https_port=origin_port,
+        tls_enabled=not http_origin,
     )
     manager = tunnel.TunnelManager(state_dir, log_dir, wait_timeout=args.timeout)
     # 启动握手本身也要在 try 里：Ctrl-C 打在等待边缘连接的那几十秒上时，子进程已经
@@ -987,6 +990,16 @@ def build_parser() -> argparse.ArgumentParser:
     doctor.add_argument("--startup-diagnostics", choices=("status", "restart_recovery", "update_verification", "workflow_probe"),
                         help=_t("help.doctorStartupDiagnostics"))
     doctor.set_defaults(handler=_doctor)
+
+    from .chatgpt_transfer import manage as manage_chatgpt, run as transfer_chatgpt
+    transfer = commands.add_parser("chatgpt-transfer", help=_t("chatgptTransfer.help"))
+    transfer.add_argument("ssh_host", help=_t("chatgptTransfer.sshHost"))
+    transfer.add_argument("container", help=_t("chatgptTransfer.container"))
+    transfer.add_argument("--share-with-lan", action="store_true", help=_t("chatgptTransfer.shareFlag"))
+    transfer.set_defaults(handler=transfer_chatgpt)
+    sharing = commands.add_parser("chatgpt-manage", help=_t("chatgptTransfer.manage"))
+    sharing.add_argument("action", choices=("share", "unshare", "disconnect"))
+    sharing.set_defaults(handler=manage_chatgpt)
 
     ai = commands.add_parser("ai-configure", help=_t("help.aiConfigure"))
     ai.add_argument("provider", help=_t("aiConfigure.provider"))

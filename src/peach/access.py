@@ -111,7 +111,7 @@ def digest(value: str) -> str:
 
 
 def issue(policy: dict, days: int, sessions: Sessions | None = None, *,
-          device: str = "", network: str = "", remote: bool = False) -> tuple[str, int | None]:
+          device: str = "", network: str = "", remote: bool = False, password_login: bool = False) -> tuple[str, int | None]:
     """签发令牌并登记这台设备；记录写不进去时抛 OSError，不发一个校验不过的令牌。"""
     if type(days) is not int or not 0 <= days <= 365:
         raise UserValueError("errors.access.invalidRememberDays")
@@ -119,7 +119,7 @@ def issue(policy: dict, days: int, sessions: Sessions | None = None, *,
     expires = int(time.time()) + seconds
     # 随机 `id` 让同一秒、同一时长的两次登录也各得一个令牌，记录里才是两行。
     value = _signer(policy).dumps({"revision": policy["revision"], "expires": expires,
-                                   "id": secrets.token_urlsafe(16)})
+                                   "id": secrets.token_urlsafe(16), "password_login": password_login})
     if sessions is not None:
         sessions.add(policy["revision"], digest(value), expires=expires,
                      device=device, network=network, remote=remote)
@@ -127,7 +127,7 @@ def issue(policy: dict, days: int, sessions: Sessions | None = None, *,
 
 
 def valid_session(policy: dict, value: str, sessions: Sessions | None = None, *,
-                  device: str = "", network: str = "", remote: bool = False) -> bool:
+                  device: str = "", network: str = "", remote: bool = False, require_password: bool = False) -> bool:
     """核签名、代次与期限；给了设备记录时还要求记录里有这一行。
 
     升级前签发的令牌载荷里没有 `id`，记录里也没有它：头一次见到时补登一行，不让已登录
@@ -138,6 +138,7 @@ def valid_session(policy: dict, value: str, sessions: Sessions | None = None, *,
     try:
         payload = _signer(policy).loads(value)
         if (payload["revision"] != policy["revision"]
+                or (require_password and (policy["mode"] != "password" or payload.get("password_login", True) is not True))
                 or type(payload["expires"]) is not int or payload["expires"] <= time.time()):
             return False
     except (BadData, KeyError, TypeError):

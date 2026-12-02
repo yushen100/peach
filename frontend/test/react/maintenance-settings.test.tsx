@@ -107,11 +107,11 @@ describe('自动更新', () => {
     expect(disabled()).toBe(false);
   });
 
-  it('源码运行锁住自动下载，检查频率那一行不带说明，失败原因留在分区里且不报成功', async () => {
+  it('源码运行隐藏自动下载，检查频率那一行不带说明，失败原因留在分区里且不报成功', async () => {
     vi.stubGlobal('fetch', fetchMock(400, { detail: '设置正在保存' }));
     const receipt = vi.fn();
     const host = await mount(<AutomaticUpdates initial={{ ...automatic, mode: 'check', download_available: false }} receipt={receipt} />);
-    expect(switches(host)[1]!.disabled).toBe(true);
+    expect(switches(host)).toHaveLength(1);
     const interval = [...host.querySelectorAll('p')].find((p) => p.textContent === '检查频率');
     expect(interval?.nextElementSibling).toBeNull();
     await submit(host.querySelector('form'));
@@ -316,12 +316,15 @@ describe('检查更新', () => {
     const host = await mount(<ReleaseUpdates initial={{ ...docker, state: 'available', latest_version: '1.0.0', message: '有新镜像可拉取。' }} />);
     const updates = section(host, '检查更新')!;
     expect(updates.textContent).toContain('Docker 镜像');
-    const list = updates.querySelector('ol[aria-label="在宿主机上更新"]');
+    const list = updates.querySelector('ol');
+    const details = list?.closest('details');
+    expect(details?.open).toBe(false);
+    await click(details?.querySelector('summary'));
     expect([...list!.querySelectorAll('code')].map((code) => code.textContent)).toEqual(['docker compose pull', 'docker compose up -d']);
     expect(buttonNamed('下载并安装', updates)).toBeNull();
     expect([...updates.querySelectorAll('a')].some((a) => a.textContent === '下载新版本')).toBe(false);
     const current = await mount(<ReleaseUpdates initial={{ ...docker, state: 'current', latest_version: '0.9.0', message: '已是最新测试版。' }} />);
-    expect(current.querySelector('ol[aria-label="在宿主机上更新"]')).toBeNull();
+    expect(current.querySelector('ol')).toBeNull();
   });
 
   it('已是最新就不再提示可用更新，也不给安装键', async () => {
