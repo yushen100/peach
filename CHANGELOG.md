@@ -58,12 +58,9 @@ Entries are written for users to scan: one sentence each, saying where something
 
 - **Library**: From catalog pages, create performers, studios, series, agencies, and tags and assign videos by search or folder (#549, #947). / **馆藏**：可从名册新建艺人、厂牌、系列、事务所和标签，并通过搜索或文件夹批量归类视频（#549、#947）。 <!-- release-highlight -->
 - **Library**: Edit names, aliases, descriptions, and artwork in one profile window, and switch catalog indexes to a sortable table (#947). / **馆藏**：从同一个资料窗口编辑名称、别名、简介和档案图片，索引页可切换至可排序的表格（#947）。
-
 - **Library**: Organize PikPak files by template and roll back the batch after verifying moves in CloudDrive (#928). / **馆藏**：可按模板整理 PikPak 文件，并在 CloudDrive 核对文件位置后回滚上一批（#928）。
-
 - **Interface**: Search official setup and troubleshooting guides from the AI Assistant and open the source pages (#926). / **界面**：AI 助手可查询官方安装与排障说明，并打开原文（#926）。
 - **Settings**: Connect OpenCode from AI settings and open its usage page there (#898). / **配置**：在 AI 配置中接入 OpenCode，并从服务卡打开用量页面（#898）。
-
 - **Settings**: Configure AI API keys on a headless host from a hidden terminal prompt (#917). / **配置**：无桌面主机可在终端隐藏输入 AI API 密钥（#917）。
 - **Settings**: Use one opt-in for feature statistics, library research, and public metadata contributions (#924). / **配置**：功能统计、馆藏研究与公开资料贡献共用一个可选遥测开关（#924）。
 - **Interface**: Show, hide, reorder, and reset top toolbar buttons in Appearance settings (#918). / **界面**：外观与导航可设置顶部工具栏按钮的显隐和顺序，并恢复默认（#918）。
@@ -71,76 +68,57 @@ Entries are written for users to scan: one sentence each, saying where something
 - **Following**: Hide a tag and block its works independently, with scope choices for Following and JAV New Releases (#918). / **关注**：可分别隐藏在线标签和屏蔽作品，屏蔽范围可选关注动态和 JAV 新作（#918）。
 - **Settings**: Choose whether to precompute Taste, Review, Junk Review and Following at startup (#912). / **配置**：可选择启动时是否在后台预先计算口味、复核、垃圾复核和关注页面（#912）。
 - **Updates**: Download smaller signed desktop updates when a patch matches your installed version (#911). / **更新**：有适用补丁时，桌面版会下载体积更小的签名增量更新（#911）。
-
 - **Settings**: Export recent server and child-process resource samples and media first-response timings in local diagnostics (#909). / **配置**：本机诊断可导出近期服务进程与子进程的资源记录，以及媒体首段响应耗时（#909）。
-
 - **Settings**: Record slow page loads, playback planning, startup and buffering in local diagnostics (#907). / **配置**：本机诊断记录页面加载、播放计划、起播和缓冲耗时（#907）。
 - **Interface**: Open updates, playback, recommendations, and issues in the notification center. Undo marking as read and set browser and desktop alerts (#905). / **界面**：顶栏通知中心可打开近期更新、继续观看、推荐和待处理事项，支持撤销已读并设置浏览器和桌面提醒（#905）。
 - **Settings**: Group related preferences, show save receipts, and flag invalid fields before submitting configuration (#905). / **配置**：设置按用途分组，保存后显示回执，配置提交前在对应字段提示错误（#905）。
 - **Settings**: Record startup diagnostics automatically and show the result in Diagnostics (#905). / **配置**：自动记录启动诊断，在诊断页查看最近一次启动结果（#905）。
-
 - **Interface**: Learn AI Assistant, folder mode, and JAV views in the tutorial, or finish the tutorial directly (#563). / **界面**：新手教程加入 AI 助手、文件夹模式和 JAV 视图导览，并支持直接结束整套教程（#563）。
-
 - **Settings**: Choose Peach curated or original source tags for JAV scraping, online browsing, and work details (#902). / **配置**：JAV 的抓取标签可切换「Peach 优选」和「来源原文」，适用于后续采集和在线浏览（#902）。
 
 ### Changed / 变更
 
 - **Interface**: Ask for Peach help and work with your library in one chat, attach files, and open sources at the relevant section (#942). / **界面**：AI 助手可在同一对话里解答使用问题、处理馆藏、接收附件，并打开来源的对应章节（#942）。
 - **Interface**: Give dialogs consistent titles, close controls, and scroll boundaries. Group feedback details and keep send actions visible (#932). / **界面**：统一弹窗标题、关闭按钮和滚动边缘。反馈表单按内容分组，发送操作固定在底部（#932）。
-
 - **Playback**: Use one picture-in-picture mode for the toolbar, context menu, and I key, with automatic fallback to the Peach window (#910). / **播放**：工具栏、右键和 I 键共用画中画模式，自动模式在浏览器画中画不可用时使用 Peach 站内小窗（#910）。
 - **Desktop**: Windows lightweight installs fetch optional recognition models when they are first needed (#914). / **桌面**：Windows 轻量安装在首次使用识别功能时下载所需模型（#914）。
-
 - **Desktop**: Reduce Windows installer and application size by dropping an unused OpenCV video plugin (#909). / **桌面**：移除未使用的 OpenCV 视频插件，缩小 Windows 安装包和解压后的应用体积（#909）。
 - **Library**: Compute viewing-history analysis when the Taste page is opened (#909). / **馆藏**：打开口味页时再计算观看历史分析，减少服务启动时的后台工作（#909）。
-
 - **Interface**: Switch JAV Discover between cards and list, use shared controls in Online Catalog, and open performer profiles directly from the new releases row (#891). / **界面**：JAV 发现支持卡片和列表，在线目录复用列表控件，新作横排的署名可直接打开艺人资料页（#891）。
 
 ### Fixed / 修复
 
 - **Library**: Show cropped covers, performer portraits, and studio marks when editing a work, with direct access to cover cropping (#947). / **馆藏**：编辑作品时显示裁切封面、艺人头像和厂牌标识，并可直接调整封面裁切（#947）。
-
 - **Library**: Open the File Browser action menu with a right-click or long press and drag to select several rows (#946). / **馆藏**：浏览文件支持右键或长按调出操作菜单，也可拖动框选多行（#946）。
 - **Interface**: Keep drag selection responsive in the library grid and shared lists (#946). / **界面**：改善馆藏网格和共用列表的框选拖动响应（#946）。
 - **Following**: Load the Following feed and additional pages faster, including large image collections (#946). / **关注**：加快关注动态首屏与翻页加载，包括含大量图片的帖子（#946）。
-
 - **Library**: File Browser can move, rename, trash and restore files on mapped CloudDrive2 115 mounts (#939). / **馆藏**：浏览文件可在已关联 CloudDrive2 的 115 挂载上移动、重命名、移入回收站和还原（#939）。
 - **Interface**: Use regular text for update banner actions and align headings, counts, and secondary labels with the app's type scale (#945). / **界面**：更新横幅按钮使用常规字重，标题、计数和辅助文字统一采用应用字阶（#945）。
-
 - **Desktop**: Prevent the Windows tray from crashing during exit if the service becomes ready at the same time (#938). / **桌面**：修复 Windows 托盘退出时恰逢服务就绪而崩溃的问题（#938）。
-
 - **Library**: The Trash shows files from all storage sources by default, including other mounted drives (#933). / **馆藏**：回收站默认显示所有来源的条目，包括其他已挂载网盘（#933）。
-
 - **Interface**: Remove the extra lines along the outside of the settings sidebar (#932). / **界面**：修复设置弹窗左栏外沿的重复描边（#932）。
-
 - **Interface**: Improve small control hit areas and restore the sidebar navigation's glass highlight (#926). / **界面**：扩大部分小控件的点击范围，并恢复侧栏导航的玻璃高亮（#926）。
-
 - **Library**: Restore qBittorrent login on newer versions and read Windows download paths reported by the client (#894). / **馆藏**：修复新版 qBittorrent 的登录兼容性，并支持客户端上报的 Windows 下载路径（#894）。
 - **Library**: Show, sort, and filter import times consistently on hosts outside UTC, including older records (#916). / **馆藏**：非 UTC 主机的入库时间显示、排序和筛选使用同一时刻，兼容旧记录（#916）。
 - **Sourcing**: Keep corroborated covers when the official catalog is unfinished and clear their obsolete retries (#144). / **采集**：官方目录尚未完成时保留已有多方印证的封面，撤下对应的旧重试项（#144）。
-
 - **Interface**: Keep text and counts legible over translucent navigation, filter, and cover controls (#918). / **界面**：提高侧栏、筛选栏和封面浮层上文字与计数的对比度，选中底色保留原背景色（#918）。
 - **Interface**: Keep the feedback title and close button visible while the form scrolls (#918). / **界面**：滚动反馈表单时，标题和关闭按钮固定在顶部（#918）。
 - **Interface**: Keep filter controls in place while tags and counts load (#918). / **界面**：标签和计数加载时，筛选控件留在原位（#918）。
 - **Playback**: Keep the top of the video clear on scroll and keep preview repair controls clear of the duration (#918). / **播放**：详情滚动时移除视频上沿的白色渐变，补全预览按钮为时长留出空间（#918）。
 - **Library**: Hide items from removed media roots on Home while keeping their records and viewing history (#909). / **馆藏**：从首页隐藏已移除媒体目录中的条目，保留原记录和观看历史（#909）。
 - **Playback**: Reuse file status when planning playback and reuse the plan when opening segmented streams (#873, #907). / **播放**：制定起播计划时复用片源文件状态，打开分片播放时复用起播计划（#873、#907）。
-
 - **Playback**: Repair missing MP4 timestamp tables when only a few frames cannot be decoded (#176). / **播放**：MP4 只有极少数帧无法解码时仍可修复缺失的时间戳表（#176）。 <!-- release-highlight -->
 - **Interface**: Align the JAV New Releases avatar rows with Home and move the card and list switch to the lower filter row (#891). / **界面**：JAV 新作的艺人与厂牌横排和首页对齐，卡片与列表切换移回筛选栏下排（#891）。
 - **Library**: Remove recovered scan problems from current notices and retry lists while keeping the original task history (#907). / **馆藏**：已恢复的扫描问题自动从现行提醒和重试清单撤下，保留原任务记录（#907）。
 - **Settings**: Clear an automatic download error after the same update is ready (#907). / **配置**：同一版本更新下载就绪后，撤下此前的自动下载错误（#907）。
 - **Sourcing**: Retry the source that failed while keeping results from other sources (#905). / **采集**：单独重试失败的来源，保留其他来源已返回的结果（#905）。
-
 - **Playback**: Swipe farther to skip more 15-second steps. A full swipe spans about 4% of the video, at least 150 seconds. Hold anywhere to temporarily speed up (#684). / **播放**：横滑越远，跳过的 15 秒档数越多。整屏横滑约跨越片长的 4%，至少两分半。长按画面任意位置临时倍速（#684）。
 - **Sourcing**: Use consistent JAV tags across languages and separate bridal roles, wedding dresses, and studio affiliations (#902). / **采集**：统一 JAV 日英来源的同类标签，区分新娘角色、婚纱服装和厂牌归属（#902）。
 - **Interface**: Show reviewed names in the JAV online catalog and make filter searches easier to see in light mode (#902). / **界面**：JAV 在线目录显示已复核的艺名，亮色下的筛选查找框更清晰（#902）。
 - **Interface**: Align empty file-browser results with the header, match the fullscreen and close buttons, and show one retry notice for a directory read error (#376). / **界面**：浏览文件的空状态与表头对齐，全屏和关闭使用同款按钮，目录读取失败时只显示一条重试提示（#376）。
 - **Interface**: Render the feedback button's translucent layers separately and use the BoardUI close button in feedback and similar dialogs (#882). / **界面**：右下角反馈按钮的半透明文字、图标和底色独立绘制，反馈等同类弹窗统一使用 BoardUI 关闭按钮（#882）。
 - **Library**: Group batch results by work with covers and credits, start AI tasks by button, and place Edit right before Delete in work details (#903). / **馆藏**：批量资源按作品展示封面与出演资料，作品 AI 在选好任务后由按钮启动，详情工具把编辑放在删除前（#903）。
-
 - **Desktop**: Open Peach from the Windows tray in your default browser (#896). / **桌面**：点击 Windows 托盘时，在系统默认浏览器中打开 Peach（#896）。 <!-- release-highlight -->
-
 - **Settings**: Configure AI on the Peach host without an access password. The AI settings page stays visible and read-only when access is restricted (#393). / **配置**：Peach 主机无需访问密码即可配置 AI，受限时仍可浏览只读的 AI 接入页面（#393）。
 - **Settings**: Connect ChatGPT plans from the Peach host’s local network address and see why AI authorization or settings reads fail (#393). / **配置**：支持在 Peach 主机通过局域网地址连接 ChatGPT 订阅，并显示授权和 AI 配置读取失败的原因（#393）。 <!-- release-highlight -->
 - **Interface**: Show failure reasons and provide an in-place retry or a link to the relevant settings or task records (#886). / **界面**：任务、下载、目录、JAV 和设置等操作失败时保留原因，并提供原位重试、对应设置或任务记录入口（#886）。
@@ -230,7 +208,6 @@ Entries are written for users to scan: one sentence each, saying where something
 ### Fixed / 修复
 
 - **Sourcing**: Retry malformed Vixen responses without waiting for the missing-scene cache to expire (#816). / **采集**：Vixen 接口坏响应不再缓存为没有作品，升级后可重新采集受影响影片（#816）。
-
 - **Library**: Save covers when an optional crop model cannot load, including in Windows folders with non-ASCII names (#820). / **馆藏**：Windows 的非 ASCII 目录可加载封面取景模型，模型不可用时仍保存封面（#820）。
 - **Library**: Resume or cancel a paused scan after restarting Peach, with the original selection and progress preserved (#815). / **馆藏**：重启后可继续或取消已暂停的扫描，继续时保留原来的范围和进度（#815）。
 - **Library**: Reuse the Windows directory reader during a scan and show timings for each scan stage (#817). / **馆藏**：Windows 扫描时复用目录读取进程，扫描详情显示各阶段耗时（#817）。
@@ -248,7 +225,6 @@ Entries are written for users to scan: one sentence each, saying where something
 - **Ledger**: Start Docker ledger upgrades without loading media playback modules into the migration process (#805). / **账本**：Docker 的账本升级不再因提前加载媒体播放模块而中断（#805）。
 - **Ledger**: Detect SQLite damage in use, halt writes, and keep backup restore available if the task table is damaged (#806). / **账本**：发现 SQLite 损坏后停止写入，任务表损坏时仍可从备份恢复（#806）。
 - **Desktop**: Run the bundled Windows OCR helper with its own PowerShell process policy (#807). / **桌面**：随包的 Windows OCR 助手使用独立的 PowerShell 进程执行策略（#807）。
-
 - **Settings**: Retry explicitly rate-limited diagnostic counts and show their delivery separately from error events (#802). / **配置**：明确被限流的故障计数会退避后补传，计数与错误事件分别记录回执（#802）。
 - **Ledger**: Follow-up workers keep claiming tasks after temporary database lock contention (#802). / **账本**：数据库写锁释放后，后继任务继续领取待执行项目（#802）。
 - **Sourcing**: Preview generation can finish when a frame cannot be checked for QR codes (#794). / **采集**：个别画面无法识别二维码时，仍可完成预览生成（#794）。
@@ -342,13 +318,10 @@ Entries are written for users to scan: one sentence each, saying where something
 - **Review**: Software dependency files and ordinary course folders containing “App” stay out of promotional junk candidates (#719). / **复核**：软件依赖文件和名称含普通 App 字样的课程目录不再误判为推广垃圾（#719）。
 - **Library**: Junk review preserves release artwork and FC2 bonus clips alongside the main movie (#752). / **馆藏**：垃圾复核保留作品封面、九宫格和与正片并存的 FC2 特典（#752）。
 - **Interface**: Filter text actions use standard buttons. Single-file trash uses a click, bulk trash confirms with a hold, and number labels remain editable (#752). / **界面**：筛选文字动作统一标准按钮，单文件单击回收，整批确认长按执行，带数字的按钮文案可编辑（#752）。
-
 - **Library**: Starting playback reuses catalog, folder and junk caches while watched counts stay current; repairs follow configured roots (#718). / **馆藏**：起播复用编目、目录和垃圾缓存，观看统计及时更新，补修只处理当前配置的媒体根（#718）。
 - **Settings**: When the data folder can't be written to, diagnostics no longer resend the same error every time it happens (#331). / **配置**：数据目录写不进去时，错误诊断不再在每次发生时重复上传同一个错误（#331）。
-
 - **Interface**: Table filters gray out offline libraries and show standard loading feedback at the bottom while fetching options (#751). / **界面**：表格筛选中的离线媒体库置灰，下拉读取与续页时在列表底部显示标准加载态（#751）。
 - **Interface**: Multi-select action bars stay above the sidebar and page content (#690). / **界面**：多选操作浮条置于侧栏和页面内容上方（#690）。
-
 - **Sourcing**: Retrying download organization keeps completed previews and metadata and reports the current attempt's result (#730). / **采集**：重试下载后的整理会保留已完成的预览和资料，并按本次处理结果结算（#730）。
 - **Library**: Upgrading fixes profile links containing `&amp;` and shows archive, blog and catalog link names in the interface language (#715). / **馆藏**：升级会修正地址含 `&amp;` 的资料页链接，官网存档、博客、作品页等链接名随界面语言显示（#715）。
 - **Updates**: Upgrading fixes FC2 sellers saved as labels, garbled FC2 titles, labels and series saved under aliases, and retired and old NFO tags (#715). / **更新**：升级会修正记成厂牌的 FC2 卖家、乱码 FC2 标题、写成别名的厂牌和系列，以及退役标签与旧 NFO 标签（#715）。
@@ -357,7 +330,6 @@ Entries are written for users to scan: one sentence each, saying where something
 - **Updates**: Peach backs up the ledger before fixing confirmed duplicates in file records or r18.dev profiles created from English names (#715). / **更新**：确认后修正重复文件记录和 r18.dev 英文名建成的重复实体，执行这些修复前会备份账本（#715）。
 - **Interface**: The guided tour lines up with its tabs, keeps its buttons on the left and fits each tab's content; subscription stat figures sit on one line (#729). / **界面**：新手教程的引导区与页签对齐、按钮统一靠左，窗口高度随页签内容伸缩；关注管理顶部读数的数字对齐在同一条线上（#729）。
 - **Following**: Older rule34video characters and rule34.xxx tag types, upload times and video lengths are filled in the background after upgrade (#723). / **关注**：旧版漏记的 rule34video 角色与 rule34.xxx 标签分类、上传时间和视频时长，升级后在后台自动补齐（#723）。
-
 - **Settings**: Cloud download works with a CloudDrive2 token limited to a folder instead of saying the folder or offline capability is missing (#211). / **配置**：CloudDrive2 令牌限定了根目录时云下载照常可用，不再报找不到文件夹或云下载能力未取得（#211）。
 - **Library**: NFO files, posters and screenshot thumbnails that older versions listed as works leave the collection on upgrade; the files stay on disk (#715). / **馆藏**：旧版当成作品登记的 NFO、海报和截图缩略图升级后移出馆藏，盘上文件不动（#715）。
 - **Library**: Avatars installed while the face model was unavailable get face framing after upgrade, using only local images (#715). / **馆藏**：人脸模型不可用时装上的头像，升级后补上按脸取景，只读本机图片（#715）。

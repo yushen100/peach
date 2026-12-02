@@ -196,6 +196,12 @@ class TidyTests(unittest.TestCase):
         self.assertEqual(changelog.tidy_unreleased(DOCUMENT), DOCUMENT)
         self.assertEqual(changelog.tidy_unreleased(BARE), BARE)
 
+    def test_blank_lines_between_entries_are_dropped(self):
+        """列表里夹一行空行，Markdown 就把整组渲染成段落间距；并集合并会把各分支的空行一起拼进来。"""
+        loose = DOCUMENT.replace(f"- {FIXED}\n", f"- {FIXED}\n\n- {FIXED.replace('Busy', 'Idle')}\n")
+        tidied = changelog.tidy_unreleased(loose)
+        self.assertIn(f"- {FIXED}\n- {FIXED.replace('Busy', 'Idle')}\n\n## [0.27.1]", tidied)
+
     def test_a_missing_blank_line_is_restored_without_reordering_distinct_groups(self):
         seam = DOCUMENT.replace(f"- {ADDED}\n\n### Fixed", f"- {ADDED}\n### Fixed")
         self.assertEqual(changelog.tidy_unreleased(seam), DOCUMENT)
