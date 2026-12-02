@@ -224,7 +224,8 @@
         "issue": "Open GitHub issue",
         "discussion": "Open GitHub discussion"
       },
-      "openSource": "Open source page"
+      "openSource": "Open source page",
+      "backToParagraph": "Back to paragraph"
     },
     "attachment": {
       "add": "Add attachment",
@@ -518,6 +519,7 @@
     "resizeHelp": "Use the arrow keys to move the bottom-right corner and resize the crop frame."
   },
   "coverCrop": {
+    "preview": "Poster preview",
     "buttonTip": "Crop cover to the front panel",
     "cropFor": "Crop cover for {{code}}",
     "frameLabel": "Front panel frame for {{code}}",
@@ -1507,6 +1509,7 @@
     "unreadable": "Couldn't read subtitle timing: {{name}}"
   },
   "subtitleStyle": {
+    "sample": "Hello! 你好！",
     "backgroundColor": "Background color",
     "backgroundOpacity": "Background opacity",
     "black": "Black",
@@ -1690,6 +1693,7 @@
     "expandFull": "Show full title"
   },
   "videoWall": {
+    "detailsSidebar": "Show details beside the wall",
     "collapseVideo": "Collapse video",
     "exit": "Exit video wall",
     "expandItem": "Expand {{title}}",

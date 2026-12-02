@@ -320,6 +320,26 @@ describe('播放墙的浏览与详情', () => {
       assert.equal(await pager.locator('span').textContent(), '2 / 3');
     } finally { await opened.close() }
   });
+  it('侧栏打开时可从海报墙选择另一部作品，窄屏回到聚焦详情', async () => {
+    const opened = await openItemPage(browser, '/wall?q=作品&wallLayout=side', VIEWPORTS[0]!, { ready:'[data-wall-tile]', catalogIds:[18,21,41] });
+    const { page } = opened;
+    try {
+      await page.locator('[data-wall-id="21"]').press('Enter');
+      await page.locator('[data-wall-side] [data-wall-active-id="21"]').waitFor();
+      await page.locator('[data-wall-side] [data-wall-jacket]').waitFor({ state:'visible' });
+      await page.locator('[data-wall-id="18"]').press('Enter');
+      await page.locator('[data-wall-side] [data-wall-active-id="18"]').waitFor();
+      const discFits = await page.locator('[data-wall-scene]').evaluate(scene => {
+        const disc = scene.querySelector('[data-wall-disc]')!.getBoundingClientRect();
+        const jacket = scene.querySelector('[data-wall-jacket]')!.getBoundingClientRect();
+        return disc.width > 0 && disc.width <= Math.min(jacket.width, jacket.height);
+      });
+      assert.equal(discFits, true);
+      await page.setViewportSize({ width:390, height:844 });
+      await page.locator('[data-focused] [aria-modal="true"][data-wall-active-id="18"]').waitFor();
+      assert.equal(await page.locator('[data-wall-layout]').count(), 0);
+    } finally { await opened.close() }
+  });
   it('切换墙内另一作品时播放器挂到选中磁贴内', async () => {
     const opened = await openItemPage(browser, '/wall?q=作品', VIEWPORTS[0]!, { ready:'[data-wall-tile]', catalogIds:[18,41] });
     const { page } = opened;

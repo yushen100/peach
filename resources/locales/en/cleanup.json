@@ -86,6 +86,7 @@
     "selectedTrashBody": "Move the {{count, number}} selected files ({{size}}) to Trash and keep the other {{remaining, number}} files."
   },
   "junk": {
+    "noMatches": "No files match these conditions",
     "backToUndecided": "Back to undecided",
     "categories": "Junk file categories",
     "countFigure_one": "{{count, number}} item",

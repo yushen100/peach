@@ -11,7 +11,7 @@ import {
 } from '../../src/react/junk-queue/junk-queue';
 import { queryClient } from '../../src/react/query';
 import { setCatalogView } from '../../src/react/catalog-grid/catalog-view';
-import { click, fetchMock, mount, pending, settle } from './render';
+import { click, fetchMock, mount, pending, settle, type } from './render';
 
 afterEach(() => { queryClient.clear() });
 notifyManager.setScheduler((notify) => notify());
@@ -330,6 +330,26 @@ describe('一屏卡片', () => {
   });
 });
 
+
+it.each(['cards', 'list'])('%s 搜索零结果后可以清除搜索并回到原分类', async view => {
+  setCatalogView(view);
+  const page = props({ kind: 'video' });
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => ({ ok:true, status:200,
+    json:async () => answer(url.includes('column_filters=') ? [] : [junk(1)]),
+  })));
+  const { host } = await open(page);
+  const input = page.countRow!.querySelector<HTMLInputElement>('input[type="search"]')!;
+  await type(input, '没有匹配');
+  await act(async () => { input.dispatchEvent(new KeyboardEvent('keydown', { key:'Enter', bubbles:true })) });
+  await settle();
+  expect(host.querySelector('[data-empty-state] h3')?.textContent).toBe('没有符合条件的文件');
+  await click(host.querySelector('[data-empty-state] button'));
+  await settle();
+  expect(input.value).toBe('');
+  expect(host.querySelector('[data-id="1"]')).toBeTruthy();
+  expect(page.actions.navigate).not.toHaveBeenCalled();
+  await act(async () => setCatalogView('cards'));
+});
 
 it('同名同大小的候选折叠成一组，未分组的文件各自保留', () => {
   const items = [junk(1, { copy_group: 'same' }), junk(2, { copy_group: 'same' }), junk(3)];

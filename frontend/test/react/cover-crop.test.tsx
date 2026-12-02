@@ -89,9 +89,14 @@ it('键盘可分别移动取景框和缩小右下角，播报的尺寸与提交�
   };
   const announcement = () => frame.parentElement?.querySelector('[role="status"]')?.textContent;
 
+  const preview = document.querySelector<HTMLImageElement>('[data-crop-preview] img')!;
+  const previewLeft = () => preview.style.getPropertyValue('--crop-left');
+  const initialLeft = previewLeft();
   expect(handle.tabIndex).toBe(0);
   await press(frame, 'ArrowLeft');
   expect(announcement()).toBe('宽 380、高 540 像素，距原图左侧 412、上方 0 像素。');
+  expect(previewLeft()).not.toBe(initialLeft);
+  expect(Number.parseFloat(previewLeft())).toBeCloseTo(-412 / 380 * 100);
   await press(handle, 'ArrowUp');
   expect(announcement()).toBe('宽 373、高 530 像素，距原图左侧 412、上方 0 像素。');
   await click(buttonNamed('用这一块'));

@@ -294,6 +294,15 @@ for (const chapter of SETTING_CHAPTERS) for (const item of chapter.steps) {
 }
 export const GUIDE_CHAPTERS = [...INTERFACE_CHAPTERS, ...SETTING_CHAPTERS];
 
+export const GUIDE_PROBLEMS = [
+  { key: 'missingFiles', chapterId: 'maintenance', stepId: 'scan' },
+  { key: 'subtitleTiming', chapterId: 'find-play', stepId: 'subtitles' },
+  { key: 'followUpdates', chapterId: 'follow', stepId: 'sources' },
+].map(({ key, chapterId, stepId }) => {
+  const chapter = INTERFACE_CHAPTERS.find(item => item.id === chapterId)!;
+  return { key, chapter, position: chapter.steps.findIndex(step => step.id === stepId) };
+});
+
 export interface GuideTopic { id: string; kind: GuideChapter['kind']; title: string; summary: string; chapters: string[] }
 /** 目录按使用意图组织；小章节可单独阅读，设置步骤对应实际设置分区。 */
 export const GUIDE_TOPICS: GuideTopic[] = [

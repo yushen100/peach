@@ -44,7 +44,7 @@ export function QueueFilterChips({ table, filters, onChange, valueLabel }: {
 }
 
 export function QueueTable<T extends { id: number; library_id?: unknown }>({
-  table, label, items, cells, selected, selecting, sort, rowLabel, onPick, onPickAll, onRectangle, filters, filterColumns = {}, busy = false, contextOperations,
+  table, label, items, cells, selected, selecting, sort, rowLabel, onPick, onPickAll, onRectangle, filters, filterColumns = {}, busy = false, contextOperations, empty,
 }: {
   table: QueueTablePage;
   /** 每一列的单元格，键是 `QUEUE_COLUMNS` 里那一列的 id。 */
@@ -56,6 +56,7 @@ export function QueueTable<T extends { id: number; library_id?: unknown }>({
   filters?: RemoteTableFilters;
   filterColumns?: Record<string, TableFilter<T>>;
   busy?: boolean;
+  empty?: ReactNode;
   contextOperations?(item: T): WorkContextOperation[];
 }) {
   const libraryOptions = useLibraryFilterOptions();
@@ -117,7 +118,7 @@ export function QueueTable<T extends { id: number; library_id?: unknown }>({
             ))}
             <TableColumn id="remaining-space" aria-label={t('catalog:catalogList.rowSpacer')} data-table-space="" width={preferences.spaceWidth} minWidth={0} />
           </TableHeader>
-          <TableBody renderEmptyState={() => busy ? null : t('shell:dataTable.empty')}>
+          <TableBody renderEmptyState={() => busy ? null : empty ?? t('shell:dataTable.empty')}>
             {(busy ? [] : filtered.items).map((item) => (
               <TableRow key={item.id} id={String(item.id)} data-id={item.id} data-catalog-row="" data-library={library(item)}
                 data-board-selected={selected.has(item.id) || undefined} data-work-context-row={contextOperations ? item.id : undefined}

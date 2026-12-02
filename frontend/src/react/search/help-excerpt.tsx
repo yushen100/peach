@@ -1,6 +1,6 @@
 import Markdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { cx } from '@/utils/cx';
 import { CodeBlock } from '../components/code-block';
 
@@ -31,9 +31,17 @@ const components: Components = {
 
 const disallowedElements = ['img'];
 
-export function HelpExcerpt({ excerpt, source }: { excerpt: string; source?: string }) {
+export function HelpExcerpt({ excerpt, source, paragraphEnd }: {
+  excerpt: string; source?: string; paragraphEnd?: ((paragraph: string) => ReactNode) | undefined;
+}) {
+  const markdownComponents = useMemo<Components>(() => paragraphEnd ? {
+    ...components,
+    p: ({ node, children }) => <p>{children}{node?.position && paragraphEnd(
+      excerpt.slice(node.position.start.offset, node.position.end.offset),
+    )}</p>,
+  } : components, [excerpt, paragraphEnd]);
   return <div data-ai-help-markdown="" className="flex min-w-0 flex-col gap-2 text-body-regular wrap-anywhere">
-    <Markdown remarkPlugins={[remarkGfm]} skipHtml disallowedElements={disallowedElements} components={components} urlTransform={link => {
+    <Markdown remarkPlugins={[remarkGfm]} skipHtml disallowedElements={disallowedElements} components={markdownComponents} urlTransform={link => {
       if (!source) return undefined;
       try {
         const url = new URL(link, source);

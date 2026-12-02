@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { emptyProgress, guideChapterComplete, guideResumePosition, listenGuide, openGuide, readGuideProgress, recordGuideStep, saveGuideProgress } from '../src/onboarding/guide-state';
 import { createGuideSession, findGuideTarget, resolveGuideTarget } from '../src/onboarding/guide-driver';
-import { contextualChapter, GUIDE_CHAPTERS, GUIDE_TOPICS } from '../src/onboarding/guide-catalog';
+import { contextualChapter, GUIDE_CHAPTERS, GUIDE_PROBLEMS, GUIDE_TOPICS } from '../src/onboarding/guide-catalog';
 import { guideEntry } from '../src/onboarding/guide-entry';
 import { isPlayerGuidePreview } from '../src/player/guide-preview';
 
@@ -23,6 +23,11 @@ afterEach(() => {
 });
 
 describe('章节进度', () => {
+  it('按问题进入扫描、字幕或关注来源的步骤', () => {
+    expect(GUIDE_PROBLEMS.map(({ chapter, position }) => [chapter.id, chapter.steps[position]?.id])).toEqual([
+      ['maintenance', 'scan'], ['find-play', 'subtitles'], ['follow', 'sources'],
+    ]);
+  });
   it('到达末尾不代表完成，缺失步骤从未读位置继续，全部已读才可重看', () => {
     const chapter = GUIDE_CHAPTERS.find(item => item.id === 'basics')!;
     let progress = emptyProgress();

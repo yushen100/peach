@@ -8,7 +8,7 @@
  * 默认框满高贴右缘、按正封宽高比取宽：封套是「背面 | 书脊 | 正面」，人要改的多半
  * 只是折痕落在哪一列。比例可以解锁，因为版式不规整的封套确实存在。
  */
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { useMutation } from '@tanstack/react-query';
 
 import { Button } from '@/components/base/buttons/button';
@@ -16,7 +16,7 @@ import { Switch } from '@/components/base/switch/switch';
 
 import { errorMessage } from '../../api';
 import {
-  clampBox, defaultPanelBox, isUsableSize, type CropBox, type CropSize,
+  clampBox, defaultPanelBox, isUsableSize, windowStyle, type CropBox, type CropSize,
 } from '../../crop-geometry';
 import { PANEL_ASPECT } from '../../jav-artwork';
 import type { CoverCropProps } from '../bundle';
@@ -82,15 +82,30 @@ function CropBody({ code, coverUrl, box: saved, onSaved, close }: CoverCropProps
   }
 
   const busy = submit.isPending;
+  const previewRatio = box ? (box.x1 - box.x0) / (box.y1 - box.y0) : PANEL_ASPECT;
+  const preview = size && box ? windowStyle(box, size) : null;
   return (
     <>
       <ModalHeader title={t('catalog:coverCrop.title')} description={<>{code}{t('catalog:coverCrop.hint')}</>} onClose={close} />
       <div ref={frame} data-modal-body="footer" data-modal-content="" className="flex flex-1 flex-col items-center gap-4 overflow-y-auto">
         {submit.error ? <Note tone="error">{errorMessage(submit.error)}</Note> : null}
-        <CropFrame src={coverUrl} aspect={locked ? PANEL_ASPECT : null} box={box} size={size}
-          label={t('catalog:coverCrop.frameLabel', { code })}
-          onSize={(next) => { if (isUsableSize(next)) ready(next) }}
-          onBox={setBox} />
+        <div className="flex w-full min-w-0 flex-col items-center justify-center gap-4 sm:flex-row">
+          <div className="flex min-w-0 justify-center">
+            <CropFrame src={coverUrl} aspect={locked ? PANEL_ASPECT : null} box={box} size={size}
+              label={t('catalog:coverCrop.frameLabel', { code })}
+              onSize={(next) => { if (isUsableSize(next)) ready(next) }}
+              onBox={setBox} />
+          </div>
+          {preview ? <figure className="flex shrink-0 items-center gap-2 sm:flex-col">
+            <div data-crop-preview="" className="relative aspect-(--crop-ratio) w-(--crop-preview-width) overflow-hidden rounded-sm bg-background-secondary-default"
+              style={{ '--crop-ratio': previewRatio,
+                '--crop-preview-width': `min(clamp(56px, 12vw, 132px), calc(clamp(72px, 18vw, 192px) * ${previewRatio}))` } as CSSProperties}>
+              <img alt="" src={coverUrl} draggable={false} className="absolute max-w-none left-(--crop-left) top-(--crop-top) w-(--crop-width) h-(--crop-height)"
+                style={{ '--crop-left': preview.left, '--crop-top': preview.top, '--crop-width': preview.width, '--crop-height': preview.height } as CSSProperties} />
+            </div>
+            <figcaption className="text-caption-1-regular text-text-secondary" data-copy-key="catalog.coverCrop.preview">{t('catalog:coverCrop.preview')}</figcaption>
+          </figure> : null}
+        </div>
       </div>
       <footer data-modal-footer="spread">
         <Switch isSelected={locked} onChange={(next) => {

@@ -9,7 +9,8 @@ import unittest
 from contextlib import nullcontext
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import Mock, patch
+from urllib.parse import quote
 
 import httpx
 from fastapi import FastAPI
@@ -117,6 +118,35 @@ class AILibraryTests(unittest.TestCase):
                                            on_usage=None, prompt_language="en"),
                         {"answer": "", "sources": []},
                     )
+
+    def test_help_citations_match_a_unique_paragraph_and_a_returned_source_excerpt(self):
+        paragraph = "Keep the data volume."
+        repeated = "Check your settings."
+        answer = "\n\n".join([paragraph, repeated, repeated])
+        evidence = {"paragraph": paragraph, "source": 2, "quote": "persistent volume"}
+        sources = [{"excerpt": "Mount the media directory."}, {"excerpt": "Use a persistent volume for data."}]
+        citations = [evidence, evidence, {**evidence, "source": 0}, {**evidence, "source": 3},
+                     {**evidence, "quote": "Back up your files."}, {**evidence, "paragraph": repeated},
+                     {**evidence, "paragraph": "A different answer."}]
+        infer = Mock(return_value=InferenceResult("fixture", {"answer": answer, "citations": citations}))
+        result = web_ai_help._summarize_reply(infer, None, {"question": "Where is my data?"},
+                                             {"sources": sources}, {})
+        self.assertEqual(result["answer"], answer)
+        self.assertEqual(result["citations"], [{"paragraph": paragraph, "source": 2}])
+
+    def test_bundled_help_links_its_paragraph_to_the_same_returned_manual(self):
+        guide = help_guide.find_guide("", "install", "en")[0]
+        page, fragment = guide["url"].split("#")
+        url = f"{page}#{quote(fragment)}"
+        for returned, expected in [(url, True), (url + "-other", False)]:
+            with self.subTest(url=returned), patch.object(help_repository, "sources", return_value=[
+                {"kind": "manual", "url": returned, "excerpt": "Versioned Docker instructions."}
+            ]):
+                result = web_ai_help.search(self.state, {"query": "Docker?", "topic": "install"},
+                                            allow_oauth=False, on_usage=None, prompt_language="en", public_topic_only=True)
+                self.assertEqual(result["answer"], guide["excerpt"])
+                self.assertEqual(result.get("citations", []),
+                                 [{"paragraph": guide["excerpt"], "source": 1}] if expected else [])
 
     def test_official_help_remains_available_for_known_topics_when_website_fails(self):
         with (
