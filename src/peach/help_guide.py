@@ -13,7 +13,24 @@ HELP_ROUTING = json.loads((PROJECT_ROOT / 'resources/help-routing.json').read_te
 DOCS = f"https://github.com/peach-mitao/peach/blob/v{quote(__version__, safe='')}/docs/"
 
 # Keep the excerpts in the server locale files aligned with these public manuals.
-GUIDES = HELP_ROUTING["manuals"]
+# English manuals sit at the default path under docs/; their Chinese sources sit under docs/zh-CN/.
+MANUALS = HELP_ROUTING["manuals"]
+GUIDES = MANUALS["zh-CN"]
+
+
+def manual_language(language: str) -> str:
+    return "zh-CN" if language.startswith("zh") else "en"
+
+
+def manual_location(location: str, language: str) -> str:
+    """A manual location relative to docs/ for the given interface language."""
+    if location.startswith("https://") or manual_language(language) == "en":
+        return location
+    return "zh-CN/" + location
+
+
+def manual(topic: str, language: str) -> str:
+    return manual_location(MANUALS[manual_language(language)][topic], language)
 
 
 def limit_excerpt(markdown: str, limit: int) -> str:
@@ -52,7 +69,7 @@ def find_guide(query: str, topic: object, language: str) -> list[dict[str, str]]
     matches = guide_topics(query, topic)
     result = []
     for key in matches:
-        path = GUIDES[key]
+        path = manual(key, language)
         url = path if path.startswith("https://") else DOCS + unquote(path)
         result.append({"url": url, "excerpt": guides[key]["excerpt"]})
     return result

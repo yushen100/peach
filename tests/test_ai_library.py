@@ -179,6 +179,27 @@ class AILibraryTests(unittest.TestCase):
             )
         self.assertEqual(result["sources"], [{"url": "https://peach.video/help/#access", "excerpt": "开启局域网访问。"}])
 
+    def test_every_help_manual_points_to_a_section_of_the_document_in_its_language(self):
+        """英文界面拿英文版的章节，中文界面拿 docs/zh-CN 下中文源的章节；锚点改名或文档拆分时这里先红。
+
+        用真正的章节提取 `_manual` 去读本地文档，取不到章节就和发布后在线读取一样落空。"""
+        repo = Path(__file__).resolve().parents[1]
+
+        def local(fetch, url, **_):
+            return (repo / url.split("/v0/", 1)[1]).read_text(encoding="utf-8")
+
+        with patch.object(help_repository, "_get", side_effect=local):
+            for language in ("zh-CN", "en"):
+                locations = [help_guide.manual(topic, language) for topic in help_guide.GUIDES]
+                locations += [help_guide.manual_location(location, language)
+                              for related in help_repository._RELATED_DOCS[language].values() for location in related]
+                for location in locations:
+                    if location.startswith("https://"):
+                        continue
+                    with self.subTest(language=language, location=location):
+                        self.assertEqual(location.startswith("zh-CN/"), language == "zh-CN")
+                        self.assertIsNotNone(help_repository._manual(None, help_repository.REPO, "v0", "docs/" + location))
+
     def test_help_keeps_the_relevant_bundled_guide_when_the_website_page_lacks_that_section(self):
         markdown = (
             "## https://peach.video/help/ (score: 0.9)\n\n"

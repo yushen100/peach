@@ -269,7 +269,8 @@ def _help_sources(state, search_query, primary_topic, prompt_language, *, public
     result = {"answer": "", "sources": []}
     attached = observation is not None
     bundled = find_guide("", primary_topic, prompt_language)
-    sources = help_repository.sources(state.settings.secrets_root, primary_topic) if primary_topic else []
+    sources = (help_repository.sources(state.settings.secrets_root, primary_topic, prompt_language)
+               if primary_topic else [])
     versioned = any(source.get("kind") in ("manual", "code") for source in sources)
     website_error = None
     if not versioned:
