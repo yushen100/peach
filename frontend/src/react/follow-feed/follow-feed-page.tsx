@@ -210,7 +210,7 @@ export function FollowFeedPage(props: FollowFeedProps) {
             aria-disabled={job.busy || undefined} onClick={() => { if (!job.busy) void job.start(false) }}>{t('follow:followCheck.checkUpdates')}</Button>} />
         {data.has_more || canBackfill ? (
           <div data-follow-pagination="">
-            {data.has_more ? (
+            {data.has_more && !listPending ? (
               <span data-follow-page-action="">
                 {data.groups.length < FOLLOW_AUTO_LOAD_LIMIT ? (
                   <LoadMore key={result.data?.pages.length} entity enabled={() => !job.busyRef.current}

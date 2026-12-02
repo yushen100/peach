@@ -609,7 +609,7 @@ function DirectoryBrowser({ initial, revision }: { initial: string; revision: nu
           <TableHeader>
             {shown.map(column => column.id === 'select' ? <TableColumn key={column.id} id={column.id} {...preferences.columnProps(column.id)}>
               <Checkbox data-table-selection="" slot={null} aria-label={t('shell:dataTable.selectAll', { label: entriesLabel })}
-                isSelected={allPage} isIndeterminate={pageHasSelected && !allPage} isDisabled={busy || !pageEntries.length}
+                isSelected={allPage} isIndeterminate={pageHasSelected && !allPage} isDisabled={!canSelectEntries}
                 onChange={on => applySelection(pageEntries, true, on)} />
             </TableColumn> : <TableColumn key={column.id} id={column.id} isRowHeader={column.id === 'name'} allowsSorting={!moveFrom}
               {...preferences.columnProps(column.id)}>
@@ -644,8 +644,12 @@ function DirectoryBrowser({ initial, revision }: { initial: string; revision: nu
             <TableColumn id="remaining-space" aria-label={t('catalog:catalogList.rowSpacer')} data-table-space="" width={preferences.spaceWidth} minWidth={0} />
           </TableHeader>
           <TableBody>
-            {data.directories.map(item => entry(item))}
-            {visibleFiles.map(item => entry(item, item))}
+            {query.isPlaceholderData ? Array.from({ length: 6 }, (_, i) =>
+              <TableRow key={i} id={`loading-${i}`} aria-hidden="true">
+                {shown.map(column => <TableCell key={column.id}><div className="skeleton-sheen h-4 rounded" /></TableCell>)}
+                <TableCell data-table-space="" />
+              </TableRow>) : data.directories.map(item => entry(item))}
+            {!query.isPlaceholderData && visibleFiles.map(item => entry(item, item))}
           </TableBody>
         </Table>
       </DataTableFrame> : null}

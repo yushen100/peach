@@ -241,7 +241,7 @@ export function CatalogListPage(props: CatalogGridProps & {
         </TableHeader>
         <TableBody renderEmptyState={() => result.isError ? t('catalog:catalogList.loadFailed') : t('catalog:catalogList.noMatches')}>
           {/* 等数据时在真实表格里画骨架行，格子内容与壳的首屏骨架同一份，接管时不换结构。 */}
-          {result.isPending ? Array.from({ length: 6 }, (_, index) => <TableRow key={`skeleton-${index}`} id={`skeleton-${index}`}
+          {result.isPending || result.isPlaceholderData ? Array.from({ length: 6 }, (_, index) => <TableRow key={`skeleton-${index}`} id={`skeleton-${index}`}
             data-list-skeleton-row="" aria-hidden="true">
             {table.getHeaderGroups()[0]!.headers.map(header => <TableCell key={header.id}>
               <span dangerouslySetInnerHTML={{ __html: catalogListSkeletonCellHtml(header.id) }} />

@@ -1,4 +1,5 @@
-import { useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { openWithCardCover } from '../jav-detail/card-cover-entry';
 import { hasSelectionModifier } from '../../selection';
 import { RiExternalLinkLine } from '@remixicon/react';
 import { Button, ButtonLink } from '@/components/base/buttons/button';
@@ -80,8 +81,10 @@ export function DiscoveryCard({ item, layout, javImage, readOnly, navigate, tag 
   const artwork = discoveryArtwork(item, layout, javImage);
   const href = item.asset_id ? `/assets/${item.asset_id}` : item.code ? `/works/${encodeURIComponent(item.code)}` : item.link;
   const external = !item.code && !!item.link;
+  const card = useRef<HTMLElement>(null);
   const open = () => {
     if (external) window.open(href, '_blank', 'noopener');
+    else if (item.code && !item.asset_id) openWithCardCover(card.current, item.code, () => navigate(href));
     else navigate(href);
   };
   const title = <><b>{item.code}</b> {item.title
@@ -96,7 +99,7 @@ export function DiscoveryCard({ item, layout, javImage, readOnly, navigate, tag 
       }
     },
   };
-  return <article data-media-card="" data-jav-card="" data-rectangle-key={item.code || undefined} data-selected={selected ? '' : undefined} onMouseDown={suppressShiftTextSelection}
+  return <article ref={card} data-media-card="" data-jav-card="" data-rectangle-key={item.code || undefined} data-selected={selected ? '' : undefined} onMouseDown={suppressShiftTextSelection}
     onContextMenu={menuContext ? event => context.onContextMenu(event, menuContext) : undefined}
     onKeyDown={menuContext ? event => context.onKeyDown(event, menuContext) : undefined}
     onClickCapture={event => {

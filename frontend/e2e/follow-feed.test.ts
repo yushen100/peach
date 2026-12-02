@@ -392,6 +392,45 @@ describe('关注页岛', () => {
     }
   });
 
+  it('排序菜单在悬停其它方向时仍标出当前方向', { timeout: 60_000 }, async () => {
+    const opened = await openFollowFeed(browser, '/follow', DESKTOP);
+    try {
+      const { page } = opened;
+      await page.locator('[data-follow-sort="new"]').click();
+      const menu = page.locator('[data-sort-direction-menu]');
+      const asc = menu.locator('[data-filter-option="asc"]');
+      const desc = menu.locator('[data-filter-option="desc"]');
+      await asc.hover();
+      const [first, second] = await Promise.all([asc.boundingBox(), desc.boundingBox()]);
+      assert.ok(first && second && second.y > first.y + first.height);
+      assert.equal(await desc.getAttribute('aria-pressed'), 'true');
+      assert.ok(await desc.locator('svg').isVisible());
+      assert.equal(await asc.locator('svg').count(), 0);
+    } finally {
+      await opened.close();
+    }
+  });
+
+  it('排序请求在途时列表显示骨架，完成后恢复卡片', { timeout: 60_000 }, async () => {
+    const opened = await openFollowFeed(browser, '/follow', DESKTOP);
+    try {
+      const { page, stub } = opened;
+      stub.hold = url => url.searchParams.get('sort') === 'hot';
+      const requested = page.waitForRequest(request => new URL(request.url()).searchParams.get('sort') === 'hot'
+        && new URL(request.url()).pathname === '/api/follow');
+      await page.locator('[data-follow-sort="hot"]').click();
+      await page.locator('[data-filter-option="desc"]').click();
+      await requested;
+      const list = page.locator('[data-follow-list-body] [data-content-current]');
+      assert.equal(await list.evaluate(node => (node as HTMLElement).inert), true);
+      assert.ok(await page.locator('[data-follow-list-body] [data-content-skeleton]').isVisible());
+      await stub.release();
+      await page.locator('[data-follow-list-body] [data-content-current]:not([inert]) [data-follow-item]').first().waitFor();
+    } finally {
+      await opened.close();
+    }
+  });
+
   it('换状态药丸时只有列表铺骨架，页头与两排原样留着', { timeout: 60_000 }, async () => {
     const opened = await openFollowFeed(browser, '/follow', DESKTOP);
     try {

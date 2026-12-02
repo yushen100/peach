@@ -20,6 +20,7 @@ import { detailPosterUrl, releaseHoverPreviews } from '@peach/card-art';
 import { fitSkeleton, revealTexts } from '@peach/legacy/ui';
 
 import { detailSkeletonBody } from '../../board-skeleton';
+import { revealCardCover, takeCardCover } from '../jav-detail/card-cover-entry';
 import { applyTheaterMode, closePlayerMenu, type PlayerResume } from '../../player';
 import { adoptToasts, overlayHost, topOverlay } from '../components/overlay-host';
 import { followItemKey, prefetchFollowDetail, type FollowDetailActions, type FollowDetailProps } from '../follow-detail/follow-detail';
@@ -48,6 +49,7 @@ interface View {
   /* 骨架 → 淡出（骨架抬成 `[data-stage-fade]` 一层，内容同时清晰起来）→ 内容。取得比显示门槛快时跳过
      中间那一段：从未露面的骨架不该再演一次退场。 */
   phase: Phase;
+  cover?: string;
 }
 
 let host: StageHost | null = null;
@@ -139,10 +141,10 @@ function StageDialog({ view: current }: { view: View }) {
      自己按条目给 `Detail` 换键，队列取数留在外层不重来。 */
   const body = content.kind === 'item'
     ? <ItemDetailPage {...content.props} />
-    : content.kind === 'jav' ? <JavDetailPage key={content.props.code} {...content.props} />
+    : content.kind === 'jav' ? <JavDetailPage key={content.props.code} {...content.props} cardCover={current.cover} />
     : <FollowDetailPage key={content.props.id} {...content.props} />;
   return (
-    <dialog ref={ref} id="stage" data-stage="" data-stage-kind={content.kind} aria-label={t('catalog:stagePlayer.detailsLabel')}
+    <dialog ref={ref} id="stage" data-stage="" data-stage-kind={content.kind} data-cover-entry={current.cover ? '' : undefined} aria-label={t('catalog:stagePlayer.detailsLabel')}
       onKeyDown={(event) => {
         /* 里层弹层（标签搜索框、右键菜单）先处理 Escape 并 `preventDefault`，这一下就不再关浮窗。 */
         if (event.key !== 'Escape' || event.defaultPrevented) return;
@@ -273,26 +275,30 @@ async function open(request: StageRequest, returnPosition?: StageReturnPosition 
   else player.prepareStageFor(request.kind, request.id ?? Number.NaN);
   const content = contentFor(request);
   view = { generation: mine, request, content, phase: 'skeleton' };
-  const waiting = content.kind === 'item' ? prefetchItemDetail(content.props, abort.signal)
+  // 查询错误留在缓存，由详情呈现原因与重试。旧图快照可能晚于请求返回。
+  const waiting = (content.kind === 'item' ? prefetchItemDetail(content.props, abort.signal)
     : content.kind === 'jav' ? prefetchJavDetail(content.props, abort.signal)
-    : prefetchFollowDetail(content.props, abort.signal);
-  if (mine !== generation || view?.request !== request) { await waiting.catch(() => {}); return }
+    : prefetchFollowDetail(content.props, abort.signal)).catch(() => {});
+  if (mine !== generation || view?.request !== request) { await waiting; return }
   const cached = cachedContent(content);
-  view = { ...view, phase: cached ? 'content' : 'skeleton' };
-  paint();
+  const card = request.kind === 'jav' ? takeCardCover(request.code) : undefined;
+  const origin = cached ? card : undefined;
+  view = { ...view, phase: cached ? 'content' : 'skeleton', cover: origin?.src };
+  const show = () => {
+    if (mine !== generation || abort.signal.aborted) return;
+    paint();
+    const dialog = stageDialog();
+    if (!dialog) return;
+    if (!cached) fitSkeleton(dialog);
+    document.body.setAttribute('data-detail-open', '');
+    if (!dialog.open) dialog.showModal();
+    adoptToasts(dialog);
+  };
+  if (origin) await revealCardCover(origin.box, show);
+  else show();
   const dialog = stageDialog();
-  if (!dialog) { await waiting.catch(() => {}); return }
-  if (!cached) fitSkeleton(dialog);
-  document.body.setAttribute('data-detail-open', '');
-  if (!dialog.open) dialog.showModal();
-  adoptToasts(dialog);
-  try {
-    await waiting;
-  } catch {
-    // 中止就是用户已经走开。其余失败照画：原因和重试的节律都在详情自己手里。
-    if (abort.signal.aborted) return;
-  }
-  if (mine !== generation || !view) return;
+  await waiting;
+  if (!dialog || abort.signal.aborted || mine !== generation || !view) return;
   if (cached) return;
   /* 还没到显示门槛就已经取完：直接落内容，隐藏中的占位从未被人看见。 */
   const direct = !!dialog.querySelector('.skeleton-awaiting');
@@ -328,6 +334,11 @@ async function swap(request: StageRequest, dialog: HTMLDialogElement): Promise<v
   controller = abort;
   dismissArmed = false;
   const content = contentFor(request);
+  if (view && content.kind === 'jav' && !cachedContent(content)) {
+    view = { ...view, request, content, phase: 'skeleton', cover: undefined };
+    paint();
+    fitSkeleton(dialog);
+  }
   try {
     if (content.kind === 'item') await prefetchItemDetail(content.props, abort.signal);
     else if (content.kind === 'jav') await prefetchJavDetail(content.props, abort.signal);
@@ -340,7 +351,7 @@ async function swap(request: StageRequest, dialog: HTMLDialogElement): Promise<v
   else player.prepareStageFor(request.kind, request.id ?? Number.NaN);
   releaseHoverPreviews(dialog);
   closePlayerMenu();
-  view = { ...view, request, content, phase: 'content' };
+  view = { ...view, request, content, phase: 'content', cover: undefined };
   paint();
   /* 首次揭示还没走完就换了条：淡出那一层已经卸下，等不到它的 transitionend，模糊要当场摘掉。 */
   dialog.removeAttribute('data-stage-reveal');

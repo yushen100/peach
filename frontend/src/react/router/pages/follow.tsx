@@ -92,10 +92,16 @@ function playlistsShown(stats: HTMLElement | null): stats is HTMLElement {
 async function openPlaylists(actions: ShellActions, live: () => boolean) {
   const stats = statsHost();
   if (!stats) return;
-  actions.surfaceChanged('playlists', '/playlists');
-  paintManagementPlaceholder(stats, managementSkeletonHtml('/playlists', { followLayout: '', followSort: '', followDir: '' }));
-  void pageNavigationReady(live, stats, { pending: true });
-  await openManagedRoute('/playlists', { revision: playlistsRevision }, { container: stats, isCurrent: live });
+  const claim = () => actions.surfaceChanged('playlists', '/playlists');
+  const restored = restoredPageState<boolean>('managed:/playlists');
+  if (!restored) {
+    claim();
+    paintManagementPlaceholder(stats, managementSkeletonHtml('/playlists', { followLayout: '', followSort: '', followDir: '' }));
+    void pageNavigationReady(live, stats, { pending: true });
+  }
+  await openManagedRoute('/playlists', { revision: playlistsRevision }, {
+    container: stats, isCurrent: live, beforePlace: restored ? claim : undefined,
+  });
   if (live()) void pageNavigationReady(live);
 }
 

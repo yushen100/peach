@@ -112,7 +112,7 @@ function armSkeletonReveal(root:any){
   const targets=all.filter(node=>!all.some(parent=>parent!==node&&parent.contains(node)));
   for(const target of targets){
     /* 主动导航立即反馈；冷启动仍沿用短请求不闪骨架的门槛。 */
-    if(target.closest('[data-page-navigation-pending]')){
+    if(target.closest('[data-page-navigation-pending], [data-content-transition][data-pending], dialog[data-stage]')){
       target.dataset.skeletonReveal='shown';
       target.classList.remove('skeleton-awaiting');
       continue;

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
-import { MENU_ITEM, MENU_ITEM_ACTIVE, MENU_ITEM_INTERACTIVE } from '@/components/base/dropdown/menu-styles';
+import { MENU_ITEM, MENU_ITEMS_CONTAINER, MENU_ITEM_INTERACTIVE } from '@/components/base/dropdown/menu-styles';
 import { cx } from '@/utils/cx';
 import { t } from '../../i18n';
 import { errorMessage } from '../../api';
@@ -23,13 +23,14 @@ export interface FilterChoice {
 
 const CHOICE_BATCH = 48;
 const SearchGlyph = spriteGlyph('search');
+const CheckGlyph = spriteGlyph('check');
 const searchKey = (text: string) => text.trim().normalize('NFKC').toLocaleLowerCase();
 
 export function FilterChoiceList({ choices, onSelect, pending, withAvatar }: {
   choices: readonly FilterChoice[]; onSelect(id: string): void; pending?: boolean; withAvatar?: boolean;
 }) {
   const [visible, setVisible] = useState(CHOICE_BATCH);
-  return <FilterMenuScroll onScroll={event => {
+  return <FilterMenuScroll className={MENU_ITEMS_CONTAINER} onScroll={event => {
     const node = event.currentTarget;
     if (visible < choices.length && node.scrollHeight - node.scrollTop - node.clientHeight < 80)
       setVisible(current => current + CHOICE_BATCH);
@@ -37,11 +38,12 @@ export function FilterChoiceList({ choices, onSelect, pending, withAvatar }: {
     {pending ? <FilterOptionSkeleton leading={withAvatar ? 'avatar' : undefined} />
       : choices.slice(0, visible).map(choice => <button type="button" key={choice.id} aria-pressed={!!choice.selected}
       data-filter-option={choice.id}
-      className={cx(MENU_ITEM, MENU_ITEM_INTERACTIVE, 'text-body-regular', choice.selected && MENU_ITEM_ACTIVE)}
+      className={cx(MENU_ITEM, MENU_ITEM_INTERACTIVE, 'shrink-0 text-body-regular')}
       onClick={() => onSelect(choice.id)}>
       {choice.leading}
       <span className="min-w-0 flex-1 truncate">{choice.content ?? choice.label}</span>
       {choice.count != null ? <span data-count-badge="" className="shrink-0 text-caption-1-regular tabular-nums text-text-tertiary">{choice.count.toLocaleString()}</span> : null}
+      {choice.selected ? <CheckGlyph aria-hidden="true" className="size-4 shrink-0" /> : null}
     </button>)}
     {!pending && visible < choices.length ? <Button size="small" variant="ghost" className="w-full"
       onClick={() => setVisible(current => current + CHOICE_BATCH)}>{t('catalog:shared.loadMore')}</Button> : null}

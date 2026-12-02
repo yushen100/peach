@@ -31,7 +31,9 @@ import { cachedReviews, rememberReviews, reviewsFresh } from './review-cache';
 import { serverLabel } from '../../core/server-text';
 import { t } from '../../i18n';
 
-export function JavDetailPage(props: JavDetailProps) {
+type WorkProps = JavDetailProps & { cardCover?: string };
+
+export function JavDetailPage(props: WorkProps) {
   const refresh = useRef(false);
   const result = useQuery({ queryKey: javDetailKey(props.code), queryFn: ({ signal }) => {
     const forced = refresh.current;
@@ -47,7 +49,7 @@ export function JavDetailPage(props: JavDetailProps) {
   </div>;
 }
 
-function Work({ code, item, actions, readOnly }: JavDetailProps & { item: JavDetail }) {
+function Work({ code, item, actions, readOnly, cardCover }: WorkProps & { item: JavDetail }) {
   const part = useAction();
   const retryPart = (key: 'metadata' | 'preview') => { void part.run(key, signal => fetchJavPart(item.code, key, signal), next => {
     queryClient.setQueryData<JavDetail>(javDetailKey(code), current => {
@@ -90,7 +92,8 @@ function Work({ code, item, actions, readOnly }: JavDetailProps & { item: JavDet
           aria-label={t('catalog:javDetail.retryPreview', { reason: item.preview_message })} {...busyProps(part.busy === 'preview')} disabled={part.busy === 'metadata'} onClick={() => retryPart('preview')}>
           <Glyph name="play" />{t('catalog:javDetail.sampleVideoFailed')}</button> : null}
       {preview === -2 && item.preview_video_url ? <PreviewVideo key={item.preview_video_url} src={item.preview_video_url} />
-        : <JavPicture key={item.code} item={item} image={preview === -1 ? 'cover' : String(preview)} />}
+        : <JavPicture key={item.code} item={item} image={preview === -1 ? 'cover' : String(preview)}
+          cardCover={preview === -1 && item.code === code ? cardCover : undefined} />}
       <MediaCarousel items={media} position={Math.max(0, media.findIndex(entry => entry.index === preview))} onSelect={setPreview}
         below renderThumbnail={entry => <JavPicture item={item} image={entry.index < 0 ? 'cover' : String(entry.index)} thumbnail />} />
     </div>
