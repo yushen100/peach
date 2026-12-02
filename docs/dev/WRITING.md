@@ -1,4 +1,4 @@
-<!-- translated-from: docs/zh-CN/dev/WRITING.md sha256:568ac0c6197d -->
+<!-- translated-from: docs/zh-CN/dev/WRITING.md sha256:bb7b9ef8ba76 -->
 
 # Documentation and interface copy
 
@@ -100,6 +100,7 @@ How to write the English version:
 
 ## Interface text
 
+- Use setting descriptions for conditions, extra time, resource use, or consequences the control itself does not explain. Put each cost beside its setting. Omit directions such as “see below” that only point to another part of the page.
 - Buttons state the action and the object, such as "Save settings" (保存配置) and "Delete playlist" (删除播放列表). The same concept uses the same name in navigation, buttons, and messages.
 - Empty states distinguish not yet created, no results for the filter, no permission, and failed to load. When you describe the next step, only mention actions the page actually provides.
 - Error titles name the object; the body keeps the reason and explains a workable way to recover. A request timeout doesn't mean a background task has stopped; check the task status before deciding whether to retry.
