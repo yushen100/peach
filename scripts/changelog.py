@@ -284,6 +284,17 @@ def cited(text: str) -> set[str]:
     return {found.strip(" (,（、，") for found in REFERENCE.findall(text)}
 
 
+#: 单独发版的兄弟仓库：用户从它们自己的渠道拿到更新，变化记在它们自己的更新日志里。
+#: 用户脚本经 Sleazy 自行更新，Peach 随附的那份只给新装用。
+SEPARATE_RELEASES = ("peach-mitao/peach-userscript#", "peach-mitao/peach-site#", "peach-mitao/peach-demo#")
+
+
+def elsewhere(text: str) -> bool:
+    """条目只引用单独发版的仓库，说明这是那边的变化，不是 Peach 的。"""
+    found = cited(text)
+    return bool(found) and all(ref.startswith(SEPARATE_RELEASES) for ref in found)
+
+
 #: 一条条目：`- **英文标签**: 英文 / **中文标签**：中文`。
 ENTRY = re.compile(r"^- \*\*(?P<english_area>[^*]+)\*\*: (?P<english>.+?) / \*\*(?P<area>[^*]+)\*\*：(?P<chinese>.+)$")
 
@@ -329,6 +340,8 @@ def require_labeled_entries(document: str, version: str) -> None:
             [line for line, found in matched
              if (required and not cited(found["english"])) or cited(found["english"]) != cited(found["chinese"])],
             width=40, version=version)
+    _refuse("changelog.entriesFromOtherReleases", [line for line, found in matched if elsewhere(found["english"])],
+            width=60, version=version)
     _refuse("changelog.entriesTooLong", _long_entries(document), limit=ENTRY_LIMIT, english_limit=ENGLISH_LIMIT)
 
 
@@ -528,28 +541,55 @@ def notes(document: str, version: str, downloads: tuple[str, str] | None = None)
 
 
 def regroup(body: str) -> str:
-    """同一分组标题出现多次时并成一组，按 `GROUP_ORDER` 排；没有重复时原样返回。
+    """整理成定版的形状：分组之间空一行；同名分组出现多次时并成一组、按 `GROUP_ORDER` 排。
 
-    几个分支各自往未发布节加同一个分组，合并后标题会重复（`CHANGELOG.md` 按并集合并，
-    两边的行都留下）。条目保持出现的先后，分组外的段落留在最前面。
+    几个分支各自往未发布节加同一个分组，合并后标题会重复，接缝处还会少一行空行
+    （`CHANGELOG.md` 按并集合并，两边的行原样拼接）。两边都挪动过的条目会被拼成两份，
+    逐字相同的只留第一份。没有重复时保留作者排的分组顺序。条目保持出现的先后，分组外的
+    段落原样留在最前面。
     """
-    lines = body.splitlines()
-    headings = [line for line in lines if line.startswith("### ")]
-    if len(headings) == len(set(headings)):
-        return body
+    lines = body.strip("\n").splitlines()
     order = {f"### {name}{SEPARATOR}{chinese}": index for index, (name, chinese) in enumerate(GROUPS.items())}
     lead: list[str] = []
     groups: dict[str, list[str]] = {}
-    current = lead
+    seen: set[str] = set()
+    current = None
     for line in lines:
         if line.startswith("### "):
             current = groups.setdefault(line, [])
-        elif line.strip():
+        elif current is None:
+            lead.append(line)
+        elif line.strip() and line not in seen:
+            seen.add(line)
             current.append(line)
-    parts = list(lead) + ([""] if lead else [])
-    for heading in sorted(groups, key=lambda item: order.get(item, len(order))):
+    lead_text = "\n".join(lead).strip("\n")
+    parts = [lead_text, ""] if lead_text else []
+    repeated = sum(line.startswith("### ") for line in lines) > len(groups)
+    for heading in sorted(groups, key=lambda item: order.get(item, len(order))) if repeated else groups:
         parts.extend((heading, "", *groups[heading], ""))
     return "\n".join(parts).rstrip("\n")
+
+
+def tidy_unreleased(document: str) -> str:
+    """把未发布节整理成定版的形状；已经整齐时原样返回。"""
+    match = UNRELEASED_BLOCK.search(document)
+    if match is None:
+        return document
+    body = regroup(match["body"])
+    rest = document[match.end():]
+    block = f"## [{UNRELEASED}]\n" + (f"\n{body}\n" if body else "") + ("\n" if rest else "")
+    return document[:match.start()] + block + rest
+
+
+def tidy(root: Path) -> bool:
+    """整理 `root` 下变更日志的未发布节，返回文件是否有改动。"""
+    path = root / CHANGELOG
+    document = path.read_text(encoding="utf-8")
+    tidied = tidy_unreleased(document)
+    if tidied == document:
+        return False
+    path.write_bytes(tidied.encode("utf-8"))
+    return True
 
 
 def with_reference(line: str, number: str) -> str:
@@ -652,8 +692,13 @@ def main(argv=None) -> int:
     parser.add_argument("--review", metavar="VERSION", help=t("changelog.helpReview"))
     parser.add_argument("--review-ref", metavar="SHA", help=t("changelog.helpReviewRef"))
     parser.add_argument("--to", metavar="PATH", help=t("changelog.helpTo"))
+    parser.add_argument("--tidy", action="store_true", help=t("changelog.helpTidy", unreleased=UNRELEASED))
     args = parser.parse_args(argv)
     try:
+        if args.tidy:
+            changed = tidy(ROOT)
+            print(t("changelog.tidied" if changed else "changelog.alreadyTidy", file=CHANGELOG, unreleased=UNRELEASED))
+            return 0
         if args.review:
             document = (version_bump.git(ROOT, "show", f"{args.review_ref}:{CHANGELOG}") if args.review_ref
                         else (ROOT / CHANGELOG).read_text(encoding="utf-8"))
