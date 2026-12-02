@@ -66,8 +66,13 @@ describe('设计决定：设置、口味、统计与筛选玻璃', () => {
         const cardBox = card.getBoundingClientRect();
         const detail = card.lastElementChild!.getBoundingClientRect();
         return {
-          filled: [...element.querySelectorAll('[role="meter"]')].map((bar) =>
-            Math.round(bar.querySelectorAll('rect')[1]!.getBoundingClientRect().width / bar.getBoundingClientRect().width * 100)),
+          filled: [...element.querySelectorAll('[role="meter"]')].map((bar) => {
+            const fill = bar.querySelector('[style*="translate"]')!;
+            const rail = fill.parentElement!.getBoundingClientRect();
+            const paint = fill.getBoundingClientRect();
+            const visible = Math.max(0, Math.min(rail.right, paint.right) - Math.max(rail.left, paint.left));
+            return Math.round(visible / rail.width * 100);
+          }),
           rows: [...element.querySelectorAll('article')].map((row) => getComputedStyle(row).borderBottomWidth),
           overflow: detail.right - (cardBox.right - parseFloat(getComputedStyle(card).paddingRight)),
           text: element.textContent ?? '',
@@ -204,9 +209,11 @@ describe('设计决定：设置、口味、统计与筛选玻璃', () => {
       };
       await assertBoundary(false);
       await openPanel(page, '浏览与播放');
-      const toggle = page.locator('#containHomeScrollSetting');
+      const toggle = page.getByRole('switch', { name: '限制首页横滑范围', exact: true });
+      const toggleRow = page.locator('label').filter({ has: toggle });
       assert.equal(await toggle.isChecked(), false);
-      await toggle.check();
+      await toggleRow.click();
+      assert.ok(await toggle.isChecked());
       await page.locator('html[data-contain-home-scroll]').waitFor({ state: 'attached', timeout: 5_000 });
       await closeSettings();
       await assertBoundary(true);
@@ -219,7 +226,8 @@ describe('设计决定：设置、口味、统计与筛选玻璃', () => {
       await assertBoundary(true);
       await openPanel(page, '浏览与播放');
       assert.ok(await toggle.isChecked());
-      await toggle.uncheck();
+      await toggleRow.click();
+      assert.equal(await toggle.isChecked(), false);
       await closeSettings();
       await assertBoundary(false);
     } finally {
@@ -725,7 +733,7 @@ describe('设计决定：设置、口味、统计与筛选玻璃', () => {
           const cards = [...node.querySelectorAll('[data-setting-card]')];
           return {
             right: Math.round(group.right - rect.right), left: rect.left >= group.left,
-            overflow: node.scrollWidth > node.clientWidth,
+            overflow: node.scrollWidth - node.clientWidth,
             cards: cards.map((card) => ({ radius: getComputedStyle(card).borderTopLeftRadius,
               left: card.getBoundingClientRect().left - group.left, right: group.right - card.getBoundingClientRect().right })),
             headings: [...node.querySelectorAll('[data-glow-group] > [data-settings-subheading]')].map((heading) => heading.textContent),
@@ -733,7 +741,7 @@ describe('设计决定：设置、口味、统计与筛选玻璃', () => {
         });
         assert.equal(shown.right, 0);
         assert.ok(shown.left);
-        assert.equal(shown.overflow, false, `${viewport.name}：参数块被内容顶宽`);
+        assert.equal(shown.overflow, 0, `${viewport.name}：参数块被内容顶宽 ${shown.overflow}px`);
         assert.deepEqual(shown.headings, ['光晕配色', '自定义颜色']);
         assert.equal(shown.cards.length, 2);
         for (const card of shown.cards) {

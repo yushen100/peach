@@ -190,11 +190,10 @@ describe('JAV 推荐与加载结构', () => {
             });
             return r! * 0.2126 + g! * 0.7152 + b! * 0.0722;
           };
-          const table = cell.closest('[data-board-data-table]')!;
           return [...cell.querySelectorAll('[data-media-avatar]:not(:has(img)) > span, [data-media-who], [data-media-credit-action], [data-cast-trigger] > button')]
             .map(node => {
               const layers = ['#fff'];
-              for (let parent: Element | null = node; parent && parent !== table.parentElement; parent = parent.parentElement) {
+              for (let parent: Element | null = node; parent; parent = parent.parentElement) {
                 layers.splice(1, 0, getComputedStyle(parent).backgroundColor);
               }
               const background = read(layers);

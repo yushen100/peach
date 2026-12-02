@@ -16,6 +16,7 @@ describe('链接检查身份与断链动效', () => {
         const row = { id: 1, entity: '示例作者', entity_id: 31, entity_kind: 'performer',
           face: { id: 31, name: '示例作者', has_image: true }, link_kind: 'official', label: '示例事务所',
           url: `https://example.com/profile/${'long-address-'.repeat(30)}`, note: 'HTTP 404' };
+        await page.route('**/api/links', route => route.fulfill({ json: { total: 2, entities: 1, by_kind: { official: 2 }, top_hosts: [], top_host_link_ids: {} } }));
         await page.route('**/api/links/check', route => {
           if (!route.request().postDataJSON()?.status_only) phase = 'running';
           return route.fulfill({ json: {

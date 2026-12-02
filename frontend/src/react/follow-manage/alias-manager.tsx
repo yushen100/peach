@@ -376,7 +376,7 @@ export function AliasManager({ groups, suggestions, sources = [], readOnly, toas
       {problem ? <ErrorText>{problem}</ErrorText> : null}
 
       {suggestions.length ? (
-        <div className="flex flex-col gap-2" onKeyDown={suggestionContext.onKeyDown}>
+        <div data-table-surface="" className="flex flex-col gap-2" onKeyDown={suggestionContext.onKeyDown}>
           {suggestionContext.menu}
           <div data-responsive-toolbar="">
             <div data-toolbar-heading="">
@@ -436,7 +436,7 @@ export function AliasManager({ groups, suggestions, sources = [], readOnly, toas
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-2" onKeyDown={savedContext.onKeyDown}>
+      <div data-table-surface="" className="flex flex-col gap-2" onKeyDown={savedContext.onKeyDown}>
         {savedContext.menu}
         <div data-responsive-toolbar="">
           <div data-toolbar-heading="">

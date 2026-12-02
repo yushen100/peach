@@ -66,7 +66,7 @@ interface DirectoryPage {
 const COLUMNS: (TableColumnSpec & { copyKey?: string })[] = [
   { id: 'select', label: t('shell:dataTable.selectColumn'), width: 44, min: 44, max: 44, required: true },
   { id: 'name', label: t('shell:mediaDirectory.name'), width: 204, min: 136, required: true, flex: true, copyKey: 'mediaDirectory.name' },
-  { id: 'type', label: t('shell:mediaDirectory.type'), width: 120, min: 108, copyKey: 'mediaDirectory.type' },
+  { id: 'type', label: t('shell:mediaDirectory.type'), width: 120, min: 112, copyKey: 'mediaDirectory.type' },
   { id: 'size', label: t('settings:shared.fileSize'), width: 116, min: 104, copyKey: 'mediaDirectory.size' },
   { id: 'modified', label: t('shell:mediaDirectory.modifiedAt'), width: 176, min: 160, copyKey: 'mediaDirectory.modifiedAt' },
   { id: 'duration', label: t('catalog:catalogList.duration'), width: 136, min: 128, copyKey: 'mediaDirectory.duration' },
@@ -639,14 +639,17 @@ function DirectoryBrowser({ initial, revision }: { initial: string; revision: nu
                 }}>
                 {moveFrom ? <span data-copy-key={column.copyKey}>{column.label}</span> : column.id === 'name'
                   ? <ColumnFilterPopover id="name" label={column.label} copyKey={column.copyKey} active={Boolean(term)}>
-                    {() => <MenuDialog aria-label={t('catalog:columnFilter.label', { column: column.label })} className="p-3 outline-none">
+                    {close => <MenuDialog aria-label={t('catalog:columnFilter.label', { column: column.label })} className="p-3 outline-none">
                       <SearchField clearLabel={t('catalog:shared.clearSearch')} aria-label={t('shell:mediaDirectory.search')} placeholder={t('shell:mediaDirectory.search')}
                         size="small" value={search} onChange={setSearch} autoFocus
                         onKeyDown={event => {
                           event.continuePropagation();
-                          if (event.key === 'Escape' && !event.nativeEvent.isComposing) requestAnimationFrame(() => {
-                            dialog.current?.querySelector<HTMLElement>('[data-table-column-filter="name"]')?.focus({ preventScroll: true });
-                          });
+                          if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
+                            close();
+                            requestAnimationFrame(() => {
+                              dialog.current?.querySelector<HTMLElement>('[data-table-column-filter="name"]')?.focus({ preventScroll: true });
+                            });
+                          }
                         }} />
                     </MenuDialog>}
                   </ColumnFilterPopover> : filtered.header(column.id, column.label, column.copyKey)}

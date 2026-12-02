@@ -304,7 +304,12 @@ describe('配置表单与行间距', () => {
         await page.keyboard.press('ArrowRight');
         assert.equal(await icons.getByRole('radio', { name: '资料库', exact: true }).isChecked(), true);
         assert.equal(await page.evaluate(() => window.scrollY), iconScroll, '选择图标移动了页面');
-        await page.getByRole('dialog').filter({ has: icons }).getByRole('button', { name: '取消', exact: true }).click();
+        const iconDialog = page.getByRole('dialog').filter({ has: icons });
+        await iconDialog.getByRole('button', { name: '取消', exact: true }).click();
+        await iconDialog.waitFor({ state: 'hidden' });
+        // 手机上这一格正贴着视口底边，点击前的自动滚动要到下一帧才派发 scroll，会把刚打开的下拉关掉；先滚到位、等滚动落定再点。
+        await protectedFolder.scrollIntoViewIfNeeded();
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
         await protectedFolder.click();
         await page.getByRole('option', { name: '正常读取', exact: true }).click();
         await settle(page);

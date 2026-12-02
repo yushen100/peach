@@ -94,8 +94,15 @@ export async function verifyTablePreferences(page: Page, table: Locator, label: 
   if (range > 1) {
     await scroll.evaluate(node => { node.scrollLeft = 0 });
     await table.locator('tbody tr').first().scrollIntoViewIfNeeded();
-    const box = (await scroll.boundingBox())!, row = (await table.locator('tbody tr').first().boundingBox())!;
-    const x = box.x + box.width - 20, y = row.y + row.height - 4;
+    const { x, y } = await scroll.evaluate(node => {
+      const bounds = node.getBoundingClientRect(), row = node.querySelector('tbody tr')!.getBoundingClientRect();
+      const y = row.bottom - 3;
+      for (let x = Math.min(bounds.right, innerWidth) - 8; x > bounds.left + 80; x -= 8) {
+        const hit = document.elementFromPoint(x, y);
+        if (hit?.closest('td') && node.contains(hit) && !hit.closest('button, a, label, input, [role="button"]')) return { x, y };
+      }
+      throw new Error('未找到可横向拖动的表格行空白');
+    });
     await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x - 80, y, { steps: 8 }); await page.mouse.up();
     assert.ok(await scroll.evaluate(node => node.scrollLeft) >= Math.min(80, range) - 2, label);
     assert.equal(await table.locator('tbody input[type="checkbox"]:checked:not([role="switch"])').count(), 0, label);

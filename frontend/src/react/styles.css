@@ -814,8 +814,7 @@ html:has([data-selection-dock]) {
   gap: 8px;
 }
 [data-responsive-toolbar]:has(> [data-toolbar-search]) > [data-toolbar-heading] { margin-inline-end: 0; }
-[data-toolbar-search] { flex: 1 1 9rem; min-width: 0; max-width: 20rem; }
-[data-toolbar-search] + [data-toolbar-actions] { margin-inline-start: auto; }
+[data-toolbar-search] { flex: 1 1 9rem; min-width: 0; max-width: 20rem; margin-inline-end: auto; }
 @media (max-width: 640px) {
   [data-toolbar-search] { max-width: none; }
   [data-toolbar-search] + [data-toolbar-actions] { width: 100%; gap: 4px; }

@@ -115,10 +115,11 @@ describe('来源链接与凭据布局', () => {
             const card = button.closest('section')!.lastElementChild!;
             return { divider: parseFloat(getComputedStyle(row).borderTopWidth),
               radius: parseFloat(getComputedStyle(card).borderTopLeftRadius),
-              top: button.getBoundingClientRect().top - card.getBoundingClientRect().top };
+              top: card.querySelector('p')!.getBoundingClientRect().top - card.getBoundingClientRect().top,
+              gap: row.getBoundingClientRect().top - card.querySelector('p')!.getBoundingClientRect().bottom };
           });
           assert.equal(geometry.divider, 0, JSON.stringify(geometry));
-          assert.ok(geometry.radius > 0 && geometry.top >= 12 && geometry.top <= 18, JSON.stringify(geometry));
+          assert.ok(geometry.radius > 0 && geometry.top >= 12 && geometry.top <= 18 && geometry.gap >= 12, JSON.stringify(geometry));
         };
         await assertClosedCard();
         await page.getByRole('button', { name: '添加来源', exact: true }).click();

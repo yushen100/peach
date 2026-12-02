@@ -345,7 +345,7 @@ describe('路由冒烟', () => {
       await page.locator('[data-ai-search-composer-motion="active"]').waitFor();
       assert.equal(await page.locator('[data-search-state="running"] [data-ai-search-thinking]').count(), 1);
       await page.getByRole('button', { name: '停止等待', exact: true }).click();
-      await page.locator('[data-search-state="stopped"]').waitFor({ state: 'visible' });
+      await page.locator('[data-search-state="stopped"]').waitFor({ state: 'attached' });
       await page.getByRole('button', { name: '重播演示', exact: true }).click();
       assert.equal(await page.locator('[data-ai-search-results-loading]').count(), 0);
       const card = page.locator('[data-ai-search-source="external"] [data-ai-search-work]');

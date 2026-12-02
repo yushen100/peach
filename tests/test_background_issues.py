@@ -127,7 +127,7 @@ class BackgroundIssueTests(unittest.TestCase):
         # 界面按 code 取当前语言：英文界面拿到的是英文。
         from peach import interface_text
         self.assertEqual(interface_text.text(f"server:{row['title_code']}", row["title_params"], "en"),
-                         "Couldn't reconcile 2 cloud download tasks for now")
+                         "Couldn't update the status of 2 cloud downloads")
         self.assertEqual(interface_text.text(f"server:{row['link_label_code']}", None, "en"), "View cloud downloads")
         self.contract.downloads.available = False
         self.assertEqual(self.collect(), [])

@@ -107,7 +107,7 @@ const selectField = (label: string, description = '') => `<div class="flex flex-
 const check = (label: string) => `<span class="flex items-center gap-2 text-body-regular text-text-primary">${block('16px', '16px')}${label}</span>`;
 const marked = (label: string) => `<span class="inline-flex items-center gap-1">${icon()}${label}</span>`;
 /** 折叠行（`Disclosure` 的 summary）：箭头与名字；展开时箭头转下。 */
-const summary = (label: string, open = false) => `<span class="flex w-fit items-center gap-1 text-body-2-medium text-text-secondary">${islandGlyph('chevron-right', `size-(--icon-inline) shrink-0${open ? ' rotate-90' : ''}`)}${label}</span>`;
+const summary = (label: string, open = false) => `<span class="flex w-full items-center justify-between gap-3 py-4 text-headline-medium text-text-primary">${label}${islandGlyph('chevron-right', `size-5 shrink-0 text-foreground-icon-tertiary ${open ? '-rotate-90' : 'rotate-90'}`)}</span>`;
 /* 读数一行一条；缺工具的 FFmpeg、untrunc 两行是一段说明加一条下载链接，画成三行字。 */
 const DEPENDENCY_FACTS = new Set(['FFmpeg', 'untrunc']);
 const facts = (terms: string[]) => `<dl class="ui-settings-facts flex flex-col">${terms.map(term => `<div class="flex min-h-11 items-center justify-between gap-4 border-b border-separator-border py-2.5 pr-3 last:border-b-0"><dt class="flex max-w-1/2 min-w-0 shrink-0 items-center gap-2 text-body-regular text-text-secondary">${term}</dt><dd class="flex min-w-0 flex-wrap items-center justify-end gap-2 text-body-regular text-text-primary">${DEPENDENCY_FACTS.has(term) ? text('100%') + text('80%') + text('6em') : text('6em')}</dd></div>`).join('')}</dl>`;
@@ -143,7 +143,7 @@ function credentialRow(row: CredentialSkeletonRow): string {
   if (!configurable) {
     return `<div class="flex flex-wrap items-center gap-3 border-b border-separator-border px-6 py-5 last:border-b-0 max-sm:px-4">${head}${row.requirement === 'blocked' && row.why ? help(esc(guide(row, 'why'))) : ''}</div>`;
   }
-  const form = row.open ? '<div class="flex flex-col gap-2 pt-3"><div class="flex flex-col gap-3">'
+  const form = row.open ? '<div class="flex flex-col gap-2 pb-4"><div class="flex flex-col gap-3">'
     + help(`${esc(guide(row, 'why'))}${row.where ? ` ${t('follow:sourceCredentials.getCredentials')}` : ''}`)
     + (row.browser_login ? `<div class="self-start">${button(t('manage:sourceSettings.browserSignIn'), 'secondary')}</div>` : '')
     + (row.howto ? help(esc(guide(row, 'howto'))) : '')
@@ -172,8 +172,8 @@ export function indexersSkeleton(): string {
     + `<div class="flex items-center gap-2 text-body-medium text-text-primary">${block('42px', '24px')}${t('settings:shared.enable')}</div>`
     + islandButton({ label: t('settings:shared.remove'), variant: 'secondary', size: 'small', glyph: 'trash', attrs: wait })
     + '</div>';
-  const rows = open.map(expanded => `<div class="min-w-0 border-t border-separator-border pt-2"><span class="flex w-full min-w-0 items-center gap-1 text-body-2-medium">${islandGlyph('chevron-right', `size-(--icon-inline) shrink-0 text-text-secondary${expanded ? ' rotate-90' : ''}`)}${text('6em')}${text('12em')}</span>`
-    + (expanded ? `<div class="flex flex-col gap-2 pt-3"><div class="flex min-w-0 flex-col gap-4">${inputField(t('settings:shared.name'))}${inputField(t('settings:indexers.torznabUrl'))}${inputField('API key')}${actions}</div></div>` : '')
+  const rows = open.map(expanded => `<div class="min-w-0 border-t border-separator-border pt-2">${summary(text('6em') + text('12em'), expanded)}`
+    + (expanded ? `<div class="flex flex-col gap-2 pb-4"><div class="flex min-w-0 flex-col gap-4">${inputField(t('settings:shared.name'))}${inputField(t('settings:indexers.torznabUrl'))}${inputField('API key')}${actions}</div></div>` : '')
     + '</div>').join('');
   return section(t('settings:indexers.title'), stack(`<div class="flex min-w-0 flex-col gap-4">${summary(t('settings:indexers.connectHelp'))}${rows}</div>`), button(t('settings:indexers.add'), 'secondary') + button(t('settings:shared.saveSettings')));
 }
