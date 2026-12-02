@@ -173,6 +173,45 @@ class PromoteTests(unittest.TestCase):
             self.promoted(without_link)
 
 
+#: 定版后未发布节是空的，两个分支各写一组分组，并集合并把两段原样前后拼接的样子。
+SEAM = BARE.replace("## [Unreleased]\n\n", (
+    "## [Unreleased]\n\n### Changed / 变更\n\n- main changed\n\n### Fixed / 修复\n\n- main fixed\n"
+    "### Added / 新增\n\n- worker added\n\n### Fixed / 修复\n\n- worker fixed\n\n"), 1)
+
+
+class TidyTests(unittest.TestCase):
+    def test_a_union_seam_becomes_one_group_each_in_order(self):
+        tidied = changelog.tidy_unreleased(SEAM)
+        self.assertIn("## [Unreleased]\n\n### Added / 新增\n\n- worker added\n\n### Changed / 变更\n\n"
+                      "- main changed\n\n### Fixed / 修复\n\n- main fixed\n- worker fixed\n\n## [0.27.1]", tidied)
+        self.assertEqual(tidied.split("## [0.27.1]")[1], SEAM.split("## [0.27.1]")[1], "已发布的节不动")
+        self.assertEqual(changelog.tidy_unreleased(tidied), tidied)
+
+    def test_entries_copied_twice_by_the_union_are_kept_once(self):
+        """一边重排过分组、另一边又加了条目时，并集合并会把挪动的条目拼成两份。"""
+        doubled = SEAM.replace("- worker fixed\n\n", "- worker fixed\n\n### Fixed / 修复\n\n- main fixed\n\n", 1)
+        self.assertEqual(changelog.tidy_unreleased(doubled), changelog.tidy_unreleased(SEAM))
+
+    def test_a_tidy_or_empty_section_is_left_as_it_is(self):
+        self.assertEqual(changelog.tidy_unreleased(DOCUMENT), DOCUMENT)
+        self.assertEqual(changelog.tidy_unreleased(BARE), BARE)
+
+    def test_a_missing_blank_line_is_restored_without_reordering_distinct_groups(self):
+        seam = DOCUMENT.replace(f"- {ADDED}\n\n### Fixed", f"- {ADDED}\n### Fixed")
+        self.assertEqual(changelog.tidy_unreleased(seam), DOCUMENT)
+        reordered = BARE.replace("## [Unreleased]\n\n", f"## [Unreleased]\n\n### Fixed / 修复\n\n- {FIXED}\n\n"
+                                 f"### Added / 新增\n\n- {ADDED}\n\n", 1)
+        self.assertEqual(changelog.tidy_unreleased(reordered), reordered)
+
+    def test_the_command_writes_the_file_only_when_it_changes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / changelog.CHANGELOG
+            path.write_bytes(SEAM.encode("utf-8"))
+            self.assertTrue(changelog.tidy(Path(folder)))
+            self.assertEqual(path.read_text(encoding="utf-8"), changelog.tidy_unreleased(SEAM))
+            self.assertFalse(changelog.tidy(Path(folder)))
+
+
 #: 定版检查用的一节：英文在前、中文在后的单条修复。
 def section(version: str, entry: str, *, date: str = "2026-09-19") -> str:
     heading = f"## [{version}]" + ("" if version == changelog.UNRELEASED else f" - {date}")
@@ -487,6 +526,26 @@ class RecordedMergeTests(unittest.TestCase):
         self.assertIn("- **Interface**: Fixed the first page (#41). / **界面**：修好第一处界面（#41）。", released)
         self.assertIn(f"- {second}", released)
         changelog.require_labeled_entries((self.root / "CHANGELOG.md").read_text(encoding="utf-8"), "0.59.0")
+
+    def test_groups_written_on_both_sides_of_an_empty_section_repeat_until_tidied(self):
+        """定版后未发布节是空的，两边各写分组时并集合并只能前后拼接，整理一次才回到定版的形状。"""
+        (self.root / ".gitattributes").write_text("CHANGELOG.md merge=union\n", encoding="utf-8", newline="\n")
+        (self.root / "CHANGELOG.md").write_bytes(BARE.encode("utf-8"))
+        self.git("add", "--", ".gitattributes", "CHANGELOG.md")
+        self.git("commit", "-q", "-m", "docs: 变更日志")
+        for name, body in (("worker", "### Added / 新增\n\n- worker added\n\n### Fixed / 修复\n\n- worker fixed\n\n"),
+                           ("master", "### Changed / 变更\n\n- main changed\n\n### Fixed / 修复\n\n- main fixed\n\n")):
+            self.git("checkout", "-q", *(("-b", name) if name == "worker" else (name,)))
+            (self.root / "CHANGELOG.md").write_bytes(BARE.replace(
+                "## [Unreleased]\n\n", "## [Unreleased]\n\n" + body, 1).encode("utf-8"))
+            self.git("commit", "-q", "-am", f"fix(web): {name}")
+        self.git("checkout", "-q", "worker")
+        self.git("rebase", "-q", "master")
+        merged = (self.root / "CHANGELOG.md").read_text(encoding="utf-8")
+        self.assertEqual(merged, SEAM)
+        self.assertTrue(changelog.tidy(self.root))
+        self.assertEqual(changelog.section_of((self.root / "CHANGELOG.md").read_text(encoding="utf-8"),
+                                              changelog.UNRELEASED).count("### Fixed"), 1)
 
     def test_this_repository_merges_its_changelog_by_union(self):
         merged = subprocess.run(["git", "check-attr", "merge", "--", "CHANGELOG.md"], cwd=changelog.ROOT,

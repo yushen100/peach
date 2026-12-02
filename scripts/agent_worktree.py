@@ -444,6 +444,8 @@ def _refresh_worker(main: Path, worker_branch: str, target_branch: str, *,
     relocked = "frontend/package-lock.json" in moved
     if bundle:
         _rebuild_bundle(worker, before, install=relocked)
+    if changelog.CHANGELOG in overlap and changelog.tidy(worker):
+        _commit_as_branch(worker, before, [changelog.CHANGELOG], _subject("changelogSubject"))
     print(t("agent_worktree.rebasedReverifying", branch=target_branch), file=sys.stderr, flush=True)
     _verify_worker(main, worker, frontend=relocked and not bundle)
     after = _git(worker, "rev-parse", "HEAD").stdout.strip()
@@ -459,11 +461,18 @@ def _refresh_worker(main: Path, worker_branch: str, target_branch: str, *,
 BUNDLE = "web/dist/"
 
 
-def bundle_subject() -> str:
-    """重建提交的主题。提交历史用源语言写，不跟本机界面语言走。"""
+def _subject(key: str) -> str:
+    """入口补提交的主题。提交历史用源语言写，不跟本机界面语言走。"""
     from peach import interface_text
-    return interface_text.text("dev:agent_worktree.bundleSubject", {}, interface_text.SOURCE_LANGUAGE,
+    return interface_text.text(f"dev:agent_worktree.{key}", {}, interface_text.SOURCE_LANGUAGE,
                                root=interface_text.DEV_LOCALES)
+
+
+def _commit_as_branch(worker: Path, before: str, paths: list[str], subject: str) -> None:
+    """入口替分支补的提交沿用分支头的署名，署名门槛照常认它。"""
+    authors = "\n".join(f"Co-Authored-By: {value}" for value in co_author.values(worker, before))
+    _git(worker, "add", "--all", "--", *paths)
+    _git(worker, "commit", "-m", subject, *(("-m", authors) if authors else ()))
 
 
 def _merges_by_union(repo: Path, path: str) -> bool:
@@ -488,9 +497,7 @@ def _rebuild_bundle(worker: Path, before: str, *, install: bool) -> None:
                 raise WorkspaceError(t("agent_worktree.rebuildFailed", log=log))
     if not _git(worker, "status", "--porcelain", "--", BUNDLE).stdout.strip():
         return
-    authors = "\n".join(f"Co-Authored-By: {value}" for value in co_author.values(worker, before))
-    _git(worker, "add", "--all", "--", BUNDLE)
-    _git(worker, "commit", "-m", bundle_subject(), *(("-m", authors) if authors else ()))
+    _commit_as_branch(worker, before, [BUNDLE], _subject("bundleSubject"))
 
 
 def _venv_python(root: Path) -> Path:
@@ -582,6 +589,10 @@ def _integrate_locked(repo: Path, worker_branch: str,
     _install_hooks(main)
     _git(main, "-c", f"{MASTER_WRITER}=integrate", "merge", "--no-ff", "--no-edit",
          "-m", merge_message(worker_branch, pull_request), worker_head)
+    if changelog.CHANGELOG in worker_files & target_files and changelog.tidy(main):
+        # 文档分支不在锁内 rebase，并集合并就发生在这次 merge 里：整理结果并进同一个合并提交。
+        _git(main, "add", "--", changelog.CHANGELOG)
+        _git(main, "-c", f"{MASTER_WRITER}=integrate", "commit", "--amend", "--no-edit", "-q")
     _git(main, "worktree", "unlock", str(workers[0]), check=False)
     return {
         "ok": True,

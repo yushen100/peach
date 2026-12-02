@@ -23,7 +23,7 @@ description: Peach 代码任务开工，以及创建、提交、集成或回收�
 3. 收齐实现、测试、构建及适用预览确认并提交，运行 `preflight` 与推送前自查 `test.ps1 -Gate`，然后冻结输入。正式验证后不顺手改文案、资源或元数据；新增失败按实际影响补验。
 4. 正式证明默认取 PR Test：推送后等它通过，运行 `ready --ci-run <运行编号>`（ADR-0178）。证明或执行协议的逻辑改动先经本机 `full`；需要本机桌面、真实数据或没有网络时用本机 `auto`。不同时重复两条完整路径。
 5. 落后 `master` 不自己 rebase 重验：`ready` 只报出落后几个提交，`integrate` 在锁内 rebase、补验并推送。CI 回执在集成时重新查询，不签成本机环境记录。
-6. 协调者执行 `integrate --branch <分支>`；入口核对开放 PR 的提交与工作者 HEAD、目标分支一致，PR 头的 Test 已失败时拒收。等成功退出并核对主线提交，再做适用重启和运行核验。锁忙交入口等待。两边都改的 `web/dist` 由入口重建并补提交，`CHANGELOG.md` 按并集合并；源码同文件重叠、冲突或补验失败照旧停下。不手工 merge 绕过，不把分支交接当成验收完成。
+6. 协调者执行 `integrate --branch <分支>`；入口核对开放 PR 的提交与工作者 HEAD、目标分支一致，PR 头的 Test 已失败时拒收。等成功退出并核对主线提交，再做适用重启和运行核验。锁忙交入口等待。两边都改的 `web/dist` 由入口重建并补提交，`CHANGELOG.md` 按并集合并，重复分组由入口并成一组；源码同文件重叠、冲突或补验失败照旧停下。不手工 merge 绕过，不把分支交接当成验收完成。
 
 主检出 master 的直接提交与手工 merge 由 hook 拒收。发布先完成 `docs/maintain/RELEASING.md`「依赖升级批次」，再通过 `scripts/release_tag.py` 定版、打标签与发布；更新清单不代表升级完成。发布时机采用 `release_due.py` 及集成入口的同一判据，不额外重复检查。
 minor 定版前由智能体按 `release_notices.py` 的规则逐条审阅公告与更新日志，写 `build/release-notice-review.json`，不交用户判断；没有有效审阅 `--bump` 拒绝。
