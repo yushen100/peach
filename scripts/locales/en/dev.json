@@ -517,12 +517,6 @@
   "generate_brand_assets": {
     "smallOnlyHelp": "source is an already generated 1024 square peach-logo.png; only re-render the small images"
   },
-  "run_gitlab_runner": {
-    "description": "Run the existing Windows runner entry as a console-less process so no terminal window opens.",
-    "entryMissing": "The runner directory is missing a regular entry file: {{name}}",
-    "pwshMissing": "PowerShell 7 not found",
-    "windowsOnly": "The console-less runner launcher is Windows only"
-  },
   "machine_lock": {
     "description": "Run one command while holding every machine-wide test slot, then release them.\n\nThe local CI runner's build, smoke and image jobs use it to queue on the same slots as local tests (`scripts/test_slots.py`, ADR-0172), taking all of them like a full run;\nif the command calls the test entry again, the entry sees the slots are held by its parent and does not queue a second time.\n\nUsage: python scripts/machine_lock.py [--wait SECONDS] -- COMMAND ARGS...\n",
     "waitHelp": "Maximum seconds to wait; within the CI job time limit this is enough for one full local run",
