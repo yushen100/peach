@@ -344,7 +344,9 @@ describe('配置表单与行间距', () => {
       try {
         await page.route(CONFIGURATION_ROUTE, async route => {
           const data = await (await route.fetch()).json();
-          await route.fulfill({ json: { ...data, uninstall: { ...data.uninstall, available: false } } });
+          // 完全卸载只在 Windows 独立包能卸载时出现；源码起的演示服务没有这一分区，这里按那种部署回答。
+          await route.fulfill({ json: { ...data, uninstall: { data_root: 'C:/Peach', directories: [],
+            ...data.uninstall, available: true, full_available: true } } });
         });
         await page.reload();
         const region = page.getByRole('region', { name: '卸载 Peach', exact: true });
@@ -352,8 +354,10 @@ describe('配置表单与行间距', () => {
         await settle(page);
         const geometry = await region.evaluate(node => {
           const card = node.lastElementChild!.getBoundingClientRect();
-          const label = [...node.querySelectorAll('p')].find(item => item.textContent === '完全卸载')!.getBoundingClientRect();
-          return { top: label.top - card.top, left: label.left - card.left };
+          const text = [...node.querySelectorAll('p')].find(item => item.textContent === '完全卸载')!;
+          const rows = text.closest('.ui-settings-rows')!.getBoundingClientRect();
+          const label = text.getBoundingClientRect();
+          return { top: label.top - rows.top, left: label.left - card.left };
         });
         assert.ok(geometry.top <= 12 && geometry.top >= 9, JSON.stringify(geometry));
         assert.ok(Math.abs(geometry.left - 12) <= 1, JSON.stringify(geometry));
