@@ -25,8 +25,11 @@ export function GlowSlider({ field, label, max, value, hidden, onStep, onSettle 
   useLayoutEffect(() => { setPreview(value) }, [value]);
   return <div data-glow-field={field} className="peach-react" hidden={hidden}>
     <span data-glow-field-label="">{label}</span>
-    <Slider data-glow-dial={field} aria-label={label} thumbLabel={label} value={preview} className="px-5"
-      minValue={0} maxValue={max} step={1} formatOptions={{ style: 'unit', unit: 'percent' }}
-      onChange={next => { setPreview(next); onStep(next) }} onChangeEnd={onSettle} />
+    {/* 拉到两端时滑块的数值气泡居中压在滑块上，留出半个气泡宽，免得越出面板。 */}
+    <div className="min-w-0 flex-1 px-5">
+      <Slider data-glow-dial={field} aria-label={label} thumbLabel={label} value={preview}
+        minValue={0} maxValue={max} step={1} formatOptions={{ style: 'unit', unit: 'percent' }}
+        onChange={next => { setPreview(next); onStep(next) }} onChangeEnd={onSettle} />
+    </div>
   </div>;
 }

@@ -39,9 +39,9 @@ export function TagNameInput({ value, onChange }: { value: string; onChange(valu
         }} leadingIcon={busy ? ActionSpinner : RiSearchLine}
         placeholder={t('shell:tagPicker.searchPlaceholder')} inputValue={value} onInputChange={onChange} items={options}
         emptyMessage={value.trim() && (!current || busy) ? t('shell:tagPicker.loading') : t('catalog:tagManager.noMatches')}>
-        {tag => <ComboBoxItem id={tag.k} textValue={tag.k} className="pe-4">
+        {tag => <ComboBoxItem id={tag.k} textValue={tag.k}>
           <span className="min-w-0 grow truncate">{tag.k}</span>
-          <span data-tag-option-count="" className="shrink-0 text-caption-1-regular tabular-nums text-text-tertiary">{tag.n.toLocaleString()}</span>
+          <span data-tag-option-count="" className="me-2 shrink-0 text-caption-1-regular tabular-nums text-text-tertiary">{tag.n.toLocaleString()}</span>
         </ComboBoxItem>}
       </ComboBox>
     </div>

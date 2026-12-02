@@ -99,7 +99,11 @@ it('从对账告警进入时只请求受影响的下载，无法取消的任务�
     const { calls } = serve(snapshot({ tasks: [task({ cancellable: false, failure_detail: '等待服务恢复' })] }));
     const host = await show();
     expect(calls.some(([url]) => new URL(url, location.href).searchParams.get('reconciliation') === '1')).toBe(true);
-    expect(host.textContent).toContain('等待服务恢复');
+    // 对账模式先画出标题再等列表，`show` 只等到前者；恢复原因要等列表落地。
+    await vi.waitFor(async () => {
+      await settle();
+      expect(host.textContent).toContain('等待服务恢复');
+    });
     const all = host.querySelector<HTMLAnchorElement>('a[href*="cloudDownloads"]')!;
     expect(new URL(all.href).searchParams.has('edit')).toBe(true);
     expect(new URL(all.href).searchParams.has('downloads')).toBe(false);
