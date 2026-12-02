@@ -165,6 +165,10 @@
     "systemChecksTitle": "其他系统检查"
   },
   "guideDirectory": {
+    "byProblem": "按问题查找",
+    "missingFiles": "扫描后找不到文件",
+    "subtitleTiming": "字幕时间不对",
+    "followUpdates": "关注的来源没有更新",
     "byTopic": "按需了解",
     "currentPageTour": "当前页面：{{title}}",
     "interfaceSummary": "先用 {{count, number}} 步认识常用入口，其余功能用到时再看。",
@@ -270,7 +274,7 @@
     "libraryTitle": "选择媒体库",
     "playerBody": "底部控制条提供播放、进度、音量和全屏。右侧齿轮打开播放速度、字幕、画面旋转和清晰度等选项。",
     "playerTitle": "播放器控件",
-    "subtitlesBody": "从播放器齿轮菜单进入字幕，可以选择已有字幕、加载本地字幕文件或搜索字幕；播放速度和清晰度也在这个菜单中。",
+    "subtitlesBody": "从播放器齿轮菜单打开「字幕」。先选中一条字幕，再用「字幕时间校准」让字幕提前或延后显示。也可以加载本地字幕文件或搜索字幕。",
     "subtitlesTitle": "字幕与播放选项",
     "summary": "媒体库、筛选、文件夹、作品详情和播放器。",
     "title": "找到并播放"
@@ -397,7 +401,7 @@
     "organizeBody": "文件整理先查看预览，确认命名与目标目录再执行。资料整理和真实文件操作有不同的影响范围。",
     "organizeTitle": "文件整理",
     "reviewBody": "先按分类找到待复核资料，再查看项目的来源和证据后作决定。",
-    "scanBody": "在媒体库处理区域选择扫描和资料处理范围。读取策略取决于媒体库配置；导览不会启动任务。",
+    "scanBody": "检查扫描范围是否包含文件所在的媒体库。在媒体库设置中核对目录，再到任务列表查看扫描结果。",
     "scanTitle": "扫描与补资料",
     "summary": "扫描、补资料、复核、文件整理与回收站。",
     "tasksBody": "展开任务记录可查看处理详情和失败原因。",

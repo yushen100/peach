@@ -248,13 +248,13 @@ export function TutorialCenter({ actions }: { actions: ShellActions }) {
     if (dirty.current && path !== location.pathname) { setNotice(t('onboarding:tutorialCenter.unsavedForm')); return }
     close(); actions.navigate(path);
   };
-  const start = async (chapter: GuideChapter, resume: boolean) => {
+  const start = async (chapter: GuideChapter, resume: boolean, stepPosition?: number) => {
     if (!progressRef.current.campaign || syncError) { setNotice(t('onboarding:tutorialCenter.reloadFirst')); return }
     if (document.querySelector('dialog[open]:not(.peach-guide-center)')) { setNotice(t('onboarding:tutorialCenter.closeDialogFirst')); return }
     if (chapter.steps.some(step => step.surface) && stageApi()?.miniplayerActive()) {
       setNotice(t('onboarding:tutorialCenter.closeMiniPlayer')); return;
     }
-    const from = resume ? guideResumePosition(progressRef.current, chapter) : 0;
+    const from = stepPosition ?? (resume ? guideResumePosition(progressRef.current, chapter) : 0);
     if (dirty.current && chapter.steps.some(item => item.route && item.route !== location.pathname)) {
       setNotice(t('onboarding:tutorialCenter.unsavedFormChapter')); return;
     }
@@ -324,7 +324,7 @@ export function TutorialCenter({ actions }: { actions: ShellActions }) {
       <div ref={body} className="peach-guide-body" data-modal-body={progress.completed ? '' : 'footer'}>
         {syncError ? <Note tone="error" className="mb-4" action={<Button size="small" onClick={() => { void refresh() }}>{t('onboarding:tutorialCenter.reload')}</Button>}>{syncError}</Note> : null}
         {notice ? <Note tone="neutral" className="mb-4">{notice}</Note> : null}
-        {tab === 'start' ? <GettingStarted go={go} /> : <GuideDirectory key={tab} kind={tab} query={query} setQuery={setQuery} context={context} progress={progress} loading={loading} start={(item, resume) => { void start(item, resume) }} />}
+        {tab === 'start' ? <GettingStarted go={go} /> : <GuideDirectory key={tab} kind={tab} query={query} setQuery={setQuery} context={context} progress={progress} loading={loading} start={start} />}
       </div>
       </div>
       {progress.completed ? null : <footer data-modal-footer="spread">

@@ -449,7 +449,8 @@ export function mountPlayerQualityControl(
   };
   const keepsMenuOpen = (target: Node): boolean =>
     root.contains(target) || (target instanceof Element && Boolean(
-      root.closest('[data-player-guide]') && target.closest('.peach-guide-popover'),
+      target.closest('[data-copy-editor],[data-copy-choice]') ||
+      (root.closest('[data-player-guide]') && target.closest('.peach-guide-popover')),
     ));
   const outside = (event: Event) => {
     const target = event.target;

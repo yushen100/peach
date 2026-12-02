@@ -71,6 +71,7 @@
     "selectedTrashBody": "将所选 {{count, number}} 个文件移入回收站（共 {{size}}），其余 {{remaining, number}} 个文件保留。"
   },
   "junk": {
+    "noMatches": "没有符合条件的文件",
     "backToUndecided": "返回待判断",
     "categories": "垃圾文件分类",
     "countFigure": "{{count, number}} 个",

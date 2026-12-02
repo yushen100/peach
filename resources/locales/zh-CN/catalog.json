@@ -220,7 +220,8 @@
         "issue": "查看 GitHub Issue",
         "discussion": "查看 GitHub Discussion"
       },
-      "openSource": "打开原文"
+      "openSource": "打开原文",
+      "backToParagraph": "返回引用段落"
     },
     "attachment": {
       "add": "添加附件",
@@ -504,6 +505,7 @@
     "resizeHelp": "按方向键移动右下角，调整取景框大小。"
   },
   "coverCrop": {
+    "preview": "海报预览",
     "buttonTip": "裁剪封面，框出正封",
     "cropFor": "裁剪 {{code}} 的封面",
     "frameLabel": "{{code}} 的正封取景框",
@@ -1448,6 +1450,7 @@
     "unreadable": "字幕时间轴无法读取：{{name}}"
   },
   "subtitleStyle": {
+    "sample": "你好！ Hello!",
     "backgroundColor": "背景颜色",
     "backgroundOpacity": "背景不透明度",
     "black": "黑色",
@@ -1621,6 +1624,7 @@
     "expandFull": "展开完整标题"
   },
   "videoWall": {
+    "detailsSidebar": "在海报墙侧边显示详情",
     "collapseVideo": "收起作品",
     "exit": "退出播放墙",
     "expandItem": "展开 {{title}}",

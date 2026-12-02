@@ -1,4 +1,6 @@
 import { RiArrowRightLine, RiBookOpenLine, RiCodeSSlashLine, RiExternalLinkLine, RiGithubLine, RiGlobalLine } from '@remixicon/react';
+import { useCallback, useId, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Button } from '@/components/base/buttons/button';
 import { LinkButton } from '@/components/base/buttons/link-button';
 import { cx } from '@/utils/cx';
@@ -20,6 +22,7 @@ type HelpSource = { url: string; excerpt: string; kind?: 'manual' | 'code' | 'is
 export type HelpResult = {
   answer: string;
   sources: HelpSource[];
+  citations?: { paragraph: string; source: number }[];
   summary_failed?: boolean;
   bundled?: boolean;
   observation?: string;
@@ -95,9 +98,26 @@ function HelpChoices({ label, options, choose, disabled }: {
 }
 
 function HelpAnswer({ result }: { result: HelpResult }) {
+  const sourceId = useId();
+  const [sourcesOpen, setSourcesOpen] = useState(false);
+  const [selected, setSelected] = useState<number>();
+  const origin = useRef<HTMLButtonElement>(null);
+  const { citations, sources: allSources } = result;
+  const paragraphEnd = useCallback((paragraph: string) => citations?.filter(citation =>
+    citation.paragraph === paragraph && Number.isInteger(citation.source) && allSources[citation.source - 1],
+  ).map(({ source }) => <sup key={source} className="ms-1">
+    <LinkButton type="button" size="xs" variant="secondary"
+      aria-label={copy('sources') + ' ' + source} aria-controls={sourceId + '-' + source}
+      onClick={event => {
+        origin.current = event.currentTarget;
+        flushSync(() => { setSourcesOpen(true); setSelected(source); });
+        document.getElementById(sourceId + '-' + source)?.focus();
+      }}>[{source}]</LinkButton>
+  </sup>), [citations, allSources, sourceId]);
+  const returnToParagraph = () => { origin.current?.focus(); setSelected(undefined); };
   const isExcerpt = !result.answer;
   const [primary, ...otherSources] = result.sources;
-  const body = result.answer ? <HelpExcerpt excerpt={result.answer} />
+  const body = result.answer ? <HelpExcerpt excerpt={result.answer} paragraphEnd={citations?.length ? paragraphEnd : undefined} />
     : primary ? <HelpSourceRow source={primary} />
     : <p data-copy-key="catalog.libraryAssistant.help.empty">{copy('empty')}</p>;
   const sources = isExcerpt ? otherSources : result.sources;
@@ -109,13 +129,23 @@ function HelpAnswer({ result }: { result: HelpResult }) {
     </p> : null}
     {body}
     {sources.length ? <div data-ai-help-sources="">
-      <Disclosure summary={<>
+      <Disclosure isOpen={sourcesOpen} onOpenChange={open => { setSourcesOpen(open); if (!open) setSelected(undefined); }} summary={<>
         <span data-copy-key="catalog.libraryAssistant.help.sources">{copy('sources')}</span>
         <span aria-hidden className="rounded-full bg-background-secondary-default px-1.5 text-caption-1-medium tabular-nums">{sources.length}</span>
       </>}>
         <ul className="flex min-w-0 flex-col divide-y divide-separator-border">
-          {sources.map((source, index) => <li key={source.url + index} className="py-2 first:pt-0 last:pb-0">
-            <HelpSourceRow source={source} />
+          {sources.map((source, index) => <li key={source.url + index} id={sourceId + '-' + (index + 1)} tabIndex={-1}
+            className="rounded-sm py-2 first:pt-0 last:pb-0 focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+            onKeyDown={event => {
+              if (event.key === 'Escape' && selected === index + 1) {
+                event.preventDefault(); event.stopPropagation(); returnToParagraph();
+              }
+            }}>
+            <HelpSourceRow source={source} number={citations?.length ? index + 1 : undefined} />
+            {selected === index + 1 ? <Button type="button" variant="ghost" size="small" data-copy-interact=""
+              onClick={event => { if (!event.altKey) returnToParagraph(); }}>
+              <span data-copy-key="catalog.libraryAssistant.help.backToParagraph">{copy('backToParagraph')}</span>
+            </Button> : null}
           </li>)}
         </ul>
       </Disclosure>
@@ -127,13 +157,14 @@ function HelpAnswer({ result }: { result: HelpResult }) {
 
 const SOURCE_ICONS = { manual: RiBookOpenLine, code: RiCodeSSlashLine, issue: RiGithubLine, discussion: RiGithubLine };
 
-function HelpSourceRow({ source }: { source: HelpSource }) {
+function HelpSourceRow({ source, number }: { source: HelpSource; number?: number | undefined }) {
   const key = source.kind ? 'source.' + source.kind : 'openSource';
   const Icon = source.kind ? SOURCE_ICONS[source.kind] : RiGlobalLine;
   const host = URL.canParse(source.url) ? new URL(source.url).hostname : '';
   return <figure data-ai-help-source="" className="m-0 flex min-w-0 flex-col gap-2">
     <figcaption className="flex min-w-0 flex-wrap items-center justify-between gap-x-2">
       <ExternalLink href={source.url} leadingIcon={Icon}>
+        {number ? <span>[{number}] </span> : null}
         <span data-copy-key={'catalog.libraryAssistant.help.' + key}>{copy(key)}</span>
       </ExternalLink>
       {host ? <span className="px-1.5 text-caption-1-regular text-text-secondary wrap-anywhere">{host}</span> : null}

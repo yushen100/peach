@@ -18,6 +18,11 @@ Entries are written for users to scan: one sentence each, saying where something
 
 ### Changed / 变更
 
+- **Interface**: Select another poster while wall details are open, with an enlarged cover and a disc that fits its dimensions (#967). / **界面**：海报墙展开详情时可点选另一张海报，放大封面随之切换，光盘直径随封面宽高调整（#967）。
+- **Library**: Preview the cover crop while adjusting its frame (#967). / **馆藏**：调整封面取景时可实时预览裁切结果（#967）。
+- **Playback**: Preview subtitle styling with a sample in the player (#967). / **播放**：调整字幕样式时可在播放器里查看样例（#967）。
+- **Interface**: Keep both ends of long file paths visible, reset empty cleanup filters, and move directly between adjacent toolbar hints (#967). / **界面**：长路径保留首尾，清理队列筛选无结果时可重置，连续查看同组工具提示时省去再次等待（#967）。
+- **Interface**: Find help by problem and open sources for individual paragraphs in AI answers (#967). / **界面**：帮助目录可按遇到的问题查找操作，AI 回答可按段查看来源（#967）。
 - **Updates**: Serve macOS incremental updates from GitHub Releases and keep a Cloudflare backup (#911). / **更新**：macOS 增量包从 GitHub Release 下载，Cloudflare 保留备份（#911）。
 
 ### Fixed / 修复

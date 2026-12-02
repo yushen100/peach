@@ -38,7 +38,7 @@ export function WallDiscScene({ children, aspect, edition, origin, direction }: 
       { duration: open ? 420 : 220, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: open ? 'none' : 'forwards' });
     return () => flight.cancel();
   }, [open, origin, direction]);
-  return <div ref={scene} data-wall-scene="" style={{ '--wall-jacket-aspect': Math.max(.55, Math.min(2.4, aspect)) } as CSSProperties}>
+  return <div ref={scene} data-wall-scene="" style={{ '--wall-jacket-aspect': aspect } as CSSProperties}>
     <WallOpticalDisc edition={edition} />
     <div data-wall-jacket="">{children}</div>
   </div>;

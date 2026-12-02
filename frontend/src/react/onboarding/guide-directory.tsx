@@ -4,7 +4,7 @@ import { RiArrowRightSLine, RiBookmarkLine, RiCompass3Line, RiFolderLine, RiSear
 import { Button } from '@/components/base/buttons/button';
 import { InputBase, TextField } from '@/components/base/input/input';
 import { cx } from '@/utils/cx';
-import { GUIDE_CHAPTERS, GUIDE_TOPICS, type GuideChapter } from '../../onboarding/guide-catalog';
+import { GUIDE_CHAPTERS, GUIDE_PROBLEMS, GUIDE_TOPICS, type GuideChapter } from '../../onboarding/guide-catalog';
 import { guideChapterComplete, type GuideProgress } from '../../onboarding/guide-state';
 import { RiCheckboxCircleLine } from '@remixicon/react';
 import { Disclosure } from '../settings/section';
@@ -61,13 +61,15 @@ function CompletedLabel() {
 
 export function GuideDirectory({ kind, query, setQuery, context, progress, loading, start }: {
   kind: GuideChapter['kind']; query: string; setQuery(value: string): void; context: GuideChapter; progress: GuideProgress; loading: boolean;
-  start(chapter: GuideChapter, resume: boolean): void;
+  start(chapter: GuideChapter, resume: boolean, stepPosition?: number): void;
 }) {
   const [expanded, setExpanded] = useState<string | null>(null);
   const quick = GUIDE_CHAPTERS.find(item => item.id === (kind === 'interface' ? 'basics' : 'appearance'))!;
   const completed = guideChapterComplete(progress, quick);
   const resume = !completed && Boolean(progress.chapters[quick.id]);
   const search = query.trim().toLowerCase();
+  const problems = kind === 'interface' ? GUIDE_PROBLEMS.filter(({ key }) =>
+    t('onboarding:guideDirectory.' + key).toLowerCase().includes(search)) : [];
   const matches = GUIDE_CHAPTERS.filter(item => item.kind === kind && `${item.title} ${item.summary} ${item.steps.map(step => `${step.title} ${step.body} ${(step.details || []).flat().join(' ')}`).join(' ')}`.toLowerCase().includes(search));
   return <div className="flex flex-col gap-4">
     <GuideBanner completed={completed} icon={kind === 'interface' ? RiCompass3Line : RiSettings3Line} title={kind === 'interface' ? t('onboarding:guideDirectory.interfaceTitle') : t('onboarding:guideDirectory.settingsTitle')} description={kind === 'interface' ? t('onboarding:guideDirectory.interfaceSummary', { count: quick.steps.length }) : t('onboarding:guideDirectory.settingsSummary')}>
@@ -75,6 +77,14 @@ export function GuideDirectory({ kind, query, setQuery, context, progress, loadi
       {completed ? <CompletedLabel /> : null}
     </GuideBanner>
     <TextField aria-label={t('onboarding:guideDirectory.searchLabel')} value={query} onChange={setQuery}><InputBase type="search" placeholder={kind === 'settings' ? t('onboarding:guideDirectory.searchSettings') : t('onboarding:guideDirectory.searchFeatures')} leadingIcon={RiSearchLine} /></TextField>
+    {problems.length ? <section className="flex flex-col gap-2">
+      <h3 className="text-body-medium text-text-primary" data-copy-key="onboarding.guideDirectory.byProblem">{t('onboarding:guideDirectory.byProblem')}</h3>
+      <div className="flex flex-wrap gap-2">{problems.map(({ key, chapter, position }) =>
+        <Button key={key} variant="secondary" size="small" disabled={loading} data-copy-interact=""
+          onClick={event => { if (!event.altKey) start(chapter, false, position); }}>
+          <span className="whitespace-normal" data-copy-key={'onboarding.guideDirectory.' + key}>{t('onboarding:guideDirectory.' + key)}</span>
+        </Button>)}</div>
+    </section> : null}
     {!search ? <>
       <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-body-medium text-text-primary">{t('onboarding:guideDirectory.byTopic')}</h3>
         {context.kind === kind && context.id !== 'basics' ? <Button variant="ghost" size="small" disabled={loading} onClick={() => start(context, false)}>{t('onboarding:guideDirectory.currentPageTour', { title: context.title })}</Button> : null}
@@ -88,6 +98,6 @@ export function GuideDirectory({ kind, query, setQuery, context, progress, loadi
         </div>;
       })}</div>
     </> : matches.length ? <div className="peach-guide-chapters">{matches.map(item => <ChapterRow key={item.id} chapter={item} progress={progress} loading={loading} start={start} />)}</div>
-      : <EmptyState icon={RiSearchLine} title={t('onboarding:guideDirectory.noMatches')} size="compact">{t('onboarding:guideDirectory.noMatchesHint')}</EmptyState>}
+      : !problems.length && <EmptyState icon={RiSearchLine} title={t('onboarding:guideDirectory.noMatches')} size="compact">{t('onboarding:guideDirectory.noMatchesHint')}</EmptyState>}
   </div>;
 }

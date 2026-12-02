@@ -166,10 +166,15 @@ export class SubtitleControls {
     sync();
   }
 
+  private styleSample() {
+    return '<div class="vjs-peach-caption-sample"><div class="vjs-peach-caption-window"><span class="vjs-peach-caption-line" data-copy-key="catalog.subtitleStyle.sample">' +
+      esc(t('catalog:subtitleStyle.sample')) + '</span></div></div>';
+  }
+
   private options(direction = 1) {
     this.page = 'options';
     const current = this.styles.current();
-    const panel = this.panel(this.header(t('catalog:subtitles.options')) + `<div class="vjs-peach-panel-menu">${Object.entries(CAPTION_OPTIONS).map(([key, option]) => {
+    const panel = this.panel(this.header(t('catalog:subtitles.options')) + this.styleSample() + `<div class="vjs-peach-panel-menu">${Object.entries(CAPTION_OPTIONS).map(([key, option]) => {
       const label = option.values.find(([value]) => value === current[key as CaptionKey])?.[1] || '';
       return `<button type="button" class="vjs-peach-caption-setting" data-subtitle-style="${key}"><span>${esc(option.label)}</span><b>${esc(label)}</b>${icon('player-menu-next')}</button>`;
     }).join('')}<button type="button" class="vjs-peach-caption-action" data-subtitle-reset>${t('catalog:subtitles.resetStyle')}</button></div>`, () => this.show(-1), direction);
@@ -182,7 +187,7 @@ export class SubtitleControls {
   private styleOptions(key: CaptionKey) {
     this.page = 'style';
     const option = CAPTION_OPTIONS[key];
-    const panel = this.panel(this.header(option.label) + `<div class="vjs-peach-panel-menu">${option.values.map(([value, label]) => {
+    const panel = this.panel(this.header(option.label) + this.styleSample() + `<div class="vjs-peach-panel-menu">${option.values.map(([value, label]) => {
       const selected = this.styles.current()[key] === value;
       return `<button type="button" class="vjs-peach-menu-option" role="menuitemradio" aria-checked="${selected}" data-subtitle-value="${esc(value!)}"><span class="vjs-peach-option-check">${selected ? icon('check') : ''}</span><span class="vjs-peach-option-label">${esc(label!)}</span></button>`;
     }).join('')}</div>`, () => this.options(-1));

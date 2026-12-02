@@ -569,7 +569,7 @@ function DirectoryBrowser({ initial, revision }: { initial: string; revision: nu
                 {item.kind === 'catalog' || !item.ready ? <span className="text-caption-1-regular text-text-secondary">
                   {t(item.kind === 'catalog' ? 'shell:mediaDirectory.catalogTrash' : 'shell:mediaDirectory.trashPending')}</span> : null}</TableCell>
               <TableCell>{item.library || '—'}</TableCell>
-              <TableCell><span title={item.relative} className="block truncate">{item.relative || '—'}</span></TableCell>
+              <TableCell><span data-middle-truncate="" title={item.relative} className="block truncate">{item.relative || '—'}</span></TableCell>
               <TableCell>{catalogTableDate(item.at)}</TableCell>
             </TableRow>)}
           </TableBody>
@@ -589,7 +589,7 @@ function DirectoryBrowser({ initial, revision }: { initial: string; revision: nu
           <TableBody>
             {data.roots.map(item => <TableRow key={item.id} id={item.id} data-media-directory-root="" onAction={() => browse(item.id)}>
               {rootPreferences.columns.map(column => <TableCell key={column.id} data-media-directory-mount={column.id === 'mount' ? '' : undefined}>
-                {column.id === 'library' ? <LibraryName library={item} /> : <span className="block truncate font-mono" title={item.mount}>{item.mount}</span>}
+                {column.id === 'library' ? <LibraryName library={item} /> : <span data-middle-truncate="" className="block truncate font-mono" title={item.mount}>{item.mount}</span>}
               </TableCell>)}
             </TableRow>)}
           </TableBody>

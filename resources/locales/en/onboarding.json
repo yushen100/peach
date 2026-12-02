@@ -168,6 +168,10 @@
     "systemChecksTitle": "Other system checks"
   },
   "guideDirectory": {
+    "byProblem": "Find help by problem",
+    "missingFiles": "Files are missing after a scan",
+    "subtitleTiming": "Subtitles are out of sync",
+    "followUpdates": "No updates from followed sources",
     "byTopic": "Explore by topic",
     "currentPageTour": "This page: {{title}}",
     "interfaceSummary_one": "Learn the main entry points in {{count, number}} step. Explore the rest when you need it.",
@@ -276,7 +280,7 @@
     "libraryTitle": "Choose a library",
     "playerBody": "The bottom control bar has play, progress, volume, and full screen. The gear on the right opens playback speed, subtitles, rotation, quality, and more.",
     "playerTitle": "Player controls",
-    "subtitlesBody": "Open Subtitles from the player's gear menu to pick an existing subtitle, load a local subtitle file, or search for subtitles. Playback speed and quality are in the same menu.",
+    "subtitlesBody": "Open Subtitles from the player's gear menu. Select a track, then open Subtitle timing to make it appear earlier or later. You can also load a local subtitle file or search for subtitles.",
     "subtitlesTitle": "Subtitles and playback options",
     "summary": "Libraries, filters, directories, video details, and the player.",
     "title": "Find and play"
@@ -403,7 +407,7 @@
     "organizeBody": "File organizing shows a preview first; confirm the naming and target directory before running it. Organizing metadata and changing actual files have different scopes.",
     "organizeTitle": "Organize files",
     "reviewBody": "Find items to review by category first, then check each item's sources and evidence before deciding.",
-    "scanBody": "In the library processing section, choose what to scan and which metadata to process. Read policies come from library settings; the tour won't start any tasks.",
+    "scanBody": "Check that the scan includes the library containing the missing files. Check its folders in library settings, then open Tasks to see how the scan ended.",
     "scanTitle": "Scan and fill in metadata",
     "summary": "Scanning, metadata, review, file organizing, and trash.",
     "tasksBody": "Expand a task record for details and failure reasons.",

@@ -16,7 +16,7 @@ import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
 import { requestErrorMessage } from '@peach/legacy/core';
 import { activityStatusHtml, LOAD_MORE_STATUS, popBadges } from '@peach/legacy/ui';
-import { ButtonLink } from '@/components/base/buttons/button';
+import { Button, ButtonLink } from '@/components/base/buttons/button';
 
 import { EmptyState } from '../components/empty-state';
 import { LOAD_MORE_MARGIN, RetryNote, useSkeletonReveal } from '../components/grid-reveal';
@@ -31,6 +31,7 @@ import { t } from '../../i18n';
 import { useRectangleSelection } from '../components/rectangle-selection';
 import type { TableFilters, RemoteTableFilters } from '../components/use-table-filters';
 
+const SearchGlyph = spriteGlyph('search');
 const CheckGlyph = spriteGlyph('check');
 
 const sameRoute = (key: readonly unknown[], route: JunkRoute) => key[1] === route.view && key[2] === route.kind;
@@ -83,7 +84,8 @@ export function JunkQueuePage(props: JunkQueueProps) {
   return (
     <>
       {count}
-      <JunkBody key={`${route.view}:${route.kind}`} props={props} data={query.data} pending={waiting} searching={!!search}
+      <JunkBody key={`${route.view}:${route.kind}`} props={props} data={query.data} pending={waiting || !query.data?.items.length && query.isPlaceholderData} searching={!!search}
+        clearConditions={() => { setSearch(''); setFilters({}) }}
         filters={{ values: filters, facets: query.data?.column_facets ?? {}, onChange: setFilters }}
         error={query.error} busy={query.isFetching || query.isError} retry={() => void query.refetch()} order={order} />
     </>
@@ -105,15 +107,17 @@ function useCountHost(row: HTMLElement | null): HTMLElement | null {
 }
 
 /** 一个分类、一个视图的网格：骨架、卡片、往下露的下一段与空态。 */
-function JunkBody({ props, data, pending, error, retry, order, filters, busy, searching }: {
+function JunkBody({ props, data, pending, error, retry, order, filters, busy, searching, clearConditions }: {
   props: JunkQueueProps; data: JunkPage | undefined; pending: boolean; error: Error | null; retry(): void;
   order: ReturnType<typeof useQueueSort<JunkItem>>;
   filters: RemoteTableFilters;
   busy: boolean;
   searching: boolean;
+  clearConditions(): void;
 }) {
   const view = useCatalogView();
-  const filtered = searching || Object.values(filters.values).some(value => value !== undefined);
+  const columnFilters = Object.values(filters.values).some(value => value !== undefined);
+  const filtered = searching || columnFilters;
   const reveal = useSkeletonReveal(pending, props.skeletonHtml);
   const batch = Math.max(1, props.batchSize || 60);
   const [segments, setSegments] = useState(1);
@@ -145,8 +149,15 @@ function JunkBody({ props, data, pending, error, retry, order, filters, busy, se
   const content = () => {
     if (pending) return null;
     if (!data) return <RetryNote message={requestErrorMessage(error)} onRetry={retry} />;
+    if (!items.length && error) return null;
+    const noMatches = !items.length && filtered ? <EmptyState icon={SearchGlyph} title={<span data-copy-key="cleanup.junk.noMatches">{t('cleanup:junk.noMatches')}</span>}
+      actions={<Button size="small" variant="secondary" onClick={clearConditions}>
+        <span data-copy-key={columnFilters ? 'catalog.shared.clearFilters' : 'catalog.shared.clearSearch'}>
+          {columnFilters ? t('catalog:shared.clearFilters') : t('catalog:shared.clearSearch')}
+        </span>
+      </Button>}>{null}</EmptyState> : undefined;
     if (!items.length && view !== 'list') {
-      if (filtered) return <EmptyState icon={CheckGlyph} title={t('shell:dataTable.empty')}>{null}</EmptyState>;
+      if (noMatches) return noMatches;
       const dismissed = props.view === 'dismissed';
       return (
         <EmptyState icon={CheckGlyph} title={dismissed ? t('cleanup:junk.emptyExcluded') : t('cleanup:junk.emptyUndecided')}
@@ -157,7 +168,7 @@ function JunkBody({ props, data, pending, error, retry, order, filters, busy, se
     }
     /* 列表版式一次画齐：整批已经在手上，表格行比卡矮，不用往下一段段露。 */
     if (view === 'list') return <>
-      <JunkList items={groups.flatMap(visible)} copies={copyInfo} view={props.view} selected={props.selected} selecting={props.selectMode} actions={props.actions} order={order} filters={filters} busy={busy} />
+      <JunkList empty={noMatches} items={groups.flatMap(visible)} copies={copyInfo} view={props.view} selected={props.selected} selecting={props.selectMode} actions={props.actions} order={order} filters={filters} busy={busy} />
       {Number(data.total || 0) > items.length ? <p data-junk-truncated="" className="py-6 text-center text-caption-1-regular text-text-secondary">
         {t('cleanup:junk.truncated', { shown: items.length.toLocaleString(), count: Number(data.total) })}</p> : null}
     </>;

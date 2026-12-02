@@ -1,5 +1,6 @@
 /* 垃圾文件的列表版式：首页列表那一副（`../components/queue-table.tsx`），一行一条，列是文件、类型、判定理由、
  * 体积与那三颗键。点名字或缩略图同点卡片：视频与图片打开预览，别的同「查看位置」。 */
+import type { ReactNode } from 'react';
 import { Button } from '@/components/base/buttons/button';
 import { fmtSize } from '@peach/legacy/core';
 
@@ -49,17 +50,18 @@ export function JunkFilterChips({ values, onChange }: Pick<RemoteTableFilters, '
   }} />;
 }
 
-export function JunkList({ items, view, selected, selecting, actions, order, copies, filters, busy }: {
+export function JunkList({ items, view, selected, selecting, actions, order, copies, filters, busy, empty }: {
   items: readonly JunkItem[]; view: JunkView; selected: ReadonlySet<number>; selecting: boolean; actions: JunkQueueActions;
   order: ReturnType<typeof useQueueSort<JunkItem>>;
   copies?: (item: JunkItem) => Copies | undefined;
   filters: RemoteTableFilters;
   busy: boolean;
+  empty?: ReactNode;
 }) {
   return (
     <QueueTable table="junk-files" label={t('cleanup:junk.categories')} items={items} selected={selected} selecting={selecting}
       contextOperations={item => junkContextOperations(item, view, selected.has(item.id), actions)}
-      filters={filters} busy={busy} filterColumns={{
+      filters={filters} busy={busy} empty={empty} filterColumns={{
         size: { range: 'size', value: item => item.size },
         kind: { values: item => item.junk_kind || 'other', option: kind => {
           const [label, glyph] = junkKindMeta({ id: 0, junk_kind: kind });

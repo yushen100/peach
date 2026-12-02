@@ -58,6 +58,8 @@ export function initBoardTooltip() {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let exitTimer: ReturnType<typeof setTimeout> | undefined;
   let enteringEditor = false;
+  const groupSelector = '[role="toolbar"],[data-toolbar-actions],[data-button-group],[data-wall-bar]';
+  let warmGroup: Element | null = null;
   const editableTip = () => tip.hasAttribute('data-copy-key') && Boolean(document.querySelector('[data-copy-bar]'));
   const editingTip = () => editableTip() && (enteringEditor
     || Boolean(tip.querySelector('[data-copy-inline],[contenteditable]'))
@@ -83,7 +85,7 @@ export function initBoardTooltip() {
     }
     target = null;
   };
-  const show = (node: EventTarget | null, delay: number) => {
+  const show = (node: EventTarget | null, delay: number, group: Element | null = null) => {
     if (editingTip()) return;
     if (!(node instanceof Element)) return;
     const next = node.closest<HTMLElement>('[title]');
@@ -100,6 +102,7 @@ export function initBoardTooltip() {
       if (copyKey) tip.setAttribute('data-copy-key', copyKey);
       else tip.removeAttribute('data-copy-key');
       tip.hidden = false; tip.showPopover(); place(next);
+      warmGroup = group;
       next.setAttribute('aria-describedby', [described, tip.id].filter(Boolean).join(' '));
     }, delay);
   };
@@ -116,10 +119,14 @@ export function initBoardTooltip() {
     if (tip.contains(event.target as Node)) { clearTimeout(exitTimer); return; }
     if (unmoved(event)) return;
     if (target?.contains(event.target as Node)) clearTimeout(exitTimer);
-    show(event.target, 400);
+    const group = event.pointerType === 'mouse' && event.target instanceof Element ? event.target.closest(groupSelector) : null;
+    if (warmGroup !== group) warmGroup = null;
+    show(event.target, group && group === warmGroup ? 0 : 400, group);
   });
   document.addEventListener('pointerout', event => {
-    if (!target || editingTip() || unmoved(event)) return;
+    if (editingTip() || unmoved(event)) return;
+    if (warmGroup && !warmGroup.contains(event.relatedTarget as Node | null) && !tip.contains(event.relatedTarget as Node | null)) warmGroup = null;
+    if (!target) return;
     const left = event.target as Node, entered = event.relatedTarget as Node | null;
     if (!target.contains(left) && !tip.contains(left)) return;
     if (target.contains(entered) || tip.contains(entered)) return;
@@ -133,12 +140,12 @@ export function initBoardTooltip() {
     clearTimeout(exitTimer);
     setTimeout(() => { enteringEditor = false }, 0);
   }, true);
-  document.addEventListener('focusin', event => show(event.target, 0));
+  document.addEventListener('focusin', event => { warmGroup = null; show(event.target, 0) });
   document.addEventListener('focusout', event => {
     if (editableTip() && (tip.contains(event.relatedTarget as Node | null) || editingTip())) return;
     hide();
   });
-  document.addEventListener('keydown', event => { if (event.key === 'Escape' && !editingTip()) hide() });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape' && !editingTip()) { warmGroup = null; hide() } });
   document.addEventListener('scroll', event => {
     if (!target || !scrollMovesAnchor(event, target)) return;
     const rect = anchorRect(target);

@@ -122,7 +122,7 @@ export function useWallCamera(count: number, finite: boolean, initial: WallCamer
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0 || !event.isPrimary || pointer.current) return;
     stop();
-    if (event.target instanceof Element && event.target.closest('button,input,[data-wall-queue]')) return;
+    if (event.target instanceof Element && event.target.closest('button,input,[data-wall-details-panel],[data-wall-queue]')) return;
     const point = hitPoint(event.clientX, event.clientY);
     pointer.current = { id: event.pointerId, ...point, camera: current.current,
       lastX: point.x, lastY: point.y, time: event.timeStamp, vx: 0, vy: 0, dragged: false };
@@ -176,7 +176,7 @@ export function useWallCamera(count: number, finite: boolean, initial: WallCamer
     if (!node) return;
     const wheel = (event: WheelEvent) => {
       if (node.closest('[data-video-wall][data-focused]')) return;
-      if (event.target instanceof Element && event.target.closest('[data-wall-queue],[data-wall-player]')) return;
+      if (event.target instanceof Element && event.target.closest('[data-wall-details-panel],[data-wall-queue],[data-wall-player]')) return;
       event.preventDefault();
       if (node.closest('[data-video-wall][data-refreshing]')) return;
       if (pointer.current) return;
