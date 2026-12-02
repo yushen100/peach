@@ -1,35 +1,73 @@
 {
+  "manual_roots": {"zh-CN": "", "en": "en/"},
+  "unreleased_revisions": {"0.64.0": "625cc4ed4ff10fafa0a227e160fd22ea2182d36e"},
   "manuals": {
-    "install": "deploy/DOCKER.md#nas-快速开始",
-    "install_overview": "deploy/INSTALL_WINDOWS.md#开始使用",
-    "install_windows": "deploy/INSTALL_WINDOWS.md#开始使用",
-    "install_macos": "deploy/INSTALL_MACOS.md#安装与首次打开",
-    "library": "deploy/OPERATIONS.md#扫描一个目录",
-    "settings": "deploy/OPERATIONS.md#配置页",
-    "mobile": "deploy/NETWORK_ACCESS.md#从哪个地址打开",
-    "scraping": "guide/SOURCES.md#本机采集入口",
-    "proxy": "guide/SOURCES.md#采集连接与网盘读取",
-    "storage": "deploy/OPERATIONS.md#存储空间与迁移数据目录",
-    "cloud": "guide/CLOUDDRIVE.md#配置步骤",
-    "playback": "deploy/OPERATIONS.md#播放与转码",
-    "assistant": "guide/AI.md#使用-ai-助手",
-    "troubleshoot": "deploy/INSTALL_WINDOWS.md#开始使用",
-    "feedback": "guide/DIAGNOSTICS.md#反馈入口",
-    "app_home": "deploy/OPERATIONS.md#首次设置页",
-    "library_home": "deploy/OPERATIONS.md#扫描一个目录",
-    "site_home": "https://github.com/peach-mitao/peach-site"
+    "zh-CN": {
+      "install": "deploy/DOCKER.md#nas-快速开始",
+      "install_overview": "deploy/INSTALL_WINDOWS.md#开始使用",
+      "install_windows": "deploy/INSTALL_WINDOWS.md#开始使用",
+      "install_macos": "deploy/INSTALL_MACOS.md#安装与首次打开",
+      "library": "deploy/OPERATIONS.md#扫描一个目录",
+      "settings": "deploy/OPERATIONS.md#配置页",
+      "mobile": "deploy/NETWORK_ACCESS.md#从哪个地址打开",
+      "scraping": "guide/SOURCES.md#本机采集入口",
+      "proxy": "guide/SOURCES.md#采集连接与网盘读取",
+      "storage": "deploy/OPERATIONS.md#存储空间与迁移数据目录",
+      "cloud": "guide/CLOUDDRIVE.md#配置步骤",
+      "playback": "deploy/OPERATIONS.md#播放与转码",
+      "assistant": "guide/AI.md#使用-ai-助手",
+      "troubleshoot": "deploy/INSTALL_WINDOWS.md#开始使用",
+      "feedback": "guide/DIAGNOSTICS.md#反馈入口",
+      "app_home": "deploy/OPERATIONS.md#首次设置页",
+      "library_home": "deploy/OPERATIONS.md#扫描一个目录",
+      "site_home": "https://github.com/peach-mitao/peach-site"
+    },
+    "en": {
+      "install": "deploy/DOCKER.md#nas-quick-start",
+      "install_overview": "deploy/INSTALL_WINDOWS.md#get-started",
+      "install_windows": "deploy/INSTALL_WINDOWS.md#get-started",
+      "install_macos": "deploy/INSTALL_MACOS.md#install-and-open-for-the-first-time",
+      "library": "deploy/OPERATIONS.md#scan-a-directory",
+      "settings": "deploy/OPERATIONS.md#settings-page",
+      "mobile": "deploy/NETWORK_ACCESS.md#which-address-to-open",
+      "scraping": "guide/SOURCES.md#fetching-on-this-computer",
+      "proxy": "guide/SOURCES.md#fetching-connections-and-cloud-drive-reads",
+      "storage": "deploy/OPERATIONS.md#disk-usage-and-moving-the-data-directory",
+      "cloud": "guide/CLOUDDRIVE.md#setup-steps",
+      "playback": "deploy/OPERATIONS.md#playback-and-transcoding",
+      "assistant": "guide/AI.md#use-the-ai-assistant",
+      "troubleshoot": "deploy/INSTALL_WINDOWS.md#get-started",
+      "feedback": "guide/DIAGNOSTICS.md#feedback",
+      "app_home": "deploy/OPERATIONS.md#first-time-setup-page",
+      "library_home": "deploy/OPERATIONS.md#scan-a-directory",
+      "site_home": "https://github.com/peach-mitao/peach-site"
+    }
   },
   "additional_manuals": {
-    "mobile": [
-      "deploy/DOCKER.md#飞牛其他-nas-与局域网访问"
-    ],
-    "storage": [
-      "deploy/OPERATIONS.md#账本备份与恢复"
-    ],
-    "troubleshoot": [
-      "deploy/OPERATIONS.md#播放与转码",
-      "deploy/DOCKER.md#健康检查与容器日志"
-    ]
+    "zh-CN": {
+      "mobile": [
+        "deploy/DOCKER.md#飞牛其他-nas-与局域网访问"
+      ],
+      "storage": [
+        "deploy/OPERATIONS.md#账本备份与恢复"
+      ],
+      "troubleshoot": [
+        "deploy/OPERATIONS.md#播放与转码",
+        "deploy/DOCKER.md#健康检查与容器日志"
+      ]
+    },
+    "en": {
+      "mobile": [
+        "deploy/DOCKER.md#fnos-other-nas-systems-and-lan-access"
+      ],
+      "storage": [
+        "deploy/OPERATIONS.md#database-backup-and-restore"
+      ],
+      "troubleshoot": [
+        "deploy/OPERATIONS.md#playback-and-transcoding",
+        "deploy/DOCKER.md#health-checks-and-container-logs"
+      ]
+    }
   },
   "community": {
     "app": [

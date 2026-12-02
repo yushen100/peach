@@ -3,17 +3,48 @@ from __future__ import annotations
 
 import json
 import re
+from functools import lru_cache
 from urllib.parse import quote, unquote
 
 from . import __version__, interface_text
 from .project_root import PROJECT_ROOT
+from .versioning import VersionManager
 
 HELP_ROUTING = json.loads((PROJECT_ROOT / 'resources/help-routing.json').read_text(encoding='utf-8'))
 
-DOCS = f"https://github.com/peach-mitao/peach/blob/v{quote(__version__, safe='')}/docs/"
-
 # Keep the excerpts in the server locale files aligned with these public manuals.
-GUIDES = HELP_ROUTING["manuals"]
+MANUALS = HELP_ROUTING["manuals"]
+GUIDES = MANUALS["zh-CN"]
+
+
+@lru_cache(maxsize=1)
+def repository_ref() -> str:
+    """Use the checkout identity when the manual layout is ahead of the release."""
+    if (PROJECT_ROOT / ".git").exists():
+        try:
+            commit = VersionManager(PROJECT_ROOT).head_commit()
+        except OSError:
+            commit = ""
+        if re.fullmatch(r"[a-f0-9]{40}", commit):
+            return commit
+    # Source archives and locally built wheels can retain the preceding version
+    # number after the manuals move. Its release tag still has the old layout.
+    return HELP_ROUTING["unreleased_revisions"].get(__version__, "v" + quote(__version__, safe=""))
+
+
+def manual_language(language: str) -> str:
+    return "zh-CN" if language.startswith("zh") else "en"
+
+
+def manual_location(location: str, language: str) -> str:
+    """A manual location relative to docs/ for the given interface language."""
+    if location.startswith("https://"):
+        return location
+    return HELP_ROUTING["manual_roots"][manual_language(language)] + location
+
+
+def manual(topic: str, language: str) -> str:
+    return manual_location(MANUALS[manual_language(language)][topic], language)
 
 
 def limit_excerpt(markdown: str, limit: int) -> str:
@@ -48,11 +79,12 @@ def guide_topics(query: str, topic: object) -> list[str]:
 
 
 def find_guide(query: str, topic: object, language: str) -> list[dict[str, str]]:
-    guides = interface_text.subtree("server:helpGuide", "zh-CN" if language.startswith("zh") else "en")
+    guides = interface_text.subtree("server:helpGuide", manual_language(language))
     matches = guide_topics(query, topic)
     result = []
     for key in matches:
-        path = GUIDES[key]
-        url = path if path.startswith("https://") else DOCS + unquote(path)
+        path = manual(key, language)
+        url = (path if path.startswith("https://") else
+               f"https://github.com/peach-mitao/peach/blob/{repository_ref()}/docs/{unquote(path)}")
         result.append({"url": url, "excerpt": guides[key]["excerpt"]})
     return result

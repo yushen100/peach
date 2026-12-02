@@ -135,18 +135,19 @@ class AILibraryTests(unittest.TestCase):
         self.assertEqual(result["citations"], [{"paragraph": paragraph, "source": 2}])
 
     def test_bundled_help_links_its_paragraph_to_the_same_returned_manual(self):
-        guide = help_guide.find_guide("", "install", "en")[0]
+        guide = help_guide.find_guide("", "install", "zh-CN")[0]
         page, fragment = guide["url"].split("#")
         url = f"{page}#{quote(fragment)}"
         for returned, expected in [(url, True), (url + "-other", False)]:
             with self.subTest(url=returned), patch.object(help_repository, "sources", return_value=[
+                {"kind": "code", "url": page + "#L3", "excerpt": "Implementation."},
                 {"kind": "manual", "url": returned, "excerpt": "Versioned Docker instructions."}
             ]):
                 result = web_ai_help.search(self.state, {"query": "Docker?", "topic": "install"},
-                                            allow_oauth=False, on_usage=None, prompt_language="en", public_topic_only=True)
+                                            allow_oauth=False, on_usage=None, prompt_language="zh-CN", public_topic_only=True)
                 self.assertEqual(result["answer"], guide["excerpt"])
                 self.assertEqual(result.get("citations", []),
-                                 [{"paragraph": guide["excerpt"], "source": 1}] if expected else [])
+                                 [{"paragraph": guide["excerpt"], "source": 2}] if expected else [])
 
     def test_official_help_remains_available_for_known_topics_when_website_fails(self):
         with (
@@ -179,6 +180,25 @@ class AILibraryTests(unittest.TestCase):
             )
         self.assertEqual(result["sources"], [{"url": "https://peach.video/help/#access", "excerpt": "开启局域网访问。"}])
 
+    def test_every_help_manual_points_to_a_section_of_the_document_in_its_language(self):
+        """Read each configured chapter through the same extractor used for online manuals."""
+        repo = Path(__file__).resolve().parents[1]
+
+        def local(fetch, url, **_):
+            return (repo / url.split("/v0/", 1)[1]).read_text(encoding="utf-8")
+
+        with patch.object(help_repository, "_get", side_effect=local):
+            for language in ("zh-CN", "en"):
+                locations = [help_guide.manual(topic, language) for topic in help_guide.GUIDES]
+                locations += [help_guide.manual_location(location, language)
+                              for related in help_repository._RELATED_DOCS[language].values() for location in related]
+                for location in locations:
+                    if location.startswith("https://"):
+                        continue
+                    with self.subTest(language=language, location=location):
+                        self.assertEqual(location.startswith("en/"), language == "en")
+                        self.assertIsNotNone(help_repository._manual(None, help_repository.REPO, "v0", "docs/" + location))
+
     def test_help_keeps_the_relevant_bundled_guide_when_the_website_page_lacks_that_section(self):
         markdown = (
             "## https://peach.video/help/ (score: 0.9)\n\n"
@@ -194,6 +214,37 @@ class AILibraryTests(unittest.TestCase):
             )
         self.assertTrue(result["bundled"])
         self.assertTrue(result["sources"][0]["url"].endswith("guide/SOURCES.md#采集连接与网盘读取"))
+
+    def test_english_help_keeps_the_localized_manual_when_only_code_and_chinese_search_results_exist(self):
+        code = {"kind": "code", "url": "https://github.com/peach-mitao/peach/blob/example/proxy.py#L1",
+                "excerpt": "def http_client():"}
+        markdown = "## https://peach.video/help/#proxy (score: 0.9)\n\n检查代理设置。"
+        with (
+            patch.object(help_repository, "sources", return_value=[code]),
+            httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(
+                200, headers={"content-type": "text/markdown"}, text=markdown))) as client,
+            patch.object(web_ai_help.peach_proxy, "website_client", return_value=nullcontext(client)),
+        ):
+            result = web_ai_help.search(self.state, {"query": "Why does the proxy time out?", "topic": "proxy"},
+                                        allow_oauth=False, on_usage=None, prompt_language="en", public_topic_only=True)
+        guide = result["sources"][0]
+        self.assertTrue(guide["url"].endswith("/docs/en/guide/SOURCES.md#fetching-connections-and-cloud-drive-reads"))
+        self.assertEqual(result["sources"][1:], [code])
+        self.assertEqual(result["citations"], [{"paragraph": guide["excerpt"], "source": 1}])
+
+    def test_manual_reference_uses_the_checkout_or_the_matching_release(self):
+        reference = help_guide.repository_ref
+        self.addCleanup(reference.cache_clear)
+        with patch.object(help_guide, "PROJECT_ROOT", self.root):
+            for version, expected in [("0.64.0", help_guide.HELP_ROUTING["unreleased_revisions"]["0.64.0"]),
+                                      ("1.2.3", "v1.2.3")]:
+                with self.subTest(version=version), patch.object(help_guide, "__version__", version):
+                    reference.cache_clear()
+                    self.assertEqual(reference(), expected)
+            (self.root / ".git").touch()
+            with patch.object(help_guide.VersionManager, "head_commit", return_value="a" * 40):
+                reference.cache_clear()
+                self.assertIn("/blob/" + "a" * 40 + "/docs/en/", help_guide.find_guide("", "assistant", "en")[0]["url"])
 
     def test_troubleshooting_help_uses_startup_and_playback_guides(self):
         documents = {
@@ -256,7 +307,7 @@ class AILibraryTests(unittest.TestCase):
         with (
             httpx.Client(transport=httpx.MockTransport(fetch)) as client,
             patch.object(help_repository.peach_proxy, "http_client", return_value=nullcontext(client)),
-            patch.object(help_repository, "__version__", "1.2.3"),
+            patch.object(help_repository, "repository_ref", return_value="v1.2.3"),
         ):
             sources = help_repository.sources(self.root / "secrets", "app_home")
         self.assertEqual([row["kind"] for row in sources], ["manual", "code", "issue", "discussion"])
