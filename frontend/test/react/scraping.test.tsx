@@ -135,6 +135,7 @@ it('首屏用 prefetch 缓存画出来源与任务，挂载时不重复请求', 
 it('JavDB 的网站外链和浏览器连接并排保留', async () => {
   const { host, calls } = await open({
     ...quiet({ source: 'javdb', label: 'JavDB', login: 'https://javdb.com/' }),
+    'GET /api/scraping': () => ({ body: { sources: [source({ source: 'javdb', label: 'JavDB', login: 'https://javdb.com/' })], browser_available: true } }),
     'GET /api/scraping/javdb-browser-login': () => ({ body: { available: true, state: 'idle' } }),
   });
   expect(calls.some(call => call.path === '/api/scraping/javdb-browser-login')).toBe(false);
