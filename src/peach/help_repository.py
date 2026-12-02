@@ -1,4 +1,4 @@
-"""Read public Peach manuals and implementation at the installed release tag."""
+"""Read Peach manuals and implementation for the running revision."""
 from __future__ import annotations
 
 import json
@@ -8,8 +8,9 @@ from urllib.parse import quote, unquote, urlencode
 import httpx
 from bs4 import BeautifulSoup
 
-from . import __version__, peach_proxy
-from .help_guide import GUIDES, HELP_ROUTING, MANUALS, limit_excerpt, manual as manual_path, manual_language, manual_location
+from . import peach_proxy
+from .help_guide import (GUIDES, HELP_ROUTING, MANUALS, limit_excerpt, manual as manual_path,
+                         manual_language, manual_location, repository_ref)
 from .http import USER_AGENT, HttpRequest, HttpxTransport, response_text
 from .user_messages import UserValueError
 
@@ -120,7 +121,7 @@ def sources(root, topic: str, language: str = "zh-CN") -> list[dict[str, str]]:
     if topic == "site_home":
         repository, ref, document = SITE_REPO, "main", ""
     else:
-        repository, ref, document = REPO, "v" + quote(__version__, safe=""), "docs/" + manual_path(topic, language)
+        repository, ref, document = REPO, repository_ref(), "docs/" + manual_path(topic, language)
     result = []
     try:
         with peach_proxy.http_client(root=root, headers={"User-Agent": USER_AGENT}) as client:

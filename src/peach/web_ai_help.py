@@ -129,13 +129,14 @@ def _source_url(reference: str) -> str | None:
 def _extract_results(markdown: str, topic: str | None, language: str) -> list[dict[str, str]]:
     section = _website_section(topic)
     preferred_path = "/help/" if language.startswith("zh") else "/en/help/"
-    candidates = {}
     matches = list(_RESULT.finditer(markdown))
     for position, match in enumerate(matches):
         url = _source_url(match[1])
         if not url:
             continue
         page, _, fragment = url.partition("#")
+        if page != SITE + preferred_path:
+            continue
         end = matches[position + 1].start() if position + 1 < len(matches) else len(markdown)
         excerpt = markdown[match.end():end].strip().removesuffix("\n---").strip()
         headings = list(_HEADING.finditer(excerpt))
@@ -158,10 +159,8 @@ def _extract_results(markdown: str, topic: str | None, language: str) -> list[di
             if not fragment or headings:
                 continue
         if excerpt:
-            candidates.setdefault(page, {"url": f"{page}#{anchor}", "excerpt": limit_excerpt(excerpt, 2400)})
-    preferred = candidates.get(SITE + preferred_path)
-    primary = preferred or next(iter(candidates.values()), None)
-    return [primary] if primary else []
+            return [{"url": f"{page}#{anchor}", "excerpt": limit_excerpt(excerpt, 2400)}]
+    return []
 
 
 def _website_sources(state, query: str, *, topic: str | None, language: str) -> list[dict[str, str]]:
@@ -273,7 +272,7 @@ def _help_sources(state, search_query, primary_topic, prompt_language, *, public
                if primary_topic else [])
     versioned = any(source.get("kind") in ("manual", "code") for source in sources)
     website_error = None
-    if not versioned:
+    if not any(source.get("kind") == "manual" for source in sources):
         if public_topic_only and primary_topic:
             search_query = _SCREEN_TOPICS[primary_topic][0 if prompt_language.startswith("zh") else 1]
         try:
@@ -299,7 +298,7 @@ def _help_sources(state, search_query, primary_topic, prompt_language, *, public
         # A one-paragraph bundled guide carries its manual URL in the routing catalog.
         if "\n" not in answer:
             for number, source in enumerate(sources, 1):
-                if source == guide or (len(sources) == 1 and unquote(source["url"]) == guide["url"]):
+                if source == guide or (source.get("kind") == "manual" and unquote(source["url"]) == guide["url"]):
                     fallback["citations"] = [{"paragraph": answer, "source": number}]
                     break
     return result, fallback, website_error

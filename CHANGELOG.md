@@ -27,6 +27,7 @@ Entries are written for users to scan: one sentence each, saying where something
 
 ### Fixed / 修复
 
+- **Interface**: AI help opens the matching Chinese or English manual section for the running version, including offline help references. / **界面**：AI 帮助按运行版本打开对应的中英文手册章节，离线说明也可查看对应来源。
 - **Desktop**: Open Peach from the macOS menu bar in your default browser (#896). / **桌面**：从 macOS 菜单栏在系统默认浏览器中打开 Peach（#896）。
 - **Interface**: Label the userscript’s page codes button and keep it aligned as Add to wanted loads (peach-mitao/peach-userscript#51). / **界面**：用户脚本使用「查看本页番号」文字按钮，「加入想要」加载时保持对齐（peach-mitao/peach-userscript#51）。
 ### Added / 新增
