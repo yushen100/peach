@@ -36,6 +36,7 @@ Entries are written for users to scan: one sentence each, saying where something
 
 - **Interface**: Align table header typography and hover feedback, restore thin detail close icons, and make light-theme sidebar dividers easier to see. / **界面**：统一列表表头和悬停反馈，恢复详情页细线关闭图标，并加深浅色侧栏分隔线。
 - **Interface**: English text now follows the glossary, with one name each for Wanted, the guided tour, Maintenance, videos, the collection, and directories. / **界面**：英文界面按术语表统一叫法（想要、新手教程、应用与维护、作品、馆藏、目录等），并修正几处错译。
+- **Interface**: English help answers from the AI assistant now use the same page and button names as the interface. / **界面**：AI 助手的英文使用说明改用与界面一致的页面和按钮名。
 
 ## [0.64.0] - 2026-11-30
 

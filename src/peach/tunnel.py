@@ -121,7 +121,9 @@ def resolve_binary(
     environ: dict[str, str] | None = None,
     which: Callable[[str], str | None] = shutil.which,
 ) -> Path | None:
-    """按显式配置、打包旁路、环境变量和 PATH 的顺序找 cloudflared。
+    """按环境变量 `PEACH_CLOUDFLARED`、`tunnel.binary`、程序目录和 PATH 的顺序找 cloudflared。
+
+    设了环境变量时不读 `tunnel.binary`；指定的路径不是文件时接着找后面几处。
 
     Peach 数据目录不在搜索范围里：它是用户放媒体和账本的地方，任何能往那里写文件的人都
     不该因此获得一次本机可执行文件的启动机会。
