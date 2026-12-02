@@ -255,15 +255,18 @@ it('浏览器画像的雷达、排行与浏览活跃热力图都按这一份数�
   expect(host.querySelector('rect[aria-label="周一 21:00，5 次访问"]')).not.toBeNull();
 });
 
-it('换分析范围时留住上一份：这一屏不退回等待态，只等新的数回来', async () => {
+it('换分析范围时统计区等新数：范围选择留在原位，上一范围的读数不冒充新结果', async () => {
   const { fetcher, host } = await open({ taste: [payload(), HOLD] });
   await choose(host.querySelector('[aria-haspopup="listbox"]'), '最近 7 天');
   await settle();
   expect(tasteGets(fetcher).map(([input]) => String(input)))
     .toEqual([`${TASTE_URL}?window=all`, `${TASTE_URL}?window=7d`]);
-  // 上一份仍在屏幕上：读数、页签和名次都还读得到，没有退回「读取失败」。
-  expect(host.textContent).toContain('900');
-  expect(rowNamed(host, '标签甲')).not.toBeNull();
+  // 页面没有整页退回骨架：范围选择还在，显示的是刚选的范围。
+  expect(host.querySelector('[aria-haspopup="listbox"]')?.textContent).toContain('最近 7 天');
+  // 统计区在等：上一范围的读数和名次已收起，换成骨架，也没有报「读取失败」。
+  expect(host.querySelector('[role=status][aria-busy=true]')).not.toBeNull();
+  expect(host.textContent).not.toContain('900');
+  expect(rowNamed(host, '标签甲')).toBeNull();
   expect(host.querySelector('[role=alert]')).toBeNull();
 });
 

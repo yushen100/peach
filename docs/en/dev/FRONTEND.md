@@ -1,4 +1,4 @@
-<!-- translated-from: docs/dev/FRONTEND.md sha256:a80302d74b1d -->
+<!-- translated-from: docs/dev/FRONTEND.md sha256:2761b2a128d5 -->
 
 # Frontend structure and development
 
@@ -93,7 +93,7 @@ There is only one test: **does this data have a second reader?**
 
 - **Use one key for one source of truth.** If one screen fetches several parts separately, one part ends up fresh and another stale.
 - **Split keys only for two sets of data with different rhythms.** The source list is changed by the user, while cover task status is advanced by the background; if they share one key, every polling round redraws the card the user is filling in.
-- **A new range means a new key.** When you view the same data over a different range, put the range in the key (such as `['taste', window]`), and keep the previous data on screen with `placeholderData: keepPreviousData`.
+- **A new range means a new key.** When you view the same data over a different range, put the range in the key (such as `['taste', window]`). If the target range is already cached, show it right away. While waiting for data, use `placeholderData: keepPreviousData` to keep the page header and filter controls in place, and show a skeleton in the data area based on `isPlaceholderData`, so the previous range's numbers don't stay on screen as if they were the new result.
 - Endpoints and query keys come from the page's data module (such as `react/quality-goals/quality-goals.ts`); components don't assemble them on their own.
 
 ### Writes and background tasks
