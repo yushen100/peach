@@ -16,6 +16,13 @@ Entries are written for users to scan: one sentence each, saying where something
 
 ## [Unreleased]
 
+### Added / 新增
+
+- **Settings**: Show, hide, and reorder sidebar filter groups, and reset navigation, filters, or toolbar to their defaults. / **配置**：可显隐、拖动排序侧栏筛选分组，并分别恢复导航、筛选和工具栏默认。
+- **Library**: Choose the file to keep in a duplicate group and move the other files to trash (#135). / **馆藏**：可在重复组中选择要保留的文件，并将其余文件移入回收站（#135）。
+- **Playback**: Enable loudness balancing for local videos and fully cached follow videos in supported web players (#958). / **播放**：支持的网页播放器可为本地视频和已完整缓存的关注视频平衡音量（#958）。
+- **Settings**: Schedule loudness analysis, previews, thumbnails, and page preparation during idle hours (#958). / **配置**：可分别开启响度预分析、视频预览、图片缩略图和页面预计算，并指定闲时任务的运行时段（#958）。
+
 ### Changed / 变更
 
 - **Interface**: Sorting menus mark the selected direction and separate adjacent options. / **界面**：排序菜单用勾标出当前方向，选项之间留出间距。
@@ -26,26 +33,12 @@ Entries are written for users to scan: one sentence each, saying where something
 - **Interface**: Keep both ends of long file paths visible, reset empty cleanup filters, and move directly between adjacent toolbar hints (#967). / **界面**：长路径保留首尾，清理队列筛选无结果时可重置，连续查看同组工具提示时省去再次等待（#967）。
 - **Interface**: Find help by problem and open sources for individual paragraphs in AI answers (#967). / **界面**：帮助目录可按遇到的问题查找操作，AI 回答可按段查看来源（#967）。
 - **Updates**: Serve macOS incremental updates from GitHub Releases and keep a Cloudflare backup (#911). / **更新**：macOS 增量包从 GitHub Release 下载，Cloudflare 保留备份（#911）。
-
-### Fixed / 修复
-
-- **Interface**: AI help opens the matching Chinese or English manual section for the running version, including offline help references. / **界面**：AI 帮助按运行版本打开对应的中英文手册章节，离线说明也可查看对应来源。
-- **Desktop**: Open Peach from the macOS menu bar in your default browser (#896). / **桌面**：从 macOS 菜单栏在系统默认浏览器中打开 Peach（#896）。
-### Added / 新增
-
-- **Settings**: Show, hide, and reorder sidebar filter groups, and reset navigation, filters, or toolbar to their defaults. / **配置**：可显隐、拖动排序侧栏筛选分组，并分别恢复导航、筛选和工具栏默认。
-- **Library**: Choose the file to keep in a duplicate group and move the other files to trash (#135). / **馆藏**：可在重复组中选择要保留的文件，并将其余文件移入回收站（#135）。
-- **Playback**: Enable loudness balancing for local videos and fully cached follow videos in supported web players (#958). / **播放**：支持的网页播放器可为本地视频和已完整缓存的关注视频平衡音量（#958）。
-- **Settings**: Schedule loudness analysis, previews, thumbnails, and page preparation during idle hours (#958). / **配置**：可分别开启响度预分析、视频预览、图片缩略图和页面预计算，并指定闲时任务的运行时段（#958）。
-
-### Changed / 变更
-
-- **Updates**: Serve macOS incremental updates from GitHub Releases and keep a Cloudflare backup (#911). / **更新**：macOS 增量包从 GitHub Release 下载，Cloudflare 保留备份（#911）。
 - **Library**: Open performer and author profiles from search suggestions and expand stacked avatars for works with multiple performers. / **馆藏**：可从搜索建议打开艺人和作者资料，并展开共演作品的堆叠头像。
 - **Interface**: Processing options show sample time and resource costs. Settings and empty states use shorter instructions (#958). / **界面**：处理选项就地说明样例耗时和资源占用，精简设置与空状态的重复提示（#958）。
 
 ### Fixed / 修复
 
+- **Interface**: AI help opens the matching Chinese or English manual section for the running version, including offline help references. / **界面**：AI 帮助按运行版本打开对应的中英文手册章节，离线说明也可查看对应来源。
 - **Desktop**: Open Peach from the macOS menu bar in your default browser (#896). / **桌面**：从 macOS 菜单栏在系统默认浏览器中打开 Peach（#896）。
 - **Interface**: Align table header typography and hover feedback, restore thin detail close icons, and make light-theme sidebar dividers easier to see. / **界面**：统一列表表头和悬停反馈，恢复详情页细线关闭图标，并加深浅色侧栏分隔线。
 - **Interface**: English text now follows the glossary, with one name each for Wanted, the guided tour, Maintenance, videos, the collection, and directories. / **界面**：英文界面按术语表统一叫法（想要、新手教程、应用与维护、作品、馆藏、目录等），并修正几处错译。

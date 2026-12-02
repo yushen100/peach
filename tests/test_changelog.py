@@ -673,6 +673,11 @@ class ShippedChangelogTests(unittest.TestCase):
         """分支写进「未发布」的条目在合入前就按定版的检查过一遍，缺编号、超长不留到发版时才发现。"""
         changelog.require_labeled_entries(self.document, changelog.UNRELEASED)
 
+    def test_the_unreleased_section_has_one_group_each_and_no_repeated_entries(self):
+        """并集合并留下的重复分组、重复条目和多余空行不等到定版：集成入口合入时整理，手工合并的用命令补上。"""
+        self.assertEqual(changelog.tidy_unreleased(self.document), self.document,
+                         "运行 python scripts/changelog.py --tidy 后提交")
+
     def test_every_released_section_passes_the_bilingual_checks(self):
         """历史版本也是英文在前：应用和 Release 页按同一规则拆分，旧版本不留只有中文的行。"""
         for version in self._released_versions():
