@@ -91,7 +91,7 @@ Application（bootstrap.tsx → application.tsx）
 
 - **同一份真相只用一个键**。一屏里几段分开取，就会出现这一段是新的、那一段是旧的。
 - **节律不同的两份才分键**。来源列表由用户改，封面任务状态由后台推进；合成一个键的话，每一轮轮询都会重画用户正在填的那张卡。
-- **换范围就是换键**。同一份数据换个范围看时，把范围写进键（如 `['taste', window]`），上一份用 `placeholderData: keepPreviousData` 留在屏幕上。
+- **换范围就是换键**。同一份数据换个范围看时，把范围写进键（如 `['taste', window]`）。目标范围已有缓存就直接显示；要等数据时用 `placeholderData: keepPreviousData` 保住页头与筛选控件，数据区按 `isPlaceholderData` 显示骨架，上一范围的读数不留在屏幕上冒充新结果。
 - 端点与查询键由页面的数据模块统一提供（如 `react/quality-goals/quality-goals.ts`），组件不自己拼。
 
 ### 写操作与后台任务

@@ -4,14 +4,10 @@
  * 观看行为。两套各有自己的读数、图和名次，由顶上的页签整块切换——它们是两份证据，不是
  * 同一份数据的两种画法，并排摆会被读成互相印证。
  *
- * 分析范围带在 `queryKey` 上（`['taste', window]`），切换时 `keepPreviousData` 留住上一份：
- * 这一屏的结构不变，只有数在变，退回骨架等于把已经读到的东西收走再放回来。范围本身是
- * 组件状态，不进地址栏：路由仍归遗留壳，进这一页就是从「全部时间」重新看一遍。这一页不设
- * `staleTime`，所以换到哪个范围都重取一趟——导入或移除之后回到先前看过的范围，读到的是写
- * 之后的数，而不是缓存里那份写之前的。
- *
+ * 分析范围作为查询键。切换时保留范围选择与操作控件，读数按选中的范围显示。
  * 「读取浏览器历史」是后台任务，关掉页面照样在跑。首屏读到的旧终态不冒充新结果：只有本次
  * 点过读取、或者本次亲眼见过它在跑，终态才发回执并让 dashboard 重取（ADR-0031）。 */
+import { tasteSkeleton } from '../../management-skeletons';
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
 import { ImageWithFallback } from '../components/image-with-fallback';
 import type { ChangeEvent } from 'react';
@@ -421,8 +417,7 @@ export function TastePage(props: TasteProps) {
   const taste = useQuery({
     queryKey: tasteKey(range),
     queryFn: ({ signal }) => fetchTaste(range, signal),
-    /* 换范围时留住上一份：这一屏的结构不变，只有数在变。退回骨架就是把已经读到的东西
-       收走再放回来，而服务端那一层缓存多半立刻就回来了。 */
+    /* 已知设备仍可管理；切换范围时统计区单独等待新数据。 */
     placeholderData: keepPreviousData,
     refetchInterval: tasteRefetchInterval,
   });
@@ -471,6 +466,7 @@ export function TastePage(props: TasteProps) {
   };
 
   const data = taste.data;
+  if (taste.isPending) return <div role="status" aria-label={t('shell:spinner.loading')} dangerouslySetInnerHTML={{ __html: tasteSkeleton() }} />;
   if (!data) {
     return (
       <Page>
@@ -534,15 +530,20 @@ export function TastePage(props: TasteProps) {
           {running ? <TaskProgress kind={activityKind('taste-refresh')} label={jobText(job, 'message') || t('manage:taste.refreshing')}
             value={job?.checked} total={job?.total} /> : null}
           {load.isPending ? <TaskProgress kind="gather" label={t('manage:taste.importing')} /> : null}
-          {data.stale && data.error ? (
+          {!taste.isPlaceholderData && data.stale && data.error ? (
             <Note tone="error" action={<Button variant="secondary" size="small"
               {...busyProps(retry.isPending)} onClick={() => retry.mutate(range)}>{t('manage:shared.retryNow')}</Button>}>
               {t('manage:taste.updateFailedStale', { time: tasteTime(data.computed_at), error: serverLabel(data.message_code ?? '', data.error, data.message_params) })}
             </Note>
-          ) : data.stale ? <TaskProgress kind={activityKind('taste-refresh')} label={t('manage:taste.updatingStale', { time: tasteTime(data.computed_at) })} /> : null}
+          ) : !taste.isPlaceholderData && data.stale ? <TaskProgress kind={activityKind('taste-refresh')} label={t('manage:taste.updatingStale', { time: tasteTime(data.computed_at) })} /> : null}
           {problem ? <Note tone="error">{problem}</Note> : null}
           {outcome?.warnings?.length ? <Note tone="warning">{serverLabelList(outcome.warnings, outcome.warning_codes, outcome.warning_params).join(t('shell:format.semicolonSeparator'))}</Note> : null}
         </div>
+        {taste.isPlaceholderData ? <TabPanel id={evidence}>
+          <div role="status" aria-label={t('shell:spinner.loading')} aria-busy="true" className={STAT_STRIP}>
+            {[0, 1, 2, 3].map(key => <div key={key} aria-hidden="true" className="skeleton-sheen h-28 rounded-2xl" />)}
+          </div>
+        </TabPanel> : <>
         <TabPanel id="browser" className="flex flex-col gap-5">
           <div className={STAT_STRIP}>
             <SummaryCard accent={0} icon={RiHistoryLine} term={t('manage:tasteSkeleton.browsingHistory')}
@@ -616,6 +617,7 @@ export function TastePage(props: TasteProps) {
               { id: 'performers', name: t('manage:shared.actresses'), props: { rows: rank.peach_performers || [], kind: 'performer', visual: 'entity', empty: NO_PEACH_PERFORMER_HINT } },
             ]} />
         </TabPanel>
+        </>}
       </Tabs>
       <AnalysisCard data={data} onSignal={onSignal} navigate={navigate} />
       <SourceList sources={data.sources || []} browsers={data.browsers || []} window={range} toast={toast} emptyActions={browserActions} />

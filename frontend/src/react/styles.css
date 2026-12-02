@@ -318,12 +318,9 @@
 }
 .peach-react [data-content-current] { opacity: 1; }
 .peach-react [data-content-skeleton] { position: absolute; inset: 0; opacity: 0; visibility: hidden; pointer-events: none; }
-.peach-react [data-content-transition][data-pending] > [data-content-current] { opacity: 0; }
-.peach-react [data-content-transition][data-pending] > [data-content-skeleton] { position: relative; opacity: 1; visibility: visible; }
+.peach-react [data-content-transition][data-pending] > [data-content-current] { opacity: 0; transition: none; }
+.peach-react [data-content-transition][data-pending] > [data-content-skeleton] { position: relative; opacity: 1; visibility: visible; transition: none; }
 .peach-react :is([data-async-text-value], [data-async-text-skeleton]) { transition: opacity var(--motion-content); }
-@starting-style {
-  .peach-react [data-content-transition][data-pending] > [data-content-skeleton] { opacity: 0; }
-}
 @utility reveal-skeleton {
   transition: opacity var(--motion-reveal), filter var(--motion-reveal);
   &[data-revealed] { opacity: 0; filter: blur(2px); }

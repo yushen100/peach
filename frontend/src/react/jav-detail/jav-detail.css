@@ -61,3 +61,8 @@
 @media (max-width: 640px) {
   .peach-react [data-jav-detail] [data-jav-art] { min-height: 220px; }
 }
+[data-stage][data-cover-entry]:not([data-closing]) { animation: none; }
+:root:active-view-transition-type(peach-work-cover) { view-transition-name: none; }
+:root:active-view-transition-type(peach-work-cover) [data-cover-entry] img[data-jav-picture]:not([hidden]) { view-transition-name: peach-work-cover; }
+:root:active-view-transition-type(peach-work-cover)::view-transition { pointer-events: none; }
+::view-transition-group(peach-work-cover) { animation-duration: 240ms; animation-timing-function: ease-out; }

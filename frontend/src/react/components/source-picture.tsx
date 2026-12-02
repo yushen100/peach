@@ -49,10 +49,10 @@ const NATIVE_SIZE_BELOW = 400;
 const markNativeSize = (node: HTMLImageElement) => node.toggleAttribute('data-native-size', node.naturalWidth < NATIVE_SIZE_BELOW);
 
 /** 来源图片：本地有封面用本地那张，否则经 `/jav-image` 取。 */
-export function SourcePicture({ item, image, thumbnail = false }: {
+export function SourcePicture({ item, image, thumbnail = false, cardCover }: {
   item: Pick<JavDetail, 'code' | 'has_cover' | 'source_image' | 'cover_url' | 'cover_version'>
     & Partial<Pick<JavDetail, 'cover_message' | 'cover_message_code' | 'cover_message_params'>>;
-  image: string; thumbnail?: boolean;
+  image: string; thumbnail?: boolean; cardCover?: string;
 }) {
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState<{ src: string; alt: string } | null>(null);
@@ -61,12 +61,17 @@ export function SourcePicture({ item, image, thumbnail = false }: {
   const local = image === 'cover' && item.has_cover;
   const remote = !local && (image !== 'cover' || item.source_image);
   const alt = thumbnail ? '' : image === 'cover' ? t('shell:sourcePicture.coverAlt', { code: item.code }) : t('shell:sourcePicture.previewAlt', { code: item.code, index: Number(image) + 1 });
-  const src = remote ? javImageUrl(item.code, image, attempt) : local ? coverUrl(item, true) : item.cover_url || '';
+  let src = remote ? javImageUrl(item.code, image, attempt) : local ? coverUrl(item, true) : item.cover_url || '';
+  if (cardCover && !remote && src && attempt) {
+    const retryUrl = new URL(src, document.baseURI);
+    retryUrl.searchParams.set('attempt', String(attempt));
+    src = retryUrl.href;
+  }
   useLayoutEffect(() => {
     const node = picture.current;
     if (node?.complete && node.naturalWidth > 0) setLoaded({ src, alt });
   }, [src, alt]);
-  if (!remote) {
+  if (!remote && !(cardCover && src)) {
     if (src) return <img ref={picture} data-jav-picture={thumbnail ? undefined : ''} src={src} alt={alt} referrerPolicy="no-referrer"
       onLoad={event => { if (!thumbnail) markNativeSize(event.currentTarget); setLoaded({ src, alt }) }} />;
     return thumbnail ? <ThumbnailGap label={t('shell:artworkGap.coverNotFound')} />
@@ -83,7 +88,7 @@ export function SourcePicture({ item, image, thumbnail = false }: {
     if (picture.current === node && node.getAttribute('src') === src) setLoaded({ src, alt });
   };
   return <>
-    {ready || loaded ? null : thumbnail
+    {ready || loaded ? null : cardCover ? <img data-jav-picture="" src={cardCover} alt={alt} referrerPolicy="no-referrer" /> : thumbnail
       ? <span className="relative block size-full skeleton-sheen" aria-label={t('shell:sourcePicture.loadingPreview')} />
       : <div data-jav-picture-wait="" data-skeleton="image" role="status" aria-label={t('shell:sourcePicture.loadingImage')}><span className="relative skeleton-sheen" /></div>}
     {!ready && loaded ? <img data-jav-picture={thumbnail ? undefined : ''} data-source-picture="" src={loaded.src}
