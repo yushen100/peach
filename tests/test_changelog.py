@@ -285,7 +285,7 @@ class SectionTests(unittest.TestCase):
                 section(changelog.UNRELEASED, "**Interface**: Fixed a page (#650). / **界面**：修好一处界面。"),
                 changelog.UNRELEASED)
         for english, chinese in (("(#651).", "（#651）。"), ("(#650, #651).", "（#650、#651）。"),
-                                 ("(peach-mitao/peach-userscript#28).", "（peach-mitao/peach-userscript#28）。")):
+                                 ("(peach-mitao/peach-roadmap#28).", "（peach-mitao/peach-roadmap#28）。")):
             with self.subTest(cited=english):
                 changelog.require_labeled_entries(
                     section("0.59.0", f"**Interface**: Fixed a page {english} / **界面**：修好一处界面{chinese}"),
@@ -297,6 +297,18 @@ class SectionTests(unittest.TestCase):
             with self.subTest(entry=entry), self.assertRaisesRegex(VersionError, "来源编号"):
                 changelog.require_labeled_entries(section("0.59.0", entry), "0.59.0")
         changelog.require_labeled_entries(section("0.58.0", bare, date="2026-11-14"), "0.58.0")
+
+    def test_changes_of_separately_released_repositories_stay_in_their_own_changelogs(self):
+        """用户脚本、官网、演示站从自己的渠道更新：只引用它们编号的条目不进 Peach 的说明；Peach 也改了的引用 Peach 编号。"""
+        for repo in ("peach-userscript", "peach-site", "peach-demo"):
+            entry = (f"**Interface**: The button has a label (peach-mitao/{repo}#51). / "
+                     f"**界面**：按钮使用文字（peach-mitao/{repo}#51）。")
+            for version in (changelog.UNRELEASED, "0.59.0"):
+                with self.subTest(repo=repo, version=version), self.assertRaisesRegex(VersionError, "单独发版"):
+                    changelog.require_labeled_entries(section(version, entry), version)
+        changelog.require_labeled_entries(section("0.59.0", (
+            "**Sourcing**: Browser add reports the real pause reason (#883, peach-mitao/peach-userscript#49). / "
+            "**采集**：浏览器入库给出真实暂停原因（#883、peach-mitao/peach-userscript#49）。")), "0.59.0")
 
     def test_an_overlong_entry_in_an_older_release_also_blocks_the_release(self):
         """旧版本改写时也守住上限：任一已发布版本有超长条目，新版本就不能定版；旧版本没有标签也照样按字数算。"""

@@ -1977,6 +1977,7 @@
     "moreEntries": "（另有 {{count}} 条）",
     "unlabeledEntries": "{{file}} 的 {{version}} 一节还有未归类条目：{{preview}}{{remainder}}",
     "entriesWithoutReference": "{{file}} 的 {{version}} 一节有条目缺来源编号或两半编号不一致，句末补上（#issue 或 PR 编号）：{{preview}}{{remainder}}",
+    "entriesFromOtherReleases": "{{file}} 的 {{version}} 一节有条目只引用单独发版的仓库（用户脚本、官网、演示站），这些变化记在那个仓库自己的更新日志里；Peach 这边也改了的，写 Peach 的变化并引用 Peach 的编号：{{preview}}{{remainder}}",
     "longEntry": "{{version}}：{{line}}…",
     "entriesTooLong": "{{file}} 有条目中文超过 {{limit}} 字或英文超过 {{english_limit}} 个字符，改成一句话：{{preview}}{{remainder}}",
     "notBilingual": "{{file}} 的 {{version}} 一节有行没写成「英文 / 中文」，或英文还是 TODO：{{preview}}{{remainder}}",

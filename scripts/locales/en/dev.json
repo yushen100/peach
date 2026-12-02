@@ -1977,6 +1977,7 @@
     "moreEntries": " ({{count}} more)",
     "unlabeledEntries": "The {{version}} section of {{file}} still has entries without an area label: {{preview}}{{remainder}}",
     "entriesWithoutReference": "The {{version}} section of {{file}} has entries without a source number; end each with (#issue or PR number): {{preview}}{{remainder}}",
+    "entriesFromOtherReleases": "The {{version}} section of {{file}} has entries that only cite separately released repositories (userscript, website, demo site); record those in that repository's own changelog, and if Peach changed too, describe the Peach change with a Peach number: {{preview}}{{remainder}}",
     "longEntry": "{{version}}: {{line}}…",
     "entriesTooLong": "{{file}} has entries whose Chinese is over {{limit}} characters or whose English is over {{english_limit}}; rewrite each as one sentence: {{preview}}{{remainder}}",
     "notBilingual": "The {{version}} section of {{file}} has lines not written as `English / 中文`, or English still reading TODO: {{preview}}{{remainder}}",

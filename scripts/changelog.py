@@ -284,6 +284,17 @@ def cited(text: str) -> set[str]:
     return {found.strip(" (,（、，") for found in REFERENCE.findall(text)}
 
 
+#: 单独发版的兄弟仓库：用户从它们自己的渠道拿到更新，变化记在它们自己的更新日志里。
+#: 用户脚本经 Sleazy 自行更新，Peach 随附的那份只给新装用。
+SEPARATE_RELEASES = ("peach-mitao/peach-userscript#", "peach-mitao/peach-site#", "peach-mitao/peach-demo#")
+
+
+def elsewhere(text: str) -> bool:
+    """条目只引用单独发版的仓库，说明这是那边的变化，不是 Peach 的。"""
+    found = cited(text)
+    return bool(found) and all(ref.startswith(SEPARATE_RELEASES) for ref in found)
+
+
 #: 一条条目：`- **英文标签**: 英文 / **中文标签**：中文`。
 ENTRY = re.compile(r"^- \*\*(?P<english_area>[^*]+)\*\*: (?P<english>.+?) / \*\*(?P<area>[^*]+)\*\*：(?P<chinese>.+)$")
 
@@ -329,6 +340,8 @@ def require_labeled_entries(document: str, version: str) -> None:
             [line for line, found in matched
              if (required and not cited(found["english"])) or cited(found["english"]) != cited(found["chinese"])],
             width=40, version=version)
+    _refuse("changelog.entriesFromOtherReleases", [line for line, found in matched if elsewhere(found["english"])],
+            width=60, version=version)
     _refuse("changelog.entriesTooLong", _long_entries(document), limit=ENTRY_LIMIT, english_limit=ENGLISH_LIMIT)
 
 
