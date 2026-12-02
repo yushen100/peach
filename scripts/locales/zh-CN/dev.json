@@ -517,12 +517,6 @@
   "generate_brand_assets": {
     "smallOnlyHelp": "source 是已生成的 1024 方形 peach-logo.png，只重出小图"
   },
-  "run_gitlab_runner": {
-    "description": "以无控制台进程运行现有 Windows runner 入口，避免创建终端窗口。",
-    "entryMissing": "runner 目录缺少普通入口文件：{{name}}",
-    "pwshMissing": "未找到 PowerShell 7",
-    "windowsOnly": "无控制台 runner 启动器仅用于 Windows"
-  },
   "machine_lock": {
     "description": "占满整机测试名额运行一条命令，结束后释放。\n\n本机 CI runner 的构建、冒烟与镜像作业用它和本机测试排同一组名额（`scripts/test_slots.py`，ADR-0172），像全量一样取满全部名额；\n命令里再调用测试入口时，入口看到名额已被父进程持有，不会再排一次。\n\n用法：python scripts/machine_lock.py [--wait 秒] -- 命令 参数...\n",
     "waitHelp": "最多等多少秒；CI 作业时限内足够让本机一轮全量跑完",

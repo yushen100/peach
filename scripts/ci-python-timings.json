@@ -221,7 +221,6 @@
     "test_review_csv": 0.53,
     "test_review_mirror": 0.017,
     "test_rm_web": 41.516,
-    "test_runner_launcher": 0.107,
     "test_runtime_consistency": 0.231,
     "test_runtime_prepare": 7.3,
     "test_sample_images": 1.476,

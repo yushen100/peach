@@ -21,12 +21,14 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
 import unittest
 
 from peach.diagnostic_browser import BUNDLE_CHUNK_NAME
 from scripts import npm_backports, test_history
+from support.conditions import missing_prerequisite
 from test_frontend_preflight import frontend_npm
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -393,14 +395,19 @@ class VitestTests(unittest.TestCase):
         self.assertIn("maxWorkers: 4", config)
 
     def test_the_island_suite_passes(self):
-        npm = frontend_npm("vitest", "vitest")
+        frontend_npm("vitest", "vitest")
+        node = shutil.which("node")
+        if node is None:
+            missing_prerequisite("跳过 vitest：本机没有 node")
         # 定向入口（含全量失败后的单独重跑）只跑指定的几个文件，路径相对 frontend/。
         selected = json.loads(os.environ.get("PEACH_VITEST_FILES", "[]"))
+        # 直接用 node 启动 vitest（等同 `npm test` 的 `vitest run`）：Windows 上 npm.cmd 经 cmd.exe
+        # 转发，整行限 8191 字符，补验时列出的两百多个文件会超限。
         # 另挂一个 JSON 报告器，把逐条结果交给测试结果历史；控制台输出与判据不变。
         with tempfile.TemporaryDirectory() as folder:
             report = Path(folder) / "vitest.json"
             completed = subprocess.run(
-                [npm, "--prefix", str(FRONTEND), "test", "--silent", "--",
+                [node, str(FRONTEND / "node_modules" / "vitest" / "vitest.mjs"), "run",
                  "--reporter=default", "--reporter=json", f"--outputFile.json={report}", *selected],
                 capture_output=True, text=True, encoding="utf-8", errors="replace",
                 cwd=str(FRONTEND), check=False)

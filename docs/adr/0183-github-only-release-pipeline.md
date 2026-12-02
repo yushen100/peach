@@ -39,7 +39,7 @@
 
 **四、主线选测只保留基线判定。** `ci_scope.verified_base` 继续供 Test 工作流计算改动范围。GitHub 的 Test 在 Windows 与 macOS 上各跑完整的选测范围，ADR-0119 为 GitGud 主线列的平台敏感用例清单随流水线一起删除。
 
-**五、自建 GitGud Runner 不再有作业。** 启动器 `scripts/run_gitlab_runner.py` 保留，供还注册着计划任务的机器使用。
+**五、自建 GitGud Runner 不再有作业。** 维护者机器上的 runner 计划任务已注销，启动器 `scripts/run_gitlab_runner.py` 随之删除。
 
 ## 已拒绝方案
 
