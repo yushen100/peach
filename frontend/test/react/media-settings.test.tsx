@@ -427,7 +427,7 @@ it('CloudDrive 建议按硬盘分三档，页内只留怎么填，原理链到�
   expect(host.textContent).toContain('上限不要填 0');
   expect([...host.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
     'https://www.clouddrive2.com/help.html',
-    'https://github.com/peach-mitao/peach/blob/master/docs/guide/CLOUDDRIVE.md',
+    'https://github.com/peach-mitao/peach/blob/master/docs/zh-CN/guide/CLOUDDRIVE.md',
   ]);
 });
 

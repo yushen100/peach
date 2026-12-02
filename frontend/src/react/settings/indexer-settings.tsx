@@ -14,7 +14,7 @@ import { serverLabel } from '../../core/server-text';
 import { Disclosure, ErrorText, ExternalLink, Footer, Help, Section, SectionSkeleton, Stack } from './section';
 import { QueryErrorNote } from '../components/query-error-note';
 import { busyProps, useAction } from './use-action';
-import { t } from '../../i18n';
+import { repositoryDocument, t } from '../../i18n';
 import { useFieldValidation } from './field-validation';
 
 const URL = '/api/configuration/indexers';
@@ -113,7 +113,7 @@ function IndexerForm({ initial, receipt }: { initial: State; receipt(message: st
       <Stack>
         <div className="flex min-w-0 flex-col gap-4">
         <Disclosure summary={t('settings:indexers.connectHelp')}><Help>{t('settings:indexers.helpText')}{' '}
-          <ExternalLink href="https://github.com/peach-mitao/peach/blob/master/docs/guide/RESOURCE_SEARCH.md">{t('settings:indexers.setupGuide')}</ExternalLink></Help>
+          <ExternalLink href={repositoryDocument('guide/RESOURCE_SEARCH.md')}>{t('settings:indexers.setupGuide')}</ExternalLink></Help>
         </Disclosure>
         {/* 一个索引器收成一行摘要：名称、地址主机、启用与凭据状态；点开才是那几栏输入。
             新加的一行（还没有地址）默认展开。 */}

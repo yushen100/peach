@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { createTranslator, resolveInterfaceLanguage, resources, storedInterfaceLanguage, INTERFACE_LANGUAGES, SOURCE_LANGUAGE } from '../src/i18n';
+import { createTranslator, repositoryDocument, resolveInterfaceLanguage, resources, storedInterfaceLanguage, INTERFACE_LANGUAGES, SOURCE_LANGUAGE } from '../src/i18n';
 import { countLiterals, scan } from '../scripts/i18n-literals.ts';
 
 const frontend = resolve(__dirname, '..');
@@ -145,6 +145,12 @@ describe('界面语言', () => {
     en.addResource('zh-CN', 'navigation', 'onlySource', '仅源文');
     expect(en.t('navigation:onlySource')).toBe('仅源文');
     expect(createTranslator('zh-CN').t('navigation:manage.configuration')).toBe('Peach 配置');
+  });
+
+  it('仓库文档链接按界面语言选英文版或 docs/zh-CN 下的中文', () => {
+    const base = 'https://github.com/peach-mitao/peach/blob/master/docs/';
+    expect(repositoryDocument('guide/CLOUDDRIVE.md', 'en')).toBe(`${base}guide/CLOUDDRIVE.md`);
+    expect(repositoryDocument('guide/CLOUDDRIVE.md', 'zh-CN')).toBe(`${base}zh-CN/guide/CLOUDDRIVE.md`);
   });
 
   it('数字 count 选单复数并按语言加千位分隔', () => {

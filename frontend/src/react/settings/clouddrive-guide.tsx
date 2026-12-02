@@ -1,9 +1,9 @@
 /* 媒体来源选了网盘时的 CloudDrive 起步配置。
  *
  * 页内只留填哪里、填多少、怎么确认；三处缓存的分工、换算与起步值的来源在
- * `docs/guide/CLOUDDRIVE.md`，这里链过去，同一段话不在两处维护。 */
+ * `docs/guide/CLOUDDRIVE.md`（中文在 `docs/zh-CN/guide/`），这里按界面语言链过去，同一段话不在两处维护。 */
 import { Disclosure, ExternalLink, Help } from './section';
-import { t } from '../../i18n';
+import { repositoryDocument, t } from '../../i18n';
 
 export const CLOUDDRIVE_PROFILES = [
   { name: t('settings:cloudDriveGuide.tierHdd'), cache: '10–20 GiB', read: '256 / 128 KB', task: t('settings:cloudDriveGuide.tasksOne') },
@@ -45,7 +45,7 @@ export function CloudDriveGuide() {
           <li>{t('settings:cloudDriveGuide.cacheTypesTip')}</li>
         </ul>
         <Help>
-          <ExternalLink href="https://github.com/peach-mitao/peach/blob/master/docs/guide/CLOUDDRIVE.md">{t('settings:cloudDriveGuide.fullGuide')}</ExternalLink>
+          <ExternalLink href={repositoryDocument('guide/CLOUDDRIVE.md')}>{t('settings:cloudDriveGuide.fullGuide')}</ExternalLink>
         </Help>
       </Disclosure>
     </div>
