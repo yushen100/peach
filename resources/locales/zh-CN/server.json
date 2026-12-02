@@ -621,7 +621,7 @@
         "note": "请按项目需要逐项核对，再手动归档或清理"
       },
       "records": {
-        "description": "断点续跑、自动修复回执、待复核清单与归档",
+        "description": "继续未完成的任务、查看自动修复结果、待复核清单与归档",
         "label": "任务与复核记录",
         "note": "删除会丢失任务进度和尚未处理的复核结论"
       },
@@ -2104,7 +2104,7 @@
     },
     "upgradeRepairs": {
       "invalidReceipt": "更新后的处理记录格式无效",
-      "noDanglingReceipt": "没有悬空候选补修的回执",
+      "noDanglingReceipt": "没有找到修复候选资料关联的处理记录",
       "integrityFailed": "更新已有资料时账本完整性校验失败",
       "foreignKeyFailed": "更新已有资料时关联校验失败",
       "receiptNeedsPrepare": "更新后的处理记录需要重新准备，请重试",
@@ -3475,7 +3475,7 @@
       "postprocessRetrying": "等待自动重试（{{retries}}/{{limit}}）",
       "postprocessRetriesExhausted": "自动重试 {{retries}} 次后仍未完成；{{detail}}",
       "postprocessRequeued": "等待重新处理",
-      "reconcileUnexpected": "对账时出现未预期的错误，稍后再试",
+      "reconcileUnexpected": "暂时无法更新下载状态，稍后会重试",
       "settingsUnreadable": "云下载设置无法读取，请检查设置文件或重新填写。",
       "settingsMalformed": "云下载设置格式不符，请检查设置文件或重新填写。",
       "settingsInvalid": "云下载设置含有无效值，请检查目标目录和等待上限。"
@@ -3620,7 +3620,7 @@
         "link": "打开推送设置"
       },
       "downloads": {
-        "title": "{{count}} 个云下载任务对账暂时失败",
+        "title": "暂时无法更新 {{count}} 个云下载任务的状态",
         "link": "查看云下载"
       },
       "followSchedule": {
@@ -3707,7 +3707,7 @@
     "fieldOwners": {
       "user": "手动填写",
       "review": "复核批准 {{identifier}}",
-      "auto": "{{identifier}} 免复核落库",
+      "auto": "已自动保存 {{identifier}} 的资料",
       "scan": "文件名推导",
       "script": "维护脚本 {{identifier}}"
     },

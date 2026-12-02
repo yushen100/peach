@@ -531,9 +531,9 @@ class ReleaseNoticeContentRuleTests(unittest.TestCase):
     def test_the_frontend_draws_exactly_the_registered_icons(self):
         import re
         source = (Path(__file__).resolve().parents[1] / 'frontend/src/react/release-notice.tsx').read_text(encoding='utf-8')
-        block = re.search(r'const ICONS: Record<string, RemixiconComponentType> = \{(.*?)\};', source, re.S)
+        block = re.search(r'const ICONS: [^=]+ = \{(.*?)\};', source, re.S)
         self.assertIsNotNone(block)
-        self.assertEqual(set(re.findall(r'(\w+): Ri\w+', block[1])), set(self.notices.ICON_MEANINGS))
+        self.assertEqual(set(re.findall(r'\b(\w+): \w+', block[1])), set(self.notices.ICON_MEANINGS))
 
     def test_every_notice_icon_is_registered_and_new_ones_avoid_generic_icons(self):
         for version, entry in self.notices.NOTICES.items():

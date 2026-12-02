@@ -244,6 +244,8 @@ class WebDataTests(unittest.TestCase):
 
         self.assertEqual(matches(q='QX'), {1})
         self.assertEqual(matches(q_any='QX,WZ', state_any='fresh,played', year='2023,2024'), {1, 2})
+        self.assertEqual(matches(q_any='QX,WZ', table_q='QX'), matches(q='QX'))
+        self.assertEqual(matches(q='QX', table_q='WZ'), set())
         self.assertEqual(matches(q_any='QX,WZ', performer_any='Missing,Canonical Alice',
                                  studio_any='Canonical Studio,Missing'), {1})
         self.assertEqual(matches(q_any='QX,WZ', translation_missing_any='en,zh-CN'), {1, 2})
@@ -642,6 +644,53 @@ class WebDataTests(unittest.TestCase):
         self.assertEqual(next(row["n"] for row in index["items"] if row["k"] == "Canonical Alice"), 2)
         self.assertEqual([(row["k"], row["n"]) for row in facets["tagperformers"]], [("Canonical Alice", 2)])
 
+    def test_stats_coverage_pages_partition_the_inventory_by_its_counting_rules(self):
+        with self.contract.write_transaction() as con:
+            con.execute("UPDATE asset SET snapshot_path='recorded.jpg' WHERE id=2")
+            con.executemany(
+                "INSERT INTO asset(id,location,path,name,medium,disposal,code) VALUES(?,'local',?,?,'video',?,?)",
+                [(4, "four.mp4", "four.mp4", "trash", "ABC-001"),
+                 (5, "five.mp4", "five.mp4", "vanished", None),
+                 (6, "six-trailer.mp4", "six-trailer.mp4", None, None)])
+        with mock.patch.object(web_stats, "_storage_volumes", return_value=[]):
+            counts = rm_web.dispatch_api_get(self.contract, "/api/stats", {})["attribution"]
+        self.assertEqual(counts["videos"], 3)
+        catalog = next(row for row in q_items(self.contract, {})["items"] if row["id"] == 1)
+        rows = web_stats.q_stats_items(self.contract, {"field": "creator", "state": "present"})["items"]
+        shown = next(row for row in rows if row["id"] == 1)
+        self.assertEqual([person["id"] for person in shown["performer_entities"]], [11])
+        self.assertEqual(shown["creator_entity"]["id"], 12)
+        for key in ("has_cover", "cover_key", "has_thumb", "is_jav", "creator_entity", "performer_entities",
+                    "performer_total", "width", "height", "studio", "watch_later", "tags"):
+            self.assertEqual(shown[key], catalog[key], key)
+        self.assertFalse({"path", "file_path", "snapshot_path"} & shown.keys())
+        expected = {"thumb": {2}, "code": {1, 4}, "studio": {1, 2}, "creator": {1, 2}, "duration": {1, 2}}
+        for field, present in expected.items():
+            self.assertEqual(len(present), counts[field])
+            for state, ids in (("present", present), ("missing", {1, 2, 4} - present)):
+                with self.subTest(field=field, state=state):
+                    args = {"field": field, "state": state, "limit": "1"}
+                    pages = [rm_web.dispatch_api_get(self.contract, "/api/stats/items", {**args, "page": str(page)})
+                             for page in range(1, len(ids) + 1)]
+                    self.assertEqual([p["total"] for p in pages], [len(ids)] * len(ids))
+                    self.assertEqual([p["items"][0]["id"] for p in pages], sorted(ids, reverse=True))
+                    self.assertEqual([len(p["items"]) for p in pages], [1] * len(ids))
+        with self.contract.write_transaction() as con:
+            con.execute("UPDATE asset SET catalog_title='Zebra' WHERE id=1")
+            con.execute("UPDATE asset SET catalog_title='Alpha' WHERE id=2")
+        for direction, ids in [("asc", [2, 1]), ("desc", [1, 2])]:
+            pages = [rm_web.dispatch_api_get(self.contract, "/api/stats/items",
+                     {"field": "creator", "sort": "title", "dir": direction, "page": str(page), "limit": "1"})
+                     for page in (1, 2)]
+            self.assertEqual([p["items"][0]["id"] for p in pages], ids)
+        found = rm_web.dispatch_api_get(self.contract, "/api/stats/items", {"field": "creator", "q": "lph"})
+        self.assertEqual((found["total"], found["items"][0]["id"]), (1, 2))
+        last = rm_web.dispatch_api_get(self.contract, "/api/stats/items",
+                                       {"field": "thumb", "state": "missing", "limit": "1", "page": "99"})
+        self.assertEqual((last["page"], last["items"][0]["id"]), (2, 1))
+        with self.assertRaises(ValueError):
+            rm_web.dispatch_api_get(self.contract, "/api/stats/items", {"field": "path"})
+
     def test_starting_playback_keeps_inventory_and_storage_aggregates_and_refreshes_watched_state(self):
         from peach import web_activity, web_folders
         with mock.patch.object(web_stats, '_storage_volumes', return_value=[]), \
@@ -924,6 +973,15 @@ class WebDataTests(unittest.TestCase):
         self.assertEqual(stats["consumption"]["played"], 3)
         self.assertEqual(stats["consumption"]["liked"], 1)
         self.assertEqual(stats["replays"], [{"k": 1, "n": 2}, {"k": 3, "n": 1}])
+        by_identity = {(row["kind"], row["id"]): row for row in stats["recent"]}
+        library, online = by_identity["library", 1], by_identity["online", 1]
+        self.assertEqual([ref["id"] for ref in library["performer_entities"]], [11])
+        self.assertNotIn("snapshot_path", library)
+        self.assertNotIn("path", library)
+        self.assertEqual(online["follow_item_id"], 1)
+        self.assertEqual(online["author_key"], "name:source")
+        self.assertIsNone(online["creator_entity"])
+        self.assertNotIn("performer_entities", online)
         activity = stats["play_activity"]
         self.assertRegex(activity["timezone"], r"^UTC[+-]\d{2}:\d{2}$")
         self.assertEqual(activity["days"], [
@@ -1988,7 +2046,7 @@ class WebDataTests(unittest.TestCase):
             "/api/items", "/api/item", "/api/entity", "/api/entity-merge", "/api/entity/shapes", "/api/entity/latest", "/api/photos", "/api/photo-set",
             "/api/index", "/api/parts", "/api/editions", "/api/duplicates", "/api/quality-goals",
             "/api/catalog-membership/videos",
-            "/api/stats", "/api/tops", "/api/ads", "/api/related", "/api/facets",
+            "/api/stats", "/api/stats/items", "/api/tops", "/api/ads", "/api/related", "/api/facets",
             "/api/suggest",
             "/api/search-history", "/api/search/recommendations", "/api/review", "/api/review/auto-landings",
             "/api/playlists", "/api/playlist",

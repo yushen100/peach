@@ -185,7 +185,7 @@ function statusLabel(name: string, count: number | null | undefined, counted: (c
   return counted(count);
 }
 
-const TAG_SUGGEST = { key: 'tags', load: librarySuggest([SUGGEST_KIND_OF.tags!]) };
+export const TAG_SUGGEST = { key: 'tags', load: librarySuggest([SUGGEST_KIND_OF.tags!]) };
 
 /** 筛选浮层：上排类型药丸，下排读数、查找、按首字跳转与视图切换。只摆数得到的那几类。 */
 export function TagFilters(
@@ -223,7 +223,7 @@ export function TagFilters(
           count => t('catalog:tagFilters.blockedCount', { count })), attrs: { 'data-tag-status': 'blocked' } }] : []),
       ], key => key === 'blocked' ? status.onBlocked?.() : status.onChange(key === 'hidden'), false) : null}
       bottom={<>
-        <span data-index-readout="" className="flex-none text-caption-1-regular leading-5 whitespace-nowrap text-text-secondary tabular-nums">
+        <span data-index-readout="" className="flex-none text-caption-1-regular whitespace-nowrap text-text-secondary tabular-nums">
           <AsyncText text={readout} busy={readout === undefined}
             placeholder={<span aria-hidden className="skeleton-sheen inline-block h-3.5 w-20 rounded-md" />} />
         </span>
@@ -235,7 +235,7 @@ export function TagFilters(
             className="flex min-w-0 gap-0.5 overflow-x-auto overscroll-x-contain">
             {letters.map((letter, at) => (
               <button key={letter} type="button" onClick={() => onJump(at)}
-                className="h-8 min-w-8 flex-none cursor-pointer rounded-glass-key px-1.5 text-caption-1-regular leading-5 text-(--glass-text)/60 outline-none hover:bg-(--glass-control-hover) hover:text-(--glass-text) focus-visible:ring-2 focus-visible:ring-border-focus-ring">
+                className="h-8 min-w-8 flex-none cursor-pointer rounded-glass-key px-1.5 text-caption-1-regular text-(--glass-text)/60 outline-none hover:bg-(--glass-control-hover) hover:text-(--glass-text) focus-visible:ring-2 focus-visible:ring-border-focus-ring">
                 {letter}
               </button>
             ))}

@@ -108,8 +108,8 @@
 | `/settings/diagnostics` | 系统诊断 |
 | `/subscriptions` | 关注管理；`tab=add` 是添加关注 |
 | `/sources` | 来源和凭证 |
-| `/tasks` | 任务中心与下载进度 |
-| `/stats` | 统计 |
+| `/tasks` | 任务中心与下载进度。`?downloads=reconciliation#cloudDownloads` 列出等待恢复对账的下载，条目恢复后移出该列表。 |
+| `/stats` | 馆藏统计。`tab=coverage` 打开资料覆盖，`metric=thumb&state=missing` 列出未抽帧的视频。`breakdown=recent` 打开最近看过的作品。明细表支持 `q` 搜索、`sort` 与 `dir` 排序、`page` 与 `limit` 分页。 |
 | `/taste` | 口味分析 |
 | `/review` | 人工复核 |
 | `/data-cleanup` | 数据管理概览 |

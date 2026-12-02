@@ -390,11 +390,12 @@ describe('设计决定：关注详情、作品详情、播放器与侧栏', () =
       const field = page.locator('#stage [data-item-preference] textarea');
       await field.focus();
       const ring = await field.evaluate((node) => {
-        node.getAnimations().forEach((animation) => animation.finish());
-        return getComputedStyle(node).boxShadow;
+        const group = node.parentElement!;
+        group.getAnimations().forEach(animation => animation.finish());
+        return getComputedStyle(group).boxShadow.split(/,\s*(?![^()]*\))/).filter(layer => !layer.startsWith('rgba(0, 0, 0, 0)'));
       });
       const active = await tokenColor(page, '#stage [data-item-detail]', '--color-border-button-active');
-      assert.equal(ring, `${active} 0px 0px 0px 2px inset`);
+      assert.deepEqual(ring, [`${active} 0px 0px 0px 2px inset`], '外壳上只有那一圈可见的 2px 内环');
 
       const related = await page.evaluate(() => {
         const block = document.querySelector('#stage [data-item-related]')!;

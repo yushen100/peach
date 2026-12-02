@@ -97,25 +97,31 @@ describe('管理页面容器与骨架', () => {
     });
   }
   for (const viewport of VIEWPORTS) {
-    it(`扫描和链接操作位于分隔底栏（${viewport.name}）`, { timeout: 60_000 }, async () => {
+    it(`扫描操作位于分隔底栏，链接检查与标题同行（${viewport.name}）`, { timeout: 60_000 }, async () => {
       const opened = await visit(browser, '/data-cleanup', viewport);
       try {
         await settle(opened.page);
-        for (const name of ['扫描与采集', '链接管理']) {
-          if (name === '链接管理') await opened.page.goto(new URL('/data-cleanup/links', opened.page.url()).href);
-          const card = opened.page.locator('section').filter({ has: opened.page.getByRole('heading', { name, exact: true }) }).last();
-          const geometry = await card.evaluate(node => {
-            const children = Array.from(node.children);
-            const body = children[0]!.getBoundingClientRect();
-            const footer = children.at(-1)!;
-            const rect = footer.getBoundingClientRect();
-            return { bodyBottom: body.bottom, footerTop: rect.top, width: rect.width,
-              bodyWidth: body.width, border: getComputedStyle(footer).borderTopWidth };
-          });
-          assert.ok(Math.abs(geometry.bodyBottom - geometry.footerTop) <= 1);
-          assert.equal(geometry.width, geometry.bodyWidth);
-          assert.equal(geometry.border, '1px');
-        }
+        const card = opened.page.locator('section').filter({ has: opened.page.getByRole('heading', { name: '扫描与采集', exact: true }) }).last();
+        const geometry = await card.evaluate(node => {
+          const children = Array.from(node.children);
+          const body = children[0]!.getBoundingClientRect();
+          const footer = children.at(-1)!;
+          const rect = footer.getBoundingClientRect();
+          return { bodyBottom: body.bottom, footerTop: rect.top, width: rect.width,
+            bodyWidth: body.width, border: getComputedStyle(footer).borderTopWidth };
+        });
+        assert.ok(Math.abs(geometry.bodyBottom - geometry.footerTop) <= 1);
+        assert.equal(geometry.width, geometry.bodyWidth);
+        assert.equal(geometry.border, '1px');
+        await opened.page.goto(new URL('/data-cleanup/links', opened.page.url()).href);
+        const header = opened.page.locator('#link-manager header');
+        await header.getByRole('heading', { name: '链接管理', exact: true }).waitFor();
+        const positions = await header.evaluate(node => {
+          const title = node.querySelector('h2')!.getBoundingClientRect();
+          const check = node.querySelector('button')!.getBoundingClientRect();
+          return { gap: check.left - title.right, centers: (title.top + title.bottom - check.top - check.bottom) / 2 };
+        });
+        assert.ok(positions.gap >= 0 && Math.abs(positions.centers) <= 1, JSON.stringify(positions));
       } finally { await opened.close(); }
     });
     it(`统计读数和库存图在接管时对齐（${viewport.name}）`, { timeout: 60_000 }, async () => {

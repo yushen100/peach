@@ -2,7 +2,8 @@
  *
  * 待合并是带依据的候选，合并永远由人点：服务端不自行升级，页面也不替他勾。 */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { RiCloseLine, RiDeleteBinLine, RiEditLine, RiMergeCellsHorizontal, RiUserLine } from '@remixicon/react';
+import { RiCloseLine, RiEditLine, RiMergeCellsHorizontal, RiUserLine } from '@remixicon/react';
+import { DeleteIcon } from '../components/action-icons';
 import { useMutation } from '@tanstack/react-query';
 import {
   createColumnHelper, createPaginatedRowModel, createSortedRowModel, flexRender,
@@ -43,6 +44,7 @@ import { AliasRenameDialog } from './alias-rename-dialog';
 import { TableSelectionHeader } from '../components/table-selection-header';
 import { serverLabel } from '../../core/server-text';
 import { joinList, quoted, t } from '../../i18n';
+import { IndexSearch } from '../index/index-search';
 import { useTableFilters } from '../components/use-table-filters';
 
 const REMOVE_BODY = (alias: string) => t('follow:creatorAliases.removeBody', { alias });
@@ -103,14 +105,20 @@ export function AliasManager({ groups, suggestions, sources = [], readOnly, toas
   const [savedPagination, setSavedPagination] = useRememberedPagination('alias-saved');
   const suggestionTop = useRef<HTMLDivElement>(null);
   const savedTop = useRef<HTMLDivElement>(null);
-  const filteredSuggestions = useTableFilters(suggestions, {
+  const [pendingSearch, setPendingSearch] = useState('');
+  const [savedSearch, setSavedSearch] = useState('');
+  const pendingTerm = pendingSearch.trim().toLocaleLowerCase();
+  const savedTerm = savedSearch.trim().toLocaleLowerCase();
+  const filteredSuggestions = useTableFilters(pendingTerm ? suggestions.filter(item =>
+    [item.canonical, item.alias].some(name => name.toLocaleLowerCase().includes(pendingTerm))) : suggestions, {
     canonical: { values: item => item.canonical, option: name => ({
       leading: () => <AuthorAvatar group={authorSources(sources, name)} name={name} small /> }) },
     alias: { values: item => item.alias, option: (name, item) => ({
       leading: () => <AuthorAvatar group={authorSources(sources, item?.canonical ?? name)} name={name} small /> }) },
     evidence: { values: item => serverLabel(item.evidence_code ?? '', item.evidence, item.evidence_params) },
   }, () => setPagination(now => ({ ...now, pageIndex: 0 })));
-  const filteredGroups = useTableFilters(groups, {
+  const filteredGroups = useTableFilters(savedTerm ? groups.filter(group =>
+    [group.canonical_name, ...group.aliases.map(alias => alias.name)].some(name => name.toLocaleLowerCase().includes(savedTerm))) : groups, {
     canonical: { values: item => item.canonical_name, option: (name, item) => ({
       leading: () => <AuthorAvatar group={authorSources(sources, name, item?.canonical_key)} name={name} small /> }) },
     aliases: { values: item => item.aliases.map(alias => alias.name), option: (name, item) => ({
@@ -339,7 +347,7 @@ export function AliasManager({ groups, suggestions, sources = [], readOnly, toas
       { id: 'rename', label: t('follow:creatorAliases.rename'), icon: RiEditLine,
         disabled: readOnly, run: () => setRenaming(group) },
       rowSelectionOperation(row.getIsSelected(), () => row.toggleSelected()),
-      { id: 'remove', label: t('follow:creatorAliases.removeRowAliases', { count: aliases.length }), icon: RiDeleteBinLine,
+      { id: 'remove', label: t('follow:creatorAliases.removeRowAliases', { count: aliases.length }), icon: DeleteIcon,
         danger: true, disabled: readOnly || drop.isPending || !aliases.length,
         run: async () => { await runBulkAction(dropSaved, aliases, host) } },
     ];
@@ -368,7 +376,7 @@ export function AliasManager({ groups, suggestions, sources = [], readOnly, toas
       {problem ? <ErrorText>{problem}</ErrorText> : null}
 
       {suggestions.length ? (
-        <div className="flex flex-col gap-2" onKeyDown={suggestionContext.onKeyDown}>
+        <div data-table-surface="" className="flex flex-col gap-2" onKeyDown={suggestionContext.onKeyDown}>
           {suggestionContext.menu}
           <div data-responsive-toolbar="">
             <div data-toolbar-heading="">
@@ -377,8 +385,10 @@ export function AliasManager({ groups, suggestions, sources = [], readOnly, toas
               {t('follow:creatorAliases.groupCount', { count: filteredSuggestions.items.length })}
             </span>
             </div>
+            <div data-toolbar-search=""><IndexSearch fullWidth label={t('shell:dataTable.searchIn', { label: t('follow:creatorAliases.pendingTable') })}
+              value={pendingSearch} onQuery={value => { setPendingSearch(value); setPagination(now => ({ ...now, pageIndex: 0 })) }} /></div>
             <div data-toolbar-actions="">
-            <Button variant="primary" size="small" disabled={readOnly} {...busy}
+            <Button variant="primary" size="small" disabled={readOnly || !filteredSuggestions.items.length} {...busy}
               onClick={() => mergeSome(filteredSuggestions.items, true)}>{t('follow:creatorAliases.mergeAllCount', { count: filteredSuggestions.items.length })}</Button>
             <DataTableSort label={t('follow:creatorAliases.pendingTable')} sorting={sorting}
               options={[{ id: 'canonical', label: t('follow:creatorAliases.displayName') }, { id: 'alias', label: t('follow:creatorAliases.platformAlias') }, { id: 'evidence', label: t('follow:creatorAliases.evidence') }]}
@@ -394,7 +404,7 @@ export function AliasManager({ groups, suggestions, sources = [], readOnly, toas
             rectangleSelecting={selecting} onRectangle={!merge.isPending ? (keys, add) => suggestionTable.setRowSelection({
               ...(add ? rowSelection : {}), ...Object.fromEntries(keys.map(key => [key, true])),
             }) : undefined}>
-            <Table aria-label={t('follow:creatorAliases.pendingTable')} size="sm"
+            <Table aria-label={t('follow:creatorAliases.pendingTable')}
               sortDescriptor={sorting[0] ? { column: sorting[0].id, direction: sorting[0].desc ? 'descending' : 'ascending' } : undefined}
               onSortChange={(sort) => suggestionTable.getColumn(String(sort.column))?.toggleSorting(sort.direction === 'descending')}>
             <TableHeader>
@@ -426,13 +436,15 @@ export function AliasManager({ groups, suggestions, sources = [], readOnly, toas
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-2" onKeyDown={savedContext.onKeyDown}>
+      <div data-table-surface="" className="flex flex-col gap-2" onKeyDown={savedContext.onKeyDown}>
         {savedContext.menu}
         <div data-responsive-toolbar="">
           <div data-toolbar-heading="">
           <FieldLabel>{t('follow:creatorAliases.savedAliases')}</FieldLabel>
           <span className="text-body-2-regular text-text-secondary">{t('follow:creatorAliases.groupCount', { count: filteredGroups.items.length })}</span>
           </div>
+          <div data-toolbar-search=""><IndexSearch fullWidth label={t('shell:dataTable.searchIn', { label: t('follow:creatorAliases.saved') })}
+            value={savedSearch} onQuery={value => { setSavedSearch(value); setSavedPagination(now => ({ ...now, pageIndex: 0 })) }} /></div>
           <div data-toolbar-actions="">
           <DataTableSort label={t('follow:creatorAliases.saved')} sorting={savedSorting}
             options={[{ id: 'canonical', label: t('follow:creatorAliases.displayName') }, { id: 'aliases', label: t('follow:creatorAliases.platformAlias') }]}
@@ -451,7 +463,7 @@ export function AliasManager({ groups, suggestions, sources = [], readOnly, toas
             rectangleSelecting={selecting} onRectangle={!drop.isPending ? (keys, add) => savedTable.setRowSelection({
               ...(add ? savedSelection : {}), ...Object.fromEntries(keys.map(key => [key, true])),
             }) : undefined}>
-            <Table aria-label={t('follow:creatorAliases.saved')} size="sm"
+            <Table aria-label={t('follow:creatorAliases.saved')}
               sortDescriptor={savedSorting[0] ? { column: savedSorting[0].id, direction: savedSorting[0].desc ? 'descending' : 'ascending' } : undefined}
               onSortChange={(sort) => savedTable.getColumn(String(sort.column))?.toggleSorting(sort.direction === 'descending')}>
             <TableHeader>

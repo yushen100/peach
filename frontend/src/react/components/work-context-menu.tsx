@@ -1,8 +1,9 @@
+import { ContextMenuItem, ContextMenuSeparator } from '@/components/base/context-menu/context-menu';
 import { useEffect, useRef, useState, type ComponentType, type CSSProperties, type DOMAttributes, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
-import { RiCheckboxLine } from '@remixicon/react';
+import { SelectItemsIcon } from './action-icons';
 import { mergeProps, Overlay, useOverlay, useOverlayPosition } from 'react-aria';
-import { Menu, MenuItem } from 'react-aria-components';
-import { MENU_ITEM, MENU_ITEM_ACTIVE, MENU_ITEMS_CONTAINER, MENU_POPOVER_SURFACE } from '@/components/base/dropdown/menu-styles';
+import { Menu } from 'react-aria-components';
+import { MENU_ITEMS_CONTAINER, MENU_POPOVER_COMPACT, MENU_POPOVER_SURFACE } from '@/components/base/dropdown/menu-styles';
 import { cx } from '@/utils/cx';
 import { t } from '../../i18n';
 
@@ -16,7 +17,7 @@ export interface WorkContextOperation {
 }
 export function rowSelectionOperation(selected: boolean, toggle: () => void): WorkContextOperation {
   return { id: 'select', label: t(selected ? 'shell:dataTable.clearSelection' : 'shell:dataTable.selectColumn'),
-    icon: RiCheckboxLine, run: toggle };
+    icon: SelectItemsIcon, run: toggle };
 }
 
 export interface WorkContext { key: string | number; operations: WorkContextOperation[] }
@@ -160,24 +161,30 @@ function WorkContextMenu({ target, close, inModal }: { target: Target; close(): 
     catch (cause) { setError(cause instanceof Error ? cause.message : t('catalog:mediaActions.failed')) }
     finally { setBusy(false) }
   };
+  const regular = target.operations.filter(operation => !operation.danger);
+  const destructive = target.operations.filter(operation => operation.danger);
+  const renderItem = (operation: WorkContextOperation) => <ContextMenuItem key={operation.id} id={operation.id}
+    textValue={operation.label} shouldCloseOnSelect={false} icon={operation.icon} variant={operation.danger ? 'danger' : 'default'}>
+    {operation.label}
+  </ContextMenuItem>;
   return <>
     <span ref={trigger} aria-hidden="true" className="pointer-events-none fixed left-(--context-menu-x) top-(--context-menu-y) size-px"
       style={{ '--context-menu-x': `${target.x}px`, '--context-menu-y': `${target.y}px` } as CSSProperties} />
     <Overlay>
       <div {...mergeProps(overlayProps, positionProps)} ref={surface} data-react-aria-top-layer={inModal || undefined}
-        data-placement={placement} data-work-context-menu="" data-media-context-menu=""
-        className={cx(MENU_POPOVER_SURFACE, 'peach-react w-60 overscroll-contain')}
+        data-placement={placement} data-work-context-menu="" data-media-context-menu="" data-copy-choice-host=""
+        className={cx(MENU_POPOVER_SURFACE, MENU_POPOVER_COMPACT, 'peach-react min-w-52 overscroll-contain')}
         onClick={event => event.stopPropagation()} onContextMenu={event => event.preventDefault()}>
-      <div className="contents" onKeyDownCapture={event => { textEdit.current = event.altKey }}>
+      <div className="contents" onFocusCapture={event => {
+        if ((event.target as HTMLElement).closest('[data-copy-inline]')) event.stopPropagation();
+      }} onKeyDownCapture={event => { textEdit.current = event.altKey }}>
       <Menu aria-label={t('shell:dataTable.contextActions')} autoFocus="first" data-copy-interact=""
         onPointerDownCapture={event => { textEdit.current = event.altKey }}
         disabledKeys={target.operations.filter(operation => busy || operation.disabled).map(operation => operation.id)}
         className={MENU_ITEMS_CONTAINER} onAction={id => { if (!textEdit.current) void run(String(id)) }}>
-        {target.operations.map(operation => <MenuItem key={operation.id} id={operation.id} textValue={operation.label} shouldCloseOnSelect={false}
-          className={({ isFocused, isDisabled }) => cx(MENU_ITEM, 'text-body-regular', isFocused && MENU_ITEM_ACTIVE,
-            isDisabled && 'cursor-default text-text-tertiary', operation.danger && !isDisabled && 'text-text-error-primary')}>
-          <operation.icon aria-hidden="true" className="size-4 shrink-0" /><span className="min-w-0">{operation.label}</span>
-        </MenuItem>)}
+        {regular.map(renderItem)}
+        {regular.length > 0 && destructive.length > 0 && <ContextMenuSeparator />}
+        {destructive.map(renderItem)}
       </Menu>
       </div>
       {error ? <p role="alert" className="px-2 pt-2 text-caption-1-regular text-text-error-primary">{error}</p> : null}

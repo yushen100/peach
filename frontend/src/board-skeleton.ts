@@ -78,10 +78,10 @@ const followTable = (rows: number, { sort, dir }: { sort: SortKey; dir: SortDir 
     status: block(48, 24), checked: text('113px'), actions: followRowActions(),
   };
   const row = `<tr>${columns.map(({ id }) => `<td>${cells[id]}</td>`).join('')}</tr>`;
-  return `<div data-board-data-table data-follow-table class="follow-skeleton-table"><div class="w-full overflow-x-auto"><table class="bui-table bui-table-sm"><thead><tr>${head}</tr></thead><tbody>${repeat(row, rows)}</tbody></table></div></div>`;
+  return `<div data-board-data-table data-follow-table class="follow-skeleton-table"><div class="w-full overflow-x-auto"><table class="bui-table"><thead><tr>${head}</tr></thead><tbody>${repeat(row, rows)}</tbody></table></div></div>`;
 };
 /** 分页行：条数与页码要等数据，每页几条是这台浏览器的偏好，照最终的字样写出来。 */
-const followPager = (unit: string, size: number) => `<div class="flex flex-wrap items-center justify-between gap-3"><span class="mr-auto text-body-2-regular text-text-secondary">${text('111px')}</span><div data-toolbar-actions>${islandSelect(t('shell:tablePagination.perPage', { count: size, unit }), { size: 'sm' })}${block(204, 32)}</div></div>`;
+const followPager = (unit: string, size: number) => `<div data-table-pagination class="flex flex-wrap items-center justify-between gap-3"><span class="mr-auto text-body-2-regular text-text-secondary">${text('111px')}</span><div data-toolbar-actions>${islandSelect(t('shell:tablePagination.perPage', { count: size, unit }), { size: 'sm' })}</div><span class="skeleton-sheen h-8 w-full rounded-lg"></span></div>`;
 
 /** 用最近一次成功读取的总数预留订阅表，占位行数随本机分页偏好。 */
 export function feedSourcesSkeleton(): string {
@@ -97,10 +97,10 @@ export function feedSourcesSkeleton(): string {
     select: followCheck(), name: text('10em'), status: block(48, 24), actions: followRowActions(),
   };
   const row = `<tr>${columns.map(({ id }) => `<td>${cells[id] ?? text('5em')}</td>`).join('')}</tr>`;
-  return `<section data-feed-sources-skeleton class="${cardClass({ padding: 'none', className: FEED_SOURCE_CARD })}">
+  return `<section data-feed-sources-skeleton data-table-surface class="${cardClass({ padding: 'none', className: FEED_SOURCE_CARD })}">
     <div data-responsive-toolbar><div data-toolbar-heading><h3 class="text-title-2-medium text-text-primary">${t('follow:feedSources.title')}</h3><span class="text-body-2-regular text-text-secondary">${text('132px')}</span></div>
     <div data-toolbar-actions><div data-index-search class="ml-auto min-w-0 max-w-80 flex-1">${islandSearchInput(t('follow:feedSources.search'))}</div>${islandButton({ label: t('follow:feedSources.fetchNow'), attrs: WAITING })}${block(36, 36)}${block(36, 36)}</div></div>
-    <div data-board-data-table data-follow-table><div class="w-full overflow-x-clip"><table class="bui-table bui-table-sm"><thead><tr>${head}</tr></thead><tbody>${repeat(row, Math.min(count, size))}</tbody></table></div></div>
+    <div data-board-data-table data-follow-table><div class="w-full overflow-x-clip"><table class="bui-table"><thead><tr>${head}</tr></thead><tbody>${repeat(row, Math.min(count, size))}</tbody></table></div></div>
     ${followPager(t('shell:tablePagination.pageUnit'), size)}
     <footer class="${FEED_SOURCE_FOOTER}"><span class="mr-auto text-body-2-regular text-text-secondary">${text('12em')}</span></footer>
   </section>`;
@@ -122,7 +122,7 @@ export function followListSurfaceSkeleton(options: FollowSkeletonOptions = {}): 
   const content = table
     ? followTable(size, order)
     : `${followCheck(t('follow:sourceList.selectPageShort'))}<div class="flex flex-col gap-3">${followAuthor(3)}${followAuthor(4)}${followAuthor(3)}</div>`;
-  return `<div class="min-w-0 bg-background-secondary-default rounded-2xl shadow-card flex flex-col gap-4 px-6 py-5 max-sm:px-4 ui-follow-skeleton-surface" data-layout="${table ? 'table' : 'default'}">${followToolbar({ table, ...order })}${content}${followPager(table ? t('follow:followOverview.itemUnit') : t('follow:followOverview.creatorUnit'), size)}</div>`;
+  return `<div class="min-w-0 bg-background-secondary-default rounded-2xl shadow-card flex flex-col gap-4 px-6 py-5 max-sm:px-4 ui-follow-skeleton-surface" ${table ? 'data-table-surface' : ''} data-layout="${table ? 'table' : 'default'}">${followToolbar({ table, ...order })}${content}${followPager(table ? t('follow:followOverview.itemUnit') : t('follow:followOverview.creatorUnit'), size)}</div>`;
 }
 
 /** 详情骨架外层 `[data-skeleton="detail"]` 里面那一格：舞台岛自己画外层，里面照这一份写。格子与详情栏

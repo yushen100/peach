@@ -208,7 +208,7 @@ class FieldOwnerVocabularyTests(unittest.TestCase):
     def test_owner_labels_say_who_wrote_it(self):
         self.assertEqual(owner_label(USER_MANUAL), "手动填写")
         self.assertEqual(owner_label("review:javbus"), "复核批准 javbus")
-        self.assertEqual(owner_label("auto:r18dev"), "r18dev 免复核落库")
+        self.assertEqual(owner_label("auto:r18dev"), "已自动保存 r18dev 的资料")
         self.assertEqual(owner_label("scan:filename"), "文件名推导")
         self.assertEqual(owner_label("script:clean_names"), "维护脚本 clean_names")
         self.assertEqual(owner_label(""), "")

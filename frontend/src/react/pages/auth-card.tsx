@@ -1,25 +1,22 @@
-/* 独立页面的外框：页面底色上居中一张描边卡，卡头是站标、标题和可选的一句引言。
- *
- * 注册表里没有 Auth Card，用 BoardUI token 组合，分层同配置页的设置区：整页 `background-full`
- * （由 `pages.css` 落在 body 上），卡面 `background-secondary-default` 加一条 `separator-border`，
- * 卡里的输入框与分段是 tertiary、文件夹行与次级按钮是 primary，深浅两色下都比卡面亮一档。
- * 24px 圆角，窄屏收内边距。
- * `busy` 时卡上写 `aria-busy`，题目还没取回来。 */
+import { cx } from '@/utils/cx';
+/* 登录、首启与设备授权共用 BoardUI Auth Card 的标题、说明和表单分组。 */
 import type { ReactNode } from 'react';
 
-export function AuthCard({ title, lede, busy = false, children }: {
+export function AuthCard({ title, lede, busy = false, compact = false, children }: {
   title: ReactNode;
   lede?: ReactNode;
   busy?: boolean;
+  compact?: boolean;
   children?: ReactNode;
 }) {
   return (
     <main className="flex justify-center px-6 py-12 max-sm:px-4 max-sm:py-6">
       <section aria-labelledby="auth-card-title" aria-busy={busy || undefined}
-        className="flex w-full max-w-140 flex-col gap-6 rounded-3xl border border-separator-border bg-background-secondary-default p-8 max-sm:p-5">
-        <header className="flex flex-col gap-1">
+        className={cx('flex w-full flex-col gap-6 rounded-3xl border border-border-button-default bg-background-secondary-default p-6 shadow-xs sm:p-8',
+          compact ? 'max-w-100' : 'max-w-140')}>
+        <header className="flex flex-col items-start gap-2">
           <img src="/peach-logo-128.png" srcSet="/peach-logo-64.png 64w, /peach-logo-128.png 128w" sizes="40px"
-            alt="" width={40} height={40} decoding="async" className="mb-4 size-10" />
+            alt="" width={40} height={40} decoding="async" className="mb-2 size-10 rounded-xl" />
           <h1 id="auth-card-title" className="text-title-2-medium text-text-primary">{title}</h1>
           {lede ? <p className="whitespace-pre-line text-body-2-regular text-text-secondary wrap-anywhere">{lede}</p> : null}
         </header>

@@ -7,7 +7,7 @@
  * 壳递进来的那一份 `appSettings`（`host.store`），改完一项用 `host.changed(effect)` 告诉壳跟着做什么；跟数据库走的
  * 那几项经 `/api/settings` 写（`settings-data.ts`）。
  *
- * 下拉使用 BoardUI Select。行、开关、拉条与色块的外观由 `settings-panel.css` 和共用样式表提供。
+ * 下拉、开关、分段选项、拉条和数值框使用 BoardUI 控件。
  *
  * 每次打开时共用控件重画、数值框回到当前值，并重取共享设置。
  * 焦点先交给关闭钮，Tab 在面板里转圈，关掉后还给打开前那一枚。 */
@@ -17,13 +17,14 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { VisuallyHidden } from 'react-aria-components';
+import { Switch as AriaSwitch, VisuallyHidden } from 'react-aria-components';
 import { UNSAFE_PortalProvider } from 'react-aria';
 import { ButtonLink } from '@/components/base/buttons/button';
+import { SwitchTrack } from '@/components/base/switch/switch';
 import { apiGet, apiSend, errorMessage } from '../../api';
 import {
   attachOverlayScrollbar, closeAnchoredMenu, moveGlidePane, revealTexts,
-  setActionBusy, wireHorizontalScroller,
+  wireHorizontalScroller,
 } from '@peach/legacy/ui';
 
 import { AFTER_PLAYBACK_CHOICES, allowedSetting } from '@peach/appearance';
@@ -38,7 +39,7 @@ import { AFTER_PLAYBACK_ICONS, afterPlaybackLabel } from '../../player/after-pla
 import { browserSupportsNativePip, PICTURE_IN_PICTURE_MODES } from '../../player/pip';
 import { GlowSettings } from './glow-settings';
 import { Icon, RemixIcon } from './icon';
-import { IconSwitch } from './legacy-controls';
+import { PreferenceSegments } from './preference-controls';
 import { SelectField } from '../components/select-field';
 import { overlayHost } from '../components/overlay-host';
 import { NumberSetting } from './number-setting';
@@ -326,17 +327,19 @@ function SettingsCard({ title, heading: Heading = 'h4', copyKey, children, id }:
 }
 
 /** 一行开关：整行是 label，点哪儿都切。说明那一句的 id 默认取开关 id 去掉 `Setting` 再接 `Description`。 */
-function ToggleRow({ id, title, description, describedBy = `${id.replace(/Setting$/, '')}Description`, copyKey, checked, disabled, onToggle }: {
-  id: string; title: string; description?: string; describedBy?: string; copyKey?: string; checked: boolean; disabled?: boolean; onToggle(on: boolean): void;
+function ToggleRow({ id, title, description, describedBy = `${id.replace(/Setting$/, '')}Description`, copyKey, checked, disabled, busy, onToggle }: {
+  id: string; title: string; description?: string; describedBy?: string; copyKey?: string; checked: boolean; disabled?: boolean; busy?: boolean; onToggle(on: boolean): void;
 }) {
   return (
-    <label data-setting-row="">
-      <span><b data-copy-key={copyKey}>{title}</b>{description ?
-        <small id={describedBy} data-copy-key={copyKey ? `${copyKey}Help` : undefined}>{description}</small> : null}</span>
-      <input data-toggle="" type="checkbox" id={id} role="switch" aria-label={title}
-        aria-describedby={description ? describedBy : undefined}
-        checked={checked} disabled={disabled} onChange={(event) => onToggle(event.target.checked)} />
-    </label>
+    <AriaSwitch id={id} data-setting-row="" className="peach-react relative cursor-pointer" aria-label={title} aria-describedby={description ? describedBy : undefined}
+      isSelected={checked} isDisabled={disabled} isReadOnly={busy} aria-busy={busy || undefined}
+      aria-disabled={busy || undefined} onChange={onToggle}>
+      {state => <>
+        <span data-switch-copy=""><b data-copy-key={copyKey}>{title}</b>{description ?
+          <small id={describedBy} data-copy-key={copyKey ? `${copyKey}Help` : undefined}>{description}</small> : null}</span>
+        <span data-setting-switch="" className="inline-flex"><SwitchTrack state={state} /></span>
+      </>}
+    </AriaSwitch>
   );
 }
 
@@ -430,13 +433,12 @@ function SettingsPanel({ host: current, view: shown }: { host: SettingsPanelHost
         <SettingsNav tab={shown.tab} epoch={epoch} configurable={shown.configurable} onSelect={select} feedback={feedback}
           openConfiguration={() => { close(false); current.openConfiguration() }} />
         <div data-settings-scroll="" data-modal-body="" ref={scroll} onInputCapture={(event) => {
-          if (event.target instanceof HTMLInputElement && event.target.type === 'number') clearReceipt();
+          if (event.target instanceof HTMLInputElement && event.target.closest('[data-number-fields]')) clearReceipt();
         }}>
           <Group index={0} tab={shown.tab}>
             <SettingsCard title={t('settings:preferencesPanel.interfacePreferences')} copyKey="settings.preferencesPanel.interfacePreferences">
               <Row title={t('settings:preferencesPanel.theme')}>
-                <IconSwitch id="themeSetting" name="theme" legend={t('settings:preferencesPanel.theme')} options={current.themeOptions} value={settings.theme}
-                  attr="data-theme-choice" variant="themeswitch" epoch={epoch}
+                <PreferenceSegments id="themeSetting" label={t('settings:preferencesPanel.theme')} options={current.themeOptions} value={settings.theme} iconOnly
                   onChoose={(choice) => { settings.theme = choice; save(); current.changed('theme') }} />
               </Row>
               <ToggleRow id="localAppearanceSetting" title={t('settings:preferencesPanel.localAppearance')}
@@ -649,8 +651,8 @@ function BrowseGroup({ host: current, tab, epoch }: GroupProps) {
           </div>
         </Row>
         <Row title={t('settings:preferencesPanel.videoCardSize')}>
-          <IconSwitch id="javSizeSetting" name="video-size" legend={t('settings:preferencesPanel.videoCardSize')} options={current.videoLayouts}
-            value={current.videoLayout()} attr="data-video-layout" variant="javimageswitch" text epoch={epoch}
+          <PreferenceSegments id="javSizeSetting" label={t('settings:preferencesPanel.videoCardSize')} options={current.videoLayouts}
+            value={current.videoLayout()}
             onChoose={(layout) => save(() => current.setVideoLayout(layout))} />
         </Row>
         <ToggleRow id="groupCollapseSetting" title={t('settings:preferencesPanel.groupEditions')}
@@ -703,8 +705,8 @@ function JavGroup({ host: current, tab, epoch }: GroupProps) {
         <NameLanguageSetting host={current} epoch={epoch} />
         <SourceTagSetting host={current} epoch={epoch} />
         <Row title={t('settings:preferencesPanel.defaultImage')} description={t('settings:preferencesPanel.defaultImageHelp')}>
-          <IconSwitch id="javImageSetting" name="jav-image" legend={t('settings:preferencesPanel.defaultImage')} options={JAV_IMAGE_OPTIONS}
-            value={settings.javImage} attr="data-jav-image-choice" variant="javimageswitch" text epoch={epoch}
+          <PreferenceSegments id="javImageSetting" label={t('settings:preferencesPanel.defaultImage')} options={JAV_IMAGE_OPTIONS}
+            value={settings.javImage}
             onChoose={(choice) => { settings.javImage = normalizeJavImage(choice); save(); current.changed('javImage') }} />
         </Row>
       </SettingsCard>
@@ -832,12 +834,10 @@ function CompilationToggle({ host: current, id, settingKey, label, title }: {
 }) {
   const save = useSaveSettings();
   const [pending, setPending] = useState<boolean | null>(null);
-  const box = useRef<HTMLInputElement | null>(null);
   const settings: PanelSettings = current.store.value;
   const toggle = (on: boolean) => {
     const report = current.feedback();
     setPending(on);
-    setActionBusy(box.current);
     save.mutate({ [settingKey]: on }, {
       onSuccess: (saved) => {
         settings[settingKey] = saved[settingKey] === true;
@@ -847,16 +847,10 @@ function CompilationToggle({ host: current, id, settingKey, label, title }: {
         current.receipt(on ? t('settings:feedCompilations.hidden', { label }) : t('settings:feedCompilations.shown', { label }));
       },
       onError: (error) => { report('failed'); current.failure(t('settings:feedCompilations.saveFailed', { label }), error) },
-      onSettled: () => { setPending(null); setActionBusy(box.current, false) },
+      onSettled: () => setPending(null),
     });
   };
-  return (
-    <label data-setting-row="">
-      <span><b>{title}</b></span>
-      <input data-toggle="" type="checkbox" id={id} role="switch" ref={box}
-        checked={pending ?? settings[settingKey]} onChange={(event) => toggle(event.target.checked)} />
-    </label>
-  );
+  return <ToggleRow id={id} title={title} checked={pending ?? settings[settingKey]} busy={pending !== null} onToggle={toggle} />;
 }
 
 /** 长按倍速的几档；归一化范围是 1.25～4（`normalizeGestures`）。 */

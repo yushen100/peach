@@ -1,3 +1,6 @@
+import { FileDropArea } from '../components/file-drop-field';
+import type { UploadReading } from '../../api';
+import { UploadProgress } from '../components/upload-progress';
 /* 换头像：资料页圆框角上那个加号。
  *
  * 自动挑的那张按来源优先级来，而那个顺序回答的是「先试哪一张」，不是「哪一张适合当
@@ -12,6 +15,7 @@ import type { ChangeEvent, CSSProperties } from 'react';
 import { RiAddLine, RiArrowLeftLine } from '@remixicon/react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 
+import { SegmentedControl, SegmentedControlItem } from '@/components/base/segmented-control/segmented-control';
 import { Chip } from '@/components/base/badges/chip';
 import { Button } from '@/components/base/buttons/button';
 import { IconButton } from '@/components/base/buttons/icon-button';
@@ -45,6 +49,8 @@ const TILE_ASPECT = 3 / 4;
 interface Cropping { choice: AvatarChoice; file?: File }
 
 /** 进框选的四条路。都要先问服务端一次：图有多大、脸在哪。 */
+const AVATAR_FILE_TYPES = 'image/jpeg,image/png,image/webp,image/avif,image/gif,image/bmp,image/tiff,image/x-icon,image/vnd.microsoft.icon,image/jp2,.jpg,.jpeg,.jpe,.jfif,.png,.webp,.avif,.gif,.bmp,.dib,.tif,.tiff,.ico,.jp2,.j2k,.jpf,.jpx';
+
 type Opening =
   | { via: 'choice'; choice: AvatarChoice }
   | { via: 'code'; code: string }
@@ -54,12 +60,12 @@ type Opening =
 /** 框选交回来的那一块；null 是整张装。 */
 type CropPick = { ref: string; crop: CropBox; version: string } | null;
 
-async function openCrop(kind: string, id: number, wanted: Opening): Promise<Cropping> {
+async function openCrop(kind: string, id: number, wanted: Opening, observe: (reading: UploadReading) => void): Promise<Cropping> {
   switch (wanted.via) {
     case 'choice': return { choice: await frameChoice(kind, id, wanted.choice) };
     case 'code': return { choice: await fetchCodeCover(wanted.code) };
     case 'url': return { choice: await frameAddress(kind, id, wanted.url) };
-    case 'file': return { choice: await frameFile(kind, id, wanted.file), file: wanted.file };
+    case 'file': return { choice: await frameFile(kind, id, wanted.file, observe), file: wanted.file };
   }
 }
 
@@ -93,6 +99,7 @@ export function AvatarPicker({ kind, entityId, name, onPicked }: AvatarPickerPro
 export function AvatarPickerBody({ kind, entityId, name, onPicked, close, localOnly }: AvatarPickerProps & { close(): void; localOnly: boolean }) {
   const file = useRef<HTMLInputElement>(null);
   const grid = useOverlayScrollbar<HTMLDivElement>();
+  const [source, setSource] = useState<'file' | 'code' | 'url'>('file');
   const [url, setUrl] = useState('');
   const [code, setCode] = useState('');
   /* 每一张图点开的都是框选，不是当场换图：图库人像多是全身竖图，整张装进圆框脸只占
@@ -120,8 +127,10 @@ export function AvatarPickerBody({ kind, entityId, name, onPicked, close, localO
   }, [kind, entityId]);
   /* 三种来源共用一个出口，成功后就地关掉并让宿主重画。失败留在原地并说出原因——
      这一步会改掉盘上的图，静默失败等于让人以为换好了。 */
+  const [transfer, setTransfer] = useState<UploadReading | null>(null);
   const submit = useMutation({
-    mutationFn: (submission: AvatarSubmission) => sendAvatarPick(kind, entityId, submission),
+    mutationFn: (submission: AvatarSubmission) => sendAvatarPick(kind, entityId, submission, setTransfer),
+    onMutate: () => setTransfer(null),
     onSuccess: () => {
       picked.current = true;
       close();
@@ -131,8 +140,8 @@ export function AvatarPickerBody({ kind, entityId, name, onPicked, close, localO
   /* 进框选之前等服务端量完再切屏：先摆个居中框、脸回来再挪，人可能已经在拖了。
      作品画面那一组不必问，列表里就带着尺寸和取景区。 */
   const opening = useMutation({
-    mutationFn: (wanted: Opening) => openCrop(kind, entityId, wanted),
-    onMutate: () => { submit.reset() },
+    mutationFn: (wanted: Opening) => openCrop(kind, entityId, wanted, setTransfer),
+    onMutate: () => { setTransfer(null); submit.reset() },
     onSuccess: setCropping,
   });
   const opens = (via: Opening['via']) => opening.isPending && opening.variables?.via === via;
@@ -176,6 +185,7 @@ export function AvatarPickerBody({ kind, entityId, name, onPicked, close, localO
         leading={cropping ? <IconButton icon={RiArrowLeftLine} size="small" aria-label={t('catalog:avatarPicker.backToChoices')}
           disabled={busy} onClick={back} /> : null}
         description={cropping ? cropNote(cropping.choice) : localOnly ? name : pickerNote(name, data)} onClose={close} />
+      {(opens('file') || (submit.isPending && submit.variables && 'file' in submit.variables)) && <UploadProgress reading={transfer} />}
       {index || problem ? <div className="flex shrink-0 flex-col gap-2" data-modal-content="">
         {index ? <Note tone="neutral">{index}</Note> : null}
         {problem ? <Note tone="error" action={listingFailed ? (
@@ -236,37 +246,42 @@ export function AvatarPickerBody({ kind, entityId, name, onPicked, close, localO
         </div>
       </div>
       ) : null}
-      {/* 番号、手填地址和本机文件跟候选是并列的几条路，不是候选看完之后的补充，所以摆在
-          固定的那一块里：网格再长也不会把它们推到看不见的地方。 */}
-      <footer data-modal-footer="tools" className="flex-col">
-        {/* 番号那一条会出网，是有副作用的提交，所以配按钮；回车照样能交。 */}
-        {!localOnly ? <form className="flex min-w-0 items-center gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (code.trim() && !busy) opening.mutate({ via: 'code', code: code.trim() });
-          }}>
-          <div className="min-w-0 flex-1">
-            <Input aria-label={t('catalog:shared.code')} placeholder={t('catalog:avatarPicker.codePlaceholder')} value={code} onChange={setCode} />
-          </div>
-          <Button type="submit" variant="secondary" disabled={!code.trim()}
-            {...busyProps(opens('code'))}>{t('catalog:avatarPicker.cropFromCover')}</Button>
-        </form> : null}
-        <div className="flex flex-wrap items-center gap-3">
-          <Button variant="secondary" onClick={() => file.current?.click()}
-            {...busyProps(opens('file'))}>{t('catalog:avatarPicker.chooseFromDevice')}</Button>
-          {/* 原生文件选择器长相不可控，按钮归 BoardUI，输入框只留着接文件。 */}
-          <input ref={file} type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/gif,image/bmp,image/tiff,image/x-icon,image/vnd.microsoft.icon,image/jp2,.jpg,.jpeg,.jpe,.jfif,.png,.webp,.avif,.gif,.bmp,.dib,.tif,.tiff,.ico,.jp2,.j2k,.jpf,.jpx" tabIndex={-1} aria-hidden
-            className="hidden" onChange={pickFile} />
-          <span className="text-caption-1-regular text-text-secondary">{t('catalog:avatarPicker.formatsHint')}</span>
-          {/* 地址一行至少 224px：窄屏下和「从本机选图片」挤不进一行就整行换下去，输入框不被压成一条缝。 */}
-          {!localOnly ? <div className="flex min-w-0 flex-1 basis-56 items-center gap-2">
+      <footer data-modal-footer="tools" className="flex-col" data-avatar-sources="">
+        <div className="flex w-full min-w-0 flex-wrap items-center gap-3">
+          {!localOnly && <SegmentedControl aria-label={t('catalog:avatarPicker.sourceLabel')} selectedKeys={[source]}
+            isDisabled={busy} onSelectionChange={keys => {
+              const next = [...keys][0];
+              if (next === 'file' || next === 'code' || next === 'url') setSource(next);
+            }}>
+            <SegmentedControlItem id="file">{t('catalog:avatarPicker.localImage')}</SegmentedControlItem>
+            <SegmentedControlItem id="code">{t('catalog:avatarPicker.codeCover')}</SegmentedControlItem>
+            <SegmentedControlItem id="url">{t('catalog:avatarPicker.imageUrl')}</SegmentedControlItem>
+          </SegmentedControl>}
+          {localOnly || source === 'file' ? <FileDropArea compact className="min-w-0 flex-1 basis-56"
+            label={t('catalog:avatarPicker.chooseFromDevice')} disabled={busy} accept={AVATAR_FILE_TYPES}
+            onFile={chosen => opening.mutate({ via: 'file', file: chosen })}>
+            <Button size="small" variant="secondary" onClick={() => file.current?.click()}
+              {...busyProps(opens('file'))}>{t('catalog:avatarPicker.chooseFromDevice')}</Button>
+            <input ref={file} type="file" accept={AVATAR_FILE_TYPES} tabIndex={-1} aria-hidden
+              className="hidden" onChange={pickFile} />
+          </FileDropArea> : <form noValidate className="flex min-w-0 flex-1 basis-56 items-center gap-2"
+            onSubmit={event => {
+              event.preventDefault();
+              if (busy) return;
+              if (source === 'code' && code.trim()) opening.mutate({ via: 'code', code: code.trim() });
+              if (source === 'url' && url.trim()) opening.mutate({ via: 'url', url: url.trim() });
+            }}>
             <div className="min-w-0 flex-1">
-              <Input type="url" aria-label={t('catalog:avatarPicker.imageUrl')} placeholder="https://…" value={url} onChange={setUrl} />
+              {source === 'code'
+                ? <Input aria-label={t('catalog:shared.code')} placeholder={t('catalog:avatarPicker.codePlaceholder')} value={code} onChange={setCode} />
+                : <Input type="url" aria-label={t('catalog:avatarPicker.imageUrl')} placeholder="https://…" value={url} onChange={setUrl} />}
             </div>
-            <Button variant="secondary" disabled={!url.trim()} {...busyProps(opens('url'))}
-              onClick={() => { if (!busy) opening.mutate({ via: 'url', url: url.trim() }) }}>{t('catalog:avatarPicker.useUrl')}</Button>
-          </div> : null}
+            <Button type="submit" variant="secondary" disabled={!(source === 'code' ? code : url).trim()}
+              {...busyProps(opens(source))}>{t(source === 'code' ? 'catalog:avatarPicker.cropFromCover' : 'catalog:avatarPicker.useUrl')}</Button>
+          </form>}
         </div>
+        {(localOnly || source === 'file') && <span className="text-caption-1-regular text-text-secondary"
+          data-copy-key="catalog.avatarPicker.formatsHint">{t('catalog:avatarPicker.formatsHint')}</span>}
       </footer>
       </>
       )}

@@ -1,5 +1,5 @@
 .peach-react [data-board-data-table][data-resizable-table] .bui-table { table-layout: fixed; }
-.peach-react [data-board-data-table][data-resizable-table] th { position: relative; padding-right: 16px; }
+.peach-react [data-board-data-table][data-resizable-table] th { position: relative; }
 .peach-react [data-board-data-table][data-resizable-table] td { overflow: hidden; text-overflow: ellipsis; }
 .peach-react [data-board-data-table][data-resizable-table] [data-table-space] { padding: 0; }
 .peach-react [data-board-data-table] td a { width: fit-content; max-width: 100%; align-self: flex-start; }
@@ -9,14 +9,14 @@
  * 起的是横向拖动。光标用左右箭头；拖动中整页锁成同一个光标且不选字，指针离开手柄也不变。 */
 .peach-react [data-board-data-table] .react-aria-ColumnResizer { position: absolute; top: 0; right: -10px; bottom: 0; z-index: 2; width: 20px; cursor: ew-resize; touch-action: none; }
 .peach-react [data-board-data-table] .react-aria-ColumnResizer::after,
-.peach-react [data-board-data-table] [data-table-column-divider] { position: absolute; top: 8px; bottom: 8px; width: 1px; background: var(--border-15); }
+.peach-react [data-board-data-table] [data-table-column-divider] { position: absolute; top: 8px; bottom: 8px; width: 1px; background: transparent; }
 .peach-react [data-board-data-table] .react-aria-ColumnResizer::after { content: ''; left: 9px; }
 .peach-react [data-board-data-table] [data-table-column-divider] { right: 0; pointer-events: none; }
 /* 最后一列（后面只剩承接空白的那一格或没有格）往外伸会把表格撑出横向滚动，收回格内。 */
 .peach-react [data-board-data-table] th:is(:last-child, :has(+ th[data-table-space])) .react-aria-ColumnResizer { right: 0; width: 12px; }
 .peach-react [data-board-data-table] th:is(:last-child, :has(+ th[data-table-space])) .react-aria-ColumnResizer::after { left: 11px; }
 html[data-column-resizing], html[data-column-resizing] * { cursor: ew-resize !important; user-select: none !important; }
-.peach-react [data-board-data-table] .react-aria-ColumnResizer:is([data-hovered],[data-resizing],[data-focus-visible])::after { background: var(--ink); }
+.peach-react [data-board-data-table] .react-aria-ColumnResizer:is([data-resizing],[data-focus-visible])::after { background: var(--color-text-secondary); }
 .peach-react [data-board-data-table] .react-aria-ColumnResizer[data-focus-visible] { outline: 2px solid var(--tungsten); outline-offset: -2px; }
 
 /* 手机上拖动把手可重排列，列表其余区域可纵向滑动。 */

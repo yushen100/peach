@@ -92,6 +92,26 @@ it.each([
   expect(host.querySelector('[data-download-title-full]')?.textContent).toBe(expected);
 });
 
+it('从对账告警进入时只请求受影响的下载，无法取消的任务也显示恢复原因', async () => {
+  const before = location.href;
+  history.replaceState(null, '', '/tasks?downloads=reconciliation&edit#cloudDownloads');
+  try {
+    const { calls } = serve(snapshot({ tasks: [task({ cancellable: false, failure_detail: '等待服务恢复' })] }));
+    const host = await show();
+    expect(calls.some(([url]) => new URL(url, location.href).searchParams.get('reconciliation') === '1')).toBe(true);
+    // 对账模式先画出标题再等列表，`show` 只等到前者；恢复原因要等列表落地。
+    await vi.waitFor(async () => {
+      await settle();
+      expect(host.textContent).toContain('等待服务恢复');
+    });
+    const all = host.querySelector<HTMLAnchorElement>('a[href*="cloudDownloads"]')!;
+    expect(new URL(all.href).searchParams.has('edit')).toBe(true);
+    expect(new URL(all.href).searchParams.has('downloads')).toBe(false);
+  } finally {
+    history.replaceState(null, '', before);
+  }
+});
+
 it('入库资料随轮询补上本机封面和女优头像，不发起来源取图', async () => {
   const shown = snapshot({ tasks: [task()] });
   const { calls } = serve(shown);

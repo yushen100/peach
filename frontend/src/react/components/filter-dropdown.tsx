@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/base/buttons/button';
-import { Input } from '@/components/base/input/input';
+import { SearchField } from '@/components/base/search-field/search-field';
 import { MENU_ITEM, MENU_ITEMS_CONTAINER, MENU_ITEM_INTERACTIVE } from '@/components/base/dropdown/menu-styles';
 import { cx } from '@/utils/cx';
 import { t } from '../../i18n';
@@ -22,7 +22,6 @@ export interface FilterChoice {
 }
 
 const CHOICE_BATCH = 48;
-const SearchGlyph = spriteGlyph('search');
 const CheckGlyph = spriteGlyph('check');
 const searchKey = (text: string) => text.trim().normalize('NFKC').toLocaleLowerCase();
 
@@ -61,8 +60,8 @@ function FilterChoiceMenu({ label, choices, onSelect, hint, searchable = true, p
   const searchLabel = t('catalog:columnFilter.search', { column: label });
   const shown = term ? choices.filter(choice => [choice.label, ...(choice.searchTerms || [])].some(name => searchKey(name).includes(term))) : choices;
   return <MenuDialog aria-label={label} className="flex min-h-0 flex-col gap-2 py-3 outline-none">
-    {searchable ? <div className="px-3" data-filter-popover-search=""><Input size="small"
-      aria-label={searchLabel} placeholder={searchLabel} leadingIcon={SearchGlyph}
+    {searchable ? <div className="px-3" data-filter-popover-search=""><SearchField clearLabel={t('catalog:shared.clearSearch')} size="small"
+      aria-label={searchLabel} placeholder={searchLabel}
       value={search} onChange={setSearch} /></div> : null}
     {hint ? <p className="px-3 text-caption-1-regular text-text-secondary">{hint}</p> : null}
     {pending || shown.length ? <FilterChoiceList key={term} choices={shown} onSelect={onSelect} pending={pending} withAvatar={withAvatar} />

@@ -34,6 +34,7 @@ import { CatalogRating, catalogTableDate } from './catalog-table-controls';
 import { CatalogColumnFilter, CatalogColumnRangeFilter } from './catalog-column-filter';
 import { isColumnRangeKey } from '../../column-filters';
 import { TableColumnControls, TableColumnResizer } from '../components/table-column-controls';
+import { IndexSearch } from '../index/index-search';
 import { TableToolbar } from '../components/table-toolbar';
 import { TableSelectionHeader } from '../components/table-selection-header';
 import { joinList, t } from '../../i18n';
@@ -87,7 +88,7 @@ export function CatalogListPage(props: CatalogGridProps & {
       if (options.dir) query.set('dir', options.dir);
       const page = await apiGet<MediaPage>(`/api/items?${query}`, signal);
       /* 与卡片网格同一判据（`fetchCatalogPage`）：第一页为空、又不是回收站，再问整个馆藏有没有东西，空态据此分「还没有作品」与「没有符合的」。 */
-      if (offset || page.items?.length || props.filters?.state === 'trash') return page;
+      if (offset || page.items?.length || filters.table_q || props.filters?.state === 'trash') return page;
       return { ...page, libraryEmpty: (await apiGet<MediaPage>('/api/items?limit=1&thumb=0', signal)).total === 0 };
     },
   });
@@ -98,8 +99,8 @@ export function CatalogListPage(props: CatalogGridProps & {
   const missing = props.filters?.state === 'trash' ? [] : missingPreviewIds(items, props.layout.javImage);
   const metered = props.filters?.state === 'trash' ? [] : meteredPreviewIds(items, props.layout.javImage);
   const [completionReserved] = useState(completionRowRemembered);
-  useEffect(() => { if (result.data && !result.isPlaceholderData) rememberCompletionRow(missing.length > 0) },
-    [result.data, result.isPlaceholderData, missing.length]);
+  useEffect(() => { if (result.data && !result.isPlaceholderData) rememberCompletionRow(missing.length > 0 || metered.length > 0) },
+    [result.data, result.isPlaceholderData, missing.length, metered.length]);
   useLayoutEffect(() => {
     if (result.isFetching) return;
     let live = true;
@@ -125,11 +126,15 @@ export function CatalogListPage(props: CatalogGridProps & {
         isDisabled={result.isPlaceholderData}
         isSelected={row.getIsSelected()} onChange={on => row.toggleSelected(on)} /> }),
       helper.accessor(item => item.name || '', { id: 'name', header: t('catalog:shared.video'), enableSorting: true,
-        cell: ({ row }) => <ListIdentity item={row.original} props={props} disabled={result.isPlaceholderData} watchArtwork={artworkWindow} /> }),
+        cell: ({ row }) => <ListIdentity item={row.original} helpers={props.helpers} javImage={props.layout.javImage}
+          disabled={result.isPlaceholderData} watchArtwork={artworkWindow} onOpen={event => {
+            if (props.selectMode) props.actions.toggleSelection(row.original.id, event.shiftKey);
+            else (props.filters?.state === 'trash' ? props.actions.openResource : props.actions.open)(row.original, event.currentTarget);
+          }} /> }),
       helper.display({ id: 'library', header: t('catalog:shared.library'), cell: ({ row }) => <ListLibrary item={row.original} /> }),
       helper.display({ id: 'actions', header: t('catalog:mediaActions.label'), cell: ({ row }) =>
         <MediaRowActions {...contextProps(row.original)} disabled={result.isPlaceholderData} /> }),
-      helper.display({ id: 'people', header: t('catalog:shared.performers'), cell: ({ row }) => <ListPeople item={row.original} props={props} /> }),
+      helper.display({ id: 'people', header: t('catalog:shared.performers'), cell: ({ row }) => <ListPeople item={row.original} selectMode={props.selectMode} openEntity={props.actions.openEntity} openUnowned={props.actions.openUnowned} /> }),
       /* 标签与卡片同一套：关注条目的标签不可点，其余点一下按这个标签筛选。 */
       helper.display({ id: 'tags', header: t('catalog:shared.tags'), cell: ({ row }) => {
         const item = row.original;
@@ -195,28 +200,42 @@ export function CatalogListPage(props: CatalogGridProps & {
       libraryEmpty: !!(result.data as { libraryEmpty?: boolean }).libraryEmpty }) || '';
     return <div data-catalog-view-mode="list" data-media-empty="" dangerouslySetInnerHTML={{ __html: html }} />;
   }
-  return <div data-catalog-view-mode="list" data-catalog-table="" aria-busy={result.isFetching || undefined} className="flex min-w-0 flex-col gap-4"
+  return <>
+    {result.isPending
+      ? completionReserved ? <i data-completion-skeleton="" aria-hidden="true" className="skeleton-sheen" /> : null
+      : <LibraryCompletionPrompt assetIds={missing} meteredIds={metered} />}
+    <div data-catalog-view-mode="list" data-table-surface="" data-catalog-table="" aria-busy={result.isFetching || undefined} className="flex min-w-0 flex-col gap-4"
     onKeyDown={event => {
       const row = (event.target as HTMLElement).closest<HTMLElement>('[data-catalog-row]');
       const item = row && items.find(item => item.id === Number(row.dataset.id));
       if (item && !result.isPlaceholderData) context.onKeyDown(event, contextProps(item), row);
     }}>
     {context.menu}
-    <TableToolbar className="flex flex-wrap justify-end gap-2" label={t('catalog:catalogList.toolbar')}>
-      <div data-toolbar-actions="">
-      <TableColumnControls preferences={preferences} />
-      <DataTableSort label={t('catalog:catalogList.listLabel')} options={sortOptions} sorting={sorting}
-        onChange={next => table.setSorting(next)} />
+    <TableToolbar responsive data-catalog-table-tools="" label={t('catalog:catalogList.toolbar')}>
+      <div data-toolbar-heading="">
+        <h3 className="text-title-2-medium text-text-primary" data-copy-key="catalog.catalogList.listLabel">{t('catalog:catalogList.listLabel')}</h3>
+        {result.data && <span className="text-body-2-regular tabular-nums text-text-secondary">{total.toLocaleString()} {t('catalog:catalogList.footerUnit')}</span>}
       </div>
+      <div data-toolbar-search="">
+        <IndexSearch fullWidth label={t('catalog:videoWall.searchPlaceholder')} value={filters.table_q || ''}
+          onQuery={value => setState(now => {
+            const next = { ...now.filters };
+            if (value) next.table_q = value;
+            else delete next.table_q;
+            return { ...now, filters: next, pagination: { ...now.pagination, pageIndex: 0 } };
+          })} />
+      </div>
+        <div data-toolbar-actions="">
+          <TableColumnControls preferences={preferences} />
+          <DataTableSort label={t('catalog:catalogList.listLabel')} options={sortOptions} sorting={sorting}
+            onChange={next => table.setSorting(next)} />
+        </div>
     </TableToolbar>
-    {result.isPending
-      ? completionReserved ? <i data-completion-skeleton="" aria-hidden="true" className="skeleton-sheen" /> : null
-      : <LibraryCompletionPrompt className="" assetIds={missing} meteredIds={metered} />}
     {result.isError ? <RetryNote message={requestErrorMessage(result.error)} onRetry={() => void result.refetch()} /> : null}
     <DataTableFrame ref={tableTop} follow preferences={preferences} onRowClick={props.selectMode ? id => { if (!result.isPlaceholderData) props.actions.toggleSelection(Number(id), false) } : undefined}
       rectangleSelecting={props.selectMode} onRectangle={!result.isPlaceholderData && items.length > 0 && props.actions.selectCardRectangle
         ? (keys, add) => props.actions.selectCardRectangle?.(keys.map(Number), add) : undefined}>
-      <Table aria-label={t('catalog:catalogList.listLabel')} size="sm"
+      <Table aria-label={t('catalog:catalogList.listLabel')}
         sortDescriptor={sort ? { column: sort.id, direction: sort.desc ? 'descending' : 'ascending' } : undefined}
         onSortChange={next => table.setSorting([{ id: String(next.column), desc: next.direction === 'descending' }])}>
         <TableHeader>{table.getHeaderGroups()[0]!.headers.map(header =>
@@ -262,13 +281,13 @@ export function CatalogListPage(props: CatalogGridProps & {
     {result.data ? <DataTableFooter label={t('catalog:catalogList.listLabel')} total={total} pagination={pagination}
       scrollTarget={tableTop} stickyHeader={() => document.querySelector<HTMLElement>(`${filterHost} [data-filter-frame]`)}
       onChange={next => table.setPagination(next)} unit={t('catalog:catalogList.footerUnit')} pageUnit={t('catalog:catalogList.footerPageUnit')} /> : null}
-  </div>;
+  </div></>;
 }
 
 type WatchArtwork = (node: HTMLElement, onChange: (visible: boolean) => void) => () => void;
 
 /** 表格保留文字和按键位置，只有视口附近的行挂载封面。Ctrl+F 与方向键使用原来的行。 */
-function useCatalogArtworkWindow(): WatchArtwork {
+export function useCatalogArtworkWindow(): WatchArtwork {
   const callbacks = useRef(new WeakMap<Element, (visible: boolean) => void>());
   const observer = useRef<IntersectionObserver | null>(null);
   return useCallback((node, onChange) => {
@@ -281,8 +300,9 @@ function useCatalogArtworkWindow(): WatchArtwork {
   }, []);
 }
 
-function ListIdentity({ item, props, disabled, watchArtwork }: {
-  item: MediaItem; props: CatalogGridProps; disabled: boolean; watchArtwork?: WatchArtwork | undefined;
+export function ListIdentity({ item, helpers, javImage, disabled = false, watchArtwork, href, onOpen }: {
+  item: MediaItem; helpers: Pick<CatalogGridProps['helpers'], 'displayName' | 'titleHtml'>; javImage: string;
+  disabled?: boolean; watchArtwork?: WatchArtwork | undefined; href?: string; onOpen?(event: MouseEvent<HTMLElement>): void;
 }) {
   const picture = useRef<HTMLSpanElement>(null);
   const [near, setNear] = useState(false);
@@ -290,27 +310,22 @@ function ListIdentity({ item, props, disabled, watchArtwork }: {
     if (picture.current && watchArtwork) return watchArtwork(picture.current, setNear);
   }, [watchArtwork]);
   const showArtwork = !watchArtwork || near;
-  const artwork = showArtwork ? cardArtwork(item, 'small', false, props.layout.javImage) : null;
+  const artwork = showArtwork ? cardArtwork(item, 'small', false, javImage) : null;
   /* 与卡片同一判据：按画幅筛时组里只剩这一卷或这一个版本，就按单个文件写。 */
   const parts = Number(item.part_group?.count) > 1 ? item.part_group || null : null;
   const editions = Number(item.edition_group?.count) > 1 ? item.edition_group || null : null;
   const rawName = (parts ? codedText(parts, 'title') : '') || item.name || '';
-  const name = props.helpers.displayName(item, rawName).trim() || t('catalog:catalogList.untitled');
-  const titleHtml = props.helpers.titleHtml(item, rawName).trim() || t('catalog:catalogList.untitled');
+  const name = helpers.displayName(item, rawName).trim() || t('catalog:catalogList.untitled');
+  const titleHtml = helpers.titleHtml(item, rawName).trim() || t('catalog:catalogList.untitled');
   useEntityNames();
   const watched = !parts && Number(item.play_seconds) > 0 && Number(item.duration) > 0
     ? Math.min(Number(item.play_seconds) / Number(item.duration), 1) : 0;
   const flaggedBy = [Number(item.liked) > 0 ? t('catalog:catalogList.flagLiked') : '', Number(item.o_count) > 0 ? t('catalog:catalogList.flagClimax') : ''].filter(Boolean);
   const glyph = (name: string) => <svg viewBox="0 0 24 24" aria-hidden="true"><use href={`#i-${name}`} /></svg>;
-  const open = (event: MouseEvent<HTMLElement>) => {
-    if (props.selectMode) {
-      props.actions.toggleSelection(item.id, event.shiftKey); return;
-    }
-    const opener = props.filters?.state === 'trash' ? props.actions.openResource : props.actions.open;
-    opener(item, event.currentTarget);
-  };
+  const Target = href ? 'a' : 'button';
+  const targetProps = href ? { href } : { type: 'button' as const, disabled };
   return <div data-list-identity="">
-    <button type="button" data-list-open="" data-rectangle-trigger="" disabled={disabled} tabIndex={-1} aria-hidden="true" onClick={open}>
+    <Target {...targetProps} data-list-open="" data-rectangle-trigger="" tabIndex={-1} aria-hidden="true" onClick={onOpen}>
       <span ref={picture} data-list-picture="">{artwork?.html
         ? <ArtSlot artwork={artwork} relayout={root => relayoutCovers(root, 'small')} />
         : showArtwork ? <span>{t('catalog:catalogList.noPreview')}</span> : null}
@@ -329,9 +344,9 @@ function ListIdentity({ item, props, disabled, watchArtwork }: {
               aria-label={t('catalog:catalogList.flaggedBy', { reasons: joinList(flaggedBy) })}>{glyph('heart')}</span> : null}
           </span>
           : null}</span>
-    </button>
+    </Target>
     <span data-list-text="">
-      <button type="button" data-list-name="" data-rectangle-trigger="" disabled={disabled} title={name} aria-label={t('catalog:catalogList.openItem', { name })} onClick={open}
+      <Target {...targetProps} data-list-name="" data-rectangle-trigger="" title={name} aria-label={href ? name : t('catalog:catalogList.openItem', { name })} onClick={onOpen}
         dangerouslySetInnerHTML={{ __html: titleHtml }} />
     </span>
   </div>;
@@ -346,15 +361,17 @@ export function ListLibrary({ item }: { item: { library_id?: unknown } }) {
 
 /** 艺人那一列：头像与署名和卡片同一套（`identityParts`）。点头像或人名打开人物、厂牌页，没有署名的那批
  *  打开「未归属」；选择模式下不跳。 */
-function ListPeople({ item, props }: { item: MediaItem; props: CatalogGridProps }) {
+export function ListPeople({ item, selectMode, openEntity, openUnowned }: {
+  item: MediaItem; selectMode: boolean; openEntity(kind: string, name: string): void; openUnowned(): void;
+}) {
   useEntityNames();
-  const { avatar, who, cast } = identityParts(item, props.actions.openEntity);
+  const { avatar, who, cast } = identityParts(item, openEntity);
   const openOwner = (event: MouseEvent<HTMLElement>) => {
-    if (props.selectMode) return;
+    if (selectMode) return;
     const target = event.target as HTMLElement;
     const entity = target.closest<HTMLElement>('[data-entity-kind]');
-    if (entity) { props.actions.openEntity(entity.dataset.entityKind || '', entity.dataset.entityName || ''); return }
-    if (target.closest('[data-open-unowned]')) props.actions.openUnowned();
+    if (entity) { openEntity(entity.dataset.entityKind || '', entity.dataset.entityName || ''); return }
+    if (target.closest('[data-open-unowned]')) openUnowned();
   };
   return <ListCredits avatar={avatar} cast={cast} onClick={openOwner}>{who}</ListCredits>;
 }

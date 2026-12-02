@@ -1,3 +1,4 @@
+import { VisuallyHidden } from 'react-aria-components';
 /* 活动页「下载任务」段：提交过的云下载与本地下载任务。提交在各页原地的弹层里（`cloud-download-dialog.tsx`）。
  *
  * 任务表是 `/api/downloads` 自己的一份，不并进 `/api/tasks`：离线任务跑在网盘那头，一跑
@@ -8,7 +9,8 @@
  * 一条任务都没有时整段不画。失败的任务给中文原因；失败、取消与停滞的可以重新提交，被判
  * 违规的不给（服务端也会拒）。每张卡都能复制磁力：接口失效时退回手动添加。 */
 import { writeClipboardText } from '../../ui-kit/clipboard';
-import { useId, useState, type CSSProperties } from 'react';
+import { useId, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { peachHistory } from '@peach/history';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { IndexSearch } from '../index/index-search';
 import { showToast } from '../toaster';
@@ -82,27 +84,40 @@ const postprocessDetail = (task: DownloadTask) => codedText(task, 'postprocess_d
   .replace('正片已绑定', '已确认主视频对应的作品') // i18n-exempt: 改写服务端返回的中文说明
   .replace('整理跳过：', '未整理文件：'); // i18n-exempt: 改写服务端返回的中文说明
 
+const reconciliationSelected = () => new URLSearchParams(location.search).get('downloads') === 'reconciliation';
+
 export function DownloadsPanel() {
+  const reconciliation = useSyncExternalStore(peachHistory.listen, reconciliationSelected);
+  return <DownloadList key={String(reconciliation)} reconciliation={reconciliation} />;
+}
+
+function DownloadList({ reconciliation }: { reconciliation: boolean }) {
   const id = useId();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   /* 按番号、标题或文件名找一次提交：服务端在全部任务里筛，翻页也在结果里翻。 */
   const [search, setSearch] = useState('');
   const query = useQuery({
-    ...downloadsPageQuery(page, pageSize, search),
+    ...downloadsPageQuery(page, pageSize, search, reconciliation),
     refetchInterval: downloadsInterval,
-    placeholderData: (previous) => previous,
   });
-  const [lastData, setLastData] = useState(query.data);
-  if (query.data && query.data !== lastData) setLastData(query.data);
-  const data = query.data || lastData;
+  const [last, setLast] = useState({ search, data: query.data });
+  if (query.data && (last.search !== search || last.data !== query.data)) setLast({ search, data: query.data });
+  const data = query.data ?? (last.search === search ? last.data : undefined);
   const tasks = data?.tasks || [];
   const alerts = data?.channel_alerts || [];
-  if (!tasks.length && !alerts.length && !query.error && !search) return null;
+  if (!tasks.length && !alerts.length && !query.error && !search && !reconciliation && !last.search) return null;
+  const title = reconciliation ? 'manage:downloadsPanel.reconciliation' : 'manage:downloadsPanel.title';
+  const allDownloads = new URL(location.href);
+  allDownloads.searchParams.delete('downloads');
+  allDownloads.hash = 'cloudDownloads';
   return (
     <section id="cloudDownloads" aria-labelledby={id} className="flex min-w-0 flex-col gap-3">
       <div className="flex min-w-0 flex-wrap items-center gap-3">
-        <h3 id={id} className="text-title-2-medium text-text-primary">{t('manage:downloadsPanel.title')}</h3>
+        <h3 id={id} className="text-title-2-medium text-text-primary" data-copy-key={title.replace(':', '.')}>{t(title)}</h3>
+        {reconciliation ? <ButtonLink variant="secondary" size="small" href={allDownloads.pathname + allDownloads.search + allDownloads.hash}>
+          <span data-copy-key="manage.downloadsPanel.allDownloads">{t('manage:downloadsPanel.allDownloads')}</span>
+        </ButtonLink> : null}
         <IndexSearch label={t('manage:downloadsPanel.search')} value={search} onQuery={value => { setSearch(value); setPage(1) }} />
       </div>
       {query.error ? <QueryErrorNote titleKey="manage:downloadsPanel.loadFailed" query={query} /> : null}
@@ -123,7 +138,12 @@ export function DownloadsPanel() {
         ? <ul aria-live="polite" className="flex min-w-0 flex-col gap-3">
             {tasks.map((task) => <TaskCard key={task.id} task={task} writable={data?.available ?? false} />)}
           </ul>
-        : search && !query.isFetching && !query.isError ? <p role="status" className="text-body-2-regular text-text-secondary">{t('manage:downloadsPanel.noMatches')}</p> : null}
+        : (search || reconciliation) && data && !query.isError ? <p role="status" className="text-body-2-regular text-text-secondary">
+            {t(search ? 'manage:downloadsPanel.noMatches' : 'manage:downloadsPanel.reconciliationEmpty')}
+          </p> : null}
+      {query.isFetching && (data || search || reconciliation) ? (data
+        ? <VisuallyHidden role="status">{t('manage:downloadsPanel.refreshing')}</VisuallyHidden>
+        : <span role="status" className="text-caption-1-regular text-text-secondary">{t('manage:manageSkeleton.loadingPage')}</span>) : null}
       <DataTableFooter label={t('manage:downloadsPanel.title')} total={data?.total ?? tasks.length}
         pagination={{ pageIndex: (data?.page || page) - 1, pageSize }}
         onChange={(next) => {
@@ -141,8 +161,9 @@ function TaskCard({ task, writable }: { task: DownloadTask; writable: boolean })
   const [fullTitle, setFullTitle] = useState(false);
   const titleId = useId();
   /* 还在对账的任务没有失败分类：暂时性故障只记下原因、退避后再查，底栏照样把它读出来。 */
+  const awaitingRemote = task.state === 'submitted' || task.state === 'remote_running';
   const reason = failureText(task)
-    || (task.cancellable && task.failure_detail ? t('manage:downloadsPanel.retryLater', { detail: codedText(task, 'failure_detail') }) : '');
+    || ((task.cancellable || awaitingRemote) && task.failure_detail ? t('manage:downloadsPanel.retryLater', { detail: codedText(task, 'failure_detail') }) : '');
   const artwork = task.artwork;
   const people = artwork?.performer_entities || [];
   const lead = people[0];

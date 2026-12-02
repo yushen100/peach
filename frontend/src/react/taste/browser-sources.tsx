@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { RiPauseLine, RiPlayLine, RiDeleteBinLine } from '@remixicon/react';
+import { RiPauseLine, RiPlayLine } from '@remixicon/react';
+import { DeleteIcon } from '../components/action-icons';
 import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
 import { confirmModal } from '@peach/legacy/ui';
@@ -69,7 +70,7 @@ export function BrowserSources({ browsers, sources, range, children }:
             else void confirmModal({ title: t('manage:tasteSources.stopReadingTitle', { browser: browser.name }), body: t('manage:tasteSources.stopReadingBody'), confirmLabel: t('manage:tasteSources.stopReading'),
               onConfirm: () => change.mutateAsync({ operation: 'disable', id: browser.id }) });
           }} />
-        <Button variant="secondary" size="small" iconOnly leadingIcon={RiDeleteBinLine} {...busyProps(change.isPending)}
+        <Button variant="secondary" size="small" iconOnly leadingIcon={DeleteIcon} {...busyProps(change.isPending)}
           aria-label={t('manage:tasteSources.deleteBrowserTitle', { browser: browser.name })} onClick={() => {
             void confirmModal({ title: t('manage:tasteSources.deleteBrowserTitle', { browser: browser.name }), body: t('manage:tasteSources.deleteBrowserBody'),
               confirmLabel: t('manage:tasteSources.deleteBrowser'), danger: true, holdToConfirm: true,

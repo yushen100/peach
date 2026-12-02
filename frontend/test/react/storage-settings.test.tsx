@@ -137,10 +137,11 @@ it('容器部署不给更改位置，列出在宿主机上迁移的几步', asyn
   };
   const host = await mount(<StorageSettings initial={docker} receipt={vi.fn()} />);
   expect(buttonNamed('更改位置', host)).toBeNull();
-  const details = host.querySelector('ol')?.closest('details');
-  expect(details?.open).toBe(false);
-  await click(details?.querySelector('summary'));
-  const steps = details!.querySelector('ol')!;
+  const toggle = buttonNamed('如何迁移 Docker 数据卷', host);
+  expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+  await click(toggle);
+  expect(toggle!.getAttribute('aria-expanded')).toBe('true');
+  const steps = host.querySelector('ol')!;
   expect([...steps.querySelectorAll('code')].map((node) => node.textContent))
     .toEqual(['docker compose down', 'docker compose up -d']);
 });

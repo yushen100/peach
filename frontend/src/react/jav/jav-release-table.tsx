@@ -28,6 +28,7 @@ import { discoveryArtwork, fetchReleaseColumn, releaseDateQuery, setReleaseColum
 import { columnRangeKinds, readColumnFilters, type ColumnRange, type ColumnSelection } from '../../column-filters';
 import { entityWriting } from '../../core/entity-names';
 import { DISCOVERY_TABLE_ID, DISCOVERY_TABLE_KEYS, discoveryColumns, RELEASE_COLUMN_VISIBILITY_KEY, RELEASE_COLUMN_WIDTHS_KEY, RELEASE_SORT_COLUMNS, releaseColumns } from './release-table-columns';
+import { JavTableToolbar } from './jav-header';
 import { t } from '../../i18n';
 import { useWorkContextMenu } from '../components/work-context-menu';
 import { discoveryContext } from './discovery-context';
@@ -59,7 +60,8 @@ function ReleaseColumnFilter({ column, label, filters, onChange }: {
 
 export type ReleaseRangeKey = 'release' | 'dur' | 'score' | 'taste';
 
-export function ReleaseTable({ items, waiting, filters, discovery, studios = [], facets, javImage, readOnly, navigate, onTag, onFilter, onRange, onSort, wanting, onWant, onResource, selecting = true, tableTop }: {
+export function ReleaseTable({ items, waiting, empty, filters, discovery, studios = [], facets, javImage, readOnly, navigate, onTag, onFilter, onRange, onSort, wanting, onWant, onResource, selecting = true, tableTop }: {
+  empty?: ReactNode;
   selecting?: boolean;
   tableTop?: RefObject<HTMLDivElement | null>;
   items: Discovery[]; waiting: boolean; studios?: ReleaseFacetStudio[]; javImage: unknown; readOnly: boolean;
@@ -135,23 +137,21 @@ export function ReleaseTable({ items, waiting, filters, discovery, studios = [],
         </div>;
     }
   };
-  return <div data-catalog-table="" data-catalog-view-mode="list" data-release-table="" data-discover-table={discovery ? '' : undefined}
+  return <div data-table-surface="" data-catalog-table="" data-catalog-view-mode="list" data-release-table="" data-discover-table={discovery ? '' : undefined}
     className="flex min-w-0 flex-col gap-4" onKeyDown={event => {
     const row = (event.target as HTMLElement).closest<HTMLElement>('[data-release-row]');
     const item = row && items.find(item => String(item.id) === row.dataset.releaseId);
     if (item && !waiting) context.onKeyDown(event, menuContext(item), row);
   }}>
     {context.menu}
-    <div className="flex flex-wrap justify-end gap-2" role="group" aria-label={discovery ? label : t('catalog:javReleases.toolbar')}>
-      <div data-toolbar-actions=""><TableColumnControls preferences={preferences} label={label} /></div>
-    </div>
+    <JavTableToolbar tab={discovery ? 'discover' : 'releases'}><TableColumnControls preferences={preferences} label={label} /></JavTableToolbar>
     <DataTableFrame ref={tableTop} follow preferences={preferences} rectangleSelecting={Boolean(selection?.mode)}
       onRectangle={selecting && !waiting && items.length ? selection?.selectRectangle : undefined}
       onRowClick={selecting && !waiting && selection?.mode ? key => {
         const item = items.find(row => String(row.id) === key);
         if (item) selection.toggle(item);
       } : undefined}>
-      <Table aria-label={label} size="sm"
+      <Table aria-label={label}
         sortDescriptor={active ? { column: active, direction: direction === 'asc' ? 'ascending' : 'descending' } : undefined}
         onSortChange={next => { const key = sortColumns[String(next.column)]; if (key) onSort(key, next.direction === 'ascending' ? 'asc' : 'desc') }}>
         <TableHeader>{selection?.mode ? <TableColumn id="selection" width={44} aria-label={t('catalog:javReleases.selectVideos')}>
@@ -174,7 +174,7 @@ export function ReleaseTable({ items, waiting, filters, discovery, studios = [],
         </TableColumn>)}
           <TableColumn id="remaining-space" aria-label={t('catalog:catalogList.rowSpacer')} data-table-space="" width={preferences.spaceWidth} minWidth={0} />
         </TableHeader>
-        <TableBody renderEmptyState={() => t('catalog:javReleases.noMatches')}>
+        <TableBody renderEmptyState={() => empty}>
           {/* 等数据时在真实表格里画骨架行，格子与路由骨架同一份。 */}
           {waiting ? Array.from({ length: 6 }, (_, index) => <TableRow key={`skeleton-${index}`} id={`skeleton-${index}`} data-list-skeleton-row="" aria-hidden="true">
             {selection?.mode ? <TableCell /> : null}

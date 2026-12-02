@@ -11,7 +11,7 @@
  * 前缀表排在最后。读数与配置跟着各自的开关收起：网盘通道关着时那段配置指向一件不会
  * 发生的事；本机监视在总开关关着时读作「没有运行」，分不出是没开还是坏了。 */
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
-import { RiDeleteBinLine } from '@remixicon/react';
+import { DeleteIcon } from '../components/action-icons';
 
 import { SettingsRow } from '@/components/application/settings/settings-rows';
 import { Button } from '@/components/base/buttons/button';
@@ -187,7 +187,7 @@ export function PushDiscoveryForm({ initial, receipt }: {
                     </Select>
                     {rootError ? <ErrorText id={`${errorId}-${index}`}>{rootError}</ErrorText> : null}
                   </div>
-                  <Button variant="secondary" iconOnly leadingIcon={RiDeleteBinLine} aria-label={t('settings:pushDiscovery.removeRow')}
+                  <Button variant="secondary" iconOnly leadingIcon={DeleteIcon} aria-label={t('settings:pushDiscovery.removeRow')}
                     onClick={() => { setRows((list) => list.filter((_row, i) => i !== index)); validation.clear(); }} />
                 </div>;
               })}

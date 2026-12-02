@@ -15,12 +15,12 @@ export function indexListSkeletonHtml({ count, tags = false, actions = tags, sel
     <td><span class="flex min-h-9 min-w-0 items-center gap-2">${thumb}<span class="skeleton-sheen h-3.5 w-32 max-w-full rounded-md"></span></span></td>
     <td><span class="skeleton-sheen block h-3.5 w-12 max-w-full rounded-md"></span></td>
     ${actions ? '<td><span class="skeleton-sheen ml-auto block size-8 rounded-md"></span></td>' : ''}<td data-table-space></td></tr>`;
-  return `<div data-index-list-skeleton class="peach-react flex min-w-0 flex-col gap-3" data-skeleton-tone="table">
+  return `<div data-index-list-skeleton data-table-surface class="peach-react flex min-w-0 flex-col gap-3" data-skeleton-tone="table">
     <div aria-hidden="true" class="flex justify-end gap-2" data-index-skeleton-columns>
       <span class="skeleton-sheen block h-9 w-17 rounded-lg"></span><span class="skeleton-sheen block h-9 w-17 rounded-lg"></span>
     </div>
     <div data-board-data-table data-follow-table="true">
-    <div class="w-full overflow-hidden"><table data-index-list class="bui-table bui-table-sm">
+    <div class="w-full overflow-hidden"><table data-index-list class="bui-table">
     <colgroup>${selecting ? '<col style="width:48px">' : ''}<col><col data-index-list-summary style="width:${tags ? 116 : 188}px">
       ${actions ? '<col data-index-list-actions style="width:96px">' : ''}<col style="width:0"></colgroup>
     <thead><tr>

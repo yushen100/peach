@@ -7,7 +7,10 @@ import { hasSelectionModifier } from '../../selection';
 
 import { CatalogGridPage, LoadMore } from '../catalog-grid/catalog-grid-page';
 import { SkeletonContent } from '../components/skeleton-content';
-import { PAGE_SIZE } from '../index/index-data';
+import { IndexSearch } from '../index/index-search';
+import { IndexTablePanel } from '../index/index-list';
+import { entityDisplayName } from '../../core/entity-names';
+import { ENTITY_KINDS, INDEX_TITLES, PAGE_SIZE } from '../index/index-data';
 import { PeopleGrid } from '../index/index-people';
 import { RosterDock, useRosterSelection } from '../index/roster-selection';
 import { openPhotoLightbox } from '../photo-lightbox/photo-lightbox-dialog';
@@ -40,14 +43,23 @@ function Roster({ roster, props }: { roster: EntityRoster; props: EntityBodyProp
   const cell = useMemo(() => ({ personAvatar: helpers.personAvatar, openEntity: actions.openEntity }),
     [helpers, actions]);
   const [shown, setShown] = useState<number>(ROSTER_PAGE);
-  const people = useMemo(() => roster.people.slice(0, shown), [roster.people, shown]);
+  const [search, setSearch] = useState('');
+  const term = roster.layout === 'list' ? search.trim().normalize('NFKC').toLocaleLowerCase() : '';
+  const matches = useMemo(() => term ? roster.people.filter(person =>
+    [person.k, entityDisplayName(ENTITY_KINDS[roster.kind], person.k, person.entity_id)].some(name =>
+      name.normalize('NFKC').toLocaleLowerCase().includes(term))) : roster.people, [roster.kind, roster.people, term]);
+  const people = useMemo(() => matches.slice(0, shown), [matches, shown]);
+  const label = INDEX_TITLES[roster.kind];
   const loadMore = useCallback(async () => { setShown((count) => count + ROSTER_PAGE) }, []);
   const selection = useRosterSelection(props.selectMode, people);
   return (
     <>
+      <IndexTablePanel list={roster.layout === 'list'} label={label} search={<IndexSearch fullWidth
+        label={t('shell:dataTable.searchIn', { label })} value={search} onQuery={value => { setSearch(value); setShown(ROSTER_PAGE) }} />}>
       <PeopleGrid kind={roster.kind} items={people} layout={roster.layout} props={cell} picks={selection.picks} onRectangle={selection.rectangle} />
+      </IndexTablePanel>
       <RosterDock kind={roster.kind} hiddenView={false} selection={selection} total={people.length} visible={props.selectMode} />
-      {shown < roster.people.length
+      {shown < matches.length
         ? <LoadMore key={shown} entity load={loadMore} enabled={() => true} />
         : null}
     </>

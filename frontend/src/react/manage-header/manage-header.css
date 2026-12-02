@@ -33,9 +33,11 @@
 [data-manage-crumb] li svg{width:16px;height:16px;flex:none;stroke:var(--muted);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
 /* ── 页面标题 ── */
+/* 链接管理页落在 `#stats` 里，web/css/04-manage.css 的 `.stats h2` 同一档特指度且排在后面，多写一级 `header>` 压过它的外边距。 */
+header>h2[data-link-page-heading]{margin:0;font:var(--board-title)}
 h2[data-manage-title]{margin-top:0;margin-bottom:24px;font:var(--board-title)}
 @media(max-width:760px){
-  h2[data-manage-title]{font:var(--board-figure)}
+  h2[data-manage-title], header>h2[data-link-page-heading]{font:var(--board-figure)}
 }
 
 /* 窄屏：管理条不再留左右中线，间距收一档、页签不带字形。 */

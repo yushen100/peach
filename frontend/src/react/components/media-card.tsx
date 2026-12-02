@@ -331,7 +331,7 @@ function VideoCard({ item, variant, layout, selected, selectMode, seekSeconds, h
           title={t('shell:mediaCard.seekBack', { count: seekSeconds })} aria-label={t('shell:mediaCard.seekBack', { count: seekSeconds })}><Icon name="rotate-ccw" /></button>
         <button type="button" onClick={(event) => { event.stopPropagation(); seekPreview(card.current, seekSeconds) }}
           title={t('shell:mediaCard.seekForward', { count: seekSeconds })} aria-label={t('shell:mediaCard.seekForward', { count: seekSeconds })}><Icon name="rotate-cw" /></button>
-        <button type="button" data-open="" title={t('shell:mediaCard.openDetails')} aria-label={t('shell:mediaCard.openDetails')}><Icon name="expand" /></button>
+        <button type="button" data-open="" title={t('shell:mediaCard.openDetails')} aria-label={t('shell:mediaCard.openDetails')}><Icon name="info" /></button>
       </div> : null}
     </div>
   );

@@ -30,7 +30,7 @@ export function useSearchText(value: string, onQuery: (q: string) => void) {
       onQuery(text.trim());
     },
     composition: {
-      onCompositionStart: () => { composing.current = true },
+      onCompositionStart: () => { clearTimeout(timer.current); composing.current = true },
       onCompositionEnd: (event: CompositionEvent) => { composing.current = false; later((event.target as HTMLInputElement).value) },
     },
   };

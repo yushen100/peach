@@ -1,5 +1,5 @@
 import { useEffect, useState, type KeyboardEvent, type MouseEvent } from 'react';
-import { RiArrowGoBackLine, RiBookmarkLine, RiCheckLine, RiCheckboxLine, RiDeleteBinLine, RiPlayLine } from '@remixicon/react';
+import { AddLaterIcon, AddedLaterIcon, DeleteIcon, OpenDetailsIcon, RestoreIcon, SelectItemsIcon } from './action-icons';
 import { IconButton } from '@/components/base/buttons/icon-button';
 import { useWorkContextMenu } from './work-context-menu';
 import type { MediaCardActions, MediaItem } from '../catalog-grid/types';
@@ -20,10 +20,10 @@ function useMediaOperations({ item, actions, selected, onOpen, onLaterChange }: 
   useEffect(() => setLater(!!item.watch_later), [item.id, item.watch_later]);
   const trash = item.disposal === 'trash';
   const operations = [
-    { id: 'open', label: t('catalog:mediaActions.open'), icon: RiPlayLine },
-    ...(!trash ? [{ id: 'later', label: t(later ? 'catalog:mediaActions.removeLater' : 'catalog:shared.watchLater'), icon: later ? RiCheckLine : RiBookmarkLine }] : []),
-    { id: 'select', label: t(selected ? 'catalog:mediaActions.deselect' : 'catalog:mediaActions.select'), icon: RiCheckboxLine },
-    { id: 'trash', label: t(trash ? 'catalog:mediaActions.restore' : 'catalog:mediaActions.delete'), icon: trash ? RiArrowGoBackLine : RiDeleteBinLine },
+    { id: 'open', label: t('catalog:mediaActions.open'), icon: OpenDetailsIcon },
+    ...(!trash ? [{ id: 'later', label: t(later ? 'catalog:mediaActions.removeLater' : 'catalog:shared.watchLater'), icon: later ? AddedLaterIcon : AddLaterIcon }] : []),
+    { id: 'select', label: t(selected ? 'catalog:mediaActions.deselect' : 'catalog:mediaActions.select'), icon: SelectItemsIcon },
+    { id: 'trash', label: t(trash ? 'catalog:mediaActions.restore' : 'catalog:mediaActions.delete'), icon: trash ? RestoreIcon : DeleteIcon },
   ];
   const run = async (id: string, anchor: HTMLElement, done?: () => void) => {
     if (busy) return;
@@ -63,12 +63,12 @@ export function useMediaContextMenu() {
   const context = ({ item, actions, selected, onOpen, onLaterChange }: MediaActionProps) => {
     const trash = item.disposal === 'trash';
     return { key: item.id, operations: [
-      { id: 'open', label: t('catalog:mediaActions.open'), icon: RiPlayLine, run: (anchor: HTMLElement) => onOpen(item, anchor) },
+      { id: 'open', label: t('catalog:mediaActions.open'), icon: OpenDetailsIcon, run: (anchor: HTMLElement) => onOpen(item, anchor) },
       ...(!trash ? [{ id: 'later', label: t(item.watch_later ? 'catalog:mediaActions.removeLater' : 'catalog:shared.watchLater'),
-        icon: item.watch_later ? RiCheckLine : RiBookmarkLine, run: () => actions.watchLater(item, on => onLaterChange?.(on)) }] : []),
-      { id: 'select', label: t(selected ? 'catalog:mediaActions.deselect' : 'catalog:mediaActions.select'), icon: RiCheckboxLine,
+        icon: item.watch_later ? AddedLaterIcon : AddLaterIcon, run: () => actions.watchLater(item, on => onLaterChange?.(on)) }] : []),
+      { id: 'select', label: t(selected ? 'catalog:mediaActions.deselect' : 'catalog:mediaActions.select'), icon: SelectItemsIcon,
         run: () => actions.toggleSelection(item.id, false) },
-      { id: 'trash', label: t(trash ? 'catalog:mediaActions.restore' : 'catalog:mediaActions.delete'), icon: trash ? RiArrowGoBackLine : RiDeleteBinLine,
+      { id: 'trash', label: t(trash ? 'catalog:mediaActions.restore' : 'catalog:mediaActions.delete'), icon: trash ? RestoreIcon : DeleteIcon,
         danger: !trash, run: () => actions.resourceOperation(item, trash ? 'restore' : 'dispose') },
     ] };
   };

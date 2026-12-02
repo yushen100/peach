@@ -1,3 +1,4 @@
+import { cx } from '@/utils/cx';
 /* 口味页的三张图：口味维度的雷达与排行条、创作者线索的流向图。浏览活跃的两张热力图与
  * 统计页共用 `../charts/heat-card.tsx`。
  *
@@ -151,7 +152,7 @@ export function CreatorSankey({ flows }: { flows: CreatorFlow[] | undefined }) {
               <path key={link.key} d={link.d} strokeWidth={link.width} tabIndex={0} role="img"
                 aria-label={t('manage:tasteCharts.leadCount', { name: link.label, count: link.value })}
                 fillOpacity={0} strokeOpacity={linkLit(link, link.label) ? 0.55 : 0.08}
-                className={`outline-none transition-opacity ${FLOW_STROKE[link.color]}`}
+                className={cx('outline-none transition-opacity', FLOW_STROKE[link.color])}
                 onPointerEnter={() => setShown({ value: link.value, label: link.label, node: null })}
                 onFocus={() => setShown({ value: link.value, label: link.label, node: null })}
                 onBlur={() => setShown(null)} />
@@ -170,7 +171,7 @@ export function CreatorSankey({ flows }: { flows: CreatorFlow[] | undefined }) {
                   className={item.side === 'source' ? FLOW_FILL[item.color] : 'fill-text-secondary'} />
                 <text x={FLOW_LABEL_X[item.side]} y={item.y + item.height / 2}
                   textAnchor={item.side === 'source' ? 'end' : 'start'} dominantBaseline="middle"
-                  className="fill-text-secondary text-caption-1-regular">
+                  className={shown?.node === item.index ? 'fill-text-primary text-caption-1-medium' : 'fill-text-secondary text-caption-1-regular'}>
                   {flowLabel(item.name)}
                   <tspan x={FLOW_LABEL_X[item.side]} dy={15}>
                     {item.side === 'source'

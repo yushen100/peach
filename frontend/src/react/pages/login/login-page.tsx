@@ -51,7 +51,7 @@ function LoginForm({ data }: { data: PageData }) {
     } catch { setReason(t('shell:login.invalidTokenFile')); }
   };
   return (
-    <AuthCard title="Peach">
+    <AuthCard compact title="Peach">
       {data.mode === 'denied' ? <Note tone="warning">{FIRST_ACCESS_DENIED}</Note> : null}
       <form method="post" action={`/login?${new URLSearchParams({ next: data.next || '/' })}`}
         aria-labelledby="auth-card-title" className="flex flex-col gap-6">

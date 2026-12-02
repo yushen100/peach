@@ -1,7 +1,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "7bfd9bb4-06a6-4e5f-afc5-a48e5040505e", e._sentryDebugIdIdentifier = "sentry-dbid-7bfd9bb4-06a6-4e5f-afc5-a48e5040505e");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "ea944cff-7775-4d17-abf3-6e5b086d7c99", e._sentryDebugIdIdentifier = "sentry-dbid-ea944cff-7775-4d17-abf3-6e5b086d7c99");
 	} catch {}
 })();
 import { cx as e, require_jsx_runtime as t, sortCx as n, t as r } from "./peach-app.js";
@@ -30,7 +30,7 @@ function o({ color: t = "green", className: n, ref: r, ...o }) {
 }
 // src/react/components/connection-status.tsx
 var s = {
-	success: "text-green-700 dark:text-green-400",
+	success: "text-notification-success-foreground",
 	warning: "text-status-yellow-text",
 	progress: "text-notification-information-foreground",
 	neutral: "text-text-secondary",
@@ -47,4 +47,4 @@ function c({ online: t, tone: n, children: a }) {
 }
 export { c as ConnectionStatus };
 
-//# debugId=7bfd9bb4-06a6-4e5f-afc5-a48e5040505e
+//# debugId=ea944cff-7775-4d17-abf3-6e5b086d7c99

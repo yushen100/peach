@@ -1,3 +1,4 @@
+import { cx } from '@/utils/cx';
 /* 页面分区 Tabs：中性填充选中态，支持方向键与窄屏横向滚动。 */
 import { useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { PillTabList } from './pill-tabs';
@@ -125,7 +126,7 @@ export function BoardTabs<V extends string>(
       data-board-tab-list="" data-pill-nav="" data-section-items={sectionItems ? '' : undefined}
       data-navigation-order={orderGroup} data-navigation-axis={orientation === 'vertical' ? 'y' : 'x'}
       data-reordering={reorder?.picked ? '' : undefined} onClickCapture={reorder?.clickCapture} onKeyDown={onKeyDown}
-      className={`relative flex flex-none gap-1 ${orientation === 'vertical' ? 'flex-col items-stretch' : 'overflow-x-auto max-board-narrow:gap-0'} ${className}`}>
+      className={cx('relative flex flex-none gap-1', orientation === 'vertical' ? 'flex-col items-stretch' : 'overflow-x-auto max-board-narrow:gap-0', className)}>
       {tabs.map((tab) => {
         const Glyph = tab.symbol ? spriteGlyph(tab.symbol) : null;
         const selected = tab.value === value;

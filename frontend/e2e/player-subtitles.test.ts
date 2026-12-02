@@ -111,6 +111,10 @@ describe('播放器字幕', () => {
           return { fill: getComputedStyle(svg).fill, stroke: getComputedStyle(svg).stroke,
             inset: label.getBoundingClientRect().left - button.getBoundingClientRect().left };
         });
+        const file = (await page.locator('[data-subtitle-file]').boundingBox())!;
+        const track = (await selected.boundingBox())!;
+        const search = (await page.locator('[data-subtitle-search]').boundingBox())!;
+        assert.ok(file.y > track.y + track.height && search.y > file.y + file.height, '字幕文件拖放框上下应与菜单项分开');
         assert.equal(appearance.fill, 'none');
         assert.equal(appearance.stroke, 'rgb(255, 255, 255)');
         assert.ok(appearance.inset >= 48, JSON.stringify(appearance));

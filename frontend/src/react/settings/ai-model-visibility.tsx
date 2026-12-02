@@ -1,7 +1,7 @@
 import { useState, useSyncExternalStore } from 'react';
 import { RiEyeLine } from '@remixicon/react';
 import { Button } from '@/components/base/buttons/button';
-import { Input } from '@/components/base/input/input';
+import { SearchField } from '@/components/base/search-field/search-field';
 import { appSettingsStore } from '../../appearance/settings';
 import { errorMessage } from '../../api';
 import { t } from '../../i18n';
@@ -92,7 +92,7 @@ export function AIModelVisibilityButton({ connection, disabled }: { connection: 
         {catalog.isSuccess ? <>
           <Help role="status">{copy('count', { shown: visible.length, total: models.length })}</Help>
           {models.length ? <>
-            {models.length > 10 || query ? <Input aria-label={copy('filter')} placeholder={copy('filter')}
+            {models.length > 10 || query ? <SearchField clearLabel={t('catalog:shared.clearSearch')} aria-label={copy('filter')} placeholder={copy('filter')}
               value={query} onChange={setQuery} /> : null}
             {items.length ? <OrderedPreferenceList items={items} order={order} onChange={changeOrder} allowEmpty scrollable
               chooseLabel={copy('pickModel')} allShown={copy(query ? 'noMatchingHidden' : 'allShown')}

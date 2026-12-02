@@ -1068,7 +1068,7 @@ it('JAV 联想显示头像，按回车查找时在输入框内显示 Spinner，�
   await press(input, 'Enter');
   expect(lookup).toHaveBeenCalledWith('瀬戸環奈');
   expect(input.closest('form')?.getAttribute('aria-busy')).toBe('true');
-  expect(input.closest('form')?.querySelector('.ui-geist-spinner')).not.toBeNull();
+  expect(input.closest('form')?.querySelector('[data-action-spinner]')).not.toBeNull();
   expect(actorPanel(host).textContent).toContain('正在搜索 JavDB 和 DMM');
   expect(actorPanel(host).querySelector('[data-task-progress]')).toBeNull();
   await act(async () => { finish(LOOKUP) });
@@ -1418,10 +1418,10 @@ it('查完先列候选、默认勾上，已经关注的列出来但勾不动，�
   job.finish([CANDIDATES]);
   await lookUp(host, 'kou');
 
-  // 结果留在「添加关注」这一张卡里，不另起标题。
+  // 查询词作为表格标题，结果和提交入口都在同一张「添加关注」卡里。
   const panel = [...host.querySelectorAll('h3')].find((h) => h.textContent === '添加创作者关注')!.parentElement!;
   expect(panel.textContent).toContain('查找结果');
-  expect(panel.querySelectorAll('h3')).toHaveLength(1);
+  expect([...panel.querySelectorAll('h3')].map(heading => heading.textContent)).toEqual(['添加创作者关注', 'kou']);
 
   expect(candidateBox(panel, 'kou · Kemono')?.checked).toBe(true);
   expect(candidateBox(panel, 'kou · Fanbox')?.disabled).toBe(true);
@@ -1787,15 +1787,13 @@ it('缺什么、为什么要、去哪儿取都写在那一行上，非配不可�
   expect(fanbox.textContent).toContain('从浏览器开发者工具里复制。');
   expect([...fanbox.querySelectorAll('a')].find((a) => a.textContent?.includes('获取凭据'))?.getAttribute('href'))
     .toBe('https://www.fanbox.cc/');
-  expect(fanbox.querySelector('details')?.open).toBe(true);
-  expect(fanbox.querySelector('summary')?.textContent).toContain('填写凭据');
+  expect(buttonNamed('填写凭据', fanbox)?.getAttribute('aria-expanded')).toBe('true');
 
   const patreon = credentialRow(host, 'Patreon');
-  expect(patreon.querySelector('details')?.open).toBe(false);
-  expect(patreon.querySelector('summary')?.textContent).toContain('修改凭据');
+  expect(buttonNamed('修改凭据', patreon)?.getAttribute('aria-expanded')).toBe('false');
   // 接不进来的站没有表单可填，只说为什么。
   const blocked = credentialRow(host, 'OnlyFans');
-  expect(blocked.querySelector('details')).toBeNull();
+  expect(blocked.querySelector('button[aria-expanded], form, input')).toBeNull();
   expect(blocked.textContent).toContain('站点要求设备指纹，接不进来。');
 });
 
@@ -1825,16 +1823,15 @@ it('凭据填在页面上，保存后输入框清空，空着点保存会被拦�
 it('凭据文件路径可展开，权限过宽警告在凭据收起时可见', async () => {
   const { host } = await open({ creds: CREDENTIAL_CAST }, { tab: 'source' });
   const patreon = credentialRow(host, 'Patreon');
-  expect(patreon.querySelector('details')?.open).toBe(false);
+  expect(buttonNamed('修改凭据', patreon)?.getAttribute('aria-expanded')).toBe('false');
   const warning = patreon.querySelector('[role="alert"]')!;
   expect(warning.textContent).toContain('凭据文件权限过宽');
-  expect(warning.closest('details')).toBeNull();
-  const file = [...credentialRow(host, 'Fanbox').querySelectorAll('details')]
-    .find(node => node.querySelector('summary')?.textContent === '凭据文件')!;
-  expect(file.open).toBe(false);
-  await click(file.querySelector('summary'));
-  expect(file.open).toBe(true);
-  expect(file.textContent).toContain('fanbox.json');
+  expect(warning.closest('[hidden], [aria-hidden="true"]')).toBeNull();
+  const file = buttonNamed('凭据文件', credentialRow(host, 'Fanbox'))!;
+  expect(file.getAttribute('aria-expanded')).toBe('false');
+  await click(file);
+  expect(file.getAttribute('aria-expanded')).toBe('true');
+  expect(document.getElementById(file.getAttribute('aria-controls')!)?.textContent).toContain('fanbox.json');
 });
 
 it('全部标为已看：一页待处理之外的也标完，每批不超过批量接口的 1000 条', async () => {

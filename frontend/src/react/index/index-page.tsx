@@ -16,6 +16,7 @@ import { requestErrorMessage } from '@peach/legacy/core';
 import { indexSkeletonHtml, spinnerHtml } from '@peach/legacy/ui';
 
 import { Button, ButtonLink } from '@/components/base/buttons/button';
+import { IndexTablePanel } from './index-list';
 import { IndexSearch } from './index-search';
 import { librarySuggest, SUGGEST_KIND_OF } from '../search/library-suggest';
 import { DataTableFooter } from '../components/table-controls';
@@ -243,6 +244,9 @@ export function IndexPage(props: IndexProps) {
 
   const categories = (onlineTags ? ONLINE_TAG_CATEGORIES : TAG_CATEGORIES).filter(hasEntries);
 
+  const changeSearch = (next: string) => { if (next !== q) go({ q: next }, !!next) };
+  const search = <IndexSearch fullWidth={listView} label={kind === 'tags' ? t('catalog:tagManager.filterTags') : t('catalog:peopleIndex.filterTitle', { title: noun })}
+    value={q} onQuery={changeSearch} suggest={{ key: kind, kind: SUGGEST_KIND_OF[kind], load: librarySuggest([SUGGEST_KIND_OF[kind]!]) }} />;
   const body = () => {
     if (pending) {
       return null;
@@ -293,8 +297,7 @@ export function IndexPage(props: IndexProps) {
           </Button> : null}
         </div> : null}
         {/* 标签页有筛选浮层，查找在浮层下排（`TagFilters`）；其余名册没有浮层，留在页头。 */}
-        {kind === 'tags' ? null : <IndexSearch label={t('catalog:peopleIndex.filterTitle', { title: noun })} value={q} onQuery={(next) => { if (next !== q) go({ q: next }, !!next) }}
-          suggest={{ key: kind, kind: SUGGEST_KIND_OF[kind], load: librarySuggest([SUGGEST_KIND_OF[kind]!]) }} />}
+        {kind !== 'tags' && !listView ? search : null}
       </div>
       {kind === 'performers' || kind === 'creators' ? (
         <BoardNavLinks tabs={PEOPLE_TABS} value={onlineAuthors ? 'online' : kind} label={t('catalog:peopleIndex.roster')}
@@ -328,11 +331,11 @@ export function IndexPage(props: IndexProps) {
       ) : null}
       {kind === 'tags' ? (
         <TagFilters categories={categories} category={category} online={onlineTags}
-          actions={onlineTags ? <FilterActionButton onPress={() => setAddingTagRule(true)}>
+          actions={onlineTags ? <FilterActionButton data-copy-interact="" onPress={() => setAddingTagRule(true)}>
             <span data-copy-key="catalog.tagManager.addRule">{t('catalog:tagManager.addRule')}</span>
           </FilterActionButton> : undefined}
           readout={result.isPending ? undefined : readout}
-          search={{ value: q, onQuery: (next) => { if (next !== q) go({ q: next }, !!next) } }}
+          {...(!listView && { search: { value: q, onQuery: changeSearch } })}
           status={{ hidden: false, blocked: false, ...tagCounts, onChange: (hidden) => { if (hidden) openManager('hidden') },
             ...(onlineTags ? { onBlocked: () => openManager('blocked') } : {}) }}
           letters={groups.map(([letter]) => letter)} view={view}
@@ -341,11 +344,13 @@ export function IndexPage(props: IndexProps) {
           onJump={(at) => root.current?.querySelector(`[data-alpha-group="${at}"]`)
             ?.scrollIntoView({ block: 'start', behavior: 'smooth' })} />
       ) : null}
+      <IndexTablePanel list={listView} label={onlineAuthors ? t('catalog:peopleIndex.nounOnlineCreators') : title} search={search}>
       <div data-index-body=""><SkeletonContent pending={pending} skeletonHtml={() => kind === 'tags'
         ? tagSkeletonHtml({ mode:view, pageSize:pagination.pageSize, selecting: props.selectMode })
         : indexSkeletonHtml({ kind, layout, mode: view, selecting: props.selectMode })}>
         {body()}
       </SkeletonContent></div>
+      </IndexTablePanel>
       {kind === 'tags' && !pending && !result.isError ? <div className="mt-5">
         <DataTableFooter label={t('catalog:shared.tags')} total={total ?? items.length} pagination={pagination} onChange={changePage} unit={t('catalog:peopleIndex.footerUnit')} pageUnit={t('catalog:peopleIndex.footerPageUnit')} pageSizes={TAG_PAGE_SIZES} />
       </div> : null}

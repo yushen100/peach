@@ -379,6 +379,7 @@ describe('过滤框', () => {
     const given = props();
     const host = await open(given);
     const input = search(host);
+    await type(input, 'z');
     await act(async () => { input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true })) });
     await type(input, 'zhon');
     await act(async () => {

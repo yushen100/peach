@@ -5,6 +5,7 @@
  * `getComputedStyle` 断言；这里只看结构、文字与请求。Recharts 在这里量不到容器尺寸，
  * 整页挂上去时雷达与排行条的图形画不出来，从外层的名字与纯函数上验；雷达的刻度用例单挂
  * 这张图，拿掉 `ResizeObserver` 让它按初始尺寸画。 */
+import './upload-fixture';
 import { act } from 'react';
 import { notifyManager, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, expect, it, vi } from 'vitest';

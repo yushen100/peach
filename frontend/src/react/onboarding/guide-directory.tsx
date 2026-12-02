@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import type { RemixiconComponentType } from '@remixicon/react';
 import { RiArrowRightSLine, RiBookmarkLine, RiCompass3Line, RiFolderLine, RiSearchLine, RiSparklingLine, RiPlayCircleLine, RiSettings3Line, RiPaletteLine, RiRssLine, RiDatabase2Line, RiUser3Line, RiFilmLine, RiBarChartLine, RiDownloadCloudLine, RiSmartphoneLine, RiToolsLine, RiEyeLine, RiPulseLine } from '@remixicon/react';
 import { Button } from '@/components/base/buttons/button';
-import { InputBase, TextField } from '@/components/base/input/input';
+import { SearchField } from '@/components/base/search-field/search-field';
 import { cx } from '@/utils/cx';
 import type { ConfigurationData } from '../bundle';
 import { CLOUD_LOCATIONS } from '../../core/media-sources';
@@ -100,7 +100,9 @@ export function GuideDirectory({ chapters = GUIDE_CHAPTERS, kind, query, setQuer
       <Button variant={completed ? 'secondary' : 'primary'} disabled={loading} onClick={() => start(quick, resume)}><span data-copy-key={`guide.${kind}.${loading ? 'loading' : completed ? 'replay' : resume ? 'resume' : 'start'}`}>{loading ? t('onboarding:guideDirectory.preparing') : completed ? t('onboarding:guideDirectory.replay') : kind === 'interface' ? resume ? t('onboarding:guideDirectory.resumeQuickTour') : t('onboarding:guideDirectory.startQuickTour') : resume ? t('onboarding:guideDirectory.resumeSettingsTour') : t('onboarding:guideDirectory.learnSettings')}</span></Button>
       {completed ? <CompletedLabel /> : null}
     </GuideBanner>
-    <TextField aria-label={t('onboarding:guideDirectory.searchLabel')} value={query} onChange={setQuery}><InputBase type="search" placeholder={kind === 'settings' ? t('onboarding:guideDirectory.searchSettings') : t('onboarding:guideDirectory.searchFeatures')} leadingIcon={RiSearchLine} /></TextField>
+    <SearchField aria-label={t('onboarding:guideDirectory.searchLabel')} value={query} onChange={setQuery}
+      clearLabel={t('catalog:shared.clearSearch')} enterKeyHint="search"
+      placeholder={kind === 'settings' ? t('onboarding:guideDirectory.searchSettings') : t('onboarding:guideDirectory.searchFeatures')} />
     {problems.length ? <section className="flex flex-col gap-2">
       <h3 className="text-body-medium text-text-primary" data-copy-key="onboarding.guideDirectory.byProblem">{t('onboarding:guideDirectory.byProblem')}</h3>
       <div className="flex flex-wrap gap-2">{problems.map(({ key, chapter, position }) =>

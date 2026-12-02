@@ -174,6 +174,7 @@
   "customSources": {
     "loadFailed": "Couldn't load custom scraping sources",
     "addSource": "Add source",
+    "emptyGuide": "To look up metadata by code, add a source with its HTTPS address. You can try a code before enabling it.",
     "codeAsIs": "As is",
     "codeFormat": "Code format in API",
     "codeLowercase": "Lowercase",
@@ -325,6 +326,10 @@
     "statusNotFound": "Export status not found"
   },
   "downloadsPanel": {
+    "allDownloads": "View all downloads",
+    "reconciliation": "Cloud downloads awaiting a status update",
+    "reconciliationEmpty": "No cloud downloads are waiting for a status update.",
+    "refreshing": "Refreshing download tasks…",
     "loadFailed": "Couldn't load download tasks",
     "cancelDownload": "Cancel download",
     "channelAlert": "{{detail}}. Browser additions are paused and resume automatically once it recovers.",
@@ -970,6 +975,7 @@
     "uploadFile": "Upload file"
   },
   "stats": {
+    "coverageSummary": "Metadata coverage",
     "breakdownsLabel": "Stats breakdowns",
     "capacityNotFound": "Capacity not found",
     "climaxCount": "Climax count",
@@ -991,6 +997,8 @@
     "hasCode": "Has code",
     "hasCreator": "Has creator",
     "hasLabel": "Has label",
+    "itemsLoadFailed": "Couldn't load matching works",
+    "noMatchingWorks": "No matching works found",
     "itemsSeries": "Items",
     "itemsUnit_one": "item",
     "itemsUnit_other": "items",
@@ -1006,6 +1014,11 @@
     "mediumIllustration": "Illustrations",
     "mediumImage": "Images",
     "mediumOther": "Other files",
+    "missingCode": "No code",
+    "missingCreator": "No creator",
+    "missingDuration": "Duration unread",
+    "missingFrames": "No frames extracted",
+    "missingStudio": "No label",
     "newFollow": "New follow",
     "noContentTagsTitle": "No content tags yet",
     "noLengthHint": "Read video durations to populate this chart.",
@@ -1347,6 +1360,7 @@
     "importedBookmarks_other": "Imported file · {{host}} · {{count, number}} bookmarks",
     "importedHistory_one": "Imported file · {{host}} · {{count, number}} history entry",
     "importedHistory_other": "Imported file · {{host}} · {{count, number}} history entries",
+    "uploading": "Uploading taste data",
     "importing": "Importing taste data",
     "last30Days": "Last 30 days",
     "last7Days": "Last 7 days",
@@ -1368,6 +1382,7 @@
     "noSourceHint": "Import or read browser history to see its source devices.",
     "noSourcesTitle": "No data sources yet",
     "noTopDimension": "No top dimension yet",
+    "noBrowsingLeads": "No browsing leads yet",
     "noVisitsHint": "No taste site visits to analyze yet.",
     "notEnoughData": "Not enough data yet",
     "nothingToExplore": "Nothing to discover yet",

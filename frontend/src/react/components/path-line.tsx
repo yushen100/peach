@@ -8,17 +8,8 @@ import { cx } from '@/utils/cx';
 import { ApiError, apiSend } from '../../api';
 import { busyProps } from '../settings/use-action';
 import { t } from '../../i18n';
+import { RevealFileIcon } from './action-icons';
 import { showServerPath, type ServerPathReply } from './server-path-dialog';
-
-/** 全站「打开位置」那一枚。雪碧图里的 `folder-open`，Remix Icon 没有对应的一枚。 */
-function FolderOpenIcon({ className }: { className?: string }) {
-  return (
-    <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}
-      strokeLinecap="round" strokeLinejoin="round" className={className}>
-      <use href="#i-folder-open" />
-    </svg>
-  );
-}
 
 /** 请求没发出去（断网、页面换了口令）时的说法。服务端答得上来的原因由它自己写成中文。 */
 const UNREACHED = t('shell:sourceTools.revealFailed');
@@ -64,7 +55,7 @@ export function PathLine(
           {prefix}{path}
         </p>
         <div className="flex shrink-0 items-center gap-2">
-          <IconButton icon={FolderOpenIcon} size="small" aria-label={t('shell:pathLine.reveal')}
+          <IconButton icon={RevealFileIcon} size="small" aria-label={t('shell:pathLine.reveal')}
             onClick={() => void reveal()} {...busyProps(busy)} />
           {action}
         </div>

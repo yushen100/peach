@@ -1,7 +1,8 @@
 import { writeClipboardText } from '../../ui-kit/clipboard';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { RiEyeLine, RiEyeOffLine, RiFileCopyLine, RiFileListLine, RiPlayLine } from '@remixicon/react';
+import { RiEyeLine, RiEyeOffLine, RiFileCopyLine, RiFileListLine } from '@remixicon/react';
+import { OpenDetailsIcon } from '../components/action-icons';
 import { Button } from '@/components/base/buttons/button';
 import { LinkButton } from '@/components/base/buttons/link-button';
 import { fmtDur, fmtSize, LOC } from '@peach/legacy/core';
@@ -18,6 +19,7 @@ import { codedText } from '../../core/server-text';
 import { t } from '../../i18n';
 import { apiGet, apiSend } from '../../api';
 import type { TableFilters } from '../components/use-table-filters';
+import { IndexSearch } from '../index/index-search';
 import { useLibraryFilterOptions } from '../components/library-filter-options';
 
 const identity = (item: LibraryItem) => item.title || item.name || item.code || t('manage:healthList.videoFallback', { id: item.id });
@@ -31,14 +33,15 @@ export function HealthList({ group: original, groupKey, openItem, receipt }: {
   group: LibraryGroup; groupKey: string; openItem(id: number): void; receipt(message: string): void;
 }) {
   const [filters, setFilters] = useState<TableFilters>({});
+  const [search, setSearch] = useState('');
   const [ignored, setIgnored] = useState(false);
   const queryClient = useQueryClient();
   const encoded = JSON.stringify(filters);
-  const query = useQuery({ queryKey: ['diagnostics-library', groupKey, encoded, ignored], enabled: ignored || encoded !== '{}',
+  const query = useQuery({ queryKey: ['diagnostics-library', groupKey, encoded, ignored, search], enabled: !!search || ignored || encoded !== '{}',
     queryFn: ({ signal }) => apiGet<LibraryGroup>(`/api/diagnostics/library?${new URLSearchParams({
-      group: groupKey, column_filters: encoded, view: ignored ? 'ignored' : 'active',
+      group: groupKey, q: search, column_filters: encoded, view: ignored ? 'ignored' : 'active',
     })}`, signal) });
-  const group = query.data ?? (ignored ? { ...original, items: [], count: original.ignored_count ?? 0 } : original);
+  const group = query.data ?? (ignored || search ? { ...original, items: [], count: original.ignored_count ?? 0 } : original);
   const libraryOptions = useLibraryFilterOptions();
   const action = useAction();
   const label = codedText(group, 'label');
@@ -91,7 +94,7 @@ export function HealthList({ group: original, groupKey, openItem, receipt }: {
         </Button> : null}
         {action.error ? <Note tone="error">{action.error}</Note> : null}
         {query.isError ? <QueryErrorNote titleKey="manage:healthList.loadFailed" query={query} /> : null}
-        {!group.items.length && !query.isFetching && encoded === '{}' && !query.isError
+        {!group.items.length && !query.isFetching && !search && encoded === '{}' && !query.isError
           ? <EmptyState icon={RiFileListLine} title={t(ignored ? 'manage:healthList.noIgnored' : 'manage:healthList.emptyTitle')}
             size="compact">{ignored ? null : t('manage:healthList.emptyBody')}</EmptyState>
           : <>
@@ -105,12 +108,14 @@ export function HealthList({ group: original, groupKey, openItem, receipt }: {
         {action.error ? <Note tone="error">{action.error}</Note> : null}
         {query.isError ? <QueryErrorNote titleKey="manage:healthList.loadFailed" query={query} /> : null}
         <DataTable preferenceId={`diagnostics-health-${groupKey}`} label={label} title={t('manage:healthList.tableTitle')} unit={t('manage:healthList.tableUnit')} panel={false}
+          toolbarSearch={<IndexSearch fullWidth label={t('shell:dataTable.searchIn', { label })} value={search}
+            onQuery={value => { setSearch(value); setSelected([]) }} />}
           busy={query.isFetching}
           filters={{ values: filters, facets: group.column_facets ?? {}, onChange: setFilters }}
           items={group.items} columns={columns} rowId={item => String(item.id)} rowLabel={identity}
           selected={selected} onSelected={setSelected}
           contextOperations={item => [
-            { id: 'open', label: t('catalog:mediaActions.open'), icon: RiPlayLine, run: () => openItem(item.id) },
+            { id: 'open', label: t('catalog:mediaActions.open'), icon: OpenDetailsIcon, run: () => openItem(item.id) },
             { id: 'copy', label: t('manage:healthList.copyRow'), icon: RiFileCopyLine,
               disabled: action.busy === 'copy', run: () => copy([item]) },
             { id: 'ignore', label: ignoreLabel, icon: ignored ? RiEyeLine : RiEyeOffLine,

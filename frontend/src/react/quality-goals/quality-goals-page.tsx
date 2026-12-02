@@ -15,7 +15,8 @@
  * 判定原因落在标签行，底部一排动作键。 */
 import { useState, type CSSProperties } from 'react';
 import { hasSelectionModifier } from '../../selection';
-import { RiCheckboxLine, RiPlayLine, RiSearchLine, RiSparklingLine } from '@remixicon/react';
+import { RiSearchLine, RiSparklingLine } from '@remixicon/react';
+import { OpenDetailsIcon, SelectItemsIcon } from '../components/action-icons';
 import { useQuery } from '@tanstack/react-query';
 
 import { LOC, fmtDur, fmtSize } from '@peach/legacy/core';
@@ -27,6 +28,7 @@ import { CloudDownloadDialog, type DownloadPrefill } from '../activity/cloud-dow
 import type { QualityGoalsProps } from '../bundle';
 import { CardTags, Icon } from '../components/card-meta';
 import { EmptyState } from '../components/empty-state';
+import { IndexSearch } from '../index/index-search';
 import { FilterGlassRows, FilterSearch, SelectAllButton } from '../components/filter-glass';
 import { QueueFilterChips, QueueIdentity, QueuePicture, QueueTable } from '../components/queue-table';
 import { useQueueSort } from '../components/queue-sort';
@@ -60,8 +62,8 @@ function goalPrefill(item: QualityGoal, title: string): DownloadPrefill {
 
 function goalOperations(item: QualityGoal, picked: boolean, open: () => void, search: () => void, pick: () => void) {
   const operations: WorkContextOperation[] = [
-    { id: 'open', label: t('manage:hdUpgrades.viewEditions'), icon: RiPlayLine, run: open },
-    { id: 'select', label: t(picked ? 'catalog:mediaActions.deselect' : 'catalog:mediaActions.select'), icon: RiCheckboxLine, run: pick },
+    { id: 'open', label: t('manage:hdUpgrades.viewEditions'), icon: OpenDetailsIcon, run: open },
+    { id: 'select', label: t(picked ? 'catalog:mediaActions.deselect' : 'catalog:mediaActions.select'), icon: SelectItemsIcon, run: pick },
   ];
   if (item.code) operations.splice(1, 0, { id: 'search', label: t('manage:resourceSearch.searchTorrents'), icon: RiSearchLine, run: search });
   return operations;
@@ -134,6 +136,7 @@ export function QualityGoalsPage({ toast, ...props }: QualityGoalsProps) {
   const encoded = JSON.stringify(filters);
   const filtered = encoded !== '{}';
   const [query, setQuery] = useState('');
+  const changeSearch = (value: string) => { setQuery(value); setPicked(new Map()) };
   const goals = useQuery({ queryKey: filtered || query ? [...QUALITY_GOALS_KEY, encoded, query] : QUALITY_GOALS_KEY,
     queryFn: ({ signal }) => fetchQualityGoals(signal, filtered ? filters : undefined, query), placeholderData: previous => previous });
   const order = useQueueSort<QualityGoal>('quality-goals', {
@@ -188,8 +191,7 @@ export function QualityGoalsPage({ toast, ...props }: QualityGoalsProps) {
         attrs={{ 'data-catalog-frame': '', 'data-filter-frame': '' }} bottomClassName="min-h-12" bottom={<><span data-catalog-summary="">
           <span data-catalog-readout="" role="status">
             {t('manage:hdUpgrades.summaryLabel')} · {t('manage:hdUpgrades.videoCount', { count: Number(data.total || 0) })}</span>
-          <FilterSearch label={t('manage:hdUpgrades.search')} value={query}
-            onQuery={value => { setQuery(value); setPicked(new Map()) }} />
+          {view === 'cards' && <FilterSearch label={t('manage:hdUpgrades.search')} value={query} onQuery={changeSearch} />}
           <SelectAllButton label={t('manage:hdUpgrades.selectAll')} picked={items.filter(item => picked.has(item.id)).length} total={items.length} onChange={pickAll} />
         </span>
         <span data-entity-sorts=""><CatalogViewToggle /><SortKeys sorts={order.sorts} onSort={order.onSort} /></span></>} />
@@ -198,7 +200,7 @@ export function QualityGoalsPage({ toast, ...props }: QualityGoalsProps) {
           valueLabel={(column, value) => column === 'source' ? LOC[value] ?? value : value} />
       </div> : null}
       {view === 'list'
-        ? <QueueTable table="quality-goals" label={t('manage:hdUpgrades.summaryLabel')} items={items} selected={new Set(picked.keys())} selecting={selecting}
+        ? <QueueTable table="quality-goals" search={<IndexSearch fullWidth label={t('manage:hdUpgrades.search')} value={query} onQuery={changeSearch} />} label={t('manage:hdUpgrades.summaryLabel')} items={items} selected={new Set(picked.keys())} selecting={selecting}
             contextOperations={item => goalOperations(item, picked.has(item.id), () => props.openItem(item.id),
               () => setDownload(goalPrefill(item, props.javDisplayName(item))), () => pick(item.id, !picked.has(item.id)))}
             busy={goals.isFetching}

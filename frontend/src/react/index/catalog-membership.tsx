@@ -1,3 +1,6 @@
+import { FileDropArea } from '../components/file-drop-field';
+import type { UploadReading } from '../../api';
+import { UploadProgress } from '../components/upload-progress';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { RiImageAddLine } from '@remixicon/react';
@@ -42,6 +45,7 @@ export const isMembershipKind = (kind: string): kind is MembershipKind =>
 
 const URL = '/api/catalog-membership';
 const PAGE_SIZE = 20;
+const ART_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif'];
 const msg = (key: string, values: Record<string, unknown> = {}) => t(`catalog:membership.${key}`, values);
 
 function Copy({ name }: { name: string }) {
@@ -79,6 +83,8 @@ function CreateProfile({ kind, close, onCreated }: {
     setPreview(url);
     return () => globalThis.URL.revokeObjectURL(url);
   }, [file]);
+  const [transfer, setTransfer] = useState<UploadReading | null>(null);
+  const chooseImage = (image: File) => { setFile(image); action.setError('') };
   const finish = (result: MembershipTarget & { created: boolean }) => {
     void queryClient.invalidateQueries();
     toastHost.receipt(esc(msg(result.created ? 'created' : 'existing', { name: result.name })));
@@ -91,7 +97,9 @@ function CreateProfile({ kind, close, onCreated }: {
     }, 'POST', signal);
     if (file && result.created) {
       setCreated(result);
-      await sendAvatarPick(kind, result.id, { file });
+      setTransfer({ loaded: 0, total: file.size, sent: false });
+      try { await sendAvatarPick(kind, result.id, { file }, setTransfer) }
+      finally { setTransfer(null) }
     }
     return result;
   }, finish);
@@ -100,6 +108,7 @@ function CreateProfile({ kind, close, onCreated }: {
     <form className="peach-react flex min-h-0 flex-col" onSubmit={event => { event.preventDefault(); if (!busy && name.trim()) save() }}>
       <ModalHeader title={<Copy name={title} />} onClose={() => modal.dismiss()} closeDisabled={busy} />
       <div data-modal-body="footer" data-modal-content="" className="flex flex-col gap-4 overflow-y-auto">
+        {transfer && <UploadProgress reading={transfer} />}
         {kind !== 'tag' ? <div className="flex min-w-0 items-center gap-3">
           {kind === 'performer'
             ? <Avatar aria-hidden size="lg" className="size-13" src={preview} initials={firstGrapheme(name.trim()) || undefined} />
@@ -107,12 +116,15 @@ function CreateProfile({ kind, close, onCreated }: {
               {preview ? <img src={preview} alt="" className="size-full object-cover" /> : firstGrapheme(name.trim())}
             </span>}
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <FileTrigger acceptedFileTypes={['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif']}
-              onSelect={files => { if (files?.[0]) { setFile(files[0]); action.setError('') } }}>
-              <Button data-copy-interact="" variant="secondary" leadingIcon={RiImageAddLine} disabled={busy}>
+            <FileDropArea compact label={msg(kind === 'performer' ? 'chooseAvatar' : 'chooseArtwork')} disabled={busy}
+              accept={ART_TYPES.join(',')} onFile={chooseImage}>
+            <FileTrigger acceptedFileTypes={ART_TYPES}
+              onSelect={files => { if (files?.[0]) chooseImage(files[0]) }}>
+              <Button data-copy-interact="" variant="secondary" size="small" leadingIcon={RiImageAddLine} disabled={busy}>
                 <Copy name={kind === 'performer' ? 'chooseAvatar' : 'chooseArtwork'} />
               </Button>
             </FileTrigger>
+            </FileDropArea>
             {file ? <Button data-copy-interact="" variant="ghost" disabled={busy} onClick={() => setFile(undefined)}><Copy name="removeImage" /></Button> : null}
           </div>
         </div> : null}

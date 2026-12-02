@@ -5,7 +5,8 @@
  * 删，过危险档确认弹层。没有已消失的作品时整块不出现。 */
 import { useState } from 'react';
 import { ImageWithFallback } from '../components/image-with-fallback';
-import { RiDeleteBinLine, RiFolderTransferLine } from '@remixicon/react';
+import { RiFolderTransferLine } from '@remixicon/react';
+import { DeleteIcon } from '../components/action-icons';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { confirmModal } from '@peach/legacy/ui';
 import { LOC } from '@peach/legacy/core';
@@ -124,7 +125,7 @@ export function OrphanRecordsCard({ toast }: { toast(message: string): void }) {
   const host = { receipt: toast };
   const contextOperations = (item: OrphanRecord) => {
     const operations: WorkContextOperation[] = [
-      { id: 'delete', label: t('cleanup:orphans.deleteRecord'), icon: RiDeleteBinLine, danger: true,
+      { id: 'delete', label: t('cleanup:orphans.deleteRecord'), icon: DeleteIcon, danger: true,
         run: () => { void confirmOrphanRemoval(item, () => removeOrphan(item, toast)) } },
     ];
     if (item.candidates.length) operations.unshift({ id: 'target', label: t('cleanup:orphans.targetLabel', { name: item.name }), icon: RiFolderTransferLine,
@@ -164,6 +165,7 @@ export function OrphanRecordsCard({ toast }: { toast(message: string): void }) {
               title={t('cleanup:tools.orphanRecords')} titleId="orphan-records-title" unit={t('cleanup:orphans.unit')}
               description={ORPHAN_RECORDS_TEXT}
               rowId={(item) => String(item.id)} rowLabel={(item) => item.name}
+              searchText={item => [item.name, item.code, ...item.candidates.map(candidate => candidate.name)].join(' ')}
               selected={selected} onSelected={setSelected}
               actions={(chosen) => [{ items: chosen, host,
                 action: purgeSelected(chosen.length),

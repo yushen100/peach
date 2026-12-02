@@ -46,6 +46,7 @@ class Issue:
     retry: str | None = None
     #: 重试接口在只读端会被写入端闸门挡掉，界面据此把按钮置灰。
     retry_available: bool = False
+    severity: str = "error"
 
 
 def _stamp(moment: float) -> str:
@@ -72,16 +73,11 @@ def _downloads(_state, contract, _config) -> list[Issue]:
     service = getattr(contract, "downloads", None)
     if service is None or not service.available:
         return []
-    from .downloads import TRACKED_STATES
-    marks = ",".join("?" * len(TRACKED_STATES))
-    with contract.database.read_connection() as connection:
-        (count,) = connection.execute(
-            f"SELECT count(*) FROM download_task WHERE state IN ({marks}) "
-            "AND coalesce(failure_detail, '') <> ''", tuple(TRACKED_STATES)).fetchone()
+    count = service.store.count(reconciliation=True)
     if not count:
         return []
-    return [Issue("downloads", "labels.backgroundIssues.downloads.title", "/tasks#cloudDownloads", "labels.backgroundIssues.downloads.link",
-                  title_params={"count": count})]
+    return [Issue("downloads", "labels.backgroundIssues.downloads.title", "/tasks?downloads=reconciliation#cloudDownloads",
+                  "labels.backgroundIssues.downloads.link", title_params={"count": count}, severity="warning")]
 
 
 def _scheduler(attribute: str, key: str, title: str, href: str, link_label: str, retry: str):
@@ -191,7 +187,7 @@ def _source_auth(_state, contract, _config) -> list[Issue]:
         if latest.get("reason") == "auth_required":
             rows.append(Issue(f"source-auth:{source}", "labels.backgroundIssues.sourceAuth.title",
                               f"/sources#source-{source}", "labels.backgroundIssues.sourceAuth.link",
-                              title_params={"source": str(source_info["label"])}))
+                              title_params={"source": str(source_info["label"])}, severity="warning"))
     return rows
 
 

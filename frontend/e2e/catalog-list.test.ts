@@ -175,6 +175,11 @@ describe('馆藏卡片与列表', () => {
       await menu.waitFor();
       await touch('touchEnd');
       assert.equal(new URL(page.url()).pathname, '/');
+      const selectionIcon = menu.getByRole('menuitem', { name: '选择作品' }).locator('use');
+      assert.equal(await selectionIcon.getAttribute('href'), await page.locator('#selectMode use').getAttribute('href'));
+      const separator = menu.getByRole('separator');
+      assert.equal(await separator.evaluate(node => node.nextElementSibling?.textContent), '删除');
+      assert.equal(await menu.getByRole('menuitem').last().innerText(), '删除');
       await page.touchscreen.tap(8, 48);
       await menu.waitFor({ state: 'hidden' });
       await touch('touchStart');
@@ -390,10 +395,14 @@ describe('馆藏卡片与列表', () => {
           const title = node.querySelector('[data-list-name]')!.getBoundingClientRect();
           const people = node.querySelector('[data-list-people]');
           const cell = (selector: string) => node.querySelector(selector)?.closest('td')?.getBoundingClientRect().left ?? -1;
+          const cellStyle = getComputedStyle(node.querySelector('td')!);
           return { width: row.width, height: row.height, pictureRight: picture.right, titleLeft: title.left,
+            typography: [cellStyle.fontSize, cellStyle.lineHeight, cellStyle.fontWeight], padding: cellStyle.padding,
             radius: getComputedStyle(node).borderBottomLeftRadius, identityAvatar: !!node.querySelector('[data-list-identity] [data-media-avatar]'),
             peopleAvatar: !!people?.querySelector('[data-media-avatar]'), nameCell: cell('[data-list-identity]'), peopleCell: cell('[data-list-people]') };
         });
+        assert.deepEqual(geometry.typography, ['14px', '20px', '500']);
+        assert.equal(geometry.padding, '10px 12px');
         assert.ok(geometry.height <= 120 && geometry.width > geometry.height * 2, JSON.stringify(geometry));
         assert.ok(geometry.titleLeft > geometry.pictureRight, JSON.stringify(geometry));
         assert.equal(geometry.radius, '0px');

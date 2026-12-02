@@ -69,7 +69,7 @@ describe('馆藏表格宽屏与选择操作', () => {
         const table = node.querySelector('table')!.getBoundingClientRect();
         const row = node.querySelector('[data-catalog-row]')!.getBoundingClientRect();
         const header = node.querySelector('thead')!.getBoundingClientRect();
-        const heights = [...node.querySelectorAll('[role="toolbar"] button')].map(button => button.getBoundingClientRect().height);
+        const heights = [...node.querySelectorAll('[role="toolbar"] :is([data-toolbar-search], [data-toolbar-actions] button)')].map(button => button.getBoundingClientRect().height);
         const others = [...node.querySelectorAll('thead th:not([data-key="name"])')]
           .reduce((sum, cell) => sum + cell.getBoundingClientRect().width, 0);
         return { available: scroll.clientWidth, table: table.width, row: row.width, header: header.width,
@@ -80,7 +80,7 @@ describe('馆藏表格宽屏与选择操作', () => {
       assert.ok(Math.abs(geometry.header - geometry.available) <= 1, JSON.stringify(geometry));
       assert.ok(geometry.name > 400, JSON.stringify(geometry));
       assert.ok(Math.abs(geometry.name + geometry.others - geometry.available) <= 2, JSON.stringify(geometry));
-      assert.ok(Math.max(...geometry.heights) - Math.min(...geometry.heights) <= 1, JSON.stringify(geometry));
+      assert.ok(geometry.heights.length >= 4 && Math.max(...geometry.heights) - Math.min(...geometry.heights) <= 1, JSON.stringify(geometry));
       const stars = await page.locator('[data-catalog-row]').first().locator('[data-catalog-rating]').evaluate(node => {
         const icon = node.querySelector('svg')!;
         const marker = document.createElement('span'); marker.style.color = 'var(--rating)'; node.append(marker);

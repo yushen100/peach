@@ -118,15 +118,16 @@ class BackgroundIssueTests(unittest.TestCase):
         @contextmanager
         def read_connection():
             yield connection
-        self.contract.downloads = SimpleNamespace(available=True)
-        self.contract.database = SimpleNamespace(read_connection=read_connection)
+        from peach.downloads import DownloadStore
+        self.contract.downloads = SimpleNamespace(available=True, store=DownloadStore(SimpleNamespace(read_connection=read_connection)))
         [row] = self.collect()
         self.assertEqual((row["key"], row["title"], row["href"]),
-                         ("downloads", "2 个云下载任务对账暂时失败", "/tasks#cloudDownloads"))
+                         ("downloads", "暂时无法更新 2 个云下载任务的状态", "/tasks?downloads=reconciliation#cloudDownloads"))
+        self.assertEqual(row["severity"], "warning")
         # 界面按 code 取当前语言：英文界面拿到的是英文。
         from peach import interface_text
         self.assertEqual(interface_text.text(f"server:{row['title_code']}", row["title_params"], "en"),
-                         "Couldn't reconcile 2 cloud download tasks for now")
+                         "Couldn't update the status of 2 cloud downloads")
         self.assertEqual(interface_text.text(f"server:{row['link_label_code']}", None, "en"), "View cloud downloads")
         self.contract.downloads.available = False
         self.assertEqual(self.collect(), [])

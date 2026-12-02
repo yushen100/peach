@@ -9,5 +9,5 @@ export function rememberCompletionRow(shown: boolean): void {
   try { if (shown) localStorage.setItem(KEY, '1'); else localStorage.removeItem(KEY) } catch { /* 当前页面照常显示。 */ }
 }
 
-/** 预留行与提示条同高：一行正文加默认档按钮，上下各 8px 内边距。 */
+/** 列表首屏在表格上方预留缺图提示的位置。 */
 export const COMPLETION_ROW_SKELETON_HTML = '<i data-completion-skeleton class="skeleton-sheen"></i>';

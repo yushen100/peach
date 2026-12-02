@@ -1,10 +1,7 @@
 /* 设置面板（常驻组件 `settings-panel`，`settings-panel.tsx`）：遮罩、两栏卡片、左栏分区、一组组设置行，以及面板里的
  * 光晕参数、侧栏排序与数值控件。
  *
- * 面板不在 `.peach-react` 里，行里的开关、下拉、分段与拉条是全站共用的遗留控件，它们自己的外观
- * 由遗留样式表给；这里只写面板的几何和面板里对它们的改写。选择器全用 `data-*`，与遗留层同名的类
- * 一条不写（`test/legacy-class-names.test.ts`）：留在 DOM 上的共用控件类按 `[class~=…]` 认，权重与
- * 类选择器相同。每条都以 `[data-settings-panel]` 起头，压过排在后面、权重相同的遗留通用规则。
+ * 可交互控件沿用 BoardUI 的主题和状态样式；面板单独处理分组、滚动和响应式布局。
  *
  * 左栏是一块 `[data-glass-pane]` 玻璃，料由 `web/board.css` 一处给；它和那块滑动玻璃的
  * `backdrop-filter` 也写在那边：React 产物会把标准属性折成 `-webkit-backdrop-filter`。
@@ -46,42 +43,13 @@
 [data-settings-panel] [data-setting-group]{margin:16px 0 0;border:1px solid var(--field-ring);border-radius:var(--floating-radius);background:var(--ground);padding:0 16px 12px}
 [data-settings-panel] [data-setting-group]>h3{margin:0;padding:14px 0 10px;font-size:var(--fs-lg);font-weight:600;color:var(--ink)}
 [data-settings-panel] [data-setting-group] [data-setting-row]{margin:0;padding-left:0;padding-right:0}
-/* 布尔开关用 Geist Toggle 而不是原生复选框（取证 vercel-geist-semantics-measured.md）：
-   中号 36×20 轨道 + 17px 圆点，关 = 灰轨道圆点靠左，开 = 主题蓝圆点靠右；
-   Geist 的「Switch」是分段选择器（radio 语义），布尔开关的正确控件叫 Toggle。
-   选择器只认 `[data-toggle]` 这一个属性，不把 id 混进 `:is()`：`:is()` 取的是里面最强的
-   那一项的权重，混一个 id 进去整组就变成 (1,x,0)，同文件后面任何 `[data-toggle]` 规则都
-   压不过它，开态和禁用态会同时成立——「静默启动」在「开机后启动」关着时拿到了
-   `disabled`，轨道却仍是那抹蓝，只有标签变灰。 */
-[data-settings-panel] [data-toggle]{appearance:none;-webkit-appearance:none;width:36px;height:20px;flex:none;border:0;box-sizing:border-box;padding:0;border-radius:var(--pill-radius);background:var(--line);position:relative;cursor:pointer;margin:0;transition:background-color .15s ease}
-[data-settings-panel] [data-toggle]::after{content:'';position:absolute;top:1.5px;left:2px;width:17px;height:17px;border-radius:50%;background:#fff;transition:left .15s ease}
-[data-settings-panel] [data-toggle]:checked{background:var(--tungsten)}
-[data-settings-panel] [data-toggle]:checked::after{left:17px}
-[data-settings-panel] [data-toggle]:focus-visible{outline:2px solid var(--tungsten);outline-offset:2px}
-/* 禁用要压过开态，所以写在 `:checked` 之后：一颗开着又被禁的开关（「静默启动」在
-   「开机后启动」关着时就是这样）得读成灰的，不是蓝的。 */
-[data-settings-panel] [data-toggle]:disabled{background:var(--surface);cursor:not-allowed}
-[data-settings-panel] [data-toggle]:disabled::after{background:var(--muted)}
-[data-settings-panel] [data-toggle]:disabled:checked{background:var(--surface)}
-/* 两组封面分段写的是字，不是图标：每档按字宽撑开，不套 32px 的方格。 */
-[data-settings-panel] [class~=iconswitch][class~=javimageswitch] label{width:auto;min-width:52px;padding-inline:10px}
-[data-settings-panel] [class~=javimageswitch] label>span[aria-hidden]{display:inline-flex;align-items:center;gap:6px}
-/* 主题选择器是 Geist 里唯一给选中项加环的控件：三档的底色和它坐着的面板同色，
-   光靠填充分不出当前是哪一档。几何按 2026-09-04 实测 vercel.com 的 system／light／dark
-   三枚圆形按钮：外框是 32px 高、无填充的胶囊加一圈 1px 环，每档 32×32 正圆、图标 16px，
-   未选中 --muted、悬停只提文字色（这条由分段控件本体给）。选中那一档的面与环由 Board 外观的
-   滑块给（`web/board.css` 的 `[data-board-segments]`），它排在后面，同权重时由它定。 */
-[data-settings-panel] [class~=iconswitch][class~=themeswitch]{display:inline-flex;flex:none;padding:0;border:0;background:transparent;border-radius:var(--pill-radius);box-shadow:0 0 0 1px var(--border-15)}
-[data-settings-panel] [class~=iconswitch][class~=themeswitch] label{width:32px;height:32px;border-radius:50%}
-[data-settings-panel] [class~=iconswitch][class~=themeswitch] svg{width:16px;height:16px}
 /* 侧栏光晕的参数区。它跟着上面那一行开关走，关掉就整块收起来——一组调不出任何效果的
    拉条和色块留在原地，读的人只会以为是坏了。
 
    分组统一留左侧 12px；设置行、光晕参数区与侧栏排序区的边界延伸到卡片右沿。
    每块内容的右内边距保留 10px，使读数、色块与动作避开圆角。
 
-   版式照 feralui.dev/gradients 的工作台面板：分组标题是一行小号灰字，参数行是
-   「84px 标签 + 自绘拉条 + 等宽读数」，颜色行点开在自己下方弹一张色板。
+   分组标题和颜色行取自 feralui.dev/gradients 的工作台面板；参数行使用 84px 标签与 BoardUI Slider。
    取证见 docs/reference-snapshots/feralui-studio-boardui-accent-measured.md。
 
    竖向节奏跟同一张卡里的设置行走同一份数：Board 外观里的
@@ -112,7 +80,6 @@
    不影响。 */
 [data-settings-panel] [data-glow-field][hidden],[data-settings-panel] [data-glow-group][hidden]{display:none}
 [data-settings-panel] [data-glow-field-label]{flex:none;width:84px;color:var(--muted);font-size:var(--fs-xs);font-weight:400;white-space:nowrap}
-[data-settings-panel] [data-glow-field] [class~=ui-dial]{flex:1;min-width:0}
 /* 颜色行与设置行共用左侧内缩、右侧通栏的分隔线。 */
 [data-settings-panel] [data-glow-stops]{display:grid;min-width:0}
 [data-settings-panel] [data-glow-colour-card]{overflow:hidden}
@@ -147,7 +114,6 @@
   0 0 0 1.5px var(--ground),0 0 0 2.5px color-mix(in srgb,var(--ink) 30%,transparent)}
 [data-settings-panel] [data-glow-swatch]:focus-visible{outline:2px solid var(--tungsten);outline-offset:2px}
 [data-settings-panel] [data-glow-actions]{display:flex;justify-content:flex-end;margin:0 -10px 0 -12px;padding:var(--glowrow-pad) 10px var(--glowrow-pad) 12px;border-top:1px solid var(--line-soft);border-bottom-left-radius:inherit;border-bottom-right-radius:inherit;background:var(--board-card-foot)}
-[data-settings-panel] [data-glow-actions] button[data-glow-reset]{font:var(--board-body)}
 /* 同一组里排在设置行后面的分区自带分隔线。这里只给线：盒子的边距归下面 Board 外观里那条
    `[data-settings-card] [data-settings-scroll] [data-sidebar-setting]`，它带 `!important`，在这里另写一份
    只会留下一组读着像在生效、其实一个像素也没动的值。 */
@@ -161,7 +127,6 @@
 @media (max-width:600px){[data-settings-panel] [data-setting-row] [data-choice-field]{width:100%;min-width:0}}
 @media (max-width:600px){[data-settings-panel] [data-setting-row] [class~=ui-pcheck]{justify-self:start}}
 
-[data-settings-panel] [data-number-control]:has([aria-invalid="true"]){animation:field-shake var(--board-motion)}
 
 /* ── Board 外观 ──
  * 下面这一层照 BoardUI 的设置弹层改写上面的骨架：两栏卡片、左栏玻璃、分组灰卡与紧凑控件。
@@ -169,10 +134,6 @@
 /* 侧栏排序区和设置行共用边界、上下行距与右侧内容留白。 */
 [data-settings-panel] [data-settings-card] [data-settings-scroll] [data-sidebar-setting]{padding:10px 10px 10px 0!important;margin:0!important}
 [data-settings-panel] [data-settings-card] [data-settings-scroll] [data-setting-sort-controls]>[hidden]{display:none}
-[data-settings-panel] [data-number-setting]{display:flex;align-items:center;gap:12px;flex-direction:row-reverse}
-[data-settings-panel] [data-number-fields][hidden]{display:none}
-[data-settings-panel] [data-number-control] input::-webkit-inner-spin-button,[data-settings-panel] [data-number-control] input::-webkit-outer-spin-button{appearance:none;margin:0}
-[data-settings-panel] [data-number-control] input{appearance:textfield;-moz-appearance:textfield}
 /* `--settings-gap` 是标题和第一行之间的留白，随正文滚动。 */
 :is([data-settings-panel] [data-settings-card][data-settings-card],.peach-react [data-modal-width="collections"]){--settings-gap:16px;width:871px;max-width:calc(100vw - 32px);height:614px;max-height:calc(100dvh - 32px);border-radius:24px;grid-template-columns:274px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);overflow:clip;background:var(--page)}
 [data-settings-panel] [data-settings-card][data-settings-card]>[data-settings-nav]{position:relative;grid-column:1;grid-row:1/3;display:flex;flex-direction:column;align-items:stretch;padding:10px;gap:4px;background:var(--ground);border:0}
@@ -218,9 +179,6 @@
 [data-settings-panel] [data-settings-card] [data-settings-scroll] [data-setting-row] b{font-size:14px;line-height:20px;font-weight:400}
 [data-settings-panel] [data-settings-card] [data-settings-scroll] [data-setting-row] small{@apply text-caption-1-regular;margin-top:2px;max-width:none}
 [data-settings-panel] [data-settings-card] [data-settings-scroll] [data-choice-field]{min-width:90px}
-[data-settings-panel] [data-settings-card] [data-number-control]{gap:5px;font-size:12px}
-[data-settings-panel] [data-settings-card] [data-number-control] input{width:64px;height:32px;padding:6px;border-radius:8px;font-size:13px}
-[data-settings-panel] [data-settings-card] [data-number-control] button{min-height:32px;padding:4px 8px;font-size:12px}
 @media (max-width:760px){:is([data-settings-panel] [data-settings-card][data-settings-card],.peach-react [data-modal-width="collections"]){display:flex;flex-direction:column;width:calc(100vw - 24px);max-width:calc(100vw - 24px)}}
 @media (max-width:760px){[data-settings-panel] [data-settings-card][data-settings-card]>[data-settings-nav]{flex-direction:row;flex-shrink:0;overflow-x:auto;border-right:0}}
 @media (max-width:760px){[data-settings-panel] [data-settings-card][data-settings-card]>[data-settings-nav] [data-settings-nav-caption]{margin:0;padding:0 4px 0 8px;align-self:center;white-space:nowrap}}
@@ -241,8 +199,8 @@ html[data-theme-snapshot] [data-settings-panel] :is([data-settings-glide],[data-
 @media (prefers-reduced-transparency:reduce),(prefers-contrast:more){[data-settings-panel] [data-settings-card][data-settings-card][data-settings-card]>[data-settings-nav]{background:var(--ground);animation:none}}
 /* 落影随主题换浓淡。不写 `light-dark()`：构建会把它改写成依赖 `color-scheme` 声明的变量，这份样式表里
    没有那一条，落影就整条失效。主题标记是 `<html>` 上的 `.dark`。 */
-:is([data-settings-panel],[data-modal-kind="collections"]){--settings-card-drop:#0000000d;--settings-error-drop:#0002}
-.dark :is([data-settings-panel],[data-modal-kind="collections"]){--settings-card-drop:#00000080;--settings-error-drop:#0008}
+:is([data-settings-panel],[data-modal-kind="collections"]){--settings-card-drop:#0000000d}
+.dark :is([data-settings-panel],[data-modal-kind="collections"]){--settings-card-drop:#00000080}
 :is([data-settings-panel] [data-settings-card],.peach-react [data-modal-width="collections"]){box-shadow:0 12px 40px var(--settings-card-drop)}
 [data-settings-panel] [data-settings-card]{border:1px solid var(--color-separator-border)}
 [data-settings-panel] [data-settings-nav]{display:flex;gap:4px;overflow-x:auto;flex:none;border-bottom:1px solid var(--line);margin:0 0 24px;padding:0;scrollbar-width:none}
@@ -254,12 +212,6 @@ html[data-theme-snapshot] [data-settings-panel] :is([data-settings-glide],[data-
 [data-settings-panel] [data-settings-scroll]{grid-column:2;grid-row:2}
 [data-settings-panel] [data-settings-scroll]>[data-setting-group]{border:0;margin:0}
 [data-settings-panel] [data-settings-scroll] [data-setting-row]{grid-template-columns:minmax(0,1fr) auto}
-[data-settings-panel] [data-number-control]{display:flex;align-items:center;gap:8px}
-[data-settings-panel] [data-number-control] input{width:96px;padding:8px 10px}
-[data-settings-panel] [data-number-help]{font-size:11px!important}
-[data-settings-panel] [data-number-error]{color:#ef6868!important;font-size:12px!important}
-[data-settings-panel] [data-number-error]:empty{display:none}
-@media (max-width:600px){[data-settings-panel] [data-number-control] input{width:110px}}
 [data-settings-panel] [data-settings-nav] button:where(:not([data-navigation-menu]))[aria-selected="true"] [class~=ui-board-tab-count]{background:color-mix(in srgb,var(--tungsten) 12%,transparent);color:var(--tungsten);opacity:1}
 @media (max-width:1000px){[data-settings-panel] [data-settings-card]{width:calc(100vw - 32px)}}
 @media (max-width:760px){[data-settings-panel] [data-settings-card]{display:flex;flex-direction:column;width:calc(100vw - 24px);max-height:calc(100dvh - 24px)}}
@@ -274,44 +226,12 @@ html[data-theme-snapshot] [data-settings-panel] :is([data-settings-glide],[data-
 [data-settings-panel] [data-settings-card] [data-settings-scroll] [data-setting-sort-controls]>div{flex:0 1 112px;min-width:0}
 [data-settings-panel] [data-settings-card] [data-settings-scroll] [data-setting-sort-controls] [data-choice-field]{width:112px;min-width:0}
 [data-settings-panel] [data-setting-sort-controls] [data-sort-direction-icon] svg{width:16px;height:16px;stroke:currentColor;fill:none}
-[data-settings-panel] [data-settings-card] [data-settings-scroll] [data-number-help]{display:none}
-[data-settings-panel] [data-number-fields]{position:relative}
-[data-settings-panel] [data-settings-card] [data-number-control]{display:flex;gap:0;height:32px;border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden;align-items:stretch}
-[data-settings-panel] [data-settings-card] [data-number-control] input{border:0;box-shadow:none;background:transparent;width:64px;min-width:0;height:30px;border-radius:0;padding:6px 8px;font:inherit;outline:none}
-[data-settings-panel] [data-settings-card] [data-number-control]:focus-within{box-shadow:0 0 0 3px var(--line);border-color:var(--muted)}
-[data-settings-panel] [data-settings-card] [data-number-control]>span{display:flex;align-items:center;padding:0 8px;border-left:1px solid var(--line);color:var(--muted);font-size:12px;background:var(--ground)}
-[data-settings-panel] [data-number-steppers]{display:grid;grid-template-rows:repeat(2,minmax(0,1fr));flex:none;border-inline-start:1px solid var(--line)}
-[data-settings-panel] [data-settings-card] [data-number-control] [data-number-step]{width:26px;height:auto;min-height:0;padding:0;border:0;border-radius:0;background:transparent;color:var(--color-foreground-icon-secondary);box-shadow:none}
-[data-settings-panel] [data-settings-card] [data-number-control] [data-number-step]+[data-number-step]{border-block-start:1px solid var(--line)}
-[data-settings-panel] [data-settings-card] [data-number-control] [data-number-step]:hover:not(:disabled){background:var(--color-background-tertiary-hover);color:var(--color-text-primary)}
-[data-settings-panel] [data-settings-card] [data-number-control] [data-number-step]:disabled{cursor:not-allowed;color:var(--color-text-placeholder)}
-[data-settings-panel] [data-number-step]:focus-visible{outline:2px solid var(--color-border-focus-ring);outline-offset:-2px}
-@media (max-width:760px){
-  [data-settings-panel] [data-settings-card] [data-number-control] [data-number-step]{width:36px}
-}
-[data-settings-panel] [data-settings-card] [data-number-control]:has([aria-invalid=true]){border-color:var(--error,#e5484d);box-shadow:0 0 0 2px color-mix(in srgb,var(--error,#e5484d) 15%,transparent)}
-[data-settings-panel] [data-settings-card] [data-number-error]:not(:empty){position:absolute;z-index:10;right:0;top:calc(100% + 6px);width:max-content;max-width:240px;padding:6px 10px;background:var(--ground);border:1px solid color-mix(in srgb,var(--error,#e5484d) 35%,var(--line));border-radius:8px;box-shadow:0 4px 14px var(--settings-error-drop);color:var(--error,#e5484d);font-size:12px;line-height:18px;margin:0}
-[data-settings-panel] [data-settings-card] [data-number-error][hidden]{display:none}
-[data-settings-panel] [data-settings-card] [data-number-setting]{position:relative}
-/* 手柄那一下走 `--spring-press`：那条曲线本来就是冲过落点再荡回来一次，18px 的行程上
-   读出来正是「过头一点点、退回来、停住」两跳，不必另写一组带 55%／80% 停的关键帧。
-   轨道换色仍走自己的钟，它是一次颜色交叉淡入，跟着手柄一起弹会把整枚开关读成在呼吸。
-   写成 transition 而不是 animation，是因为 animation 一挂上去，页面载入时已经是开态的
-   那几枚会当场各弹一次——这一屏设置里有十几个开关，进页面就是一片抖。 */
-[data-settings-panel] [data-toggle]{width:42px;height:24px;background:var(--color-background-tertiary-default);border:0;border-radius:999px;transition:background .2s}
-[data-settings-panel] [data-toggle]::after{width:18px;height:18px;top:3px;left:3px;background:linear-gradient(#fff 44%,#f3f3f3);box-shadow:0 3px 3px #00000008;transition:transform calc(var(--spring-press-ms)*1ms) var(--spring-press);transform:none}
-[data-settings-panel] [data-toggle]::before{content:'';position:absolute;z-index:1;left:8.25px;top:8.25px;width:7.5px;height:7.5px;border-radius:50%;background:var(--surface);box-shadow:inset 0 0 0 .375px var(--line);transition:transform calc(var(--spring-press-ms)*1ms) var(--spring-press)}
-[data-settings-panel] [data-toggle]:checked{background:var(--board-blue);box-shadow:inset 0 1.5px 0 #ffffff40,inset 0 0 0 .75px var(--color-accent-400)}
-[data-settings-panel] [data-toggle]:checked::after{left:3px;transform:translateX(18px)}
-[data-settings-panel] [data-toggle]:checked::before{transform:translateX(18px);background:linear-gradient(var(--color-accent-700),var(--color-accent-500))}
-[data-settings-panel] [data-toggle]:disabled{opacity:.5}
-@media (prefers-reduced-motion:reduce){[data-settings-panel] [data-toggle],[data-settings-panel] [data-toggle]::after,[data-settings-panel] [data-toggle]::before{transition:none}}
 @media (max-width:760px){[data-settings-panel][data-settings-panel]{padding:12px;grid-template-columns:minmax(0,1fr)}}
 @media (max-width:760px){[data-settings-panel] [data-settings-card][data-settings-card]{width:calc(100vw - 24px);max-width:calc(100vw - 24px);min-width:0}}
 /* 设置行按标题与控件的实际宽度换行，控件始终靠右。 */
 @media (max-width:760px){
   [data-settings-panel] [data-settings-card] [data-settings-scroll] [data-setting-row]{display:flex;flex-wrap:wrap;gap:8px 12px}
-  [data-settings-panel] [data-settings-card] [data-settings-scroll] [data-setting-row]>:first-child{flex:1 1 max-content;min-width:0}
+  [data-settings-panel] [data-settings-card] [data-settings-scroll] [data-setting-row]>:is(:first-child,[data-switch-copy]){flex:1 1 max-content;min-width:0}
   [data-settings-panel] [data-settings-card] [data-settings-scroll] [data-setting-row]>span>small{contain:inline-size}
   /* 说明折成几行时整块变高，控件居中会落到标题下面；对齐到顶部，和标题同一行。 */
   [data-settings-panel] [data-settings-card] [data-settings-scroll] [data-setting-row]:has(>span>small)>:last-child{align-self:flex-start}
@@ -344,10 +264,6 @@ html[data-theme-snapshot] [data-settings-panel] :is([data-settings-glide],[data-
    抽屉是全站导航、这一栏是设置内部的导航，同一件事的两种形态不该有两种光学。 */
 html[class~=board-high-contrast] [data-settings-panel] [data-settings-card][data-settings-card]{background:var(--page)}
 html[class~=board-high-contrast] [data-settings-panel] [data-settings-card][data-settings-card]>[data-settings-nav]{background:var(--ground);animation:none}
-@media (max-width:760px){[data-settings-panel] [data-settings-card] [data-number-control] input{font-size:16px}}
-@media (max-width:760px){[data-settings-panel] [data-settings-card] [data-number-control]{height:40px}}
-@media (max-width:760px){[data-settings-panel] [data-settings-card] [data-number-control] input{height:38px}}
-@media (max-width:760px){[data-settings-panel] [data-settings-card] [data-settings-scroll] [data-number-control]>span{font-size:14px}}
 [data-settings-panel] [data-settings-head]{gap:12px}
 [data-settings-panel] [data-settings-save-status]{display:inline-flex;align-items:center;gap:4px;margin-inline-start:auto;min-width:0;color:var(--color-text-secondary);font:var(--board-compact)}
 [data-settings-panel] [data-settings-save-status="saved"]{color:var(--color-notification-success-foreground)}

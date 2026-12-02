@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { RiExternalLinkLine } from '@remixicon/react';
 import { createColumnHelper, flexRender, rowSelectionFeature, tableFeatures, useTable, type RowSelectionState } from '@tanstack/react-table';
 
@@ -10,6 +10,8 @@ import { t } from '../../i18n';
 import { ColumnFilterAvatar } from '../components/column-filter-avatar';
 import { DataTableFrame } from '../components/data-table-frame';
 import { SiteIcon } from '../components/source-label';
+import { IndexSearch } from '../index/index-search';
+import { TableToolbar } from '../components/table-toolbar';
 import { TableSelectionHeader } from '../components/table-selection-header';
 import { SourceIcon } from './source-view';
 
@@ -59,25 +61,34 @@ const columns = column.columns([
 export function SearchResults({ label, items, onPick }: {
   label: string; items: SearchResult[]; onPick?(id: string, value: boolean): void;
 }) {
+  const [search, setSearch] = useState('');
+  const term = search.trim().normalize('NFKC').toLocaleLowerCase();
+  const shown = term ? items.filter(item => [item.name, item.selectionName, item.providerLabel, item.url]
+    .join(' ').normalize('NFKC').toLocaleLowerCase().includes(term)) : items;
   const rowSelection: RowSelectionState = Object.fromEntries(items.filter(item => item.picked).map(item => [item.id, true]));
   const table = useTable({
-    features, data: items, columns, getRowId: item => item.id, state: { rowSelection },
+    features, data: shown, columns, getRowId: item => item.id, state: { rowSelection },
     enableRowSelection: row => row.original.selectable !== false,
     onRowSelectionChange: updater => {
       const next = typeof updater === 'function' ? updater(rowSelection) : updater;
-      for (const item of items) {
+      for (const item of shown) {
         const value = Boolean(next[item.id]);
         if (item.selectable !== false && value !== Boolean(rowSelection[item.id])) onPick?.(item.id, value);
       }
     },
   });
-  const hasSelectable = items.some(item => item.selectable !== false);
+  const hasSelectable = shown.some(item => item.selectable !== false);
   return (
+    <div data-table-surface="">
+    <TableToolbar responsive label={t('shell:dataTable.toolbar', { label })} heading={label}
+      search={<IndexSearch fullWidth label={t('shell:dataTable.searchIn', { label })} value={search} onQuery={setSearch} />}>
+      {null}
+    </TableToolbar>
     <DataTableFrame follow onRowClick={onPick ? id => table.getRow(id).toggleSelected() : undefined}
       onRectangle={onPick && hasSelectable ? (keys, add) => table.setRowSelection({
         ...(add ? rowSelection : {}), ...Object.fromEntries(keys.map(key => [key, true])),
       }) : undefined}>
-      <Table aria-label={label} size="sm" className="min-w-144 table-fixed">
+      <Table aria-label={label} className="min-w-144 table-fixed">
         <TableHeader>
           {table.getHeaderGroups()[0]!.headers.filter(header => onPick || header.id !== 'select').map(header => (
             <TableColumn key={header.id} id={header.id} isRowHeader={header.id === 'name'}
@@ -88,7 +99,7 @@ export function SearchResults({ label, items, onPick }: {
             </TableColumn>
           ))}
         </TableHeader>
-        <TableBody>
+        <TableBody renderEmptyState={() => t('shell:dataTable.noMatch')}>
           {table.getRowModel().rows.map(row => (
             <TableRow key={row.id} id={row.id} data-board-selected={row.getIsSelected() || undefined}
               data-rectangle-disabled={!row.getCanSelect() || undefined}>
@@ -100,5 +111,6 @@ export function SearchResults({ label, items, onPick }: {
         </TableBody>
       </Table>
     </DataTableFrame>
+    </div>
   );
 }

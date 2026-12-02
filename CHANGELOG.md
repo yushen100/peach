@@ -33,6 +33,8 @@ Entries are written for users to scan: one sentence each, saying where something
 - **Playback**: Preview subtitle styling with a sample in the player (#967). / **播放**：调整字幕样式时可在播放器里查看样例（#967）。
 - **Interface**: Keep both ends of long file paths visible, reset empty cleanup filters, and move directly between adjacent toolbar hints (#967). / **界面**：长路径保留首尾，清理队列筛选无结果时可重置，连续查看同组工具提示时省去再次等待（#967）。
 - **Interface**: Find help by problem and open sources for individual paragraphs in AI answers (#967). / **界面**：帮助目录可按遇到的问题查找操作，AI 回答可按段查看来源（#967）。
+- **Interface**: Search within work tables, use consistent row actions, and review dead links separately from links that can be retried (#970). / **界面**：作品表格支持表内搜索并统一行操作，链接检查将失效地址和可重试地址分组显示（#970）。
+- **Interface**: File uploads show transfer progress and switch to a processing status while waiting for the result (#970). / **界面**：文件上传显示实际传输进度，传输完成后显示处理状态（#970）。
 - **Updates**: Serve macOS incremental updates from GitHub Releases and keep a Cloudflare backup (#911). / **更新**：macOS 增量包从 GitHub Release 下载，Cloudflare 保留备份（#911）。
 - **Library**: Open performer and author profiles from search suggestions and expand stacked avatars for works with multiple performers. / **馆藏**：可从搜索建议打开艺人和作者资料，并展开共演作品的堆叠头像。
 - **Interface**: Processing options show sample time and resource costs. Settings and empty states use shorter instructions (#958). / **界面**：处理选项就地说明样例耗时和资源占用，精简设置与空状态的重复提示（#958）。

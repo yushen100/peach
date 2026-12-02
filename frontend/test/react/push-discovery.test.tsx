@@ -45,9 +45,11 @@ it('配置块默认收起，横向滚动用全站的覆盖式滑块', async () =
      正好盖住右侧圆角。 */
   const host = await mount(<PushDiscoveryForm initial={state()} receipt={vi.fn()} />);
   const pre = host.querySelector('pre')!;
-  const fold = pre.closest('details');
-  expect(fold?.open).toBe(false);
-  expect(fold?.querySelector('summary')?.textContent).toContain('查看配置');
+  const toggle = buttonNamed('查看配置', host)!;
+  expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  await click(toggle);
+  expect(toggle.getAttribute('aria-expanded')).toBe('true');
+  expect(document.getElementById(toggle.getAttribute('aria-controls')!)?.contains(pre)).toBe(true);
   expect(pre.className).not.toContain('max-h');
   expect(pre.dataset.overlayScrollbar).toBe('true');
   expect(pre.parentElement?.querySelector('.ovtrack')).not.toBeNull();

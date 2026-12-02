@@ -112,9 +112,6 @@ body:has([data-ai-agent-settings]) [data-feedback-launcher] { visibility: hidden
 [data-ai-help-markdown] a { @apply text-accent-600 underline underline-offset-2; }
 [data-ai-help-markdown] :not(pre) > code { @apply rounded-sm bg-background-tertiary-default px-1 font-mono; }
 [data-ai-help-markdown] [data-code-block] pre { overflow-wrap: normal; word-break: normal; }
-[data-ai-help-table] .bui-table :is(th, td) { @apply h-auto px-3 py-2 align-top; }
-[data-ai-help-table] .bui-table th { @apply border-t-0 bg-transparent; }
-[data-ai-help-table] .bui-table tbody tr:last-child { @apply border-b-0; }
 [data-ai-help-table] td code { white-space: nowrap; }
 
 [data-ai-search-composer] {

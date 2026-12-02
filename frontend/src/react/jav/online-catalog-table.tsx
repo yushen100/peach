@@ -19,7 +19,7 @@ import { DataTableFrame } from '../components/data-table-frame';
 import { SiteLabel } from '../components/source-label';
 import { TableColumnControls, TableColumnResizer } from '../components/table-column-controls';
 import { useTablePreferences } from '../components/table-column-preferences';
-import { TableToolbar } from '../components/table-toolbar';
+import { JavTableToolbar } from './jav-header';
 import { DiscoveryFaces, DiscoveryPerformerName, type DiscoveryPerson } from './discovery-faces';
 import { StudioLibraryLink, StudioListLabel } from './jav-facets';
 import { useJavSelection } from './jav-selection';
@@ -132,18 +132,16 @@ export function OnlineCatalogTable({ items, waiting, javImage, maker, genres, so
         size="small" trailingIcon={RiExternalLinkLine}><SiteLabel site="dmm" label="DMM" /></LinkButton>;
     }
   };
-  return <div data-catalog-view-mode="list" data-catalog-table="" data-release-table="" data-online-catalog-table=""
+  return <div data-catalog-view-mode="list" data-table-surface="" data-catalog-table="" data-release-table="" data-online-catalog-table=""
     className="flex min-w-0 flex-col gap-4">
-    <TableToolbar className="flex flex-wrap justify-end gap-2" label={t('shell:dataTable.toolbar', { label })}>
-      <div data-toolbar-actions=""><TableColumnControls preferences={preferences} label={label} /></div>
-    </TableToolbar>
+    <JavTableToolbar tab="online"><TableColumnControls preferences={preferences} label={label} /></JavTableToolbar>
     <DataTableFrame follow preferences={preferences} rectangleSelecting={selecting}
       onRectangle={selectable ? selection?.selectRectangle : undefined} onRowClick={selectable && selection ? (key, event) => {
         if (!selecting && !hasSelectionModifier(event)) return;
         const item = table.getRow(key)?.original;
         if (item?.code) selection.toggle(item, event.shiftKey);
       } : undefined}>
-      <Table size="sm" aria-label={label}
+      <Table aria-label={label}
         sortDescriptor={{ column: sorting.sort, direction: sorting.dir === 'asc' ? 'ascending' : 'descending' }}
         onSortChange={next => table.setSorting([{ id: String(next.column), desc: next.direction === 'descending' }])}>
         <TableHeader>{shown.map(header => {

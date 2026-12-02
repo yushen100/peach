@@ -136,12 +136,13 @@ it('资源接口的其他失败仍显示错误回执', async () => {
 
 it('更多资源默认折叠且协议有独立标记', async () => {
   const { host } = await open(Array.from({ length: 8 }, (_, index) => ({ ...candidate, id: String(index) })));
-  const more = host.querySelector('details')!;
-  expect(more.open).toBe(false);
-  expect(host.querySelector('summary')?.textContent).toContain('5 条');
+  const more = buttonNamed('更多资源（5 条）', host)!;
+  expect(more.getAttribute('aria-expanded')).toBe('false');
   expect(host.querySelector('[data-resource-protocol="magnet"] svg')).not.toBeNull();
-  await click(more.querySelector('summary'));
-  expect(more.open).toBe(true);
+  await click(more);
+  expect(more.getAttribute('aria-expanded')).toBe('true');
+  const panel = document.getElementById(more.getAttribute('aria-controls')!)!;
+  expect(panel.querySelectorAll('[data-resource-protocol="magnet"]')).toHaveLength(5);
 });
 
 it('待找清单查询多个来源，不采用快速添加的单来源持久缓存', async () => {

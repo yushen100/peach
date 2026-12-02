@@ -11,7 +11,89 @@ describe('规范路由与设置历史', () => {
   let browser: Browser;
   before(async () => { browser = await launch() });
   after(async () => { await browser.close() });
+  it('统计作品框选后跨页保留所选，返回后仍可取消', { timeout: 60000 }, async () => {
+    const opened = await visit(browser, '/stats?tab=coverage&metric=creator&state=present&limit=10', VIEWPORTS[0]!, async page => {
+      await page.route(url => url.pathname === '/api/stats/items', route => {
+        const second = new URL(route.request().url()).searchParams.get('page') === '2';
+        if (new URL(route.request().url()).searchParams.get('q')) {
+          return route.fulfill({ json: { page: 1, total: 0, items: [] } });
+        }
+        const items = Array.from({ length: second ? 1 : 10 }, (_, index) => ({
+          id: second ? 11 : index + 1, name: second ? '第二页作品' : '作品 ' + (index + 1), location: 'local',
+        }));
+        return route.fulfill({ json: { page: second ? 2 : 1, total: 11, items } });
+      });
+    });
+    try {
+      const { page } = opened;
+      const start = page.getByRole('link', { name: '作品 1', exact: true });
+      const end = page.getByRole('link', { name: '作品 3', exact: true });
+      await start.scrollIntoViewIfNeeded();
+      const from = await start.boundingBox(), to = await end.boundingBox();
+      assert.ok(from && to);
+      await page.mouse.move(from.x + 5, from.y + from.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(to.x + 12, to.y + to.height / 2, { steps: 8 });
+      await page.mouse.up();
+      const selected = page.locator('tbody tr[data-board-selected]');
+      await selected.nth(2).waitFor();
+      const keys = () => selected.evaluateAll(rows => rows.map(row => row.getAttribute('data-key')));
+      assert.deepEqual(await keys(), ['library:1', 'library:2', 'library:3']);
+      await page.getByRole('button', { name: '下一页', exact: true }).click();
+      await page.getByRole('link', { name: '第二页作品', exact: true }).waitFor();
+      assert.match(await page.locator('[data-selection-dock]:visible').innerText(), /已选 3 部作品/);
+      await page.getByRole('button', { name: '上一页', exact: true }).click();
+      await selected.nth(2).waitFor();
+      assert.deepEqual(await keys(), ['library:1', 'library:2', 'library:3']);
+      await start.focus();
+      await page.keyboard.press('Escape');
+      await selected.first().waitFor({ state: 'hidden' });
+      await page.getByRole('button', { name: '下一页', exact: true }).click();
+      await page.getByRole('link', { name: '第二页作品', exact: true }).waitFor();
+      const search = page.locator('[data-table-surface]').getByRole('toolbar').getByRole('searchbox', { name: '搜索作品' });
+      await search.fill('无匹配示例');
+      await page.getByText('没有找到匹配的作品', { exact: true }).waitFor();
+      assert.equal(new URL(page.url()).searchParams.has('page'), false);
+      assert.equal(await search.evaluate(element => element === document.activeElement), true);
+      await search.press('Escape');
+      await start.waitFor();
+    } finally { await opened.close() }
+  });
+
   for (const viewport of VIEWPORTS) {
+    it(`${viewport.name} 未抽帧作品清单可刷新，后退恢复统计页签`, { timeout: 60000 }, async () => {
+      const id = Number(requiredEnv('PEACH_E2E_ITEM'));
+      const opened = await visit(browser, '/stats', viewport, async page => {
+        await page.route('**/api/stats', async route => {
+          const report = await (await route.fetch()).json();
+          await route.fulfill({ json: { ...report, attribution: { ...report.attribution, videos: 1, thumb: 0 } } });
+        });
+        await page.route(url => url.pathname === '/api/stats/items'
+          && url.searchParams.get('field') === 'thumb' && url.searchParams.get('state') === 'missing',
+        route => route.fulfill({ json: { page: 1, total: 1, items: [
+          { id, name: 'coverage-example.mp4', code: null, catalog_title: null, location: 'local' },
+        ] } }));
+      });
+      const { page } = opened;
+      try {
+        const tabs = page.getByRole('tablist', { name: '统计视图' });
+        const coverage = tabs.getByRole('tab', { name: /内容标签/ });
+        await coverage.click();
+        const missing = page.getByRole('link', { name: '未抽帧 1', exact: true });
+        await missing.click();
+        const item = page.getByRole('link', { name: 'coverage-example.mp4', exact: true });
+        await item.waitFor();
+        await page.reload();
+        await item.waitFor();
+        assert.equal(await item.getAttribute('href'), `/assets/${id}`);
+        await page.goBack();
+        await missing.waitFor();
+        assert.equal(await coverage.getAttribute('aria-selected'), 'true');
+        assert.equal(new URL(page.url()).searchParams.has('metric'), false);
+        assert.deepEqual(opened.problems, []);
+      } finally { await opened.close() }
+    });
+
     it(`${viewport.name} 关注添加页签与空状态站内链接保留当前文档`, { timeout: 60000 }, async () => {
       const opened = await visit(browser, '/subscriptions', viewport, async page => {
         await page.route('**/api/follow?summary=1', route => route.fulfill({ json: {

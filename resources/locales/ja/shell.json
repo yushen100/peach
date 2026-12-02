@@ -1,1 +1,14 @@
-{}
+{
+  "snapshotStat": {
+    "about": "{{label}} の説明"
+  },
+  "fileTransfer": {
+    "dropHere": "ここにファイルをドロップ",
+    "oneFile": "ファイルを一つ選んでください",
+    "unsupported": "未対応のファイル形式です",
+    "dropText": ".txt ファイルをここにドロップ",
+    "textOnly": ".txt ファイルを選んでください",
+    "uploading": "アップロード中",
+    "processing": "ファイルを処理中"
+  }
+}

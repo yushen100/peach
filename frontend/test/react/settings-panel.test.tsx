@@ -20,10 +20,16 @@ import { createSettingsStore } from '../../src/settings-store';
 import { DEFAULT_SFW_SHORTCUT, parseShortcut, type Shortcut } from '../../src/keyboard-shortcut';
 import { FOLLOW_INITIAL_RANGE_OPTIONS } from '../../src/application/initial-follow-ranges';
 
-import { choose, click, pending, settle } from './render';
+import { choose, click, pending, settle, type as typeValue } from './render';
 
 const selectButton = (panel: ParentNode, id: string) =>
   panel.querySelector<HTMLButtonElement>(`#${id} button[aria-haspopup="listbox"]`);
+
+async function commitNumber(input: HTMLInputElement, value: string) {
+  await act(async () => { input.focus() });
+  await typeValue(input, value);
+  await act(async () => { input.blur() });
+}
 
 notifyManager.setScheduler((notify) => notify());
 
@@ -198,14 +204,9 @@ describe('设置面板与壳的接缝', () => {
       current.host.store.save();
     };
     const panel = await open(current, '搜索与推荐');
-    const field = () => panel.querySelector<HTMLInputElement>('#searchHistoryLimitSetting input[type=number]')!;
+    const field = () => panel.querySelector<HTMLInputElement>('#searchHistoryLimitSetting [data-number-fields] input')!;
     const receipt = () => panel.querySelector('[data-settings-save-status]')?.textContent?.trim();
-    await act(async () => {
-      const input = field();
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '12');
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      input.dispatchEvent(new Event('change', { bubbles: true }));
-    });
+    await commitNumber(field(), '12');
     expect(writes).toEqual([{ searchHistoryLimit: 12 }]);
     expect([current.value.searchHistoryLimit, receipt(), field().disabled]).toEqual([10, '正在保存…', true]);
     await answer.release({ ok: success, status: success ? 200 : 500,
@@ -346,7 +347,7 @@ describe('设置面板与壳的接缝', () => {
     }
 
     current.changed.mockClear();
-    await click(panel.querySelector('#themeSetting input[value="dark"]'));
+    await click(panel.querySelector('#themeSetting [data-preference-choice="dark"]'));
     expect([current.value.theme, effects(current.changed)]).toEqual(['dark', ['theme']]);
     await close(current);
   });
@@ -369,7 +370,7 @@ describe('设置面板与壳的接缝', () => {
     current.changed.mockClear();
     await click(panel.querySelector('#hoverPreviewSetting'));
     expect([current.value.hoverPreview, effects(current.changed)]).toEqual([false, ['hoverPreview']]);
-    expect(panel.querySelector<HTMLInputElement>('#hoverDelaySetting input[type=number]')?.disabled).toBe(true);
+    expect(panel.querySelector<HTMLInputElement>('#hoverDelaySetting [data-number-fields] input')?.disabled).toBe(true);
     await close(current);
   });
 
@@ -378,7 +379,7 @@ describe('设置面板与壳的接缝', () => {
     let censored = true;
     current.host.censored = () => censored;
     const panel = await open(current, '浏览与播放');
-    const input = () => panel.querySelector<HTMLInputElement>('#hoverDelaySetting input[type=number]');
+    const input = () => panel.querySelector<HTMLInputElement>('#hoverDelaySetting [data-number-fields] input');
     expect(input()?.disabled).toBe(true);
     expect(panel.querySelector('#hoverDelaySetting')?.closest('[data-setting-row]')?.textContent).toContain('SFW 模式下不预览');
     censored = false;
@@ -395,12 +396,8 @@ describe('设置面板与壳的接缝', () => {
     const rate = selectButton(panel, 'holdRateSetting');
     expect(rate?.textContent).toBe('2×');
     await choose(rate, '3×');
-    const swipe = panel.querySelector<HTMLInputElement>('#swipeSecondsSetting input[type=number]')!;
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(swipe, '10');
-      swipe.dispatchEvent(new Event('input', { bubbles: true }));
-      swipe.dispatchEvent(new Event('change', { bubbles: true }));
-    });
+    const swipe = panel.querySelector<HTMLInputElement>('#swipeSecondsSetting [data-number-fields] input')!;
+    await commitNumber(swipe, '10');
     expect([current.value.holdRate, current.value.swipeSeconds]).toEqual([3, 10]);
     await click(panel.querySelector('#touchGesturesSetting'));
     expect(current.value.touchGestures).toBe(false);
@@ -423,12 +420,8 @@ describe('设置面板与壳的接缝', () => {
     expect([current.value.afterPlayback, current.save.mock.calls.length, effects(current.changed)]).toEqual(['shuffle', 1, []]);
     expect(panel.querySelector('[data-settings-save-status]')?.textContent?.trim()).toBe('已保存');
 
-    const input = panel.querySelector<HTMLInputElement>('#resumeRestartSetting input[type=number]')!;
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '10');
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      input.dispatchEvent(new Event('change', { bubbles: true }));
-    });
+    const input = panel.querySelector<HTMLInputElement>('#resumeRestartSetting [data-number-fields] input')!;
+    await commitNumber(input, '10');
     expect(current.value.resumeRestartPercent).toBe(10);
     await click(panel.querySelector('#resumeRestartSetting input[role=switch]'));
     expect([current.value.resumeRestartPercent, effects(current.changed)]).toEqual([0, []]);
@@ -462,12 +455,8 @@ describe('设置面板与壳的接缝', () => {
   it('新作显示数量：失焦提交后落盘一次、报 feedLimit，越界不提交', async () => {
     const current = await setup();
     const panel = await open(current, 'JAV 与新作');
-    const input = panel.querySelector<HTMLInputElement>('#feedLimitSetting input[type=number]')!;
-    const commit = (value: string) => act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value);
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      input.dispatchEvent(new Event('change', { bubbles: true }));
-    });
+    const input = panel.querySelector<HTMLInputElement>('#feedLimitSetting [data-number-fields] input')!;
+    const commit = (value: string) => commitNumber(input, value);
     current.changed.mockClear();
     current.save.mockClear();
     await commit('101');
@@ -482,12 +471,8 @@ describe('设置面板与壳的接缝', () => {
     const panel = await open(current, '浏览与播放');
     expect(panel.querySelector('#homeShortsSetting')?.closest('[data-setting-group]')?.id).toBe('settings-group-1');
     const toggle = panel.querySelector<HTMLInputElement>('#homeShortsSetting input[type=checkbox]')!;
-    const input = panel.querySelector<HTMLInputElement>('#homeShortsSetting input[type=number]')!;
-    const commit = (value: string) => act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value);
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      input.dispatchEvent(new Event('change', { bubbles: true }));
-    });
+    const input = panel.querySelector<HTMLInputElement>('#homeShortsSetting [data-number-fields] input')!;
+    const commit = (value: string) => commitNumber(input, value);
     current.changed.mockClear();
     await commit('5');
     expect([current.value.homeShortsLimit, effects(current.changed)]).toEqual([18, []]);
@@ -561,22 +546,26 @@ describe('设置面板与壳的接缝', () => {
     const current = await setup();
     const panel = await open(current);
     const root = panel.querySelector<HTMLElement>('[data-glow-dial="strength"]')!;
-    const slider = root.querySelector<HTMLElement>('[data-dial-slider]')!;
-    root.querySelector<HTMLElement>('.ui-dial-track')!.getBoundingClientRect = () =>
+    const track = root.querySelector<HTMLElement>(':scope > [data-orientation]')!;
+    track.getBoundingClientRect = () =>
       ({ left: 0, top: 0, right: 100, bottom: 10, width: 100, height: 10, x: 0, y: 0, toJSON: () => ({}) });
     current.changed.mockClear();
     current.save.mockClear();
-    const pointer = (type: string, clientX: number) =>
-      slider.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX, button: 0 }));
-    await act(async () => {
-      pointer('pointerdown', 10);
-      pointer('pointermove', 20);
-      pointer('pointermove', 30);
+    const pointer = (type: string, clientX: number, buttons: number) => act(async () => {
+      const target = type === 'pointerdown' ? track : window;
+      const event = new PointerEvent(type, { bubbles: true, cancelable: true, clientX,
+        pointerId: 1, pointerType: 'mouse', button: 0, buttons });
+      // Happy DOM 的合成指针不会从 clientX 推出 pageX；轨道用后者计算拖动距离。
+      Object.defineProperty(event, 'pageX', { value: clientX });
+      target.dispatchEvent(event);
     });
+    await pointer('pointerdown', 10, 1);
+    await pointer('pointermove', 20, 1);
+    await pointer('pointermove', 30, 1);
     expect(current.save).not.toHaveBeenCalled();
     expect(effects(current.changed)).toEqual(['glowFrame', 'glowFrame', 'glowFrame']);
     expect(current.value.homeGlow.strength).toBe(30);
-    await act(async () => { pointer('pointerup', 30) });
+    await pointer('pointerup', 30, 0);
     expect(current.save).toHaveBeenCalledTimes(1);
     expect(effects(current.changed)).toEqual(['glowFrame', 'glowFrame', 'glowFrame']);
     await close(current);

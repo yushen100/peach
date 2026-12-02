@@ -1,15 +1,15 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "7f322fc5-337a-41c2-995f-6b92e32b5b5e", e._sentryDebugIdIdentifier = "sentry-dbid-7f322fc5-337a-41c2-995f-6b92e32b5b5e");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "3d08e1a6-f0b5-49c6-9bf1-2c9b779c8bd8", e._sentryDebugIdIdentifier = "sentry-dbid-3d08e1a6-f0b5-49c6-9bf1-2c9b779c8bd8");
 	} catch {}
 })();
-import { Button as e, CardTags as t, CatalogViewToggle as n, CloudDownloadDialog as r, EmptyState as i, FilterGlassRows as a, FilterSearch as o, Gg as s, H7 as c, Icon as l, LOC as u, ListLibrary as d, OA as f, QUALITY_GOALS_KEY as p, QueryErrorNote as m, QueueFilterChips as h, QueueIdentity as g, QueuePicture as _, QueueTable as v, SelectAllButton as y, SelectionDock as b, SortKeys as x, __toESM as S, enterPageSelection as C, exitPageSelection as ee, fetchQualityGoals as te, fmtDur as w, fmtSize as T, hasSelectionModifier as E, joinList as ne, previewUrl as D, providerIcon as re, pv as O, qualityGoalsSkeleton as ie, require_jsx_runtime as k, require_react as A, t as j, useCatalogView as ae, useDense as M, useLibraryTints as N, usePageSelection as oe, useQuery as se, useQueueSort as P, useRectangleSelection as ce, useWorkContextMenu as F } from "./peach-app.js";
-import { Page as I } from "./peach-app.page-QAncjzM1.js";
-import { JavBatchResources as le } from "./peach-app.jav-batch-resources-2d6V89l9.js";
+import { Button as e, CardTags as t, CatalogViewToggle as n, CloudDownloadDialog as r, EmptyState as i, FilterGlassRows as a, FilterSearch as o, Icon as s, IndexSearch as c, LOC as l, ListLibrary as u, OA as d, OpenDetailsIcon as f, QUALITY_GOALS_KEY as p, QueryErrorNote as m, QueueFilterChips as h, QueueIdentity as g, QueuePicture as _, QueueTable as v, SelectAllButton as y, SelectItemsIcon as b, SelectionDock as x, SortKeys as ee, __toESM as S, enterPageSelection as C, exitPageSelection as te, fetchQualityGoals as ne, fmtDur as w, fmtSize as T, hasSelectionModifier as E, joinList as re, previewUrl as D, providerIcon as ie, pv as O, qualityGoalsSkeleton as ae, require_jsx_runtime as k, require_react as A, t as j, useCatalogView as oe, useDense as M, useLibraryTints as N, usePageSelection as se, useQuery as ce, useQueueSort as le, useRectangleSelection as ue, useWorkContextMenu as P } from "./peach-app.js";
+import { Page as F } from "./peach-app.page-QAncjzM1.js";
+import { JavBatchResources as de } from "./peach-app.jav-batch-resources-2d6V89l9.js";
 // src/react/quality-goals/quality-goals-page.tsx
-var L = /* @__PURE__ */ S(A(), 1), R = k(), z = (e) => (e || "").split(/\s*\/\s*/).map((e) => e.trim()).filter(Boolean);
-function B(e, t) {
+var I = /* @__PURE__ */ S(A(), 1), L = k(), R = (e) => (e || "").split(/\s*\/\s*/).map((e) => e.trim()).filter(Boolean);
+function z(e, t) {
 	return {
 		code: e.code,
 		title: t,
@@ -19,16 +19,16 @@ function B(e, t) {
 		cover: D(e)
 	};
 }
-function V(e, t, n, r, i) {
+function B(e, t, n, r, i) {
 	let a = [{
 		id: "open",
 		label: j("manage:hdUpgrades.viewEditions"),
-		icon: s,
+		icon: f,
 		run: n
 	}, {
 		id: "select",
 		label: j(t ? "catalog:mediaActions.deselect" : "catalog:mediaActions.select"),
-		icon: c,
+		icon: b,
 		run: i
 	}];
 	return e.code && a.splice(1, 0, {
@@ -38,39 +38,39 @@ function V(e, t, n, r, i) {
 		run: r
 	}), a;
 }
-function ue({ item: n, openItem: r, searchResources: i, javTitleHtml: a, javDisplayName: o, srcBadge: s, picked: c, onPick: f, selecting: p }) {
-	let m = F(), h = M(), [g, _] = (0, L.useState)(!1), v = () => r(n.id), y = o(n), b = () => i(B(n, y)), x = {
+function fe({ item: n, openItem: r, searchResources: i, javTitleHtml: a, javDisplayName: o, srcBadge: c, picked: d, onPick: f, selecting: p }) {
+	let m = P(), h = M(), [g, _] = (0, I.useState)(!1), v = () => r(n.id), y = o(n), b = () => i(z(n, y)), x = {
 		key: n.id,
-		operations: V(n, c, v, b, () => f(!c))
-	}, S = N(), C = n.library_id && S.get(n.library_id)?.color ? n.library_id : void 0;
-	return /* @__PURE__ */ (0, R.jsxs)("article", {
+		operations: B(n, d, v, b, () => f(!d))
+	}, ee = N(), S = n.library_id && ee.get(n.library_id)?.color ? n.library_id : void 0;
+	return /* @__PURE__ */ (0, L.jsxs)("article", {
 		"data-media-card": "",
 		"data-jav-card": "",
 		"data-queue-card": "",
 		"data-goal-id": n.id,
 		"data-rectangle-key": n.id,
-		"data-library": C,
-		"data-selected": c ? "" : void 0,
+		"data-library": S,
+		"data-selected": d ? "" : void 0,
 		onContextMenu: (e) => m.onContextMenu(e, x),
 		onKeyDown: (e) => m.onKeyDown(e, x),
 		onClickCapture: (e) => {
-			e.target.closest("[data-work-context-menu]") || (p || E(e)) && (e.preventDefault(), e.stopPropagation(), f(!c));
+			e.target.closest("[data-work-context-menu]") || (p || E(e)) && (e.preventDefault(), e.stopPropagation(), f(!d));
 		},
 		children: [
 			m.menu,
-			/* @__PURE__ */ (0, R.jsxs)("button", {
+			/* @__PURE__ */ (0, L.jsxs)("button", {
 				type: "button",
 				"data-media-pic": "",
 				onClick: v,
 				"aria-label": j("manage:hdUpgrades.openVideo", { title: y }),
 				style: { "--card-ratio": "1.7777777777777777" },
 				children: [
-					g ? /* @__PURE__ */ (0, R.jsx)("span", {
+					g ? /* @__PURE__ */ (0, L.jsx)("span", {
 						"data-media-nopic": "",
 						children: j("manage:hdUpgrades.noPreview")
-					}) : /* @__PURE__ */ (0, R.jsx)("span", {
+					}) : /* @__PURE__ */ (0, L.jsx)("span", {
 						"data-media-art": "thumb",
-						children: /* @__PURE__ */ (0, R.jsx)("img", {
+						children: /* @__PURE__ */ (0, L.jsx)("img", {
 							className: "absolute inset-0 size-full object-contain",
 							src: D(n),
 							alt: "",
@@ -79,47 +79,47 @@ function ue({ item: n, openItem: r, searchResources: i, javTitleHtml: a, javDisp
 							onError: () => _(!0)
 						})
 					}),
-					/* @__PURE__ */ (0, R.jsx)("span", {
+					/* @__PURE__ */ (0, L.jsx)("span", {
 						"data-media-badge": "",
-						dangerouslySetInnerHTML: { __html: s(n.location, n.cost) }
+						dangerouslySetInnerHTML: { __html: c(n.location, n.cost) }
 					}),
-					Number(n.duration) > 0 ? /* @__PURE__ */ (0, R.jsx)("span", {
+					Number(n.duration) > 0 ? /* @__PURE__ */ (0, L.jsx)("span", {
 						"data-media-duration": "",
 						children: w(n.duration)
 					}) : null,
-					/* @__PURE__ */ (0, R.jsx)("span", {
+					/* @__PURE__ */ (0, L.jsx)("span", {
 						"data-media-check": "",
-						children: /* @__PURE__ */ (0, R.jsx)(l, { name: "check" })
+						children: /* @__PURE__ */ (0, L.jsx)(s, { name: "check" })
 					})
 				]
 			}),
-			/* @__PURE__ */ (0, R.jsx)("div", {
+			/* @__PURE__ */ (0, L.jsx)("div", {
 				"data-media-meta": "",
-				children: /* @__PURE__ */ (0, R.jsxs)("div", {
+				children: /* @__PURE__ */ (0, L.jsxs)("div", {
 					"data-media-text": "",
 					children: [
-						/* @__PURE__ */ (0, R.jsx)("button", {
+						/* @__PURE__ */ (0, L.jsx)("button", {
 							type: "button",
 							"data-media-title": "",
 							onClick: v,
 							title: y,
 							dangerouslySetInnerHTML: { __html: a(n) }
 						}),
-						/* @__PURE__ */ (0, R.jsxs)("div", {
+						/* @__PURE__ */ (0, L.jsxs)("div", {
 							"data-media-byline": "",
-							children: [/* @__PURE__ */ (0, R.jsx)("span", {
+							children: [/* @__PURE__ */ (0, L.jsx)("span", {
 								"data-media-who": "",
-								children: n.library_id ? /* @__PURE__ */ (0, R.jsx)(d, { item: n }) : u[n.location] ?? n.location
-							}), /* @__PURE__ */ (0, R.jsx)("span", {
+								children: n.library_id ? /* @__PURE__ */ (0, L.jsx)(u, { item: n }) : l[n.location] ?? n.location
+							}), /* @__PURE__ */ (0, L.jsx)("span", {
 								"data-media-facts": "",
-								children: /* @__PURE__ */ (0, R.jsxs)("span", {
+								children: /* @__PURE__ */ (0, L.jsxs)("span", {
 									"data-media-size": "",
-									children: [/* @__PURE__ */ (0, R.jsx)(l, { name: "hard-drive" }), Number(n.size) > 0 ? T(Number(n.size)) : j("manage:hdUpgrades.unknownSize")]
+									children: [/* @__PURE__ */ (0, L.jsx)(s, { name: "hard-drive" }), Number(n.size) > 0 ? T(Number(n.size)) : j("manage:hdUpgrades.unknownSize")]
 								})
 							})]
 						}),
-						/* @__PURE__ */ (0, R.jsx)(t, {
-							tags: z(n.reason),
+						/* @__PURE__ */ (0, L.jsx)(t, {
+							tags: R(n.reason),
 							label: (e) => e,
 							readOnly: !0,
 							title: n.reason || void 0
@@ -127,15 +127,15 @@ function ue({ item: n, openItem: r, searchResources: i, javTitleHtml: a, javDisp
 					]
 				})
 			}),
-			/* @__PURE__ */ (0, R.jsxs)("div", {
+			/* @__PURE__ */ (0, L.jsxs)("div", {
 				"data-jav-actions": "",
 				className: "flex flex-wrap gap-2",
-				children: [n.code ? /* @__PURE__ */ (0, R.jsx)(e, {
+				children: [n.code ? /* @__PURE__ */ (0, L.jsx)(e, {
 					variant: "secondary",
 					size: h ? "small" : "medium",
 					onClick: b,
 					children: j("manage:resourceSearch.searchTorrents")
-				}) : null, /* @__PURE__ */ (0, R.jsx)(e, {
+				}) : null, /* @__PURE__ */ (0, L.jsx)(e, {
 					variant: "secondary",
 					size: h ? "small" : "medium",
 					onClick: v,
@@ -145,16 +145,18 @@ function ue({ item: n, openItem: r, searchResources: i, javTitleHtml: a, javDisp
 		]
 	});
 }
-function H({ toast: t, ...s }) {
-	let [c, l] = (0, L.useState)(null), [S, E] = (0, L.useState)(/* @__PURE__ */ new Map()), O = oe(() => E(/* @__PURE__ */ new Map())), [k, A] = (0, L.useState)(null), M = ae(), [N, F] = (0, L.useState)({}), H = JSON.stringify(N), U = H !== "{}", [W, de] = (0, L.useState)(""), G = se({
-		queryKey: U || W ? [
+function V({ toast: t, ...s }) {
+	let [f, b] = (0, I.useState)(null), [S, E] = (0, I.useState)(/* @__PURE__ */ new Map()), O = se(() => E(/* @__PURE__ */ new Map())), [k, A] = (0, I.useState)(null), M = oe(), [N, P] = (0, I.useState)({}), V = JSON.stringify(N), H = V !== "{}", [U, pe] = (0, I.useState)(""), W = (e) => {
+		pe(e), E(/* @__PURE__ */ new Map());
+	}, G = ce({
+		queryKey: H || U ? [
 			...p,
-			H,
-			W
+			V,
+			U
 		] : p,
-		queryFn: ({ signal: e }) => te(e, U ? N : void 0, W),
+		queryFn: ({ signal: e }) => ne(e, H ? N : void 0, U),
 		placeholderData: (e) => e
-	}), K = P("quality-goals", {
+	}), K = le("quality-goals", {
 		size: (e) => Number(e.size || 0),
 		dur: (e) => Number(e.duration || 0),
 		new: (e) => e.id
@@ -162,17 +164,17 @@ function H({ toast: t, ...s }) {
 		e.length && C();
 		let n = new Set(e);
 		E((e) => new Map([...t ? e : [], ...J.filter((e) => n.has(e.id)).map((e) => [e.id, e])]));
-	}, fe = ce(!G.isFetching && !G.isError ? (e, t) => Y(e.map(Number), t) : void 0, { selecting: O });
-	if (G.isPending) return /* @__PURE__ */ (0, R.jsx)(I, { children: /* @__PURE__ */ (0, R.jsx)("div", {
+	}, me = ue(!G.isFetching && !G.isError ? (e, t) => Y(e.map(Number), t) : void 0, { selecting: O });
+	if (G.isPending) return /* @__PURE__ */ (0, L.jsx)(F, { children: /* @__PURE__ */ (0, L.jsx)("div", {
 		inert: !0,
-		dangerouslySetInnerHTML: { __html: ie(j("shell:spinner.loading")) }
+		dangerouslySetInnerHTML: { __html: ae(j("shell:spinner.loading")) }
 	}) });
-	if (!q) return /* @__PURE__ */ (0, R.jsx)(I, { children: /* @__PURE__ */ (0, R.jsx)(m, {
+	if (!q) return /* @__PURE__ */ (0, L.jsx)(F, { children: /* @__PURE__ */ (0, L.jsx)(m, {
 		titleKey: "manage:hdUpgrades.loadFailed",
 		query: G
 	}) });
-	if (!J.length && M !== "list" && !U && !W) return /* @__PURE__ */ (0, R.jsx)(I, { children: /* @__PURE__ */ (0, R.jsx)(i, {
-		icon: f,
+	if (!J.length && M !== "list" && !H && !U) return /* @__PURE__ */ (0, L.jsx)(F, { children: /* @__PURE__ */ (0, L.jsx)(i, {
+		icon: d,
 		title: j("manage:hdUpgrades.emptyTitle"),
 		children: j("manage:hdUpgrades.emptyBody")
 	}) });
@@ -188,11 +190,11 @@ function H({ toast: t, ...s }) {
 			return t && i ? r.set(e, i) : r.delete(e), r;
 		});
 	};
-	return /* @__PURE__ */ (0, R.jsxs)("div", {
+	return /* @__PURE__ */ (0, L.jsxs)("div", {
 		"data-quality-goals": "",
 		className: "mx-auto w-full max-w-board",
 		children: [
-			/* @__PURE__ */ (0, R.jsx)(a, {
+			/* @__PURE__ */ (0, L.jsx)(a, {
 				label: j("manage:hdUpgrades.summaryLabel"),
 				topLabel: j("manage:hdUpgrades.summaryLabel"),
 				top: null,
@@ -201,10 +203,10 @@ function H({ toast: t, ...s }) {
 					"data-filter-frame": ""
 				},
 				bottomClassName: "min-h-12",
-				bottom: /* @__PURE__ */ (0, R.jsxs)(R.Fragment, { children: [/* @__PURE__ */ (0, R.jsxs)("span", {
+				bottom: /* @__PURE__ */ (0, L.jsxs)(L.Fragment, { children: [/* @__PURE__ */ (0, L.jsxs)("span", {
 					"data-catalog-summary": "",
 					children: [
-						/* @__PURE__ */ (0, R.jsxs)("span", {
+						/* @__PURE__ */ (0, L.jsxs)("span", {
 							"data-catalog-readout": "",
 							role: "status",
 							children: [
@@ -213,49 +215,53 @@ function H({ toast: t, ...s }) {
 								j("manage:hdUpgrades.videoCount", { count: Number(q.total || 0) })
 							]
 						}),
-						/* @__PURE__ */ (0, R.jsx)(o, {
+						M === "cards" && /* @__PURE__ */ (0, L.jsx)(o, {
 							label: j("manage:hdUpgrades.search"),
-							value: W,
-							onQuery: (e) => {
-								de(e), E(/* @__PURE__ */ new Map());
-							}
+							value: U,
+							onQuery: W
 						}),
-						/* @__PURE__ */ (0, R.jsx)(y, {
+						/* @__PURE__ */ (0, L.jsx)(y, {
 							label: j("manage:hdUpgrades.selectAll"),
 							picked: J.filter((e) => S.has(e.id)).length,
 							total: J.length,
 							onChange: Q
 						})
 					]
-				}), /* @__PURE__ */ (0, R.jsxs)("span", {
+				}), /* @__PURE__ */ (0, L.jsxs)("span", {
 					"data-entity-sorts": "",
-					children: [/* @__PURE__ */ (0, R.jsx)(n, {}), /* @__PURE__ */ (0, R.jsx)(x, {
+					children: [/* @__PURE__ */ (0, L.jsx)(n, {}), /* @__PURE__ */ (0, L.jsx)(ee, {
 						sorts: K.sorts,
 						onSort: K.onSort
 					})]
 				})] })
 			}),
-			M === "cards" && U ? /* @__PURE__ */ (0, R.jsx)("div", {
+			M === "cards" && H ? /* @__PURE__ */ (0, L.jsx)("div", {
 				className: "mb-4",
-				children: /* @__PURE__ */ (0, R.jsx)(h, {
+				children: /* @__PURE__ */ (0, L.jsx)(h, {
 					table: "quality-goals",
 					filters: N,
-					onChange: F,
-					valueLabel: (e, t) => e === "source" ? u[t] ?? t : t
+					onChange: P,
+					valueLabel: (e, t) => e === "source" ? l[t] ?? t : t
 				})
 			}) : null,
-			M === "list" ? /* @__PURE__ */ (0, R.jsx)(v, {
+			M === "list" ? /* @__PURE__ */ (0, L.jsx)(v, {
 				table: "quality-goals",
+				search: /* @__PURE__ */ (0, L.jsx)(c, {
+					fullWidth: !0,
+					label: j("manage:hdUpgrades.search"),
+					value: U,
+					onQuery: W
+				}),
 				label: j("manage:hdUpgrades.summaryLabel"),
 				items: J,
 				selected: new Set(S.keys()),
 				selecting: O,
-				contextOperations: (e) => V(e, S.has(e.id), () => s.openItem(e.id), () => l(B(e, s.javDisplayName(e))), () => $(e.id, !S.has(e.id))),
+				contextOperations: (e) => B(e, S.has(e.id), () => s.openItem(e.id), () => b(z(e, s.javDisplayName(e))), () => $(e.id, !S.has(e.id))),
 				busy: G.isFetching,
 				filters: {
 					values: N,
 					facets: q.column_facets ?? {},
-					onChange: F
+					onChange: P
 				},
 				filterColumns: {
 					size: {
@@ -269,15 +275,15 @@ function H({ toast: t, ...s }) {
 					source: {
 						values: (e) => e.location,
 						option: (e) => {
-							let t = re(e);
+							let t = ie(e);
 							return {
-								label: u[e] || e,
-								leading: /* @__PURE__ */ (0, R.jsx)(t, {})
+								label: l[e] || e,
+								leading: /* @__PURE__ */ (0, L.jsx)(t, {})
 							};
 						}
 					},
 					reason: {
-						values: (e) => z(e.reason),
+						values: (e) => R(e.reason),
 						option: (e) => ({ label: e === "none" ? j("cleanup:shared.none") : e })
 					}
 				},
@@ -294,33 +300,33 @@ function H({ toast: t, ...s }) {
 				onPickAll: Q,
 				onRectangle: Y,
 				cells: {
-					name: (e) => /* @__PURE__ */ (0, R.jsx)(g, {
+					name: (e) => /* @__PURE__ */ (0, L.jsx)(g, {
 						name: s.javDisplayName(e),
 						onOpen: () => s.openItem(e.id),
-						picture: /* @__PURE__ */ (0, R.jsx)(_, {
+						picture: /* @__PURE__ */ (0, L.jsx)(_, {
 							src: D(e),
 							glyph: "film"
 						})
 					}),
-					library: (e) => /* @__PURE__ */ (0, R.jsx)(d, { item: e }),
-					source: (e) => /* @__PURE__ */ (0, R.jsxs)("span", {
+					library: (e) => /* @__PURE__ */ (0, L.jsx)(u, { item: e }),
+					source: (e) => /* @__PURE__ */ (0, L.jsxs)("span", {
 						className: "inline-flex items-center gap-1.5",
-						children: [/* @__PURE__ */ (0, R.jsx)("span", {
+						children: [/* @__PURE__ */ (0, L.jsx)("span", {
 							className: "contents",
 							dangerouslySetInnerHTML: { __html: s.srcBadge(e.location, e.cost) }
-						}), u[e.location] ?? e.location]
+						}), l[e.location] ?? e.location]
 					}),
 					dur: (e) => w(e.duration) || "—",
 					size: (e) => Number(e.size) > 0 ? T(Number(e.size)) : "—",
 					reason: (e) => e.reason || "—",
-					actions: (t) => /* @__PURE__ */ (0, R.jsxs)("span", {
+					actions: (t) => /* @__PURE__ */ (0, L.jsxs)("span", {
 						className: "flex gap-2",
-						children: [t.code ? /* @__PURE__ */ (0, R.jsx)(e, {
+						children: [t.code ? /* @__PURE__ */ (0, L.jsx)(e, {
 							variant: "secondary",
 							size: "small",
-							onClick: () => l(B(t, s.javDisplayName(t))),
+							onClick: () => b(z(t, s.javDisplayName(t))),
 							children: j("manage:resourceSearch.searchTorrents")
-						}) : null, /* @__PURE__ */ (0, R.jsx)(e, {
+						}) : null, /* @__PURE__ */ (0, L.jsx)(e, {
 							variant: "secondary",
 							size: "small",
 							onClick: () => s.openItem(t.id),
@@ -328,29 +334,29 @@ function H({ toast: t, ...s }) {
 						})]
 					})
 				}
-			}) : J.length ? /* @__PURE__ */ (0, R.jsx)("div", {
+			}) : J.length ? /* @__PURE__ */ (0, L.jsx)("div", {
 				"data-media-grid": "",
 				"data-select-mode": O ? "" : void 0,
-				...fe,
-				children: J.map((e) => /* @__PURE__ */ (0, R.jsx)(ue, {
+				...me,
+				children: J.map((e) => /* @__PURE__ */ (0, L.jsx)(fe, {
 					item: e,
 					...s,
-					searchResources: l,
+					searchResources: b,
 					picked: S.has(e.id),
 					onPick: (t) => $(e.id, t),
 					selecting: O
 				}, e.id))
-			}) : /* @__PURE__ */ (0, R.jsx)(i, {
-				icon: f,
+			}) : /* @__PURE__ */ (0, L.jsx)(i, {
+				icon: d,
 				title: j("shell:dataTable.empty"),
 				children: null
 			}),
-			/* @__PURE__ */ (0, R.jsxs)(b, {
+			/* @__PURE__ */ (0, L.jsxs)(x, {
 				visible: X.length > 0,
 				label: j("manage:hdUpgrades.dockLabel"),
 				count: j("manage:hdUpgrades.selectedCount", { count: X.length }),
 				actions: [],
-				children: [/* @__PURE__ */ (0, R.jsx)(e, {
+				children: [/* @__PURE__ */ (0, L.jsx)(e, {
 					size: "small",
 					variant: "secondary",
 					disabled: !Z.length,
@@ -360,42 +366,42 @@ function H({ toast: t, ...s }) {
 						title: s.javDisplayName(e),
 						studio: e.studio,
 						release_date: e.release_date,
-						performers: e.performers?.length ? ne(e.performers) : void 0,
+						performers: e.performers?.length ? re(e.performers) : void 0,
 						cover: e.has_cover || e.has_thumb ? D(e) : void 0
 					}))),
 					children: j("manage:resourceSearch.searchTorrents")
-				}), /* @__PURE__ */ (0, R.jsx)(e, {
+				}), /* @__PURE__ */ (0, L.jsx)(e, {
 					size: "small",
 					variant: "ghost",
-					onClick: ee,
+					onClick: te,
 					children: j("manage:hdUpgrades.clearSelection")
 				})]
 			}),
-			/* @__PURE__ */ (0, R.jsx)(le, {
+			/* @__PURE__ */ (0, L.jsx)(de, {
 				items: k,
 				close: () => A(null),
 				readOnly: !1,
 				receipt: t
 			}),
-			G.isError ? /* @__PURE__ */ (0, R.jsx)(m, {
+			G.isError ? /* @__PURE__ */ (0, L.jsx)(m, {
 				titleKey: "manage:hdUpgrades.loadFailed",
 				query: G
 			}) : null,
-			Number(q.total || 0) > J.length ? /* @__PURE__ */ (0, R.jsx)("p", {
+			Number(q.total || 0) > J.length ? /* @__PURE__ */ (0, L.jsx)("p", {
 				className: "mt-6 text-center text-caption-1-regular text-text-secondary",
 				children: j("manage:hdUpgrades.showingFirst", {
 					shown: J.length.toLocaleString(),
 					count: Number(q.total)
 				})
 			}) : null,
-			/* @__PURE__ */ (0, R.jsx)(r, {
-				prefill: c,
-				close: () => l(null),
+			/* @__PURE__ */ (0, L.jsx)(r, {
+				prefill: f,
+				close: () => b(null),
 				receipt: t
 			})
 		]
 	});
 }
-export { H as QualityGoalsPage };
+export { V as QualityGoalsPage };
 
-//# debugId=7f322fc5-337a-41c2-995f-6b92e32b5b5e
+//# debugId=3d08e1a6-f0b5-49c6-9bf1-2c9b779c8bd8

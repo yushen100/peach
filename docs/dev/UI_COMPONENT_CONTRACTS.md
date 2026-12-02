@@ -8,6 +8,17 @@ React 页面使用 BoardUI 的组件、颜色与尺寸（[ADR-0031](../adr/0031-
 
 下表的 Switch、Toggle 与 DOM helper 名称要结合体系理解：BoardUI Switch 是布尔输入，遗留 Switch 是 radio 分段器。修改既有控件时复用其实现，不为满足另一体系的命名重写。涉及数值、媒体比例与取景时，以当前实现及对应测试为准。
 
+## 按用户任务查实现
+
+| 用户任务 | 交互与实现 | 对应检查 |
+| --- | --- | --- |
+| 从后台提醒找到受影响的下载 | [后台问题](../../src/peach/background_issues.py)和[任务中心](../../frontend/src/react/activity/downloads-panel.tsx)使用同一恢复对账条件。刷新时保留当前查询结果。 | [问题汇总](../../tests/test_background_issues.py)、[下载列表](../../frontend/test/react/downloads-panel.test.tsx) |
+| 从覆盖数字找到作品 | [统计查询](../../src/peach/web_stats.py)对汇总与明细使用同一条件。[作品明细](../../frontend/src/react/stats/stats-work-table.tsx)与首页共用封面和署名，跨页保留框选。最近看过的条目可打开对应的馆藏作品或帖子。 | [统计交互](../../frontend/test/react/stats.test.tsx) |
+| 在手机上比对资料 | [复核卡片](../../frontend/src/react/review/review-card.tsx)将当前值、候选与来源放在同一卡片，窄屏时可在正文内展开。 | [复核交互](../../frontend/test/react/review.test.tsx) |
+| 配置来源或纠正输入 | [来源表单](../../frontend/src/react/scraping/custom-sources.tsx)在首次配置时说明如何试查。提交时定位首个错误并保留输入。 | [来源配置](../../frontend/test/react/custom-sources.test.tsx) |
+| 判断助手答复的来源 | [帮助接口](../../src/peach/web_ai_help.py)区分模型生成的答复和随附指南摘录，[帮助面板](../../frontend/src/react/search/assistant-help.tsx)在答案旁标明来源。 | [助手查询](../../tests/test_ai_library.py) |
+| 用键盘或点击调整顺序 | [偏好排序列表](../../frontend/src/react/components/ordered-preference-list.tsx)提供移动操作。 | [导航排序](../../frontend/test/react/navigation-order.test.tsx) |
+
 ## 组件选择
 
 | 需求 | 使用 | 不要使用 |
@@ -26,6 +37,7 @@ React 页面使用 BoardUI 的组件、颜色与尺寸（[ADR-0031](../adr/0031-
 | 在同一区域切换内容面板 | Tabs 与对应的 `tabpanel` | 把显示方式或筛选条件画成面板导航 |
 | 2–3 个互斥视图 | `SegmentedRadioGroup` 或遗留 Switch（radio） | Toggle |
 | 布尔开关 | BoardUI Switch 或遗留 Toggle | radio 分段器 |
+| 同一动作出现在菜单、行内或批量工具栏 | 多选用顶栏的方框勾，打开详情用信息图标，加入稍后看用带加号的书签。移入回收站、恢复和定位文件分别用垃圾桶、回转箭头和打开的文件夹 | 用播放三角或站外链接标记站内详情 |
 | 先选中条目，稍后一起处理 | Checkbox 或报告选中状态的卡片键 | 在多选模式仍把同一键标为打开详情 |
 | 搜索后只提交候选值 | Combobox，输入保留焦点并报告当前候选 | 把额外行内操作嵌进选项 |
 | 一排普通操作，分别 Tab 到达 | 按钮组。只有共用一个 Tab 停靠点并支持组内方向键时才用 Toolbar | 只给按钮容器加 `role="toolbar"` |
@@ -112,7 +124,7 @@ React 页面使用 BoardUI 的组件、颜色与尺寸（[ADR-0031](../adr/0031-
 - 下拉的用途按 [设计准则](DESIGN_GUIDELINES.md) 第 10 节标明；用前缀或上方标签时，无障碍名称由 `aria-label` 承担。
 - 菜单每项包含与入口相同的图标和文字，菜单内部滚动、`overscroll-behavior:contain`，不把浏览器页面撑出滚动条。遗留锚定菜单一律走 `wireAnchoredMenu`：高度压到触发钮那一侧真正剩下的空间（上沿是 `--topH` 顶栏下缘），装不下就在菜单内滚，不横跨触发钮；页面滚动关掉菜单，菜单自身的滚动不关。
 - 只读查询（搜索、筛选）不配提交按钮：回车即执行，忙态落在表单自己身上（`form[aria-busy]` 加前缀原位换 Spinner）。有副作用的提交必须有按钮，回车同样能提交。表单里还有别的字段时浏览器不做隐式提交，回车要自己接管 `requestSubmit()` 并跳过 `isComposing`。判据见 [`vercel-forms-submit-affordance.md`](../reference-snapshots/vercel-forms-submit-affordance.md)。
-- 数值非法时不保存；错误用锚定在字段旁的小提示，修正后消失。带单位的数值设置共用 `frontend/src/number-setting.ts`：单位在框内尾部，可关闭的功能显示开关、关闭时隐藏数值并保留上次合法值，异步读取后切换也恢复实际值。
+- 数值偏好共用 `NumberSetting`。超出范围时在输入框下方显示错误并阻止保存。单位与输入框通过无障碍说明关联。可选设置重新启用时恢复上次合法值，异步加载后也沿用读取结果。
 - 字段错误替换框下的提示，包在 `role="alert"` 里由 `aria-describedby` 挂在框上，页面上只有一份，框体随 `aria-invalid` 转 danger 色；整表一句与提交失败用 `ErrorText`。
 - 确认弹层一律走 `confirmModal()`：原生 `<dialog>` 承载，标题是陈述句，正文先说后果并点名涉及的两个值，主按钮是与标题同一动词的「动词+名词」，取消键写「取消」，成功 Toast 与主按钮的动词一一对应。写入交给 `onConfirm`，忙态落在主按钮上，失败时弹层不关、原因留在正文下方等重试。危险确认初始聚焦取消键。判据见 [`vercel-geist-modal-measured.md`](../reference-snapshots/vercel-geist-modal-measured.md)。
 - 单个文件移入回收站用普通单击，成功后提供撤销。批量移入回收站在范围确认弹窗中长按执行。永久删除、整份资料、完整来源及大范围清理的执行键用共用长按控件（`confirmModal` 的 `holdToConfirm`，底层 `attachHoldToConfirm`）：按住时红色填充显示两秒进度，提前松开 200ms 复位，按满两秒才提交；键盘支持按住 Enter 或空格两秒。同一档案的三个删除范围用 `choices`，每项展示后果与长按执行键，取消键在右侧；未提交时点击遮罩或按 Escape 关闭，同时取消长按。取消想要、移除列表成员、单条搜索历史、作品标签、别名、已选项、保存的筛选与未保存的设置行用普通单击。参考见 [长按删除取证](../reference-snapshots/emil-hold-to-delete.md)。
@@ -126,7 +138,7 @@ React 页面使用 BoardUI 的组件、颜色与尺寸（[ADR-0031](../adr/0031-
 ## 设置与管理页
 
 - 设置页的保存键统一叫「保存配置」，用 BoardUI `Button` 的 `primary`，回执为「已保存配置」。草稿移除和打开确认框的入口用 `secondary`；永久删除、覆盖数据等高风险动作只在最终确认用 `danger`。
-- 设置标题与控件在桌面同排，宽度不足时换行。单位与数值属于同一输入框。关闭搜索记录后不读取或记入搜索记录，关闭相关推荐后不请求该模块。
+- 设置标题与控件在桌面同排，宽度不足时换行。单位紧邻对应的数值框。关闭搜索记录后不读取或记入搜索记录，关闭相关推荐后不请求该模块。
 - 设置分组坐在灰卡上；卡里再分块（如媒体目录）用白底加分隔线色描边，不与外层卡同色。设置行保留左侧 12px 内缩、右侧通栏的分隔线，相邻行组由共享样式补齐边界，底部操作栏用通栏线。边框保持占位，状态切换不改变行高。
 - 导航按用途定位：页面分区在正文上方；配置、复核与设置弹窗的分类目录在桌面左侧，窄屏移到正文上方；图表维度与显示方式用内容附近的分段控件。目录选中态用填充，未选中项悬停只提亮文字。
 - 管理页头依次是一级导航、面包屑、页面标题，页内分类放在标题之后；面包屑保留上级链接与当前页语义。
@@ -134,10 +146,11 @@ React 页面使用 BoardUI 的组件、颜色与尺寸（[ADR-0031](../adr/0031-
 - 侧栏底部按明暗、配色、设置排列，展开时横排、收起时竖排，视觉顺序与键盘焦点顺序一致。
 - 工具栏分组：标题与计数同组；列设置、排序与业务动作各自成组，按可用宽度整组换行；列设置的两枚按钮、排序框与方向键各自保持成组。分页范围与分页操作分组排列，页码可在中间折行，上一页与下一页保持同行。作品列表与关注卡片复用同一分组原则，全选与收起保持成组。
 - 批量操作浮窗（`SelectionDock`）出现时，页面滚动区按浮窗高度、底部间距与控件间隔预留空间，底部分页与下拉仍可滚到可点击的位置；关闭浮窗后释放预留空间。
-- 首次设置、登录与错误页的控件全部是 BoardUI 组件，外框是 `frontend/src/react/pages/auth-card.tsx`。卡里的输入框与分段轨道用 tertiary，文件夹行与次级按钮用 primary，深浅两色下都比卡面亮一档；路径行的输入框与图标按钮同高；忙态与防重复走 `busyProps`。一级分组之间是留白加一条 `separator-border`，第一组紧跟卡头不画线；一级分组标题用 `body-semibold`，字段标签用 BoardUI `Label`，说明用 `body-2-regular` 次级文字色。
+- 首次设置、登录与错误页的控件全部是 BoardUI 组件，外框是 `frontend/src/react/pages/auth-card.tsx`。卡里的输入框与分段轨道用 tertiary，文件夹行与次级按钮用 primary；路径行的输入框与图标按钮同高；忙态与防重复走 `busyProps`。一级分组之间是留白加一条 `separator-border`，第一组紧跟卡头不画线；一级分组标题用 `body-semibold`，字段标签用 BoardUI `Label`，说明用 `body-2-regular` 次级文字色。
 
 ## 数据表
 
+- 普通表格的表头与正文单元格使用 `text-body-medium`，上下内边距 10px，左右 12px。表头上下和相邻正文行之间各画 1px 分隔线。馆藏作品行的封面为 68 × 38px，行高随署名等内容增长。加载骨架沿用相同单元格尺寸。
 - 需要全集排序、分页、跨页选择与批量操作的数据表复用 TanStack Table、BoardUI Table、`DataTableFrame` 与 `SelectionDock`；少量静态关系沿用简单表格，不强加分页与选择。
 - 所有数据表共用 `TableColumnControls` 与 `useTablePreferences`：显示列、恢复默认显示、重置列宽，以及鼠标与键盘调整列宽（聚焦分隔线按 Enter 进入调整，左右方向键改宽度，Enter 或 Tab 结束）。各表单独保存偏好；身份列与勾选列保留，其余列可隐藏，隐藏列仍可排序。
 - 主要名称列默认承接剩余宽度；表头与行分隔线铺满外框，右侧余量由独立空白列承接，不参与偏好保存。重置列宽恢复自适应。名称、路径、地址与结果正文按单元格可用宽度折行或省略；路径与地址随列宽重算中间省略，完整原文保留在提示与无障碍名称中。

@@ -338,14 +338,16 @@ it.each(['cards', 'list'])('%s 搜索零结果后可以清除搜索并回到原�
     json:async () => answer(url.includes('column_filters=') ? [] : [junk(1)]),
   })));
   const { host } = await open(page);
-  const input = page.countRow!.querySelector<HTMLInputElement>('input[type="search"]')!;
+  const searchHost = view === 'cards' ? page.countRow! : host;
+  const searchField = () => searchHost.querySelector<HTMLInputElement>('input[type="search"]')!;
+  const input = searchField();
   await type(input, '没有匹配');
   await act(async () => { input.dispatchEvent(new KeyboardEvent('keydown', { key:'Enter', bubbles:true })) });
   await settle();
   expect(host.querySelector('[data-empty-state] h3')?.textContent).toBe('没有符合条件的文件');
   await click(host.querySelector('[data-empty-state] button'));
   await settle();
-  expect(input.value).toBe('');
+  expect(searchField().value).toBe('');
   expect(host.querySelector('[data-id="1"]')).toBeTruthy();
   expect(page.actions.navigate).not.toHaveBeenCalled();
   await act(async () => setCatalogView('cards'));

@@ -4,6 +4,7 @@ import { VisuallyHidden } from 'react-aria-components';
 import { attachOverlayScrollbar, revealTexts, spinnerHtml, wireHorizontalScroller } from '@peach/legacy/ui';
 import { Button, ButtonLink } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
+import { SearchField } from '@/components/base/search-field/search-field';
 import { ObjectOrderDialog } from '../components/object-order-dialog';
 import { DataTable } from '../components/data-table';
 import { errorMessage } from '../../api';
@@ -189,7 +190,7 @@ function ShortcutContents({ currentHref, kind, close }: { currentHref?: () => st
     {query.isError ? <Note tone="error" action={<Button variant="secondary" onClick={() => void query.refetch()}>{t('settings:shared.retryNow')}</Button>}>{errorMessage(query.error)}</Note> : null}
     {write.isError ? <Note tone="error">{errorMessage(write.error)}</Note> : null}
     {data ? scope !== 'filters' ? <>
-      <Input aria-label={t('settings:favoritesPanel.search')} placeholder={t('settings:favoritesPanel.search')} leadingIcon={spriteGlyph('search')} value={search} onChange={setSearch} />
+      <SearchField clearLabel={t('catalog:shared.clearSearch')} aria-label={t('settings:favoritesPanel.search')} placeholder={t('settings:favoritesPanel.search')} value={search} onChange={setSearch} />
       {!rows.length ? <EmptyState size="compact" icon={Star} title={search ? t('settings:favoritesPanel.noMatches') : (data.favorites.length ? t('settings:favoritesPanel.emptyType') : t('settings:favoritesPanel.empty'))}
         actions={search ? <Button size="small" onClick={() => setSearch('')}>{t('settings:favoritesPanel.clearSearch')}</Button>
           : data.favorites.length ? <Button size="small" onClick={() => setScope('all')}>{t('settings:favoritesPanel.viewAll')}</Button>
@@ -210,8 +211,8 @@ function ShortcutContents({ currentHref, kind, close }: { currentHref?: () => st
         save={async ids => { await write.mutateAsync({ action: 'reorder_filters', ids }); setMessage(t('settings:favoritesPanel.filterOrderSaved')) }} /> : null}
       {!data.filters.length ? <EmptyState size="compact" icon={spriteGlyph('list-filter')} title={t('settings:favoritesPanel.noSavedFilters')}
         actions={<ButtonLink size="small" href="/" onClick={close}>{t('settings:favoritesPanel.browseCollection')}</ButtonLink>}>{t('settings:favoritesPanel.noSavedFiltersHelp')}</EmptyState> : null}
-      {data.filters.length ? <DataTable<SavedFilter> preferenceId="saved-filters" label={t('settings:favoritesPanel.savedFilters')} title={false} panel={false}
-        items={data.filters} rowId={row => row.id} toolbarActions={data.filters.length > 1
+      {data.filters.length ? <DataTable<SavedFilter> preferenceId="saved-filters" label={t('settings:favoritesPanel.savedFilters')} panel={false}
+        items={data.filters} searchText={row => row.name} rowId={row => row.id} toolbarActions={data.filters.length > 1
           ? <Button variant="secondary" size="small" onClick={() => setSorting(true)}>{t('settings:favoritesPanel.reorderFilters')}</Button> : null}
         columns={[
           { id: 'name', label: t('settings:favoritesPanel.filterName'), value: row => row.name, width: 128, min: 96,

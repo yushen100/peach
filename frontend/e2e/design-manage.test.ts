@@ -127,6 +127,28 @@ describe('设计决定：数据管理、索引页与资料页头', () => {
     ['/data-cleanup/batch-delete', 'batch-delete'],
   ] as const;
   for (const viewport of [DESKTOP, MOBILE]) {
+    it(`资源同步来源卡的连接状态在右上角（${viewport.name}）`, { timeout: 60_000 }, async () => {
+      const opened = await visit(browser, '/data-cleanup/resource-sync', viewport, async page => {
+        await page.route('**/api/resource-sync/apply', route => route.fulfill({ json: { status: 'idle' } }));
+        await page.route('**/api/resource-sync/scan', route => route.fulfill({ json: {
+          status: 'complete', sources: [{ location: 'local', online: true, missing: 3, unreadable: 0 }],
+        } }));
+      });
+      try {
+        const status = opened.page.locator('#resource-sync [data-snapshot-stat] [data-mount="online"]');
+        await status.waitFor();
+        const position = await status.evaluate(element => {
+          const card = element.closest('[data-snapshot-stat]')!;
+          const { top, right, width } = card.getBoundingClientRect();
+          const badge = element.getBoundingClientRect();
+          return { top: badge.top - top, right: right - badge.right, inRightHalf: badge.left >= right - width / 2 };
+        });
+        assert.ok(position.top >= 0 && position.top < 32);
+        assert.ok(position.right >= 0 && position.right < 24);
+        assert.ok(position.inRightHalf);
+      } finally { await opened.close(); }
+    });
+
     it(`资源同步的错误整行对齐，说明和检查按钮不移位（${viewport.name}）`, { timeout: 60_000 }, async () => {
       let unavailable = false;
       const opened = await visit(browser, '/data-cleanup/resource-sync', viewport, async page => {
@@ -223,32 +245,24 @@ describe('设计决定：数据管理、索引页与资料页头', () => {
     });
   }
 
-  it('工具页标题和链接读数采用 Medium，说明采用 Caption 1 Regular', { timeout: 60_000 }, async () => {
+  it('链接管理把检查入口放在页首，资源同步保留卡片标题', { timeout: 60_000 }, async () => {
     const opened = await visit(browser, '/data-cleanup/links', DESKTOP);
     try {
       const page = opened.page;
-      for (const [path, id, name] of [
-        ['/data-cleanup/links', 'link-manager', '链接管理'],
-        ['/data-cleanup/resource-sync', 'resource-sync', '资源同步'],
-      ]) {
-        await page.goto(new URL(path!, page.url()).href);
-        await page.locator(`#${id}-title`).waitFor({ timeout: 15_000 });
-        await settle(page);
-        const heading = await page.locator(`#${id}-title`).evaluate(node => {
-          const css = getComputedStyle(node);
-          return [css.fontSize, css.fontWeight, css.lineHeight, css.marginBottom];
-        });
-        assert.deepEqual(heading, ['20px', '500', '26px', '8px'], `${name}标题样式`);
-        assert.equal(await page.locator(`#${id} > h2, #${id} > h3`).count(), 0, '出现了框外标题');
-        if (id === 'link-manager') {
-          const styles = await page.locator('#link-manager .link-stat-grid').evaluate(node => {
-            const label = getComputedStyle(node.querySelector('span')!);
-            const figure = getComputedStyle(node.querySelector('b')!);
-            return [label.fontSize, label.fontWeight, label.lineHeight, figure.fontSize, figure.fontWeight, figure.lineHeight];
-          });
-          assert.deepEqual(styles, ['12px', '400', '16px', '20px', '500', '26px']);
-        }
-      }
+      const header = page.locator('#link-manager header').first();
+      await header.getByRole('heading', { name: '链接管理', exact: true }).waitFor();
+      assert.equal(await header.locator('[data-link-check]').count(), 1);
+      await page.locator('#link-manager [data-snapshot-stat]').getByText('链接总数').waitFor();
+      await page.goto(new URL('/data-cleanup/resource-sync', page.url()).href);
+      const heading = page.locator('#resource-sync-title');
+      await heading.waitFor();
+      await settle(page);
+      const style = await heading.evaluate(node => {
+        const css = getComputedStyle(node);
+        return [css.fontSize, css.fontWeight, css.lineHeight, css.marginBottom];
+      });
+      assert.deepEqual(style, ['20px', '500', '26px', '8px']);
+      assert.equal(await page.locator('#resource-sync > h2, #resource-sync > h3').count(), 0);
       assert.deepEqual(opened.problems, []);
     } finally { await opened.close() }
   });
@@ -602,15 +616,17 @@ describe('设计决定：数据管理、索引页与资料页头', () => {
         });
         await page.getByRole('button', { name: '添加标签规则', exact: true }).click();
         const input = page.getByRole('combobox', { name: '标签名称' });
+        const toggle = page.locator('[data-tag-name-combobox] button[aria-haspopup="listbox"]');
+        assert.equal(await toggle.isVisible(), false);
         const idle = await input.boundingBox();
         assert.ok(idle);
         await input.fill('tag');
-        await page.locator('dialog[open] .ui-geist-spinner').waitFor();
+        await page.locator('dialog[open] [data-action-spinner]').waitFor();
         const busy = await input.boundingBox();
         assert.ok(busy);
         assert.ok(Math.abs(idle.x - busy.x) < 1, '加载图标改变了输入文字的起点');
-        const slot = await page.locator('dialog[open] .ui-geist-spinner').evaluate(node => {
-          const icon = node.getBoundingClientRect(), slot = node.parentElement!.getBoundingClientRect();
+        const slot = await page.locator('dialog[open] [data-action-spinner]').evaluate(node => {
+          const icon = node.firstElementChild!.getBoundingClientRect(), slot = node.getBoundingClientRect();
           return { width: slot.width, height: slot.height,
             centerX: icon.x + icon.width / 2 - slot.x - slot.width / 2,
             centerY: icon.y + icon.height / 2 - slot.y - slot.height / 2 };
@@ -619,17 +635,17 @@ describe('设计决定：数据管理、索引页与资料页头', () => {
         assert.ok(Math.abs(slot.centerX) < 1 && Math.abs(slot.centerY) < 1, '加载图标没有在占位框内居中');
         release();
         await page.getByRole('option').first().waitFor();
-        await page.locator('[data-trigger="ComboBox"] > .ovtrack.ov-y:not([hidden])').waitFor();
+        await page.locator('[data-trigger="ComboBox"] .ovtrack.ov-y:not([hidden])').waitFor();
         const geometry = await page.locator('[data-trigger="ComboBox"]').evaluate(menu => {
           const panel = menu.getBoundingClientRect();
-          const track = menu.querySelector<HTMLElement>(':scope > .ovtrack.ov-y:not([hidden])')!.getBoundingClientRect();
-          return { edgeGap: panel.right - track.right, countGaps: [...menu.querySelectorAll('[role="option"] > span:last-child')]
+          const track = menu.querySelector<HTMLElement>('.ovtrack.ov-y:not([hidden])')!.getBoundingClientRect();
+          return { edgeGap: panel.right - track.right, countGaps: [...menu.querySelectorAll('[data-tag-option-count]')]
             .map(count => track.left - count.getBoundingClientRect().right) };
         });
         assert.ok(geometry.edgeGap >= 0 && geometry.edgeGap <= 2, '滚动条没有贴在候选面板右边缘');
         assert.ok(geometry.countGaps.every(gap => gap >= 4), '滚动条命中区与标签计数重叠');
         await input.press('Escape');
-        await page.getByRole('listbox', { name: '搜索结果' }).waitFor({ state: 'hidden' });
+        await page.locator('[data-trigger="ComboBox"] [role=listbox]').waitFor({ state: 'hidden' });
         assert.equal(await page.locator('dialog[open]').count(), 1, '收起候选时关闭了标签表单');
         assert.equal(await input.inputValue(), 'tag');
         await input.press('Escape');
@@ -829,7 +845,7 @@ describe('设计决定：数据管理、索引页与资料页头', () => {
         try {
           const { page } = opened;
           if (example.path === '/settings/diagnostics') {
-            await page.locator('summary').filter({ hasText: '空清单样例 · 0 项' }).click();
+            await page.getByRole('button', { name: '空清单样例 · 0 项', exact: true }).click();
           }
           const empty = page.locator('[data-empty-state]').filter({
             has: page.getByRole('heading', { name: example.title, exact: true }),

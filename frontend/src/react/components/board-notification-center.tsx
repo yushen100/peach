@@ -20,7 +20,7 @@ import {
 import { cx, sortCx } from "@/utils/cx";
 
 export type NotificationCenterTab = "all" | "attention" | "updates" | "watch";
-export type NotificationCenterStatus = "neutral" | "information" | "success" | "error";
+export type NotificationCenterStatus = "neutral" | "information" | "success" | "warning" | "error";
 export type NotificationLink = { href: string; onClick: MouseEventHandler<HTMLAnchorElement> };
 
 type IconComponent = ComponentType<{
@@ -80,6 +80,7 @@ const STATUS_ICON: Record<NotificationCenterStatus, IconComponent> = {
   neutral: RiNotification3Fill,
   information: RiInformationFill,
   success: RiCheckboxCircleFill,
+  warning: RiErrorWarningFill,
   error: RiErrorWarningFill,
 };
 
@@ -89,6 +90,7 @@ const styles = sortCx({
     information:
       "bg-notification-information-background text-notification-information-foreground",
     success: "bg-notification-success-background text-notification-success-foreground",
+    warning: "bg-status-yellow-background text-status-yellow-text",
     error: "bg-notification-error-background text-notification-error-foreground",
   },
 });

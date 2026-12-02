@@ -6,7 +6,8 @@
  * `web/css/01-base.css` 的 `[data-person-ring]`，量图的是 `installCardArt` 挂在文档上的 `load` 监听。
  * 格底、头像框、首字与读数的配色在同目录的 `index-people.css`。 */
 import { useLayoutEffect, useRef, type KeyboardEventHandler, type MouseEventHandler, type ReactNode } from 'react';
-import { RiArchiveLine, RiCheckboxLine, RiDeleteBinLine, RiEyeLine, RiEyeOffLine, RiFolderOpenLine, RiRssLine } from '@remixicon/react';
+import { RiEyeLine, RiEyeOffLine, RiRssLine } from '@remixicon/react';
+import { DeleteIcon, OpenDetailsIcon, SelectItemsIcon } from '../components/action-icons';
 import { entityDisplayName } from '../../core/entity-names';
 import { useEntityNames } from '../use-entity-names';
 
@@ -115,13 +116,13 @@ export function PeopleGrid(
     const id = item.entity_id ?? item.id;
     const open = () => props.openEntity(entityKind, item.k);
     const context = () => {
-      const operations: WorkContextOperation[] = [{ id: 'open', label: t('catalog:mediaActions.open'), icon: RiFolderOpenLine, run: open }];
+      const operations: WorkContextOperation[] = [{ id: 'open', label: t('catalog:mediaActions.open'), icon: OpenDetailsIcon, run: open }];
       if (id && picks) operations.push({ id: 'select',
         label: t(picks.picked.has(id) ? 'catalog:mediaActions.deselect' : 'catalog:mediaActions.select'),
-        icon: RiCheckboxLine, run: () => picks.toggle(id) });
+        icon: SelectItemsIcon, run: () => picks.toggle(id) });
       if (id) {
         const icons: Record<string, WorkContextOperation['icon']> = {
-          follow: RiRssLine, unfollow: RiRssLine, hide: RiEyeOffLine, unhide: RiEyeLine, trash: RiArchiveLine, delete: RiDeleteBinLine,
+          follow: RiRssLine, unfollow: RiRssLine, hide: RiEyeOffLine, unhide: RiEyeLine, trash: DeleteIcon, delete: DeleteIcon,
         };
         for (const action of rosterActions(kind, hiddenView)) {
           if ((action.key === 'follow' && item.following) || (action.key === 'unfollow' && !item.following)) continue;

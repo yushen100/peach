@@ -16,6 +16,7 @@ describe('链接检查身份与断链动效', () => {
         const row = { id: 1, entity: '示例作者', entity_id: 31, entity_kind: 'performer',
           face: { id: 31, name: '示例作者', has_image: true }, link_kind: 'official', label: '示例事务所',
           url: `https://example.com/profile/${'long-address-'.repeat(30)}`, note: 'HTTP 404' };
+        await page.route('**/api/links', route => route.fulfill({ json: { total: 2, entities: 1, by_kind: { official: 2 }, top_hosts: [], top_host_link_ids: {} } }));
         await page.route('**/api/links/check', route => {
           if (!route.request().postDataJSON()?.status_only) phase = 'running';
           return route.fulfill({ json: {
@@ -31,6 +32,9 @@ describe('链接检查身份与断链动效', () => {
         const { page } = opened;
         await page.locator('[data-link-check-rays]').waitFor();
         for (const title of ['地址已失效', '本次未访问成功']) {
+          const tab = page.getByRole('tab', { name: title, exact: true });
+          await tab.click();
+          assert.equal(await tab.getAttribute('aria-selected'), 'true');
           const table = page.getByRole('grid', { name: title, exact: true });
           await table.waitFor();
           assert.equal(await table.locator('[data-link-identity]').getAttribute('href'), '/performers/31');
@@ -52,20 +56,27 @@ describe('链接检查身份与断链动效', () => {
           await verifyColumnContentWidth(table, 'url', '[data-link-address]');
           await verifyColumnContentWidth(table, 'note', '[data-link-result]');
         }
-        const sections = await page.evaluate(() => {
-          const gone = document.querySelector('[data-link-results="gone"]')!;
-          const unclear = document.querySelector('[data-link-results="unclear"]')!;
-          const action = [...gone.querySelectorAll('button')].find(node => node.textContent?.includes('条失效链接'))!;
-          const text = document.querySelector('[data-link-result="unclear"] p')!;
-          return { deletionBottom: action.getBoundingClientRect().bottom, unclearTop: unclear.getBoundingClientRect().top,
-            textBackground: getComputedStyle(text).backgroundColor,
-            footerBackground: getComputedStyle(action.parentElement!).backgroundColor,
-            panelBackground: getComputedStyle(gone).backgroundColor };
+        const retryPanel = page.getByRole('tabpanel', { name: '本次未访问成功' });
+        assert.equal(await retryPanel.getByRole('button', { name: /删除/ }).count(), 0);
+        assert.equal(await retryPanel.getByRole('button', { name: /立即重试全部/ }).count(), 1);
+        await page.getByRole('tab', { name: '地址已失效' }).click();
+        const gonePanel = page.getByRole('tabpanel', { name: '地址已失效' });
+        assert.equal(await gonePanel.locator('[data-link-code]').innerText(), 'HTTP 404');
+        assert.equal(await gonePanel.getByRole('button', { name: /删除 1 条失效链接/ }).count(), 1);
+        assert.equal(await gonePanel.getByRole('button', { name: /重试/ }).count(), 0);
+        const spacing = await gonePanel.locator('[data-table-surface]').evaluate(node => {
+          const footer = node.querySelector('footer')!;
+          const pagination = node.querySelector('[data-table-pagination]')!;
+          return {
+            noteLeft: footer.querySelector('p')!.getBoundingClientRect().left,
+            countLeft: pagination.querySelector('span')!.getBoundingClientRect().left,
+            buttonRight: footer.querySelector('button')!.getBoundingClientRect().right,
+            contentRight: pagination.getBoundingClientRect().right - parseFloat(getComputedStyle(pagination).paddingRight),
+          };
         });
-        assert.ok(sections.deletionBottom < sections.unclearTop);
-        assert.equal(sections.textBackground, 'rgba(0, 0, 0, 0)');
-        assert.equal(sections.footerBackground, sections.panelBackground);
-        assert.equal(await page.locator('[data-link-results="gone"] [data-link-code]').innerText(), 'HTTP 404');
+        assert.ok(Math.abs(spacing.noteLeft - spacing.countLeft) <= 1, JSON.stringify(spacing));
+        assert.ok(Math.abs(spacing.buttonRight - spacing.contentRight) <= 1, JSON.stringify(spacing));
+        await page.getByRole('tab', { name: '本次未访问成功' }).click();
         assert.equal(await page.locator('[data-link-results="unclear"] [data-link-code]').count(), 0);
         await page.locator('[data-link-results="unclear"]').getByRole('button', { name: '查看详情', exact: true }).click();
         await page.getByText('暂时无法确认链接是否失效', { exact: false }).waitFor();
@@ -119,28 +130,31 @@ describe('链接检查身份与断链动效', () => {
             document.documentElement.dataset.theme = dark ? 'dark' : 'light';
             document.documentElement.classList.toggle('dark', dark);
           }, dark);
-          const contrasts = await page.locator('[data-link-avatar],[data-link-code]').evaluateAll(nodes => {
-            const canvas = document.createElement('canvas'); canvas.width = canvas.height = 1;
-            const ctx = canvas.getContext('2d')!;
-            const rgba = (color: string) => {
-              ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = color; ctx.fillRect(0, 0, 1, 1);
-              return [...ctx.getImageData(0, 0, 1, 1).data];
-            };
-            const luminance = (color: number[]) => color.slice(0, 3).map(value => {
-              const v = value / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
-            }).reduce((sum, value, i) => sum + value * [0.2126, 0.7152, 0.0722][i], 0);
-            return nodes.map(node => {
-              const layers: number[][] = [];
-              for (let parent: Element | null = node; parent; parent = parent.parentElement) layers.unshift(rgba(getComputedStyle(parent).backgroundColor));
-              let background = [255, 255, 255];
-              for (const layer of layers) background = background.map((v, i) => layer[i] * layer[3] / 255 + v * (1 - layer[3] / 255));
-              const foreground = rgba(getComputedStyle(node).color);
-              const front = luminance(foreground), back = luminance(background);
-              return (Math.max(front, back) + .05) / (Math.min(front, back) + .05);
+          for (const group of ['地址已失效', '本次未访问成功']) {
+            await page.getByRole('tab', { name: group }).click();
+            const contrasts = await page.locator('[data-link-avatar],[data-link-code]').evaluateAll(nodes => {
+              const canvas = document.createElement('canvas'); canvas.width = canvas.height = 1;
+              const ctx = canvas.getContext('2d')!;
+              const rgba = (color: string) => {
+                ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = color; ctx.fillRect(0, 0, 1, 1);
+                return [...ctx.getImageData(0, 0, 1, 1).data];
+              };
+              const luminance = (color: number[]) => color.slice(0, 3).map(value => {
+                const v = value / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+              }).reduce((sum, value, i) => sum + value * [0.2126, 0.7152, 0.0722][i], 0);
+              return nodes.map(node => {
+                const layers: number[][] = [];
+                for (let parent: Element | null = node; parent; parent = parent.parentElement) layers.unshift(rgba(getComputedStyle(parent).backgroundColor));
+                let background = [255, 255, 255];
+                for (const layer of layers) background = background.map((v, i) => layer[i] * layer[3] / 255 + v * (1 - layer[3] / 255));
+                const foreground = rgba(getComputedStyle(node).color);
+                const front = luminance(foreground), back = luminance(background);
+                return (Math.max(front, back) + .05) / (Math.min(front, back) + .05);
+              });
             });
-          });
-          assert.ok(contrasts.length >= 4);
-          assert.ok(contrasts.every(ratio => ratio >= 4.5), JSON.stringify({ dark, contrasts }));
+            assert.ok(contrasts.length >= 2);
+            assert.ok(contrasts.every(ratio => ratio >= 4.5), JSON.stringify({ dark, contrasts }));
+          }
         }
         assert.deepEqual(opened.problems, []);
       } finally { await opened.close() }

@@ -60,12 +60,12 @@ export function DataTableFooter({ label, total, pagination, onChange, scrollTarg
       {`${start.toLocaleString()}–${end.toLocaleString()} / ${total.toLocaleString()} ${unit}`}
     </span>
     <div data-toolbar-actions="">
-    <Select aria-label={t('shell:tablePagination.pageSize')} size="sm" selectedKey={String(pagination.pageSize)}
-      onSelectionChange={(key) => { if (key !== null) change({ pageIndex: 0, pageSize: Number(key) }); }}>
-      {pageSizes.map((size) => <SelectItem key={size} id={String(size)}>{t('shell:tablePagination.perPage', { count: size, unit: pageUnit })}</SelectItem>)}
-    </Select>
+      <Select aria-label={t('shell:tablePagination.pageSize')} size="sm" selectedKey={String(pagination.pageSize)}
+        onSelectionChange={(key) => { if (key !== null) change({ pageIndex: 0, pageSize: Number(key) }); }}>
+        {pageSizes.map((size) => <SelectItem key={size} id={String(size)}>{t('shell:tablePagination.perPage', { count: size, unit: pageUnit })}</SelectItem>)}
+      </Select>
+    </div>
     <Pagination label={t('shell:tablePagination.label', { table: label })} page={pageIndex + 1} pages={pages}
       onPage={(page) => change({ ...pagination, pageIndex: page - 1 })} />
-    </div>
   </div>;
 }

@@ -20,20 +20,20 @@ export function catalogListSkeletonCellHtml(column: string, separateCode = false
  * 列表岛接管后在真实表格里画同样的骨架行，数据到之前不换结构。 */
 function catalogListSkeletonHtml(label: string): string {
   return `<div class="peach-react catalog-skeleton" data-skeleton="catalog/list" role="status" aria-busy="true" aria-label="${esc(label)}">`
-    + listTableSkeletonHtml(catalogTableSnapshot(), completionRowRemembered() ? COMPLETION_ROW_SKELETON_HTML : '') + '</div>';
+    + listTableSkeletonHtml(catalogTableSnapshot(), completionRowRemembered() ? COMPLETION_ROW_SKELETON_HTML : '', { search: true }) + '</div>';
 }
 
 /** 按列偏好排好的表格骨架。 */
-export function listTableSkeletonHtml(columns: TableSnapshot, between = '', { separateCode = false } = {}): string {
+export function listTableSkeletonHtml(columns: TableSnapshot, notice = '', { separateCode = false, search = false } = {}): string {
   const space = !columns.some(column => column.width === null);
   const minimum = columns.reduce((sum, column) => sum + (column.width ?? column.min), 0);
   const cols = columns.map(column => column.width === null ? '<col>' : `<col style="width:${column.width}px">`).join('')
     + (space ? '<col>' : '');
   const head = columns.map(column => `<th>${esc(column.label)}</th>`).join('') + (space ? '<th></th>' : '');
   const row = `<tr data-list-skeleton-row>${columns.map(column => `<td>${catalogListSkeletonCellHtml(column.id, separateCode)}</td>`).join('')}${space ? '<td></td>' : ''}</tr>`;
-  return '<div data-list-skeleton aria-hidden="true">'
-    + '<div data-list-skeleton-tools><i class="skeleton-sheen"></i></div>' + between
-    + `<div data-board-data-table><div class="w-full overflow-x-auto"><table class="bui-table bui-table-sm" style="table-layout:fixed;min-width:${minimum}px">`
+  return notice + '<div data-list-skeleton data-table-surface aria-hidden="true">'
+    + `<div data-catalog-table-tools><i class="skeleton-sheen h-5 w-20 rounded"></i>${search ? '<div data-toolbar-search><i class="skeleton-sheen block h-9 rounded-full"></i></div>' : ''}<div data-list-skeleton-tools><i class="skeleton-sheen"></i></div></div>`
+    + `<div data-board-data-table><div class="w-full overflow-x-auto"><table class="bui-table" style="table-layout:fixed;min-width:${minimum}px">`
     + `<colgroup>${cols}</colgroup><thead><tr>${head}</tr></thead><tbody>${row.repeat(6)}</tbody></table></div></div></div>`;
 }
 

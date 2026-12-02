@@ -1,1 +1,14 @@
-{}
+{
+  "snapshotStat": {
+    "about": "{{label}}說明"
+  },
+  "fileTransfer": {
+    "dropHere": "將檔案拖到這裡",
+    "oneFile": "請每次選擇一個檔案",
+    "unsupported": "不支援這種檔案格式",
+    "dropText": "將 .txt 檔案拖到這裡",
+    "textOnly": "請選擇 .txt 檔案",
+    "uploading": "正在上傳",
+    "processing": "正在處理檔案"
+  }
+}

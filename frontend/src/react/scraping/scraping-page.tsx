@@ -1,3 +1,5 @@
+import type { UploadReading } from '../../api';
+import { FileDropField } from '../components/file-drop-field';
 /* 来源和凭证页：每个采集来源怎么连、拿什么身份连，外加一趟按番号补高清封面。
  *
  * 这是第一个带写操作的 React 档，两件事在这里定型：
@@ -7,7 +9,7 @@
  * - **后台任务走 `useBackgroundJob`**：跑起来两秒一次，停了就不问，首屏读到的旧终态不冒充
  *   新结果。轮询跟着组件走，遗留壳换页时卸根，它自己就停了。 */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ChangeEvent, FormEvent, ReactNode } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import { RiArrowRightLine } from '@remixicon/react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Radio } from 'react-aria-components';
@@ -38,7 +40,7 @@ import {
 import { SEGMENT, SEGMENTED_TRACK, SegmentedRadioGroup as RadioGroup } from '../components/segmented';
 import { queryClient } from '../query';
 import {
-  Disclosure, ErrorText, ExternalLink, Fact, FactList, FieldLabel, Footer, Help, Rows, Section, Stack,
+  Disclosure, ErrorText, ExternalLink, Fact, FactList, Footer, Help, Rows, Section, Stack,
 } from '../settings/section';
 import { busyProps } from '../settings/use-action';
 import { CustomSources } from './custom-sources';
@@ -88,8 +90,10 @@ function SourceCard({ source, browserAvailable, toast, open, onOpenChange }: {
   const [cookieText, setCookieText] = useState('');
   const [method, setMethod] = useState<string>(COOKIE_METHODS[0][0]);
   const [fileName, setFileName] = useState('');
+  const [transfer, setTransfer] = useState<UploadReading | null>(null);
   const [fileProblem, setFileProblem] = useState('');
-  const file = useRef<HTMLInputElement>(null);
+  const readGeneration = useRef(0);
+  const [reading, setReading] = useState(false);
 
   /* 秘密只在提交那一刻存在于页面上：保存回来之后输入框清空，页面上不再留着刚交上去的
      那一份。文件选择器自己也要清，否则同名文件再选一次不会触发 change。 */
@@ -99,14 +103,16 @@ function SourceCard({ source, browserAvailable, toast, open, onOpenChange }: {
     setCookieText('');
     setFileName('');
     setFileProblem('');
-    if (file.current) file.current.value = '';
+    ++readGeneration.current;
+    setReading(false);
   }
 
   const save = useMutation({
     mutationFn: (revoke: boolean) => apiSend<{ saved: Source }>(SCRAPING_SETTINGS_URL, {
       source: source.source, network, cookie, cookies_text: cookieText, revoke,
       ...(apiKey ? { api_key: apiKey } : {}),
-    }),
+    }, 'POST', undefined, fileName && !revoke ? setTransfer : undefined),
+    onSettled: () => setTransfer(null),
     onSuccess: (result, revoke) => {
       // 服务端回的就是这一条的新样子，换进列表即可，不为一次保存把整页重取一遍。
       queryClient.setQueryData<ScrapingData>(SCRAPING_KEY, (current) => current && {
@@ -128,7 +134,7 @@ function SourceCard({ source, browserAvailable, toast, open, onOpenChange }: {
   const login = useSourceBrowserLogin(javdb ? JAVDB_BROWSER_LOGIN_URL : sourceBrowserLoginUrl(source.source),
     supportsBrowserLogin && open, REFRESH_SOURCES);
   // 只检查已经保存的配置，保存、撤销和检查互斥。
-  const busy = save.isPending || check.isPending || verifySession.isPending || login.busy;
+  const busy = reading || save.isPending || check.isPending || verifySession.isPending || login.busy;
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -149,31 +155,31 @@ function SourceCard({ source, browserAvailable, toast, open, onOpenChange }: {
     check.mutate();
   };
 
-  async function pickFile(event: ChangeEvent<HTMLInputElement>) {
-    const input = event.currentTarget;
-    const selected = input.files?.[0];
+  async function pickFile(selected: File) {
+    const generation = ++readGeneration.current;
     setCookieText('');
+    setFileName('');
     setFileProblem('');
-    if (!selected) {
-      setFileName('');
+    if (!selected.name.toLowerCase().endsWith('.txt')) {
+      setFileProblem(t('shell:fileTransfer.textOnly'));
       return;
     }
     if (selected.size > COOKIE_TEXT_LIMIT) {
-      // 超限的多半根本不是 Cookie 文件。在浏览器里就拦住，不拿它去占一次请求。
-      input.value = '';
-      setFileName('');
       setFileProblem(t('manage:sourceSettings.cookieTooLarge'));
       return;
     }
+    setReading(true);
     try {
       const text = await selected.text();
+      if (generation !== readGeneration.current) return;
       setCookieText(text);
       setFileName(selected.name);
     } catch {
-      setFileProblem(t('manage:sourceSettings.cookieFileUnread'));
+      if (generation === readGeneration.current) setFileProblem(t('manage:sourceSettings.cookieFileUnread'));
+    } finally {
+      if (generation === readGeneration.current) setReading(false);
     }
   }
-
   const problem = fileProblem
     || (save.error ? errorMessage(save.error) : '')
     || (check.error ? errorMessage(check.error) : '')
@@ -260,18 +266,9 @@ function SourceCard({ source, browserAvailable, toast, open, onOpenChange }: {
           </RadioGroup>
           {method === 'paste'
             ? <Input type="password" label="Cookie" autoComplete="off" value={cookie} onChange={setCookie} />
-            : <div className="flex flex-col gap-2">
-                <FieldLabel>{t('manage:sourceSettings.cookieFileLabel')}</FieldLabel>
-                <div className="flex flex-wrap items-center gap-3">
-                  <Button variant="secondary" onClick={() => file.current?.click()}>{t('manage:sourceSettings.chooseFile')}</Button>
-                  <span className="min-w-0 text-body-2-regular break-all text-text-secondary">
-                    {fileName || t('manage:sourceSettings.noFileChosen')}
-                  </span>
-                </div>
-                {/* 原生文件选择器长相不可控，按钮归 BoardUI，输入框只留着接文件。 */}
-                <input ref={file} type="file" accept=".txt" tabIndex={-1} aria-hidden
-                  className="hidden" onChange={(event) => { void pickFile(event) }} />
-              </div>}
+            : <FileDropField label={t('manage:sourceSettings.cookieFileLabel')} choose={t('manage:sourceSettings.chooseFile')}
+                accept=".txt" name={fileName} hint={t('shell:fileTransfer.dropText')} disabled={busy}
+                uploading={!!fileName && save.isPending && !save.variables} reading={transfer} onFile={pickFile} />}
         </> : null}
         {problem ? <ErrorText>{problem}</ErrorText> : null}
         {results.map((result) => {

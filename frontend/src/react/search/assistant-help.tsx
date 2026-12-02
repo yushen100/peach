@@ -21,6 +21,7 @@ export type HelpTopic = typeof helpQuestions[number];
 type HelpSource = { url: string; excerpt: string; kind?: 'manual' | 'code' | 'issue' | 'discussion' };
 export type HelpResult = {
   answer: string;
+  answer_origin?: 'guide' | 'model';
   sources: HelpSource[];
   citations?: { paragraph: string; source: number }[];
   summary_failed?: boolean;
@@ -127,6 +128,8 @@ function HelpAnswer({ result }: { result: HelpResult }) {
     {isExcerpt && result.observation ? <p className="whitespace-pre-wrap">
       <strong data-copy-key="catalog.libraryAssistant.help.attachmentObservation">{copy('attachmentObservation')}</strong> {result.observation}
     </p> : null}
+    {result.answer && result.answer_origin ? <span className="text-caption-1-medium text-text-secondary"
+      data-copy-key={'catalog.libraryAssistant.help.' + result.answer_origin}>{copy(result.answer_origin)}</span> : null}
     {body}
     {sources.length ? <div data-ai-help-sources="">
       <Disclosure isOpen={sourcesOpen} onOpenChange={open => { setSourcesOpen(open); if (!open) setSelected(undefined); }} summary={<>

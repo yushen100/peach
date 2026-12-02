@@ -6,11 +6,13 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  RiArrowLeftRightLine, RiAspectRatioLine, RiCheckboxMultipleLine, RiDatabase2Line, RiDownloadCloud2Line, RiDraggable,
+  RiArrowLeftRightLine, RiAspectRatioLine, RiDatabase2Line, RiDownloadCloud2Line, RiDraggable,
   RiEditLine, RiFeedbackLine, RiFilter3Line, RiFolderLine, RiHardDrive3Line, RiNotification3Line, RiRefreshLine, RiRobot2Line, RiServerLine,
   RiShieldCheckLine, RiSparklingLine, RiSpeedUpLine,
-  RiStackLine, RiTranslate2, RiUserLine, type RemixiconComponentType,
+  RiStackLine, RiTranslate2, RiUserLine,
 } from '@remixicon/react';
+import { SelectItemsIcon } from './components/action-icons';
+import type { Glyph } from './components/sprite-glyph';
 import { Button } from '@/components/base/buttons/button';
 import { apiGet, apiSend } from '../api';
 import { serverLabel } from '../core/server-text';
@@ -53,8 +55,8 @@ function localizeNotice(data: ReleaseNoticeSnapshot): ReleaseNoticeSnapshot {
     } } : {}),
   };
 }
-const ICONS: Record<string, RemixiconComponentType> = {
-  storage: RiHardDrive3Line, reorder: RiDraggable, library: RiFolderLine, select: RiCheckboxMultipleLine,
+const ICONS: Record<string, Glyph> = {
+  storage: RiHardDrive3Line, reorder: RiDraggable, library: RiFolderLine, select: SelectItemsIcon,
   resize: RiAspectRatioLine, server: RiServerLine, person: RiUserLine, shield: RiShieldCheckLine,
   stack: RiStackLine, switch: RiArrowLeftRightLine, speed: RiSpeedUpLine, refresh: RiRefreshLine,
   database: RiDatabase2Line, sparkle: RiSparklingLine, translate: RiTranslate2, download: RiDownloadCloud2Line,

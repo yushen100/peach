@@ -4,7 +4,7 @@
  * 分组方式和筛选项按**整条队列**算，卡片只画当前这一页：筛选里的计数说的是队列，不是
  * 这一屏。筛选条高度保持不变，勾选项目时不会把下滑后吸顶的内容往下推。 */
 import { useLayoutEffect, useRef, useState } from 'react';
-import { RiCheckDoubleLine } from '@remixicon/react';
+import { SelectItemsIcon } from '../components/action-icons';
 
 import { Button } from '@/components/base/buttons/button';
 import { Select, SelectItem } from '../components/select';
@@ -136,7 +136,7 @@ export function BulkToolbar(props: BulkToolbarProps) {
             ))}
           </Select>
         ) : null}
-        {locked ? null : <Button variant="secondary" size="small" leadingIcon={RiCheckDoubleLine}
+        {locked ? null : <Button variant="secondary" size="small" leadingIcon={SelectItemsIcon}
           aria-pressed={allShown} disabled={busy} onClick={toggleAll}>
           {allShown ? t('manage:reviewToolbar.clearSelection') : filter ? t('manage:reviewToolbar.selectGroup') : t('manage:reviewToolbar.selectPage')}
         </Button>}

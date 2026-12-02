@@ -44,12 +44,12 @@ export function QueueFilterChips({ table, filters, onChange, valueLabel }: {
 }
 
 export function QueueTable<T extends { id: number; library_id?: unknown }>({
-  table, label, items, cells, selected, selecting, sort, rowLabel, onPick, onPickAll, onRectangle, filters, filterColumns = {}, busy = false, contextOperations, empty,
+  table, label, search, items, cells, selected, selecting, sort, rowLabel, onPick, onPickAll, onRectangle, filters, filterColumns = {}, busy = false, contextOperations, empty,
 }: {
   table: QueueTablePage;
   /** 每一列的单元格，键是 `QUEUE_COLUMNS` 里那一列的 id。 */
   cells: Record<string, (item: T) => ReactNode>;
-  label: string; items: readonly T[]; selected: ReadonlySet<number>; selecting: boolean;
+  search: ReactNode; label: string; items: readonly T[]; selected: ReadonlySet<number>; selecting: boolean;
   sort: { options: { id: string; label: string }[]; sorting: SortingState; onChange(next: SortingState): void };
   rowLabel(item: T): string; onPick(item: T, on: boolean): void; onPickAll(on: boolean): void;
   onRectangle?(ids: number[], add: boolean): void;
@@ -84,10 +84,10 @@ export function QueueTable<T extends { id: number; library_id?: unknown }>({
   const byId = (key: string) => items.find((item) => String(item.id) === key);
   const context = useRowWorkContext(byId, busy ? undefined : contextOperations);
   return (
-    <div data-catalog-view-mode="list" data-catalog-table="" data-queue-table="" aria-busy={busy || undefined} className="flex min-w-0 flex-col gap-4"
+    <div data-catalog-view-mode="list" data-table-surface="" data-catalog-table="" data-queue-table="" aria-busy={busy || undefined} className="flex min-w-0 flex-col gap-4"
       onKeyDown={context.onKeyDown}>
       {context.menu}
-      <TableToolbar className="flex flex-wrap justify-end gap-2" label={label}>
+      <TableToolbar responsive heading={label} search={search} label={label}>
         <div data-toolbar-actions="">
           <TableColumnControls preferences={preferences} label={label} />
           <DataTableSort label={label} options={sort.options} sorting={sort.sorting} onChange={sort.onChange} />
@@ -96,7 +96,7 @@ export function QueueTable<T extends { id: number; library_id?: unknown }>({
       <DataTableFrame preferences={preferences}
         rectangleSelecting={selecting} onRectangle={!busy && items.length && onRectangle ? (keys, add) => onRectangle(keys.map(Number), add) : undefined}
         onRowClick={selecting ? (key) => { const item = byId(key); if (item) onPick(item, !selected.has(item.id)) } : undefined}>
-        <Table aria-label={label} size="sm"
+        <Table aria-label={label}
           sortDescriptor={current ? { column: current.id, direction: current.desc ? 'descending' : 'ascending' } : undefined}
           onSortChange={(next) => sort.onChange([{ id: String(next.column), desc: next.direction === 'descending' }])}>
           <TableHeader>

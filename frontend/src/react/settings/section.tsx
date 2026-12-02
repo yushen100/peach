@@ -1,3 +1,4 @@
+import { AccordionItem } from '@/components/base/accordion/accordion';
 /* 配置页各分区共用的组合件。
  *
  * 外框取 BoardUI 设置弹层的 `SettingsSectionLabel` + `SettingsCard`，开关行直接用 `SettingsRow`。
@@ -156,12 +157,22 @@ export function Fact({ term, children }: { term: ReactNode; children: ReactNode 
   );
 }
 
-/** 展开正文。原生 `details` 给键盘与无障碍语义；开合交给共用 Collapse 的 `setCollapseOpen`，
- *  它给正文外层挂上 `ui-kit/collapse.css` 的 `.ui-fcollapse` 让高度过渡。内边距放在里层，高度才能收到 0。 */
-export function Disclosure(
-  { summary, defaultOpen = false, isOpen, children, trailing = false, row = false, onOpenChange, contentClassName, findable = false }:
-  { summary: ReactNode; defaultOpen?: boolean; isOpen?: boolean; children: ReactNode; trailing?: boolean; row?: boolean; onOpenChange?(open: boolean): void; contentClassName?: string; findable?: boolean },
-) {
+interface DisclosureProps {
+  summary: ReactNode; defaultOpen?: boolean; isOpen?: boolean; children: ReactNode; trailing?: boolean;
+  row?: boolean; onOpenChange?(open: boolean): void; contentClassName?: string; findable?: boolean;
+}
+
+export function Disclosure(props: DisclosureProps) {
+  if (props.findable || props.row || props.trailing) return <NativeDisclosure {...props} />;
+  return <AccordionItem title={props.summary} defaultExpanded={props.defaultOpen} isExpanded={props.isOpen}
+    onExpandedChange={props.onOpenChange}>
+    <div className={cx('flex flex-col gap-2', props.contentClassName)}>{props.children}</div>
+  </AccordionItem>;
+}
+
+/** 可定位的设置项沿用原生 details，以便搜索结果展开并滚动到对应控件。 */
+function NativeDisclosure({ summary, defaultOpen = false, isOpen, children, trailing = false, row = false,
+  onOpenChange, contentClassName, findable = false }: DisclosureProps) {
   const id = useId();
   const details = useRef<HTMLDetailsElement>(null);
   const body = useRef<HTMLDivElement>(null);

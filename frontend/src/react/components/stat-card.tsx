@@ -1,3 +1,4 @@
+import { cx } from '../boardui/utils/cx';
 /* 读数卡：一枚图标配一个名字、一个大数、一条脚注。
  *
  * 旧 `.metricstrip>button` 与 `.tastesummary` 是同一张卡，统计页让它兼做页签、口味页只读。
@@ -61,7 +62,7 @@ export function PlainStat(
         {aside ? <span className="ml-auto shrink-0 text-caption-1-regular">{aside}</span> : null}
       </span>
       <strong className="block text-title-1-medium tabular-nums text-text-primary">{figure}</strong>
-      <span className={`block min-h-4 text-caption-1-regular text-text-tertiary ${wrapMeta ? '' : 'truncate'}`}>
+      <span className={cx('block min-h-4 text-caption-1-regular text-text-tertiary', !wrapMeta && 'truncate')}>
         {meta}
       </span>
     </>

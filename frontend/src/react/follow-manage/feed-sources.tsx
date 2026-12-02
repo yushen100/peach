@@ -16,7 +16,8 @@ import {
   rowSelectionFeature, rowSortingFeature, columnOrderingFeature, columnVisibilityFeature, tableFeatures, useTable,
   type RowSelectionState, type SortingState,
 } from '@tanstack/react-table';
-import { RiCheckboxLine, RiDeleteBinLine, RiExternalLinkLine, RiPauseLine, RiPlayLine, RiRefreshLine } from '@remixicon/react';
+import { RiExternalLinkLine, RiPauseLine, RiPlayLine, RiRefreshLine } from '@remixicon/react';
+import { DeleteIcon, SelectItemsIcon } from '../components/action-icons';
 
 import { avatarInner } from '@peach/card-art';
 import { mapLimit } from '@peach/legacy/core';
@@ -361,7 +362,7 @@ export function FeedSources({ readOnly, toast, selection }: {
               disabled={handlers.current.readOnly}
               {...busyProps(handlers.current.busy === `check-${context.row.original.id}`)}
               onClick={() => handlers.current.fetch(context.row.original)} />
-            <Button variant="secondary" size="small" iconOnly leadingIcon={RiDeleteBinLine}
+            <Button variant="secondary" size="small" iconOnly leadingIcon={DeleteIcon}
               aria-label={t('follow:shared.removeNamed', { name: feedName(context.row.original) })}
               disabled={handlers.current.readOnly}
               onClick={() => handlers.current.remove(context.row.original)} />
@@ -405,7 +406,7 @@ export function FeedSources({ readOnly, toast, selection }: {
   const menu = useRowWorkContext((key) => sources.find(source => String(source.id) === key), (source) => {
     const operations: WorkContextOperation[] = [
       { id: 'select', label: t(selected.has(source.id) ? 'follow:shared.clearSelection' : 'follow:shared.selectNamed', { name: feedName(source) }),
-        icon: RiCheckboxLine, run: () => toggleRow(source.id) },
+        icon: SelectItemsIcon, run: () => toggleRow(source.id) },
     ];
     if (source.url) operations.unshift({ id: 'open', label: t('follow:sourceView.openSource'), icon: RiExternalLinkLine,
       run: () => { window.open(source.url, '_blank', 'noopener,noreferrer') } });
@@ -414,7 +415,7 @@ export function FeedSources({ readOnly, toast, selection }: {
         disabled: !!action.busy, run: () => handlers.current.fetch(source) },
       { id: 'enabled', label: t(source.enabled ? 'follow:shared.pause' : 'follow:shared.enable'),
         icon: source.enabled ? RiPauseLine : RiPlayLine, disabled: !!action.busy, run: () => handlers.current.toggle(source, !source.enabled) },
-      { id: 'remove', label: t('follow:shared.removeNamed', { name: feedName(source) }), icon: RiDeleteBinLine,
+      { id: 'remove', label: t('follow:shared.removeNamed', { name: feedName(source) }), icon: DeleteIcon,
         danger: true, run: () => handlers.current.remove(source) },
     );
     return operations;
@@ -429,7 +430,7 @@ export function FeedSources({ readOnly, toast, selection }: {
 
   return (
     <div className="flex flex-col gap-3">
-      <section aria-label={t('follow:feedSources.listLabel')}
+      <section data-table-surface="" aria-label={t('follow:feedSources.listLabel')}
         className={cardClass({ padding: 'none', className: FEED_SOURCE_CARD })} onKeyDown={menu.onKeyDown}>
       {menu.menu}
       <div data-responsive-toolbar="">
@@ -437,8 +438,8 @@ export function FeedSources({ readOnly, toast, selection }: {
         <h3 className="text-title-2-medium text-text-primary">{t('follow:feedSources.title')}</h3>
         <span className="text-body-2-regular text-text-secondary">{t('follow:feedSources.summary', { count: sources.length, unread: Number(data.unread) || 0 })}</span>
         </div>
+        <div data-toolbar-search=""><IndexSearch fullWidth label={t('follow:feedSources.search')} value={query} onQuery={value => { setQuery(value); setPage(1) }} /></div>
         <div data-toolbar-actions="">
-        <IndexSearch label={t('follow:feedSources.search')} value={query} onQuery={value => { setQuery(value); setPage(1) }} />
         <Button onClick={check} disabled={readOnly} {...busyProps(action.busy === 'check')}>{t('follow:feedSources.fetchNow')}</Button>
         <TableColumnControls preferences={preferences} label={t('follow:feedSources.title')} />
         <DataTableSort label={t('follow:feedSources.title')} sorting={sorting} onChange={(next) => { setSorting(next); setPage(1); }}
@@ -477,7 +478,7 @@ export function FeedSources({ readOnly, toast, selection }: {
           rectangleSelecting={selected.size > 0} onRectangle={!bulk.isPending ? (keys, add) => table.setRowSelection({
             ...(add ? rowSelection : {}), ...Object.fromEntries(keys.map(key => [key, true])),
           }) : undefined}>
-          <Table aria-label={t('follow:feedSources.title')} size="sm"
+          <Table aria-label={t('follow:feedSources.title')}
             sortDescriptor={sorting[0] ? { column: sorting[0].id, direction: sorting[0].desc ? 'descending' : 'ascending' } : undefined}
             onSortChange={(sort) => table.getColumn(String(sort.column))?.toggleSorting(sort.direction === 'descending')}>
             <TableHeader>

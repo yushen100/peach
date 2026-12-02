@@ -62,7 +62,7 @@ function ManageHeader({ host: at, props: current }: { host: ManageHeaderHost; pr
     <>
       <ManageBar host={at} pressed={view.pressed} menu={current.menu} />
       {view.crumb ? <Crumb host={at} label={view.crumb} parent={view.parent} /> : null}
-      <h2 data-manage-title="">{view.title}</h2>
+      {!view.pageOwnsTitle && <h2 data-manage-title="">{view.title}</h2>}
     </>
   );
 }

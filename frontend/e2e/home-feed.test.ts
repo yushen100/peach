@@ -101,7 +101,7 @@ describe('首页新作那一行', () => {
       await openPanel(page, 'JAV 与新作');
       const toggle = page.locator('#feedHideGroupSetting');
       const was = await toggle.isChecked();
-      await toggle.click();
+      await page.locator('label[data-setting-row]').filter({ has: toggle }).click();
       await until(page, () => server.posts.some((post) => post.path === '/api/settings'
         && post.body.feedHideGroupCompilations === !was), '合集开关没有写回服务端');
       await until(page, () => feed.reads.length === booted + 1,

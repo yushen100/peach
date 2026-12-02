@@ -1,3 +1,7 @@
+import { cx } from '@/utils/cx';
+import { DROP_FRAME } from '../components/file-drop-field';
+import type { UploadReading } from '../../api';
+import { UploadProgress } from '../components/upload-progress';
 import { RiChat3Line, RiCloseLine, RiImageAddLine, RiPencilLine, RiScreenshot2Line } from '@remixicon/react';
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent, type Ref } from 'react';
 import { createPortal, flushSync } from 'react-dom';
@@ -166,6 +170,7 @@ function FeedbackDialog({ session, open, close, exited, startTab }: {
   const [adding, setAdding] = useState(false);
   const [capturingTab, setCapturingTab] = useState<'permission' | 'frame'>();
   const [readingTabFrame, setReadingTabFrame] = useState(false);
+  const [transfer, setTransfer] = useState<UploadReading | null>(null);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [imageError, setImageError] = useState('');
@@ -387,7 +392,8 @@ function FeedbackDialog({ session, open, close, exited, startTab }: {
       const payload = { title: issueTitle, fields: { ...issueFields, ...(privateDiagnostics ? undefined : diagnosticFields) },
         category, publishGithub, githubImages, privateDiagnostics,
         images: await Promise.all(images.map(item => encodeFile(item.blob))) };
-      const receipt = await apiSend<{ id?: string; github?: Publication }>('/api/app-feedback', payload);
+      if (images.length) setTransfer({ loaded: 0, sent: false });
+      const receipt = await apiSend<{ id?: string; github?: Publication }>('/api/app-feedback', payload, 'POST', undefined, images.length ? setTransfer : undefined);
       if (!receipt?.id) throw new Error();
       if (publishGithub) {
         const issue = receipt.github ?? { status: 'unconfirmed' };
@@ -404,6 +410,7 @@ function FeedbackDialog({ session, open, close, exited, startTab }: {
         ? error.status === 401 ? message('signIn') : error.message
         : message('sendFailed'));
     } finally {
+      setTransfer(null);
       setSending(false);
     }
   }
@@ -532,7 +539,7 @@ function FeedbackDialog({ session, open, close, exited, startTab }: {
                 remove={() => setImages(current => current.filter(candidate => candidate !== item))} />)}
             </ul>}
             {(remaining > 0 || adding) && <DropZone aria-label={message('pasteImages')} isDisabled={sending}
-              className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-dashed border-border-button-default px-3 py-2 data-[drop-target]:border-border-focus-ring data-[focus-visible]:border-border-focus-ring"
+              data-file-drop="" className={cx(DROP_FRAME, 'flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 data-[focus-visible]:border-border-focus-ring')}
               getDropOperation={(types, allowed) => !processingImages.current && IMAGE_TYPES.some(type => types.has(type))
                 && allowed.includes('copy') ? 'copy' : 'cancel'}
               onDrop={event => {
@@ -571,6 +578,7 @@ function FeedbackDialog({ session, open, close, exited, startTab }: {
               </CollapseRegion>
             </div>}
           </div>
+          {transfer && <UploadProgress reading={transfer} />}
           {submitError && !accessBlocked ? <Note tone="error">{submitError}</Note> : null}
         </>}
       </div>

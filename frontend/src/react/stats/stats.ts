@@ -11,6 +11,7 @@ import type { BarRow } from '../charts/bar-card';
 import type { ActivityCounts } from '../charts/heat';
 import { queryClient } from '../query';
 import { t } from '../../i18n';
+import { rememberedPageSize } from '../components/page-size-preferences';
 import { serverLabel } from '../../core/server-text';
 
 export const STATS_URL = '/api/stats';
@@ -29,6 +30,56 @@ export type Count = number | null;
 /** 视频的资料归属：分母是 `videos`，其余几项是已经有那一项的条数。 */
 export interface Attribution {
   videos: number; creator: Count; code: Count; studio: Count; thumb: Count; duration: Count;
+}
+
+export const COVERAGE_LABELS = {
+  thumb: ['manage:stats.framesExtracted', 'manage:stats.missingFrames'],
+  creator: ['manage:stats.hasCreator', 'manage:stats.missingCreator'],
+  code: ['manage:stats.hasCode', 'manage:stats.missingCode'],
+  studio: ['manage:stats.hasLabel', 'manage:stats.missingStudio'],
+  duration: ['manage:stats.durationProbed', 'manage:stats.missingDuration'],
+} as const satisfies Record<Exclude<keyof Attribution, 'videos'>, readonly [string, string]>;
+
+export type CoverageField = keyof typeof COVERAGE_LABELS;
+export type CoverageState = 'present' | 'missing';
+
+export function statsPath(search: string, changes: Record<string, string | null>): string {
+  const params = new URLSearchParams(search);
+  for (const [key, value] of Object.entries(changes)) {
+    if (value) params.set(key, value);
+    else params.delete(key);
+  }
+  return params.size ? `/stats?${params}` : '/stats';
+}
+
+export function coverageRoute(search: string) {
+  const params = new URLSearchParams(search);
+  const field = params.get('metric');
+  const state = params.get('state') ?? 'present';
+  if (!field || !Object.hasOwn(COVERAGE_LABELS, field) || (state !== 'missing' && state !== 'present')) return null;
+  const rawPage = Number(params.get('page'));
+  const page = Number.isSafeInteger(rawPage) && rawPage > 0 ? rawPage : 1;
+  const size = Number(params.get('limit'));
+  const limit = [10, 20, 50, 100].includes(size) ? size : rememberedPageSize('stats-coverage');
+  const sort = params.get('sort') ?? '';
+  return { field: field as CoverageField, state: state as CoverageState, page, limit,
+    sort: ['title', 'code', 'location', 'name'].includes(sort) ? sort : '',
+    desc: params.get('dir') === 'desc', q: params.get('q')?.trim() ?? '' };
+}
+
+type CoverageRoute = NonNullable<ReturnType<typeof coverageRoute>>;
+export interface StatsItem {
+  id: number; name: string | null; code: string | null; catalog_title: string | null; location: string; library_id?: string;
+}
+export function statsItemsQuery({ field, state, page, limit, sort, desc, q }: CoverageRoute) {
+  const params = new URLSearchParams({ field, state, page: String(page), limit: String(limit) });
+  if (sort) { params.set('sort', sort); params.set('dir', desc ? 'desc' : 'asc') }
+  if (q) params.set('q', q);
+  return {
+    queryKey: ['stats-items', params.toString()] as const,
+    queryFn: ({ signal }: { signal: AbortSignal }) =>
+      apiGet<{ total: number; page: number; items: StatsItem[] }>(`${STATS_URL}/items?${params}`, signal),
+  };
 }
 
 /** 一个标签来源覆盖了多少条标签、多少个视频。 */
@@ -93,8 +144,14 @@ export const fetchStats = (signal?: AbortSignal) => apiGet<StatsData>(STATS_URL,
  *
  * 不给 `staleTime`。这一页读的是数据库此刻的样子，每进一次都该重新问一遍；缓存住的话，
  * 扫完一批回来看到的还是进页面之前那个数。 */
-export async function prefetchStats(signal: AbortSignal): Promise<void> {
-  await queryClient.fetchQuery({ queryKey: STATS_KEY, queryFn: () => fetchStats(signal) });
+export async function prefetchStats(signal: AbortSignal, search = ''): Promise<void> {
+  const route = coverageRoute(search);
+  if (route) {
+    const query = statsItemsQuery(route);
+    await queryClient.fetchQuery({ queryKey: query.queryKey, queryFn: () => query.queryFn({ signal }) });
+  } else {
+    await queryClient.fetchQuery({ queryKey: STATS_KEY, queryFn: () => fetchStats(signal) });
+  }
 }
 
 /** 取得了的计数：null、NaN 与无穷都不算。 */
@@ -103,7 +160,7 @@ export const known = (value: Count | undefined): value is number =>
 
 /** 按千分位显示计数，保留未知状态。 */
 export const fmtCount = (value: Count | undefined): string =>
-  (known(value) ? value.toLocaleString() : t('manage:shared.notFound'));
+  (known(value) ? value.toLocaleString() : t('manage:shared.unknown'));
 
 /** 整数百分比，夹在 0 到 100 之间。分母是 0 或取不到时读 0，不是 NaN。 */
 export const percentOf = (value: Count | undefined, total: Count | undefined): number =>

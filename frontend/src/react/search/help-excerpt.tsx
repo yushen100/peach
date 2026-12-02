@@ -24,8 +24,8 @@ const components: Components = {
     return <CodeBlock surface="embedded" code={text.replace(/\n$/, '')}
       language={typeof language === 'string' ? language.slice('language-'.length) : undefined} />;
   },
-  table: ({ children }) => <div data-ai-help-table="" className="min-w-0 overflow-x-auto">
-    <table className="bui-table bui-table-sm">{children}</table>
+  table: ({ children }) => <div data-static-table="" data-ai-help-table="" className="min-w-0 overflow-x-auto">
+    <table className="bui-table">{children}</table>
   </div>,
 };
 

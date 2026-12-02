@@ -7,7 +7,7 @@ import './connection-status.css';
 type ConnectionTone = 'success' | 'warning' | 'progress' | 'neutral' | 'error';
 
 const TEXT: Record<ConnectionTone, string> = {
-  success: 'text-green-700 dark:text-green-400',
+  success: 'text-notification-success-foreground',
   warning: 'text-status-yellow-text',
   progress: 'text-notification-information-foreground',
   neutral: 'text-text-secondary',

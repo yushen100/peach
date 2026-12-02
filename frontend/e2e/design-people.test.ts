@@ -326,6 +326,9 @@ describe('设计决定：人物与厂牌资料页', () => {
       const choices = page.waitForRequest(request => new URL(request.url()).pathname === '/api/avatar-choices');
       await editor.locator('[data-profile-avatar]').click();
       await editor.getByRole('heading', { name: '更换头像' }).waitFor();
+      const upload = editor.locator('[data-modal-footer="tools"] [data-file-drop]');
+      const uploadBox = await upload.boundingBox();
+      assert.equal(uploadBox?.height, 36);
       assert.equal(new URL((await choices).url()).searchParams.get('kind'), 'performer');
       await page.keyboard.press('Escape');
       await editor.locator('[data-profile-avatar]').waitFor();
@@ -1171,7 +1174,7 @@ describe('设计决定：人物与厂牌资料页', () => {
         const actor = page.getByRole('region', { name: '添加 JAV 订阅' });
         await actor.getByRole('combobox', { name: '女优名' }).fill('示例演员');
         await actor.getByRole('combobox', { name: '女优名' }).press('Enter');
-        const tables = ['查找结果', 'JAV 订阅查找结果'].map(name => page.getByRole('grid', { name, exact: true }));
+        const tables = ['主题测试来源', 'JAV 订阅查找结果'].map(name => page.getByRole('grid', { name, exact: true }));
         const aliases = page.getByRole('grid', { name: '已保存创作者别名' });
         for (const table of [...tables, aliases]) await table.waitFor();
         for (const theme of ['light', 'dark']) {
@@ -1180,7 +1183,7 @@ describe('设计决定：人物与厂牌资料页', () => {
             document.documentElement.classList.toggle('dark', value === 'dark');
           }, theme);
           const surface = (element: Element) => {
-            const s = getComputedStyle(element.closest('[data-board-data-table]') || element);
+            const s = getComputedStyle(element.closest('[data-table-surface]') || element);
             const header = getComputedStyle(element.querySelector('thead th')!);
             return { shadow: s.boxShadow, width: s.borderTopWidth, border: s.borderTopColor,
               bg: s.backgroundColor, radius: s.borderTopLeftRadius, header: header.backgroundColor };

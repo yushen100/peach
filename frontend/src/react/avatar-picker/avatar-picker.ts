@@ -3,7 +3,7 @@
  * 候选图走 `/avatar-choice?ref=`：页面只递服务端自己列出来的 ref，地址由服务端按索引拼。
  * 手填地址先交给 `/api/avatar-frame`，过了服务端的公网判据、取回来留在缓存里，才变成
  * 一个 `url:` ref；本机文件使用服务端转换后的候选预览，确认时按原字节发出去。 */
-import { ApiError, apiGet, apiSend } from '../../api';
+import { apiGet, apiSend, apiSendBytes, type UploadObserver } from '../../api';
 import { withBackoff } from '../../polling';
 import {
   centeredBox, frameWithin, isUsableSize, type CropBox, type CropSize,
@@ -98,17 +98,8 @@ export const frameAddress = (kind: string, id: number, url: string) =>
   apiSend<AvatarChoice>(AVATAR_FRAME_URL, { kind, id, url });
 
 /** 本机文件：按原字节提交，服务端转换为静态预览并交回候选引用。 */
-export const frameFile = (kind: string, id: number, file: File) =>
-  sendBytes<AvatarChoice>(`${AVATAR_FRAME_URL}${query(kind, id)}&name=${encodeURIComponent(file.name)}`, file);
-
-/* 本机文件按原样发字节，不走 multipart：解析 multipart 要多一个依赖，而这里只有
-   一个文件、没有别的字段，文件名和框走查询串。请求体不是 JSON，所以不经 `apiSend`。 */
-async function sendBytes<T>(url: string, file: File): Promise<T> {
-  const response = await fetch(url, { method: 'POST', credentials: 'same-origin', body: file });
-  const payload = await response.json().catch(() => null) as (T & { error?: string }) | null;
-  if (response.ok) return payload as T;
-  throw new ApiError(payload?.error || t('catalog:avatarPicker.requestFailed', { status: response.status }), response.status, payload);
-}
+export const frameFile = (kind: string, id: number, file: File, observe?: UploadObserver) =>
+  apiSendBytes<AvatarChoice>(`${AVATAR_FRAME_URL}${query(kind, id)}&name=${encodeURIComponent(file.name)}`, file, undefined, observe);
 
 /** 一张候选按 `aspect` 取景的那一块：有取景区就在它里面取，没有就整张图居中。
  *  `size` 不是这一格自己那张图时（换了底图）一律居中：取景区只对它自己的像素作数。 */
@@ -131,7 +122,7 @@ export type AvatarSubmission =
   | { file: File; crop?: AvatarCrop };
 
 export async function sendAvatarPick(
-  kind: string, id: number, submission: AvatarSubmission,
+  kind: string, id: number, submission: AvatarSubmission, observe?: UploadObserver,
 ): Promise<void> {
   if (!('file' in submission)) {
     await apiSend(AVATAR_PICK_URL, { kind, id, ...submission });
@@ -139,7 +130,7 @@ export async function sendAvatarPick(
   }
   const { file, crop } = submission;
   const box = crop ? `&crop=${[crop.x0, crop.y0, crop.x1, crop.y1].join(',')}` : '';
-  await sendBytes(`${AVATAR_PICK_URL}${query(kind, id)}&name=${encodeURIComponent(file.name)}${box}`, file);
+  await apiSendBytes(`${AVATAR_PICK_URL}${query(kind, id)}&name=${encodeURIComponent(file.name)}${box}`, file, undefined, observe);
 }
 
 /** 说明里点名的别名个数。再多就是一大段字，把候选网格挤得只剩一排。 */

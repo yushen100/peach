@@ -946,14 +946,15 @@ describe('设计决定：作品卡、管理页与复核', () => {
   });
 
   for (const viewport of [DESKTOP, MOBILE]) {
-    it(`复核长资料只在正文滚动，卡头和判断操作仍在卡内 ${viewport.width}`, { timeout: 60_000 }, async () => {
+    it(`复核长资料在桌面卡内滚动、手机随页面展开，判断操作始终可达 ${viewport.width}`, { timeout: 60_000 }, async () => {
       const row = { ...REVIEW_ROW, current_value: '当前已登记的完整资料。'.repeat(20),
         candidates: ['dmm', 'javdb'].map(source => ({ candidate_key: `${source}:studio`, source,
           content_id: 'very-long-content-identifier'.repeat(8),
           display_value: '来源提供的长资料。'.repeat(30) })) };
       const opened = await openReview(browser, [row], viewport);
       try {
-        const geometry = await opened.page.locator('section[data-review-key]').first().evaluate(node => {
+        const card = opened.page.locator('section[data-review-key]').first();
+        const geometry = await card.evaluate(node => {
           const box = node.getBoundingClientRect();
           const body = node.querySelector('[data-overlay-scrollbar]')!;
           const footer = node.querySelector('footer')!.getBoundingClientRect();
@@ -966,8 +967,16 @@ describe('设计决定：作品卡、管理页与复核', () => {
             sourceOverflow: [...node.querySelectorAll('label:has(input[type="radio"])')]
               .some(label => label.scrollWidth > label.clientWidth + 1) };
         });
-        assert.deepEqual(geometry, { areas: 1, scrolls: true, footerInside: true,
+        assert.deepEqual(geometry, { areas: 1, scrolls: !viewport.mobile, footerInside: true,
           overflow: false, pageOverflow: false, currentInBody: true, sourceOverflow: false });
+        if (viewport.mobile) {
+          const footer = card.locator('footer');
+          await footer.scrollIntoViewIfNeeded();
+          assert.ok(await footer.evaluate(node => {
+            const box = node.getBoundingClientRect();
+            return window.scrollY > 0 && box.top >= 0 && box.bottom <= innerHeight;
+          }), '整页滚动后仍看不到卡底的判断操作');
+        }
         assert.deepEqual(opened.problems, []);
       } finally { await opened.close() }
     });
@@ -1093,18 +1102,14 @@ describe('设计决定：作品卡、管理页与复核', () => {
       assert.equal(await edges.evaluate((node) => getComputedStyle(node).pointerEvents), 'none');
       assert.equal(await edges.locator('.ui-ov-edge-top').evaluate((node) => getComputedStyle(node).backdropFilter), 'blur(2px)');
       const track = scroller.locator('..').locator('.ovtrack.ov-y');
-      for (const viewport of [DESKTOP, MOBILE]) {
-        await opened.page.setViewportSize({ width: viewport.width, height: viewport.height });
-        const bounds = await track.evaluate((node) => {
-          const scroll = node.parentElement!.querySelector('[data-overlay-scrollbar]')!.getBoundingClientRect();
-          const rail = node.getBoundingClientRect();
-          const card = node.closest('section')!.getBoundingClientRect();
-          return { gap: rail.left - scroll.right, inset: card.right - rail.right };
-        });
-        assert.ok(bounds.gap >= -1, `滚动条命中区覆盖正文：${JSON.stringify(bounds)}`);
-        assert.ok(bounds.inset >= 1, `滚动条越出卡片：${JSON.stringify(bounds)}`);
-      }
-      await opened.page.setViewportSize({ width: DESKTOP.width, height: DESKTOP.height });
+      const bounds = await track.evaluate((node) => {
+        const scroll = node.parentElement!.querySelector('[data-overlay-scrollbar]')!.getBoundingClientRect();
+        const rail = node.getBoundingClientRect();
+        const card = node.closest('section')!.getBoundingClientRect();
+        return { gap: rail.left - scroll.right, inset: card.right - rail.right };
+      });
+      assert.ok(bounds.gap >= -1, `滚动条命中区覆盖正文：${JSON.stringify(bounds)}`);
+      assert.ok(bounds.inset >= 1, `滚动条越出卡片：${JSON.stringify(bounds)}`);
       const thumb = await track.locator('.ovthumb').boundingBox();
       assert.ok(thumb);
       await opened.page.mouse.move(thumb.x + thumb.width / 2, thumb.y + thumb.height / 2);
@@ -1114,6 +1119,12 @@ describe('设计决定：作品卡、管理页与复核', () => {
       assert.ok(await scroller.evaluate((node) => node.scrollTop > 100), '右侧轨道拖动没有滚动正文');
       await scroller.evaluate((node) => { node.scrollTop = node.scrollHeight });
       await opened.page.waitForFunction(() => !document.querySelector('[data-review-key] .ui-can-scroll-bottom'));
+      await opened.page.setViewportSize({ width: MOBILE.width, height: MOBILE.height });
+      await track.waitFor({ state: 'hidden' });
+      assert.ok(await scroller.evaluate(node => node.scrollHeight <= node.clientHeight + 1),
+        '窄屏切换后长正文没有随卡片展开');
+      await opened.page.setViewportSize({ width: DESKTOP.width, height: DESKTOP.height });
+      await track.waitFor({ state: 'visible' });
       await scroller.locator('[data-scroll-test]').evaluate((node) => node.remove());
       await opened.page.waitForFunction(() => !document.querySelector('[data-review-key] [data-scroll-edges]'));
       const current = await card.getByRole('region', { name: '当前信息' }).evaluate((node) => {
@@ -1478,16 +1489,24 @@ describe('设计决定：作品卡、管理页与复核', () => {
       await page.locator('button[aria-label="表格视图"]').click({ timeout: 5_000 });
       const row = page.locator('[data-board-data-table] tbody tr').first();
       await row.waitFor({ timeout: 15_000 });
+      // 表格用整行内阴影铺悬停色，取单元格左侧内边距里的实绘像素。
+      const tableBackground = async () => {
+        await row.evaluate(element => { for (const animation of element.getAnimations()) animation.finish() });
+        const cell = await row.locator('td').nth(1).boundingBox();
+        assert.ok(cell);
+        const clip = { x: Math.ceil(cell.x) + 3, y: Math.ceil(cell.y) + 4, width: 1, height: 1 };
+        return (await page.screenshot({ clip, scale: 'css' })).toString('base64');
+      };
       await page.mouse.move(0, 0);
-      const selectedRested = await background(row);
+      const selectedRested = await tableBackground();
       await row.hover();
-      assert.equal(await background(row), selectedRested, '表格视图选中行指着时换了底色，盖掉了选中态');
+      assert.equal(await tableBackground(), selectedRested, '表格视图选中行指着时换了底色，盖掉了选中态');
       await page.getByRole('checkbox', { name: '选择 kou · Kemono' }).uncheck({ force: true, timeout: 5_000 });
       await page.mouse.move(0, 0);
-      const rested = await background(row);
+      const rested = await tableBackground();
       assert.notEqual(selectedRested, rested, '表格视图选中行没有自己的底色');
       await row.hover();
-      assert.notEqual(await background(row), rested, '指着表格行时底色没换');
+      assert.notEqual(await tableBackground(), rested, '指着表格行时底色没换');
     } finally {
       await opened.close();
     }

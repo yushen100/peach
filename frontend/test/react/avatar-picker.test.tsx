@@ -2,6 +2,7 @@
  *
  * 弹层由 React Aria 渲染到挂载容器外面，所以这里的查询都从整页找。
  * 外观（遮罩、网格列数）由 `frontend/e2e/design-*.test.ts` 读 `getComputedStyle` 断言。 */
+import './upload-fixture';
 import { act } from 'react';
 import { notifyManager, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -187,6 +188,7 @@ it('地址栏填了才允许取图，取回来的那一份进框选，交的是�
     ref: 'url:https://example.com/a.jpg', source: 'url', label: 'example.com', bases: ['url:https://example.com/a.jpg'],
   });
   await openPicker();
+  await click(buttonNamed('图片地址'));
   expect(buttonNamed('用这个地址')?.disabled).toBe(true);
   expect(buttonNamed('用这个地址')?.className).not.toContain('bg-button-primary');
   await type(document.querySelector<HTMLInputElement>('input[aria-label="图片地址"]'), '  https://example.com/a.jpg  ');
@@ -249,6 +251,7 @@ it('取景就失败时原因留在候选那一屏', async () => {
       : { ok: true, status: 200, json: async () => listing([]) }
   )));
   await openPicker();
+  await click(buttonNamed('图片地址'));
   await type(document.querySelector<HTMLInputElement>('input[aria-label="图片地址"]'), 'https://192.0.2.1/a.jpg');
   await click(buttonNamed('用这个地址'));
   await settle();
@@ -272,7 +275,7 @@ it('换不成时弹层留在原地，原因写在里面', async () => {
   expect(dialog()).not.toBeNull();
 });
 
-it('图库索引没取过或已过期时不解释索引，只剩手填那两条路', async () => {
+it('图库索引尚未准备好时仍可从本机选图', async () => {
   server(listing([], { matched_names: [], index_age_hours: null, index_stale: true }));
   await openPicker();
   expect(cells()).toHaveLength(0);
@@ -341,11 +344,13 @@ it('按好多个名字找到时说明只点名前两个，余下的报个数', a
   expect(cells()[0]?.getAttribute('title')).toContain('按「葵司 (AV女優)」找到');
 });
 
-it('一张候选也没有时不留网格那一带，手填那两条路照旧在', async () => {
+it('没有候选图时默认从本机选图，也可切换到图片地址', async () => {
   server(listing([], { matched_names: [] }));
   await openPicker();
   expect(document.querySelector('[role="listbox"]')).toBeNull();
   expect(buttonNamed('从本机选图片')).not.toBeNull();
+  expect(document.querySelector('input[aria-label="图片地址"]')).toBeNull();
+  await click(buttonNamed('图片地址'));
   expect(document.querySelector('input[aria-label="图片地址"]')).not.toBeNull();
 });
 
@@ -508,6 +513,7 @@ it('按番号取来的封面直接进框选，默认框就是脸那一块，交�
     return { ok: true, status: 200, json: async () => answer };
   }));
   await openPicker();
+  await click(buttonNamed('番号封面'));
   expect(buttonNamed('取封面来框')?.disabled).toBe(true);
   const input = document.querySelector<HTMLInputElement>('input[aria-label="番号"]');
   await type(input, ' abw-999 ');
@@ -537,6 +543,7 @@ it('番号取不到封面时原因留在弹层里', async () => {
       : { ok: true, status: 200, json: async () => listing([]) }
   )));
   await openPicker();
+  await click(buttonNamed('番号封面'));
   await type(document.querySelector<HTMLInputElement>('input[aria-label="番号"]'), 'ABW-999');
   await click(buttonNamed('取封面来框'));
   await settle();

@@ -1,15 +1,17 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import { useSearchText } from '../components/use-search-text';
+import { ComboBox, ComboBoxItem, ComboBoxSection } from '@/components/base/combobox/combobox';
+import { SearchField } from '@/components/base/search-field/search-field';
+import { useContext, useEffect, useRef, useState, type InputHTMLAttributes } from 'react';
+import { ComboBoxStateContext } from 'react-aria-components';
 import { useQuery } from '@tanstack/react-query';
-import { InputBase, TextField } from '@/components/base/input/input';
-import { spriteGlyph } from '../components/sprite-glyph';
-import { composingKey } from '../components/ime';
-import { optionId, SuggestMenu, type SuggestKind, type SuggestOption } from '../follow-manage/follow-search';
 import { t } from '../../i18n';
+import { composingKey } from '../components/ime';
+import { spriteGlyph } from '../components/sprite-glyph';
+import { SEARCH_AFTER_MS, useSearchText } from '../components/use-search-text';
+import { groupSuggestions, optionId, SuggestionDetails, type SuggestKind, type SuggestOption } from '../follow-manage/follow-search';
 
 const SearchGlyph = spriteGlyph('search');
-/** 停手多久才去问候选，同筛选本身的节律。 */
-const SUGGEST_AFTER_MS = 300;
+// React Aria 把这两个 HTML 属性传给内部的 TextField。
+const searchInput = { type: 'search', enterKeyHint: 'search' } satisfies InputHTMLAttributes<HTMLInputElement>;
 
 export interface IndexSearchProps {
   label: string; value: string; onQuery(q: string): void; placeholder?: string;
@@ -27,95 +29,77 @@ function PlainSearch({ label, value, onQuery, placeholder, fullWidth }: IndexSea
   const search = useSearchText(value, onQuery);
   return (
     <div data-index-search="" className={fullWidth ? 'w-full min-w-0' : 'ml-auto min-w-0 max-w-80 flex-1'} {...search.composition}>
-      <TextField aria-label={label} value={search.text} onChange={search.change}>
-        <InputBase type="search" leadingIcon={SearchGlyph} spellCheck={false} autoComplete="off" enterKeyHint="search"
-          placeholder={placeholder}
-          onKeyDown={search.onKeyDown} />
-      </TextField>
+      <SearchField aria-label={label} value={search.text} onChange={search.change} onClear={() => search.commit('')}
+        clearLabel={t('catalog:shared.clearSearch')} placeholder={placeholder ?? label} spellCheck="false" autoComplete="off"
+        enterKeyHint="search" onKeyDown={search.onKeyDown} />
     </div>
   );
 }
 
-/* 带候选的那一种：筛选照旧停手就查，候选只是把想打的词提前摆出来。没有候选时不开下拉，
-   不拿一张「没有建议」挡住下面正在变的结果；Esc 收起这一次的下拉，再敲字又开。 */
-function SuggestingSearch({ label, value, onQuery, placeholder, suggest }: IndexSearchProps & { suggest: NonNullable<IndexSearchProps['suggest']> }) {
-  const [text, setText] = useState(value);
+/** 输入时集合还空着。第一批候选到达时，从字段内取到 React Aria 的状态打开列表；
+ * 同一批候选里按 Escape 或点收起后，由 ComboBox 自己维持收起。 */
+function SearchGlyphWithSuggestions(props: { className?: string }) {
+  const state = useContext(ComboBoxStateContext);
+  const opened = useRef(false);
+  useEffect(() => {
+    if (state?.isOpen) opened.current = true;
+    else if (state?.isFocused && !opened.current) state.open(null, 'input');
+  }, [state]);
+  return <SearchGlyph {...props} />;
+}
+
+function SuggestingSearch({ label, value, onQuery, placeholder, suggest, fullWidth }: IndexSearchProps & { suggest: NonNullable<IndexSearchProps['suggest']> }) {
+  const search = useSearchText(value, onQuery);
   const [term, setTerm] = useState('');
   const [composing, setComposing] = useState(false);
   const [focused, setFocused] = useState(false);
-  const [closedAt, setClosedAt] = useState<string | null>(null);
-  const [active, setActive] = useState<string>();
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const field = useRef<HTMLDivElement>(null);
-  const menu = useRef<HTMLElement>(null);
-  const menuId = useId();
-  useEffect(() => { clearTimeout(timer.current); setText(value) }, [value]);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  const trimmed = text.trim();
+  const [committed, setCommitted] = useState<string | null>(null);
+  const trimmed = search.text.trim();
   useEffect(() => {
     if (composing || !trimmed) { setTerm(''); return }
-    const wait = setTimeout(() => setTerm(trimmed), SUGGEST_AFTER_MS);
+    const wait = setTimeout(() => setTerm(trimmed), SEARCH_AFTER_MS);
     return () => clearTimeout(wait);
   }, [trimmed, composing]);
-  const later = (next: string) => {
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => onQuery(next.trim()), 300);
-  };
-  const wanted = !!trimmed && !composing && focused && closedAt !== text;
-  const current = wanted && term === trimmed;
+  const current = !!trimmed && term === trimmed && focused && !composing && committed !== search.text;
   const query = useQuery({
     queryKey: ['index-search-suggestions', suggest.key, term],
     queryFn: ({ signal }) => suggest.load(term, signal),
     enabled: current, retry: false, staleTime: 60_000,
   });
-  // 候选就是框里这个词本身时不必再摆一遍。
   const options = current ? (query.data ?? []).filter(option => option.value.toLocaleLowerCase() !== trimmed.toLocaleLowerCase()) : [];
-  const menuOpen = wanted && options.length > 0;
-  const activeIndex = menuOpen ? options.findIndex(option => optionId(menuId, option) === active) : -1;
-  const activeOption = options[activeIndex];
-  const closeMenu = () => { setActive(undefined); setClosedAt(text) };
-  const commit = (next: string) => {
-    clearTimeout(timer.current);
-    setActive(undefined);
-    setClosedAt(next);
-    setText(next);
-    onQuery(next.trim());
+  const commit = (next: string) => { setCommitted(next); search.commit(next) };
+  const renderOption = (option: SuggestOption) => {
+    const key = optionId('suggest', option);
+    return <ComboBoxItem key={key} id={key} textValue={option.value} data-copy-interact="">
+      <SuggestionDetails option={option} kind={suggest.kind ?? 'performer'} />
+    </ComboBoxItem>;
   };
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (composing || composingKey(event.nativeEvent)) return;
-    if (event.key === 'Escape' && menuOpen) { event.preventDefault(); event.stopPropagation(); closeMenu(); return }
-    if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && trimmed) {
-      event.preventDefault();
-      setClosedAt(null);
-      if (!menuOpen) return;
-      const next = activeIndex + (event.key === 'ArrowDown' ? 1 : -1);
-      setActive(optionId(menuId, options[next < 0 ? options.length - 1 : next % options.length]!));
-      return;
-    }
-    if (event.key === 'Enter') { event.preventDefault(); commit(activeOption?.value ?? text) }
-  };
-  return (
-    <div ref={field} data-index-search="" className="ml-auto min-w-0 max-w-80 flex-1" onFocus={() => setFocused(true)}
-      onBlur={(event) => {
-        const next = event.relatedTarget;
-        if (!event.currentTarget.contains(next) && !menu.current?.contains(next) && !next?.closest('[data-copy-editor]')) {
-          setFocused(false); setActive(undefined);
-        }
+  return <div data-index-search="" className={fullWidth ? 'w-full min-w-0' : 'ml-auto min-w-0 max-w-80 flex-1'}
+    onCompositionStart={() => { setComposing(true); search.composition.onCompositionStart() }}
+    onCompositionEnd={event => { setComposing(false); search.composition.onCompositionEnd(event) }}
+    onKeyDownCapture={event => {
+      const input = event.target;
+      if (!(input instanceof HTMLInputElement)) return;
+      if (composing || composingKey(event.nativeEvent)) { event.stopPropagation(); return }
+      // Tab 把焦点交给下一控件，只有按回车或点候选才把它填进过滤框。
+      if (event.key === 'Tab') { event.stopPropagation(); return }
+      if (event.key === 'Enter' && !input.hasAttribute('aria-activedescendant')) {
+        event.preventDefault(); commit(input.value);
+      }
+      if (event.key === 'Escape' && input.getAttribute('aria-expanded') === 'true') event.preventDefault();
+    }}>
+    <ComboBox {...searchInput} data-search-combo="" data-has-options={options.length > 0 || undefined} aria-label={label} placeholder={placeholder ?? label} allowsCustomValue allowsEmptyCollection={false} emptyMessage={null}
+      shouldFocusWrap menuTrigger="manual" defaultFilter={() => true} inputValue={search.text} value={null}
+      leadingIcon={options.length ? SearchGlyphWithSuggestions : SearchGlyph}
+      onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+      onInputChange={next => { setCommitted(null); search.change(next) }}
+      onChange={key => {
+        const option = options.find(item => optionId('suggest', item) === key);
+        if (option) commit(option.value);
       }}>
-      <InputBase type="search" role="combobox" aria-label={label} aria-autocomplete="list" aria-expanded={menuOpen}
-        aria-controls={menuOpen ? menuId : undefined} aria-activedescendant={activeOption ? active : undefined}
-        leadingIcon={SearchGlyph} spellCheck={false} autoComplete="off" enterKeyHint="search" placeholder={placeholder} value={text}
-        onChange={(event) => {
-          const next = event.currentTarget.value;
-          setActive(undefined); setClosedAt(null); setText(next);
-          if (!composing) later(next);
-        }}
-        onCompositionStart={() => { setComposing(true); setActive(undefined) }}
-        onCompositionEnd={(event) => { setComposing(false); setText(event.currentTarget.value); later(event.currentTarget.value) }}
-        onKeyDown={onKeyDown} />
-      {menuOpen ? <SuggestMenu field={field} menu={menu} id={menuId} options={options} active={active}
-        busy={query.isFetching} failed={false} label={t('catalog:searchSuggest.suggestionsFor', { label })}
-        kind={suggest.kind ?? 'performer'} onPick={commit} onClose={closeMenu} /> : null}
-    </div>
-  );
+      {groupSuggestions(options).flatMap(group => group.label
+        ? [<ComboBoxSection key={group.label} title={group.label}>{group.options.map(renderOption)}</ComboBoxSection>]
+        : group.options.map(renderOption))}
+    </ComboBox>
+  </div>;
 }

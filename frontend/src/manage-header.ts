@@ -8,6 +8,7 @@
  * 回收站的读数与「清空回收站」在它的筛选浮层里（`react/catalog-filter/`），不在页头。 */
 
 /** `[键, 名称, 字形]`，同壳的 `MANAGE_SECTIONS`。 */
+import { CLEANUP_TOOL_PATHS } from './cleanup-routes';
 import { CLEANUP_CRUMB_PAGES } from './cleanup-tools';
 import { REPAIR_CENTER_PATH } from './history/settings-route';
 import { MANAGE_MENU_SECTIONS, normalizeManageOrder } from './application/navigation-items';
@@ -56,6 +57,7 @@ export function pressedManageKey(props: Pick<ManageHeaderProps, 'section' | 'pat
 }
 
 export interface ManageHeaderView {
+  pageOwnsTitle: boolean;
   title: string;
   /** 管理条上按下的那一项；空串时没有按下项。 */
   pressed: string;
@@ -70,6 +72,7 @@ export function manageHeaderView(props: ManageHeaderProps): ManageHeaderView | n
   if (!entry) return null;
   const crumb = MANAGE_CRUMB_PAGES[props.path] ?? '';
   return {
+    pageOwnsTitle: props.path === CLEANUP_TOOL_PATHS.links,
     title: (props.section === crumbParent(props.path).key && crumb) || entry[1],
     pressed: pressedManageKey(props),
     crumb,
@@ -102,6 +105,6 @@ export function manageHeaderSkeletonHtml(props: ManageHeaderProps, hrefFor?: (ke
     : `<button type="button" disabled data-navigation-menu="" aria-label="${escape(t('shell:navigationOrder.menuLabel', { group: t('manage:manageHeader.menuOrderLabel') }))}" aria-haspopup="dialog" aria-expanded="false">${glyph('ellipsis')}</button>`;
   return `<nav data-manage-bar="" aria-label="${escape(t('manage:manageHeader.barLabel'))}"><div data-manage-menu="" data-pill-nav="" role="group">${menu}</div>${reset}<span data-manage-order-status="" role="status" aria-live="polite"></span></nav>`
     + crumb
-    + `<h2 data-manage-title="">${escape(view.title)}</h2>`;
+    + (view.pageOwnsTitle ? '' : `<h2 data-manage-title="">${escape(view.title)}</h2>`);
 }
 

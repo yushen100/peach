@@ -316,11 +316,11 @@ describe('检查更新', () => {
     const host = await mount(<ReleaseUpdates initial={{ ...docker, state: 'available', latest_version: '1.0.0', message: '有新镜像可拉取。' }} />);
     const updates = section(host, '检查更新')!;
     expect(updates.textContent).toContain('Docker 镜像');
-    const list = updates.querySelector('ol');
-    const details = list?.closest('details');
-    expect(details?.open).toBe(false);
-    await click(details?.querySelector('summary'));
-    expect([...list!.querySelectorAll('code')].map((code) => code.textContent)).toEqual(['docker compose pull', 'docker compose up -d']);
+    const toggle = buttonNamed('查看宿主机命令', updates);
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+    await click(toggle);
+    expect(toggle!.getAttribute('aria-expanded')).toBe('true');
+    expect([...updates.querySelector('ol')!.querySelectorAll('code')].map((code) => code.textContent)).toEqual(['docker compose pull', 'docker compose up -d']);
     expect(buttonNamed('下载并安装', updates)).toBeNull();
     expect([...updates.querySelectorAll('a')].some((a) => a.textContent === '下载新版本')).toBe(false);
     const current = await mount(<ReleaseUpdates initial={{ ...docker, state: 'current', latest_version: '0.9.0', message: '已是最新测试版。' }} />);
@@ -344,9 +344,13 @@ it('卸载默认保留数据，勾选完全卸载后确认文案点名要删的�
   expect(area.textContent).toContain('原始媒体文件保留');
   const full = area.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
   expect(full.checked).toBe(false);
-  expect([...area.querySelectorAll('details p')].map(p => p.textContent)).toEqual(['fixture', 'fixture/cache']);
+  const toggle = buttonNamed('数据目录', area)!;
+  expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  await click(toggle);
+  const paths = document.getElementById(toggle.getAttribute('aria-controls')!)!;
+  expect([...paths.querySelectorAll('p')].map(p => p.textContent)).toEqual(['fixture', 'fixture/cache']);
   // 每条路径自己带一颗打开键：要删的是哪几个目录，看一眼比照着路径再翻一遍快。
-  expect([...area.querySelectorAll('details button[aria-label="查看文件位置"]')]).toHaveLength(2);
+  expect([...paths.querySelectorAll('button[aria-label="查看文件位置"]')]).toHaveLength(2);
   await click(buttonNamed('卸载 Peach', area));
   expect(modal.mock.calls[0]?.[0]).toMatchObject({ title: '卸载 Peach', danger: true, confirmLabel: '卸载 Peach' });
   expect(String(modal.mock.calls[0]?.[0].body)).toContain('设置、本地数据库、观看记录与缓存保留');

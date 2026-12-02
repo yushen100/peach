@@ -13,8 +13,10 @@ import threading
 import unittest
 from contextlib import closing
 from pathlib import Path, PureWindowsPath
+from types import SimpleNamespace
 from unittest.mock import patch
 
+from peach import background_issues, web_downloads
 from peach import downloads as dl
 from peach import interface_text
 from peach import push_discovery as push
@@ -386,14 +388,26 @@ class PollingTests(_Deployment):
 
     def test_a_network_blip_reason_lasts_only_until_the_next_good_poll(self):
         task_id = self.submit()["task"]["id"]
+        contract = SimpleNamespace(downloads=self.service)
+        issues = background_issues.IssueLog()
+
+        def recovery_state():
+            notices = issues.collect(None, contract, None, (background_issues._downloads,))
+            waiting = web_downloads.q_downloads(contract, {"reconciliation": "1"})
+            return [row["href"] for row in notices], [task["id"] for task in waiting["tasks"]]
+
+        self.assertEqual(recovery_state(), ([], []))
         self.provider.statuses = [unreachable(), dl.RemoteStatus(dl.MISSING)]
         self.tick(10)
         task = self.service.store.get(task_id)
         self.assertEqual((task.state, task.failure, task.failure_detail), (dl.SUBMITTED, None, UNREACHABLE))
+        self.assertEqual(recovery_state(), (["/tasks?downloads=reconciliation#cloudDownloads"], [task_id]))
         # 远端列表里暂时没有、还在宽限期里：这一次查通了，上一次的连不上不再是现状。
         self.tick(30)
         task = self.service.store.get(task_id)
         self.assertEqual((task.state, task.failure_detail), (dl.SUBMITTED, None))
+        self.assertEqual(recovery_state(), ([], []))
+        self.assertEqual(web_downloads.q_downloads(contract, {})["tasks"][0]["id"], task_id)
 
     def test_a_failure_reported_without_remote_text_keeps_the_channel_reason(self):
         task_id = self.submit()["task"]["id"]
@@ -813,6 +827,18 @@ class SettingsTests(_Deployment):
         last = self.service.snapshot(2, before_id=second["next_before_id"])
         self.assertEqual([row["id"] for row in last["tasks"]], [1])
         self.assertFalse(last["has_more"])
+
+    def test_reconciliation_list_and_pages_contain_only_tracked_tasks_with_errors(self):
+        for number, (state, detail) in enumerate([(dl.SUBMITTED, "timeout"), (dl.FAILED, "failed"),
+                                                  (dl.REMOTE_RUNNING, None), (dl.REMOTE_DONE, "network")]):
+            self.service.store.save(dl.DownloadTask(
+                id=0, info_hash=f"{number:040x}", provider="115", source_uri=MAGNET,
+                display_name=f"file-{number}", target="/cloud", state=state, failure_detail=detail))
+        first = self.service.snapshot(1, reconciliation=True)
+        self.assertEqual((first["total"], first["tasks"][0]["id"]), (2, 4))
+        self.assertEqual(self.service.snapshot(1, page=2, reconciliation=True)["tasks"][0]["id"], 1)
+        self.assertEqual(self.service.snapshot(q="file-0", reconciliation=True)["total"], 1)
+        self.assertEqual(self.service.snapshot(q="file-1", reconciliation=True)["total"], 0)
 
     def test_snapshot_search_matches_code_title_and_names_and_pages_within_the_matches(self):
         for number, (name, code, title) in enumerate([

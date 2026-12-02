@@ -50,16 +50,17 @@ export function JunkFilterChips({ values, onChange }: Pick<RemoteTableFilters, '
   }} />;
 }
 
-export function JunkList({ items, view, selected, selecting, actions, order, copies, filters, busy, empty }: {
+export function JunkList({ items, view, selected, selecting, actions, order, copies, filters, busy, search, empty }: {
   items: readonly JunkItem[]; view: JunkView; selected: ReadonlySet<number>; selecting: boolean; actions: JunkQueueActions;
   order: ReturnType<typeof useQueueSort<JunkItem>>;
   copies?: (item: JunkItem) => Copies | undefined;
   filters: RemoteTableFilters;
   busy: boolean;
+  search: ReactNode;
   empty?: ReactNode;
 }) {
   return (
-    <QueueTable table="junk-files" label={t('cleanup:junk.categories')} items={items} selected={selected} selecting={selecting}
+    <QueueTable table="junk-files" search={search} label={t('shell:catalogView.junkFiles')} items={items} selected={selected} selecting={selecting}
       contextOperations={item => junkContextOperations(item, view, selected.has(item.id), actions)}
       filters={filters} busy={busy} empty={empty} filterColumns={{
         size: { range: 'size', value: item => item.size },

@@ -1,4 +1,5 @@
-import { useMemo, useState, type MouseEventHandler, type KeyboardEventHandler, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { createContext, useContext, useMemo, useState, type MouseEventHandler, type KeyboardEventHandler, type ReactNode } from 'react';
 import {
   columnOrderingFeature, columnVisibilityFeature, createColumnHelper, createSortedRowModel, flexRender,
   rowSelectionFeature, rowSortingFeature, tableFeatures, useTable, type RowSelectionState, type SortingState,
@@ -38,10 +39,27 @@ export interface IndexListSorting {
   onChange(sort: SortingState): void;
 }
 
+const IndexColumnHost = createContext<HTMLDivElement | null>(null);
+
+/** 搜索留在表头，异步加载、无匹配和失败时只替换下方结果。 */
+export function IndexTablePanel({ list, label, search, children }: {
+  list: boolean; label: string; search: ReactNode; children: ReactNode;
+}) {
+  const [actions, setActions] = useState<HTMLDivElement | null>(null);
+  if (!list) return <>{children}</>;
+  return <div data-table-surface="" className="flex min-w-0 flex-col">
+    <TableToolbar responsive heading={label} search={search} label={t('shell:dataTable.toolbar', { label })}>
+      <div data-toolbar-actions="" ref={setActions} />
+    </TableToolbar>
+    <IndexColumnHost.Provider value={actions}>{children}</IndexColumnHost.Provider>
+  </div>;
+}
+
 /** 页内名册复用数据表外框和列设置。索引页在分页前排序，资料页的内嵌名册就地排序。 */
 export function IndexList({ preferenceId, label, summary, rows, actions = false, onRectangle, selecting = false, sorting }:
   { preferenceId: string; label: string; summary: 'columnCount' | 'columnDetails'; rows: IndexListRow[];
     actions?: boolean; onRectangle?: RectangleCommit | undefined; selecting?: boolean; sorting?: IndexListSorting | undefined }) {
+  const columnHost = useContext(IndexColumnHost);
   const [localSort, setLocalSort] = useState<SortingState>([]);
   const sort = sorting?.value ?? localSort;
   const specs = useMemo<TableColumnSpec[]>(() => [
@@ -93,14 +111,13 @@ export function IndexList({ preferenceId, label, summary, rows, actions = false,
     if (!selecting && keys.length) window.dispatchEvent(new Event(ENTER_SELECTION_EVENT));
     onRectangle(keys, add);
   } : undefined;
+  const controls = <TableColumnControls preferences={preferences} label={label} />;
   return <div data-index-data-table="" className="flex min-w-0 flex-col gap-3">
-    <TableToolbar className="flex flex-wrap justify-end gap-2" label={t('shell:dataTable.toolbar', { label })}>
-      <div data-toolbar-actions=""><TableColumnControls preferences={preferences} label={label} /></div>
-    </TableToolbar>
+    {columnHost && createPortal(controls, columnHost)}
     <DataTableFrame follow preferences={preferences} rectangleSelecting={selecting} onRectangle={commitRectangle}
       rectangleCommitOnRelease rectangleRowActions
       onRowClick={selecting ? id => table.getRow(id)?.toggleSelected() : undefined}>
-      <Table size="sm" aria-label={label} data-index-list=""
+      <Table aria-label={label} data-index-list=""
         sortDescriptor={currentSort ? { column: currentSort.id, direction: currentSort.desc ? 'descending' : 'ascending' } : undefined}
         onSortChange={next => table.setSorting([{ id: String(next.column), desc: next.direction === 'descending' }])}>
         <TableHeader>{table.getHeaderGroups()[0]!.headers.map(header =>
@@ -114,7 +131,7 @@ export function IndexList({ preferenceId, label, summary, rows, actions = false,
           </TableColumn>)}
           <TableColumn id="remaining-space" aria-label={t('shell:dataTable.spacerColumn')} data-table-space="" width={preferences.spaceWidth} minWidth={0} />
         </TableHeader>
-        <TableBody>{table.getRowModel().rows.map(row => <TableRow key={row.id} id={row.id} {...row.original.attrs}
+        <TableBody renderEmptyState={() => t('shell:dataTable.noMatch')}>{table.getRowModel().rows.map(row => <TableRow key={row.id} id={row.id} {...row.original.attrs}
           data-board-selected={row.getIsSelected() || undefined}
           data-rectangle-disabled={onRectangle && !row.original.attrs?.['data-rectangle-key'] || undefined}
           onContextMenu={row.original.onContextMenu}>
