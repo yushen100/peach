@@ -316,11 +316,11 @@ describe('检查更新', () => {
     const host = await mount(<ReleaseUpdates initial={{ ...docker, state: 'available', latest_version: '1.0.0', message: '有新镜像可拉取。' }} />);
     const updates = section(host, '检查更新')!;
     expect(updates.textContent).toContain('Docker 镜像');
-    const list = updates.querySelector('ol');
-    const details = list?.closest('details');
-    expect(details?.open).toBe(false);
-    await click(details?.querySelector('summary'));
-    expect([...list!.querySelectorAll('code')].map((code) => code.textContent)).toEqual(['docker compose pull', 'docker compose up -d']);
+    const toggle = buttonNamed('查看宿主机命令', updates);
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+    await click(toggle);
+    expect(toggle!.getAttribute('aria-expanded')).toBe('true');
+    expect([...updates.querySelector('ol')!.querySelectorAll('code')].map((code) => code.textContent)).toEqual(['docker compose pull', 'docker compose up -d']);
     expect(buttonNamed('下载并安装', updates)).toBeNull();
     expect([...updates.querySelectorAll('a')].some((a) => a.textContent === '下载新版本')).toBe(false);
     const current = await mount(<ReleaseUpdates initial={{ ...docker, state: 'current', latest_version: '0.9.0', message: '已是最新测试版。' }} />);

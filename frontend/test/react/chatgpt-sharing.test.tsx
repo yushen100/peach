@@ -22,7 +22,7 @@ it.each([false, true])('访客仅在专用入口申请配对且不能管理订�
   await settle();
   expect(host.textContent).toContain('已连接，局域网共享已关闭');
   if (!pairing) {
-    expect(host.querySelector('summary')).toBeNull();
+    expect(buttonNamed('授权 NAS 浏览器', host) ?? buttonNamed('管理 NAS 订阅', host)).toBeNull();
     expect(buttonNamed('生成配对码', host)).toBeFalsy();
     return;
   }
@@ -41,7 +41,7 @@ it('桌面管理指定的 NAS，切换共享后重新选择目标需要重新读
     return new Response(JSON.stringify({ configured: true, status: 'connected', open_mode: true, shared: body.action === 'share' }));
   });
   const host = await mount(<NASDesktop />);
-  await click(host.querySelector('summary'));
+  await click(buttonNamed('管理 NAS 订阅', host));
   const [ssh, container] = host.querySelectorAll<HTMLInputElement>('input');
   await type(ssh, 'my-nas');
   await type(container, 'peach-1');
