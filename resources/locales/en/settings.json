@@ -9,7 +9,7 @@
       "webAddress": "Peach URL on the NAS",
       "webAddressHelp": "Enter the HTTPS address you use for Peach on your NAS. Local loopback addresses also support HTTP.",
       "openPair": "Open NAS browser pairing",
-      "openDesktop": "Open Peach on this computer",
+      "openDesktop": "Open Peach on this device",
       "pairHelp": "To change sharing or disconnect from this browser, generate a pairing code, approve it in Manage NAS subscription on your computer, then refresh the connection here. Access lasts 24 hours.",
       "pairCode": "NAS browser pairing code",
       "copyCode": "Copy pairing code",

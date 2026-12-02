@@ -1929,7 +1929,7 @@
       "noCodeSearch": "Indexer doesn't declare code search support"
     },
     "scrapingAccess": {
-      "browserUnavailable": "This deployment has no supported scraping browser. Configure credentials for supported sources in Sources and credentials.",
+      "browserUnavailable": "This deployment has no supported scraping browser. Configure credentials for supported sources in Sources.",
       "unknownSource": "Unknown fetch source",
       "cookieFileFormat": "Cookie file must be in Netscape text format",
       "cookieOneLine": "Paste a single-line Cookie header",
