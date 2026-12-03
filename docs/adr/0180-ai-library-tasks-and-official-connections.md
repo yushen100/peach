@@ -1,4 +1,4 @@
-<!-- translated-from: docs/zh-CN/adr/0180-ai-library-tasks-and-official-connections.md sha256:8637427b1de9 -->
+<!-- translated-from: docs/zh-CN/adr/0180-ai-library-tasks-and-official-connections.md sha256:425d71f89101 -->
 
 # ADR-0180: Collection AI tasks and official model connections
 
@@ -7,6 +7,7 @@
 - Status: Accepted
 - Date: 2026-11-26
 - Revises: [ADR-0003](0003-ai-provider-boundaries.md) (the first phase's "no real model requests are sent" no longer applies: collection AI tasks send real inference requests through API Key, ChatGPT subscription, and custom provider connections)
+- Revised by: [ADR-0184](0184-self-hosted-chatgpt-authorization.md) (adds a dedicated subscription authorization for NAS hosts and controlled sharing with devices on a direct private-network connection)
 
 ## Context
 

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/zh-CN/maintain/RELEASING.md sha256:6162335ac558 -->
+<!-- translated-from: docs/zh-CN/maintain/RELEASING.md sha256:e5f00c8cdecb -->
 
 # Releasing
 
@@ -259,7 +259,9 @@ R2 keeps only the latest three versions, while GitHub Release and GitGud keep al
 
 ## Publishing Docker images
 
-The image content is determined by the [Dockerfile](../../Dockerfile): the Python base image and uv version are pinned in it; the app and the separate amane environment each use their own `uv.lock`; the app is installed as a non-editable package that includes the web and migration resources; the image runs as UID/GID 1000 by default and includes FFmpeg, FFprobe, OpenSSL, and the separate amane environment; uv and Git are used only in the build stage. The build context allows only code and resources, and excludes worktrees, media, real databases, and credentials.
+The image content is determined by the [Dockerfile](../../Dockerfile): the Python base image and uv version are pinned in it; the app and the separate amane environment each use their own `uv.lock`; the app is installed as a non-editable package that includes the web and migration resources; the image runs as UID/GID 1000 by default, and both architectures include FFmpeg, FFprobe, OpenSSL, the separate amane environment, cloudflared, and untrunc; uv and Git are used only in the build stage. The build context allows only code and resources, and excludes worktrees, media, real databases, and credentials.
+
+untrunc (GPL-2.0-or-later) statically links the FFmpeg libraries it uses for repair (LGPL-2.1-or-later). The image's `/usr/local/share/doc/untrunc` contains both licenses, the original source archives, pinned hashes, the build script, and the build configuration. To rebuild offline, copy that directory to a Debian build environment of the same architecture and prepare the same Python, build-essential, NASM, and pkg-config as the image. In the copied directory, create `rebuilt/sources`, copy the two archives from `sources/` into it, and run `bash scripts/build_untrunc_linux.sh "$PWD/rebuilt"`. The resulting program is `rebuilt/untrunc`. [Source lock](../../scripts/untrunc-sources.json)
 
 - The `docker` job in the rehearsal builds candidate images on native amd64 and arm64 runners, without QEMU emulation, and saves the images and image ID records after acceptance.
 - `docker-publish` on the tag runs after the GitHub Release succeeds: it checks the image IDs of the two candidates, pushes `<version>-amd64` and `<version>-arm64`, then assembles a multi-architecture index that the version number, `edge`, and `latest` all point to, and reads back to check the digest and architectures. Docker Hub (`longmeidao/peach`) is pushed first, then GHCR (`ghcr.io/peach-mitao/peach`) gets the same image ([ADR-0147](../adr/0147-image-also-published-to-ghcr.md)). When the desktop packages weren't published, the Docker version number, `edge`, and `latest` all stay as they were.
