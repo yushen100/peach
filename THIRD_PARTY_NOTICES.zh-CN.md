@@ -250,7 +250,7 @@ Peach 在固定版本上参考了这些项目的协议、数据模型或算法�
 | Javinizer-Go | MIT | DMM 封面映射、FC2 字段、整理器边界；历史快照 | [javinizer/javinizer-go](https://github.com/javinizer/javinizer-go) |
 | MetaTube SDK | Apache-2.0 | 来源身份与字段模型、主脸聚类 | [metatube-community/metatube-sdk-go](https://github.com/metatube-community/metatube-sdk-go) |
 | MDCx | GPL-3.0 | Prestige API 与 JavDB 协议事实 | [sqzw-x/mdcx](https://github.com/sqzw-x/mdcx) |
-| SakuraMedia 与 sakuramediabe | 参考时的版本为 GPL-3.0 | 诊断布局、Torznab 处理、字幕配对、封面几何 | [tinypinglite/sakuramediabe](https://github.com/tinypinglite/sakuramediabe) |
+| SakuraMedia 与 sakuramediabe | 2026 年 9 月参考的版本为 GPL-3.0，10 月参考的版本为 PolyForm Noncommercial 1.0.0；不再定期跟踪 | 诊断布局、Torznab 处理、字幕配对、封面几何、下载超时复查、重复组保留 | [tinypinglite/sakuramediabe](https://github.com/tinypinglite/sakuramediabe) |
 | NeoAVDC | MIT | 番号边界情况、字幕文件配对、封面几何 | [haoo999/NeoAVDC](https://github.com/haoo999/NeoAVDC) |
 | gallery-dl | GPL-2.0 | XenForo、Iwara、Rule34 与 Paheal 的协议依据 | [mikf/gallery-dl](https://github.com/mikf/gallery-dl) |
 | yt-dlp | Unlicense | Iwara 列表模型；复用了 Unlicense 许可的文件签名算法 | [yt-dlp/yt-dlp](https://github.com/yt-dlp/yt-dlp) |
