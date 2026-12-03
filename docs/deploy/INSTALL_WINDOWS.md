@@ -1,4 +1,4 @@
-<!-- translated-from: docs/zh-CN/deploy/INSTALL_WINDOWS.md sha256:58ceaa43844d -->
+<!-- translated-from: docs/zh-CN/deploy/INSTALL_WINDOWS.md sha256:8a90970869c3 -->
 
 # Windows installation and first use
 

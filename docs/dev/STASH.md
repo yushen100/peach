@@ -1,4 +1,4 @@
-<!-- translated-from: docs/zh-CN/dev/STASH.md sha256:e9912e444dc5 -->
+<!-- translated-from: docs/zh-CN/dev/STASH.md sha256:434e9390be2f -->
 
 # Legacy Stash data
 

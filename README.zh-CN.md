@@ -83,7 +83,13 @@ Peach 的界面翻译在 [Hosted Weblate](https://hosted.weblate.org/engage/peac
 
 ## 相关项目
 
-感谢 [amane](https://github.com/sqzw-x/amane)、[Gfriends](https://github.com/gfriends/gfriends) 与 [CloudDrive2](https://www.clouddrive2.com/)；用到的全部第三方组件与许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+Peach 直接配合这些项目使用：
+
+- [amane](https://github.com/sqzw-x/amane)：抓取厂牌站与镜像站，作为独立子进程运行
+- [Gfriends](https://github.com/gfriends/gfriends)：女优头像候选
+- [CloudDrive2](https://www.clouddrive2.com/)：网盘挂载与云下载
+
+实现时参考过 [MDCx](https://github.com/sqzw-x/mdcx)、[Javinizer-Go](https://github.com/javinizer/javinizer-go)、[MetaTube](https://github.com/metatube-community/metatube-sdk-go)、[OpenAver](https://github.com/slive777/OpenAver) 等同类项目，感谢这些作者。全部第三方组件、参考项目与许可见[第三方声明](THIRD_PARTY_NOTICES.zh-CN.md)。
 
 ## Star 历史
 

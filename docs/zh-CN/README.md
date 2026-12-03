@@ -114,7 +114,7 @@
 | 文档 | 内容 |
 | --- | --- |
 | [架构决策记录](adr/README.md) | 全部 ADR 的索引，按主题分组 |
-| [第三方组件与许可](../../THIRD_PARTY_NOTICES.md) | 用到的开源组件、素材与各自的许可 |
+| [第三方组件与许可](../../THIRD_PARTY_NOTICES.zh-CN.md) | 用到的开源组件、素材与各自的许可 |
 | [名称与标识](TRADEMARKS.md) | Peach 名称与图标的使用政策 |
 | [变更日志](../../CHANGELOG.md) | 每个版本的变化 |
 | `reference-snapshots/` | 界面与协议的取证记录、上游原文快照，登记在 `reference-sources.json` |

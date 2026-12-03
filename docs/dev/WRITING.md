@@ -1,4 +1,4 @@
-<!-- translated-from: docs/zh-CN/dev/WRITING.md sha256:bb7b9ef8ba76 -->
+<!-- translated-from: docs/zh-CN/dev/WRITING.md sha256:3e735dded095 -->
 
 # Documentation and interface copy
 
@@ -18,7 +18,7 @@ Peach uses [seiso](https://github.com/scarletkc/seiso) to check Markdown respons
 | `docs/maintain/` | Maintainers | Releases, builds, triage, project board, scraping scripts, telemetry back end |
 | `docs/adr/` | Contributors | Decision records, named by number, with the index in `docs/adr/README.md` |
 
-The repository root also has a few entry documents: the [README](../../README.md) (what the product does, installation entry points, documentation navigation; in Chinese and English), [Contributing to Peach](../../CONTRIBUTING.md) (how contributors open issues and PRs), [`SECURITY.zh-CN.md`](../../SECURITY.md), the [changelog](../../CHANGELOG.md), `THIRD_PARTY_NOTICES.md`, and [`AGENTS.md`](../../AGENTS.md), which is written for agents.
+The repository root also has a few entry documents: the [README](../../README.md) (what the product does, installation entry points, documentation navigation; in Chinese and English), [Contributing to Peach](../../CONTRIBUTING.md) (how contributors open issues and PRs), [`SECURITY.md`](../../SECURITY.md), the [changelog](../../CHANGELOG.md), the [third-party notices](../../THIRD_PARTY_NOTICES.md) (in Chinese and English), and [`AGENTS.md`](../../AGENTS.md), which is written for agents.
 
 Where content goes depends on its nature:
 
@@ -33,7 +33,7 @@ Where content goes depends on its nature:
 | Acceptance and measurements (what a particular test measured, values, sample counts) | PR descriptions and test records; documents only state criteria still in use and how to reproduce |
 | Maintainer workflows (triage, releases, signing, scraping) | `docs/maintain/` |
 | History (deleted implementations, incident accounts, deprecated practices) | The [changelog](../../CHANGELOG.md), ADR status lines, and Git history |
-| Third-party licenses | `THIRD_PARTY_NOTICES.md` in the root, with full license texts in `resources/licenses/` and `docs/licenses/` |
+| Third-party licenses | `THIRD_PARTY_NOTICES.zh-CN.md` and its English version `THIRD_PARTY_NOTICES.md` in the root, with full license texts in `resources/licenses/` and `docs/licenses/` |
 | Community credit | Git commit authors and release notes are authoritative; partially adopted patches are recorded in [`docs/maintain/ADOPTED_PATCHES.md`](../maintain/ADOPTED_PATCHES.md) |
 | Unfinished work | The [public roadmap](https://github.com/orgs/peach-mitao/projects/7) |
 
@@ -74,7 +74,7 @@ Chinese is the source, and English is the version shown by default. Opening `doc
 | `CONTRIBUTING.zh-CN.md`, `SECURITY.zh-CN.md` | `CONTRIBUTING.md` and `SECURITY.md` in the repository root |
 | `README.zh-CN.md` | `README.md`; for how it's maintained, see [README maintenance](../maintain/README_MAINTENANCE.md) |
 
-Single-language files: `docs/reference-snapshots/` keeps the upstream originals; `THIRD_PARTY_NOTICES.md` and `docs/dockerhub/README.md` exist only in English; each `CHANGELOG.md` entry carries its own English and Chinese halves; `AGENTS.md`, skills, and the provenance records that sit next to code (`ORIGIN.md` and the asset notes under `resources/`) exist only in Chinese, because scripts and tests maintain them in Chinese.
+Single-language files: `docs/reference-snapshots/` keeps the upstream originals; `docs/dockerhub/README.md` exists only in English; each `CHANGELOG.md` entry carries its own English and Chinese halves; `AGENTS.md`, skills, and the provenance records that sit next to code (`ORIGIN.md` and the asset notes under `resources/`) exist only in Chinese, because scripts and tests maintain them in Chinese.
 
 How to write the English version:
 

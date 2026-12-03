@@ -20,7 +20,7 @@ jakubkrehel/skills 的 explain-interface（证据分级）。
 
 ## 登记要求
 
-证据正文放 `docs/reference-snapshots/`，用途与 Peach 差异放对应产品文档，外部项目登记进 `THIRD_PARTY_NOTICES.md`，
+证据正文放 `docs/reference-snapshots/`，用途与 Peach 差异放对应产品文档，外部项目登记进 `THIRD_PARTY_NOTICES.zh-CN.md` 与英文版，
 包含 URL、日期、资源版本或 SHA-256、实际复用的行为。可变 Markdown 的精确版本统一登记在
 `docs/reference-sources.json`，其他文档不复制版本字段。个人路径、主机坐标与馆藏盘点不得进入公开证据。
 登记表的 `snapshot` 只放上游原文，落在 `docs/reference-snapshots/upstream/`；人工取证笔记留在

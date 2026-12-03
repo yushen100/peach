@@ -1,4 +1,4 @@
-<!-- translated-from: docs/zh-CN/README.md sha256:f4aa0d3e2a53 -->
+<!-- translated-from: docs/zh-CN/README.md sha256:df348385d90e -->
 
 # Peach documentation
 

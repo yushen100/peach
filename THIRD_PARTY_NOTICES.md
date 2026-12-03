@@ -1,8 +1,12 @@
+<!-- translated-from: THIRD_PARTY_NOTICES.zh-CN.md sha256:b6aa563cbbb1 -->
+
 # Third-party notices
+
+**English** · [简体中文](THIRD_PARTY_NOTICES.zh-CN.md)
 
 Peach is licensed under the GNU Affero General Public License v3.0 or later ([LICENSE](LICENSE)). The components, models and assets listed below remain under their own licenses; this file only lists them and does not change those terms. Trademarks and third-party marks are covered in [docs/TRADEMARKS.md](docs/TRADEMARKS.md).
 
-This file lists names, licenses and purposes only. Exact versions are pinned in the manifests and lock files: [pyproject.toml](pyproject.toml) and [uv.lock](uv.lock), [frontend/package.json](frontend/package.json) and its lock file, the root [package.json](package.json) and its lock file, [tools/amane-bridge/pyproject.toml](tools/amane-bridge/pyproject.toml), [resources/ocr/environment/pyproject.toml](resources/ocr/environment/pyproject.toml), and the tool manifests under [scripts/](scripts/) (`ffmpeg-sources.json`, `untrunc-sources.json`, `cloudflared-windows.json`, `sparkle-macos.json`). Source code copied verbatim into this repository is identified by the commit or hashes in its `ORIGIN.md`. Where the license texts live is listed in the [last section](#license-texts).
+This file lists names, licenses and purposes only. Exact versions are pinned in the manifests and lock files: [pyproject.toml](pyproject.toml) and [uv.lock](uv.lock), [frontend/package.json](frontend/package.json) and its lock file, the root [package.json](package.json) and its lock file, [tools/amane-bridge/pyproject.toml](tools/amane-bridge/pyproject.toml), [resources/ocr/environment/pyproject.toml](resources/ocr/environment/pyproject.toml), and the tool manifests under [scripts/](scripts/) (`ffmpeg-sources.json`, `untrunc-sources.json`, `cloudflared-windows.json`, `sparkle-macos.json`). Source code copied verbatim into this repository is identified by the commit or hashes in its `ORIGIN.md`. Where the license texts live is listed in the [last section](#license-texts). 简体中文: [THIRD_PARTY_NOTICES.zh-CN.md](THIRD_PARTY_NOTICES.zh-CN.md)
 
 ## Python runtime dependencies
 

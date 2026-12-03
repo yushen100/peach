@@ -20,6 +20,6 @@
 
 Stash 采用 AGPL-3.0。Peach 没有复制它的 Go 实现，只通过公开协议调用过它的独立进程。
 
-Windows 与 macOS 安装包随附的 FFmpeg 从固定源码构建，按 GPL-3.0-or-later 分发，对应源码包随同一 Release 发布；Docker 镜像使用发行版软件源的 FFmpeg。第三方组件与许可见 [THIRD_PARTY_NOTICES.md](../../../THIRD_PARTY_NOTICES.md)。
+Windows 与 macOS 安装包随附的 FFmpeg 从固定源码构建，按 GPL-3.0-or-later 分发，对应源码包随同一 Release 发布；Docker 镜像使用发行版软件源的 FFmpeg。第三方组件与许可见 [THIRD_PARTY_NOTICES.zh-CN.md](../../../THIRD_PARTY_NOTICES.zh-CN.md)。
 
 官方依据：[Stash 架构](https://github.com/stashapp/stash/blob/develop/docs/ARCHITECTURE.md)、[Scene schema](https://github.com/stashapp/stash/blob/v0.31.1/graphql/schema/types/scene.graphql)、[AGPL-3.0](https://raw.githubusercontent.com/stashapp/stash/v0.31.1/LICENSE)。

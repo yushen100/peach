@@ -279,8 +279,7 @@ class DependencyPolicyTests(unittest.TestCase):
             self.assertRegex(requirement, r"^[A-Za-z0-9_.-]+==[^=<>~!]+$", requirement)
 
     def test_every_direct_dependency_is_listed_in_the_third_party_notices(self):
-        """对外的第三方清单只记名称与许可，名称必须跟着清单走：新增依赖却没登记，清单就不再完整。"""
-        notices = (ROOT / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8").casefold()
+        """对外的第三方清单只记名称与许可，名称必须跟着清单走：新增依赖却没登记，清单就不再完整。中英两版都要登记。"""
         bridge = tomllib.loads((ROOT / "tools/amane-bridge/pyproject.toml").read_text(encoding="utf-8"))
         requirements = [*self.pyproject["project"]["dependencies"], *self.pyproject["build-system"]["requires"],
                         *bridge["project"]["dependencies"]]
@@ -291,8 +290,10 @@ class DependencyPolicyTests(unittest.TestCase):
             data = json.loads((ROOT / manifest).read_text(encoding="utf-8"))
             names.update(data.get("dependencies", {}))
             names.update(data.get("devDependencies", {}))
-        missing = sorted(name for name in names if f"| {name.casefold()} |" not in notices)
-        self.assertEqual(missing, [], "这些直接依赖还没登记进 THIRD_PARTY_NOTICES.md（名称、许可、用途、来源各一列）")
+        for notice in ("THIRD_PARTY_NOTICES.zh-CN.md", "THIRD_PARTY_NOTICES.md"):
+            notices = (ROOT / notice).read_text(encoding="utf-8").casefold()
+            missing = sorted(name for name in names if f"| {name.casefold()} |" not in notices)
+            self.assertEqual(missing, [], f"这些直接依赖还没登记进 {notice}（名称、许可、用途、来源各一列）")
 
     def test_every_imported_external_module_has_a_declared_owner(self):
         owners = {

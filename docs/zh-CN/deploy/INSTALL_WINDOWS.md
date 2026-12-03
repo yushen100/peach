@@ -119,4 +119,4 @@ Windows 包没有代码签名，系统可能提示「未识别的应用」。先
 - **刮削运行环境（amane）**：所有 Windows 包和应用更新包都带，不用另装 Python、uv 或 Git。运行目录附 GPL-3.0 许可证、来源说明、amane 完整对应源码和 certifi 的固定源码。
 - **cloudflared**：Cloudflare 公网入口使用的 `cloudflared.exe`，打包时经过 SHA-256 校验，不用另装。
 
-`*-update.zip` 由 Peach 更新器校验和安装，不提供手动导入入口；首次安装请用任一安装包或完整免安装包。`tools-*.zip` 由更新器或轻量安装包按需处理。要改用自己安装的 FFmpeg 或 untrunc，见 [工具查找顺序](https://github.com/peach-mitao/peach/blob/master/docs/deploy/CONFIGURATION.md#工具查找顺序)。第三方组件的完整清单见 [第三方声明](https://github.com/peach-mitao/peach/blob/master/THIRD_PARTY_NOTICES.md)。
+`*-update.zip` 由 Peach 更新器校验和安装，不提供手动导入入口；首次安装请用任一安装包或完整免安装包。`tools-*.zip` 由更新器或轻量安装包按需处理。要改用自己安装的 FFmpeg 或 untrunc，见 [工具查找顺序](https://github.com/peach-mitao/peach/blob/master/docs/deploy/CONFIGURATION.md#工具查找顺序)。第三方组件的完整清单见 [第三方声明](https://github.com/peach-mitao/peach/blob/master/THIRD_PARTY_NOTICES.zh-CN.md)。

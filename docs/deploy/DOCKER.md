@@ -1,4 +1,4 @@
-<!-- translated-from: docs/zh-CN/deploy/DOCKER.md sha256:2693ee976d65 -->
+<!-- translated-from: docs/zh-CN/deploy/DOCKER.md sha256:57487f9b17b1 -->
 
 # Docker deployment
 
