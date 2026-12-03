@@ -1,61 +1,46 @@
-# ADR-0021：关掉 Stash adapter，媒体解析只留文件系统
+<!-- translated-from: docs/zh-CN/adr/0021-close-stash-adapter.md sha256:d349a0454b5a -->
 
-- 状态：已采纳
-- 日期：2026-09-01
-- 修订：[ADR-0002](0002-media-engine-and-stash.md)（Stash adapter 部分：关闭 Stash adapter，媒体解析只留文件系统）
-- 关系：[docs/dev/STASH.md](../dev/STASH.md) 的第 5 步；修订完成第 6 步
+# ADR-0021: Close the Stash adapter; media resolution only uses the file system
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0021-close-stash-adapter.md)
 
-ADR-0002 把 Stash 定为「可关闭的 adapter」，路线图（[docs/dev/STASH.md](../dev/STASH.md)）的第 5 步是
-「同批资产影子对比并关闭 adapter」。这一步一直没做，于是 `StashAdapter` 留在
-`MediaEngine` 的 backend 列表里，看上去仍是一条在用的备选来源。
+- Status: Accepted
+- Date: 2026-09-01
+- Revises: [ADR-0002](0002-media-engine-and-stash.md) (the Stash adapter part: close the Stash adapter; media resolution only uses the file system)
+- Relations: Step 5 of [docs/dev/STASH.md](../dev/STASH.md); the revision completes step 6
 
-复核时它不只是「用得少」，而是**从来没有生效过**，两条互相独立的判据都成立：
+## Context
 
-| 判据 | 实测 |
+ADR-0002 made Stash "an adapter that can be turned off", and step 5 of the roadmap ([docs/dev/STASH.md](../dev/STASH.md)) was "shadow-compare the same batch of assets and turn off the adapter". This step was never done, so `StashAdapter` stayed in `MediaEngine`'s backend list, looking like an alternative source still in use.
+
+On review, it wasn't just "rarely used"; it had **never taken effect at all**, and two independent criteria both hold:
+
+| Criterion | Observed |
 | --- | --- |
-| adapter 自己的入口 | `stream_candidates` 依赖 `media_binding` 中的 Stash 外部编号，扫描流程不维护该绑定 |
-| 唯一调用方 | `MediaEngine.stream_candidates` 全仓库只被 `tests/` 调用，`api.py` 一次都没有调过 |
+| The adapter's own entry point | `stream_candidates` depends on Stash external IDs in `media_binding`, and the scan flow doesn't maintain that binding |
+| The only caller | In the whole repository, `MediaEngine.stream_candidates` is only called by `tests/`; `api.py` never calls it once |
 
-播放路径仅使用 `FilesystemBackend`，backend 列表却明示存在另一套来源。
+The playback path only uses `FilesystemBackend`, yet the backend list explicitly shows another source.
 
-## 决策
+## Decision
 
-- 删除 `StashAdapter`，以及只为承载它而存在的整层契约：`MediaBackend`、
-  `MediaCapabilities`、`StreamCandidate`、`FilesystemBackend.capabilities/stream_candidates`、
-  `MediaEngine.capabilities/stream_candidates` 与 `adapters` 构造参数。
-- 删除 `MediaAsset.bindings` 与 `external_id()`，以及 `media_asset()` 里那条按资产查
-  `media_binding` 的 SELECT，它只服务这个 adapter，且必然返回 0 行。
-- `MediaEngine` 保留 `repository + filesystem`：解析媒体只有一条路径，谁决定了这个
-  路径可以直接读出来。
-- **不动数据**：`media_binding` 表、`asset.stash_scene_id` 列和 `source='stash:*'` 的
-  12858 条 `asset_tag` 都是历史断言的溯源，全部保留。这次改的是代码，不是账本。
-- `src/peach/stash.py` 保留：`scripts/ledger.py stash` 和 `scripts/import_stash_entities.py`
-  两个离线导入脚本仍然用它。它们不在服务进程里，Stash 不跑时也只是这两个命令用不了。
+- Delete `StashAdapter`, along with the whole layer of contracts that existed only to carry it: `MediaBackend`, `MediaCapabilities`, `StreamCandidate`, `FilesystemBackend.capabilities/stream_candidates`, `MediaEngine.capabilities/stream_candidates`, and the `adapters` constructor parameter.
+- Delete `MediaAsset.bindings` and `external_id()`, and the SELECT in `media_asset()` that looks up `media_binding` per asset; it only served this adapter and necessarily returned 0 rows.
+- `MediaEngine` keeps `repository + filesystem`: there's only one path for resolving media, and whatever decided that path can be read directly.
+- **Data stays untouched**: the `media_binding` table, the `asset.stash_scene_id` column, and the 12858 `asset_tag` rows with `source='stash:*'` are the provenance of historical assertions and are all kept. This change is to the code, not the ledger.
+- `src/peach/stash.py` is kept: the two offline import scripts `scripts/ledger.py stash` and `scripts/import_stash_entities.py` still use it. They aren't in the service process, so when Stash isn't running, only these two commands stop working.
 
-## 后果
+## Consequences
 
-- FastAPI 服务运行期不再向 `127.0.0.1:9999` 发任何请求。是否卸载 Stash 变成纯粹的
-  本机运维决定，与 Peach 无关。
-- 每次 `media_asset()` 少一次 SQLite 查询。
-- 转码、预览和搜索都不受影响：它们本来就是 Peach 自己的实现：`TranscodeService`、
-  `PreviewService` 加 `scripts/sheets.py` 的 FFmpeg 九宫格、SQLite 查询，从不经过
-  Stash。`MediaCapabilities` 里的 `transcode`/`search` 只是声明字段，没有任何调用方
-  读过。
-- 想恢复 Stash 作为播放来源，要连 `media_binding` 的回填一起重做。Git 是归档，
-  这段代码留在历史里。
+- At runtime, the FastAPI service no longer sends any requests to `127.0.0.1:9999`. Whether to uninstall Stash becomes a purely local operations decision that has nothing to do with Peach.
+- Each `media_asset()` call makes one fewer SQLite query.
+- Transcoding, previews, and search are unaffected: they were always Peach's own implementations (`TranscodeService`, `PreviewService` plus the FFmpeg contact sheets of `scripts/sheets.py`, and SQLite queries) and never went through Stash. `transcode`/`search` in `MediaCapabilities` were only declared fields that no caller ever read.
+- Restoring Stash as a playback source would mean redoing the `media_binding` backfill as well. Git is the archive, and this code stays in the history.
 
-## 未做的部分
+## What wasn't done
 
-`scripts/ledger.py stash`（场景/标签/Studio/Performer 回灌）和
-`scripts/import_stash_entities.py`（身份导入）仍在。它们已经跑完并把结果写进账本，
-现在只在需要重新导入时才有用，而重新导入需要 Stash 进程还活着。真正卸载 Stash 时
-一并退役，对应 [docs/dev/STASH.md](../dev/STASH.md) 的第 6 步。
+`scripts/ledger.py stash` (backfilling scenes/tags/studios/performers) and `scripts/import_stash_entities.py` (identity import) are still there. They have already run and written their results into the ledger, and are now only useful when re-importing, which requires the Stash process to still be alive. They'll be retired together when Stash is actually uninstalled, corresponding to step 6 of [docs/dev/STASH.md](../dev/STASH.md).
 
-## 修订：两个离线导入脚本已退役（2026-09-08）
+## Revision: the two offline import scripts are retired (2026-09-08)
 
-不再保留 Stash 作备胎，[docs/dev/STASH.md](../dev/STASH.md) 的第 6 步随之完成：`scripts/ledger.py`、
-`scripts/import_stash_entities.py` 与只为它们存在的 `src/peach/stash.py` 一并删除，
-仓库任何一处都不再连 Stash。「不动数据」那条不变：`media_binding`、`asset.stash_scene_id`
-与 `source='stash:*'` 的断言仍是溯源，不清理。想重新导入只能从 Git 历史取回脚本。
+Stash is no longer kept as a fallback, and step 6 of [docs/dev/STASH.md](../dev/STASH.md) is completed with it: `scripts/ledger.py`, `scripts/import_stash_entities.py`, and `src/peach/stash.py`, which existed only for them, are deleted together, and no part of the repository connects to Stash anymore. The "data stays untouched" item is unchanged: `media_binding`, `asset.stash_scene_id`, and the assertions with `source='stash:*'` are still provenance and aren't cleaned up. Re-importing is only possible by retrieving the scripts from Git history.

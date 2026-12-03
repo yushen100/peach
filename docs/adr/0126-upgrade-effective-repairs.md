@@ -1,26 +1,30 @@
-# ADR-0126：升级时自动处理存量资料与派生缓存
+<!-- translated-from: docs/zh-CN/adr/0126-upgrade-effective-repairs.md sha256:4e6b1491a009 -->
 
-- 状态：已采纳
-- 日期：2026-10-25
-- 关联：[ADR-0040](0040-tasks-declare-followups-at-the-end.md)、[运行与配置](../dev/RUNTIME_INTERNALS.md#升级后的自动处理)
+# ADR-0126: Upgrades automatically process existing metadata and derived caches
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0126-upgrade-effective-repairs.md)
 
-程序中的修正规则只会影响再次执行对应逻辑的项目。已有资料、完成记号、负面缓存、九宫格与浏览器中的旧页面可能继续沿用既有结果。升级需要同时覆盖结构迁移、存量资料、派生文件及独立安装的用户脚本。
+- Status: Accepted
+- Date: 2026-10-25
+- Related: [ADR-0040](0040-tasks-declare-followups-at-the-end.md), [Runtime internals](../dev/RUNTIME_INTERNALS.md#automatic-processing-after-an-upgrade)
 
-## 决策
+## Context
 
-1. 已配置的本机写入端启动时，先备份并执行结构迁移，再处理本地确定性资料，最后恢复后台任务。只读端不迁移、不登记补修任务；未知迁移版本与校验不一致均拒绝写入。备份与迁移在服务开始监听之后于后台进行（2026-11-13 补充）：期间读写账本的接口回 503 与「正在更新本地数据库」，`/healthz`、`/api/client-updates`、登录与页面壳照常回应，页面顶部横幅提示迁移进行中，完成后提示刷新。
-2. `upgrade_rules` 集中登记资料、处理检查点、来源证据与派生缓存的规则版本。影响既有结果的修复须推进对应规则版本，并提供临时账本或缓存的行为回归。应用版本号与规则版本分别维护。
-3. 本地资料补修复用已有番号、r18 文字与复合别名修复。番号沿用已保存的自定义识别规则；人工字段、复核归属及人工规范名受保护。冲突与合并候选写入复核产物，不自动决定身份合并。
-4. 补修结果与账本标记在同一事务提交，派发记录写入同一标记，外部回执作为读取副本。数据库恢复后以账本标记判定是否需要处理；损坏回执保留副本并按账本恢复，无法读取记录时报告失败。每次实际处理前保留数据库备份，核对完整性及新增外键违规。
-5. 联网资料和媒体补全复用任务后继、来源冷却及断点。自动媒体读取只选择免费来源，遵守媒体库处理方式和预览设置；额外流量项目延后。用户取消的任务保持取消，失败项提供显式重试。随包种子内容变化可独立触发导入。
-6. 派生图按规则与来源文件代际签名失效；生成前后核对同一来源。公开快照、来源证据、负面结果及浏览器持久缓存各按其规则版本复用。原图、媒体与人工选择不做批量清退。
-7. 浏览器读取本机更新快照，分别提示有新版本、更新准备完成和当前页面需要刷新。用户明确点击后才刷新。用户脚本独立检查可信发布元数据，匹配页在未识别番号或未配对时也提供入口；不把 Peach 令牌发送给公开发布源。
-8. 独立包安装在新程序通过健康及结构检查后才放行后台任务。写入端安装前保存配置、账本和恢复检查点，失败时一并恢复。读取端仅安装结构兼容的程序，不预约写入任务、不备份或回写账本；存在待迁移结构时，须先在写入端完成迁移并同步。「自动修复」面板仅展示自动处理状态、复核入口和失败重试，不作为升级生效的前置操作。
+Correction rules in the program only affect items that run the corresponding logic again. Existing metadata, completion markers, negative caches, contact sheets, and old pages in the browser may keep using previous results. An upgrade has to cover structural migrations, existing metadata, derived files, and separately installed userscripts at the same time.
 
-## 后果
+## Decision
 
-升级的成功判据包含存量效果。首次处理会产生备份和后台工作；失败与冲突保留可追踪状态。正在运行的旧版浏览器页面与用户脚本需要刷新才能加载新代码，应用只提示，不强制打断操作。
+1. When a configured local writer starts, it first backs up and runs structural migrations, then processes deterministic local metadata, and finally resumes background tasks. Readers don't migrate or register repair tasks; unknown migration versions and failed checks both refuse writes. Backup and migration run in the background after the service starts listening (added 2026-11-13): during that time, APIs that read or write the ledger return 503 with "Updating the local database", while `/healthz`, `/api/client-updates`, sign-in, and the page shell respond as usual; a banner at the top of the page says the migration is in progress, and prompts a refresh when it's done.
+2. `upgrade_rules` centrally registers rule versions for metadata, processing checkpoints, source evidence, and derived caches. A fix that affects existing results must advance the corresponding rule version and provide behavior regression tests on a temporary ledger or cache. The app version number and rule versions are maintained separately.
+3. Local metadata repair reuses the existing code, r18 text, and compound alias repairs. Codes keep the saved custom recognition rules; manual fields, review ownership, and manual canonical names are protected. Conflicts and merge candidates are written to review artifacts, and identity merges aren't decided automatically.
+4. Repair results and the ledger marker are committed in the same transaction, dispatch records write the same marker, and external receipts are read copies. After a database restore, whether processing is needed is judged by the ledger marker; a damaged receipt keeps a copy and is restored from the ledger, and failure is reported when records can't be read. Before each actual run, a database backup is kept, and integrity and new foreign key violations are checked.
+5. Online metadata and media filling reuse task follow-ups, source cooldown, and checkpoints. Automatic media reads only choose free sources and follow the library processing policy and preview settings; items that use extra traffic are deferred. Tasks the user cancelled stay cancelled, and failed items offer an explicit retry. A change in the bundled seed content can trigger an import on its own.
+6. Derived images are invalidated by rule and by source file generation signature; the same source is checked before and after generation. Public snapshots, source evidence, negative results, and the browser's persistent cache are each reused by their own rule version. Original images, media, and manual choices aren't retired in bulk.
+7. The browser reads the local update snapshot and separately indicates that a new version is available, that the update is ready, and that the current page needs refreshing. It only refreshes after the user explicitly clicks. Userscripts check trusted release metadata on their own, and matching pages offer an entry even when no code is recognized or nothing is paired; Peach tokens aren't sent to public release sources.
+8. Standalone package installs only release background tasks after the new program passes health and structure checks. Before installing, the writer saves the configuration, the ledger, and a recovery checkpoint, and restores them all on failure. Readers only install structure-compatible programs, don't schedule write tasks, and don't back up or write back the ledger; when there's a pending structure migration, the writer must complete the migration and sync first. The **Auto-repair** panel only shows automatic processing status, review entries, and failure retries, and isn't a prerequisite for the upgrade to take effect.
 
-已经安装的旧更新器无法由新程序追溯修正，仍遵守 [独立包兼容边界](0120-standalone-update-client-compatibility.md)。旧读取端助手在新 CLI 拒绝迁移后可能恢复账本备份，不能保证该首次升级路径零写入；须先由写入端迁移并同步，读取端再升级兼容程序。当前应用更新也不能替脚本管理器完成独立脚本安装。
+## Consequences
+
+The success criterion for an upgrade includes its effect on existing data. The first run produces backups and background work; failures and conflicts keep a traceable state. Old browser pages and userscripts that are already running need a refresh to load the new code; the app only prompts and doesn't forcibly interrupt what the user is doing.
+
+Old updaters that are already installed can't be corrected retroactively by the new program, and still follow the [standalone package compatibility boundary](0120-standalone-update-client-compatibility.md). An old reader helper may restore a ledger backup after the new CLI refuses to migrate, so this first upgrade path can't be guaranteed to make zero writes; the writer must migrate and sync first, and then the reader upgrades to a compatible program. The current app update also can't install standalone scripts on behalf of the script manager.

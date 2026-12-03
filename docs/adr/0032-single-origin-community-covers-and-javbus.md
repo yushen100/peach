@@ -1,53 +1,57 @@
-# ADR-0032：社区封面只有一个图源时照样用，JavBus 作第三个社区来源
+<!-- translated-from: docs/zh-CN/adr/0032-single-origin-community-covers-and-javbus.md sha256:dab126a05b1b -->
 
-- 状态：已采纳
-- 日期：2026-09-15
-- 修订：[ADR-0030](0030-community-sources-need-cross-checks.md)（封面只有一个图源时的处理：照样用，JavBus 作第三个社区来源）
+# ADR-0032: Community covers with only one image source are still used, and JavBus becomes the third community source
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0032-single-origin-community-covers-and-javbus.md)
 
-ADR-0030 让社区来源的封面在两个图源上对得上才用。问题清单里 IPX-060 只有 javdb 有图，
-MIDE-594 官方各版本只回「准备中」占位图，这类片一直没有封面，每轮采集都报成问题。
-用户 2026-09-15 核对：MIDE-594 在 JavBus 上有封面。
+- Status: Accepted
+- Date: 2026-09-15
+- Revises: [ADR-0030](0030-community-sources-need-cross-checks.md) (handling covers with only one image source: use them anyway, and add JavBus as the third community source)
 
-同一天盘点 `cover-fetch-log.csv`：缺封面的 466 个番号里，82 个在 Javinizer-Go 缓存里有 JavBus
-快照的封面地址。`cached_metadata` 不分来源把快照封面当官方候选，社区站的图因此绕过了图源印证；
-而 JavBus 搜不到原番号时返回的是别的作品（`scripts/scrape_codes.py`）。
+## Context
 
-决定：实在只有一个图源，也比没有封面、卡在问题清单里强。
+ADR-0030 uses a community source's cover only when two image sources agree. In the issue list, IPX-060 has an image only on javdb,
+and every official edition of MIDE-594 returns only a "coming soon" placeholder. Videos like these never got a cover, and every round of scraping reported them as issues.
+On 2026-09-15 the user checked: MIDE-594 has a cover on JavBus.
 
-## 决策
+An inventory of `cover-fetch-log.csv` the same day: of the 466 codes missing covers, 82 had JavBus
+snapshot cover URLs in the Javinizer-Go cache. `cached_metadata` treated snapshot covers as official candidates regardless of source, so images from community sites bypassed image-source corroboration;
+and when JavBus can't find the original code, it returns a different video (`scripts/scrape_codes.py`).
 
-**一、单一图源照用。** `verified_cover` 仍先找两个图源对得上的最大那张；可用的图全出自同一个
-图源时，取像素最大的那张，返回的印证图源为空，`.scraping.json` 的 `verified_by` 记 `[]`，即未经印证。
-两个图源各给了图却对不上，照旧不用；有官方小图就退回官方小图。
+Decision: even when there really is only one image source, that beats having no cover and staying stuck in the issue list.
 
-**二、JavBus 作第三个社区来源。** 按 AVBase、JavBus、javdb 的顺序问；JavBus 作品页 `/<番号>`
-一次请求，图源记 `javbus`，番号页 404 或页上番号不一致记「没有」。
+## Decision
 
-**三、Cookie 由用户提供。** JavBus 有年龄门，javdb 有登录墙。两家在采集设置里接受 Cookie，公开采集
-随请求带上（`scraping_access.SOURCES` 的 `session`）。Peach 不读浏览器的 Cookie 库；JavBus 回的页上
-没有「識別碼」时报「多半是年龄确认页」，让用户去贴 Cookie，不记成没有。
+**1. A single image source is used anyway.** `verified_cover` still first looks for the largest image on which two image sources agree; when all usable images come from the same
+image source, it takes the one with the most pixels, the returned corroborating image sources are empty, and `verified_by` in `.scraping.json` records `[]`, meaning uncorroborated.
+When two image sources each provide an image but they don't match, the image is still not used; if there's a small official image, it falls back to that.
 
-**四、社区站快照不当官方候选。** Javinizer-Go 的 JavBus、javdb 等社区站快照只借厂牌判断走哪条
-官方渠道，封面地址与 content_id 不进 `best_cover` 的候选。
+**2. JavBus becomes the third community source.** Sources are asked in the order AVBase, JavBus, javdb; the JavBus video page `/<code>`
+takes one request, the image source is recorded as `javbus`, and a 404 on the code page or a mismatched code on the page is recorded as "none".
 
-## 理由
+**3. The user provides cookies.** JavBus has an age gate, and javdb has a login wall. Both accept a cookie in the fetch settings, and public scraping
+sends it with each request (`session` in `scraping_access.SOURCES`). Peach doesn't read the browser's cookie store; when a page returned by JavBus
+has no 「識別碼」 (ID code), it reports "most likely the age check page" and asks the user to paste a cookie, rather than recording "none".
 
-- 封面是可重建产物，不写 ledger；`verified_by` 为空的封面可以按 sidecar 列出来复查。
-- 两个图源给的图不一致是有证据的冲突，和「没有第二个图源」不是一回事，前者照旧不用。
-- 社区站的图该走社区来源的规则，不能借快照的名义与官方地址同等对待。
+**4. Community site snapshots are not official candidates.** Javinizer-Go's snapshots of community sites such as JavBus and javdb are used only to judge the label and decide which
+official channel to take; their cover URLs and content_id don't enter the `best_cover` candidates.
 
-## 被否决的方案
+## Rationale
 
-- **Peach 自带固定的年龄确认 Cookie。** 厂牌回查脚本 `localize_studio_names.py` 带过 `age=verified`；
-  2026-09-15 实测番号页不带 Cookie 回答题式年龄验证页，固定值能否过门未取得实证，用户自己过门后的
-  Cookie 更可靠。
-- **继续坚持两个图源。** 只有一家收录的片会一直没有封面。
+- Covers are rebuildable artifacts and aren't written to the ledger; covers with an empty `verified_by` can be listed from the sidecar for rechecking.
+- Two image sources giving different images is a conflict backed by evidence, which is not the same as "there's no second image source"; in the former case the image is still not used.
+- Images from community sites should follow the community source rules, and can't be treated on equal terms with official URLs just because they came in a snapshot.
 
-## 后果
+## Rejected alternatives
 
-- 采集每部官方落空的片多问 JavBus 一次；没贴 Cookie 时问题清单写明去贴 Cookie。
-- `verified_by` 为空的封面未经印证，可能是挂错的图。
-- `/scraping` 页多出 JavBus 一项，JavDB 一项可以贴 Cookie。
-- 批量 `fetch_jav_covers.py` 只用官方快照的封面地址；只有社区站有图的片交给采集任务。
+- **Peach ships a fixed age-verification cookie.** The label lookup script `localize_studio_names.py` once sent `age=verified`;
+  a test on 2026-09-15 showed that a code page without a cookie returns a quiz-style age verification page. Whether a fixed value gets past the gate was not obtained;
+  a cookie from the user passing the gate themselves is more reliable.
+- **Keep requiring two image sources.** Videos listed by only one site would never get a cover.
+
+## Consequences
+
+- For each video whose official sources come up empty, scraping asks JavBus one more time; when no cookie is pasted, the issue list says to paste one.
+- Covers with an empty `verified_by` are uncorroborated and may be the wrong image.
+- The `/scraping` page gains a JavBus entry, and the JavDB entry accepts a cookie.
+- Batch `fetch_jav_covers.py` only uses cover URLs from official snapshots; videos with images only on community sites are left to the scraping task.

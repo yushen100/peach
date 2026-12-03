@@ -111,10 +111,10 @@ def _image(value: str) -> tuple[str, bytes]:
         return "jpeg", output.getvalue()
 
 
-def _issue_label(key: str, required: bool = True) -> str:
+def _issue_label(key: str) -> str:
+    """模板章节名与环境字段名：和 `.github/ISSUE_TEMPLATE/` 一样英文在前、中文在后。"""
     label = f"server:api.feedback.issueTemplate.{key}"
-    separator = " / " if required else "/ "
-    return separator.join(template(label, language) for language in ("zh-CN", "en"))
+    return " / ".join(template(label, language) for language in ("en", "zh-CN"))
 
 
 def _issue_description(category: str, fields: dict) -> str:
@@ -134,14 +134,13 @@ def _issue_description(category: str, fields: dict) -> str:
             raise ValueError
         cleaned[key] = value
 
-    sections = [f"## {_issue_label(key, required)}\n\n{cleaned[key]}".rstrip()
-                for key, _, required in keys]
+    sections = [f"## {_issue_label(key)}\n\n{cleaned[key]}".rstrip() for key, *_ in keys]
     if category == "bug":
         environment = []
-        for key, _, required in ENVIRONMENT_FIELDS:
+        for key, *_ in ENVIRONMENT_FIELDS:
             value = cleaned[key]
             if value:
-                label = _issue_label(key, required)
+                label = _issue_label(key)
                 if key == "environmentHealth":
                     block = "\n".join(f"      {line}" for line in value.splitlines())
                     environment.append(f"- {label}:\n\n{block}")

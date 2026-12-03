@@ -1,19 +1,23 @@
-# ADR-0098：刮削后按页名去日本资料站查创作者身份
+<!-- translated-from: docs/zh-CN/adr/0098-creator-identity-followup.md sha256:40a815625912 -->
 
-- 状态：已采纳
-- 日期：2026-10-10
-- 最后复核：2026-10-10
+# ADR-0098: After scraping, look up creator identity on Japanese reference sites by page name
 
-文件名里的创作者常常不是人。`COSH こすっち` 一直被当成个人账号，实际是スコッチ的系列；通用搜索不收 sougouwiki、av_neme 这类站，身份调研只搜通用引擎，查不出来。命令行那一趟（`scripts/research_creator_identity_wikis.py`）补上了这两站，但要人跑、人看、再交给 `apply_entity_identity_research.py` 写，新登记的创作者照样没人去问。
+**English** · [简体中文](../zh-CN/adr/0098-creator-identity-followup.md)
 
-处理任务结束时为创作者派一条「查创作者身份」后继（`creator_identity_followup`，ADR-0040）：新登记的每个一条，存量每轮至多 `STOCK_SHARE` 条，在女优头像的存量之前取。目标是身份面上没有任何可信断言（`trusted_sql`，任何来源、任何值）且名字不是结构目录或转载站的创作者；人复核过的一律不查，不会被另一个来源冲掉。
+- Status: Accepted
+- Date: 2026-10-10
+- Last reviewed: 2026-10-10
 
-判据与命令行那一趟逐字相同（`entity_identity_research.wiki_finding`）：页名候选是规范名、去掉番号前缀的名字和文件名里的发行前缀，两站按 EUC-JP 直取；同名页不是人物页、作品表里至少列出 `LABEL_PAGE_CAST`（3）位不同出演者才算命中，这是页面结构判据，不是唯一身份的确证。命中按 ADR-0052 直接落 `identity=release` 的 observed，来源是批次号 `script:creator-identity-wiki@<任务行 id>`，由 `revert_auto_landing.py --source script:creator-identity-wiki` 整批撤回。
+Creators in file names often aren't people. `COSH こすっち` was long treated as a personal account, but it's actually a series from スコッチ (Scotch). General search doesn't index sites like sougouwiki and av_neme, and identity research only searched general engines, so it couldn't find this. The command-line pass (`scripts/research_creator_identity_wikis.py`) added these two sites, but it needs a person to run it, a person to read the results, and then `apply_entity_identity_research.py` to write them, so newly registered creators still went unchecked.
 
-ADR-0095 把 observed 收窄到代码判据来源（`CODE_SOURCES`），这个前缀随本决定加进去：取页、判定和写入都在代码里，没有人或模型经手。命令行那一趟产出的清单人可以改过，经 `apply_entity_identity_research.py` 写入时照旧降为 candidate。要收回这一档信任，从 `CODE_SOURCES` 删掉前缀，再用 `repair_identity_claims.py` 把存量降为 candidate。人物页、出演者不足的页和不存在的页都不写，问过什么留在活动页那一行；没取到记「未取得」，24 小时后再派。
+When a processing task ends, it dispatches a "look up creator identity" follow-up (`creator_identity_followup`, ADR-0040) for creators: one for each newly registered creator, and at most `STOCK_SHARE` from the backlog each round, taken before the actress avatar backlog. Targets are creators with no trusted assertion at all on the identity surface (`trusted_sql`, any source, any value) whose name isn't a structural directory or repost site; anything a person has reviewed is never looked up, so it can't be overwritten by another source.
 
-后继不改实体类型。改成厂牌或系列要迁移作品关系，是人复核的那一步；observed 已经让它离开博主名册和作品画面头像（ADR-0095）。
+The criteria are word for word the same as the command-line pass (`entity_identity_research.wiki_finding`): page name candidates are the canonical name, the name with the code prefix removed, and the release prefix from the file name, and both sites are fetched directly in EUC-JP. A hit requires that the same-name page isn't a person page and that its video table lists at least `LABEL_PAGE_CAST` (3) different performers. This is a page structure criterion, not proof of a unique identity. Per ADR-0052, a hit lands directly as an observed `identity=release`, with the batch number `script:creator-identity-wiki@<task row id>` as the source, and `revert_auto_landing.py --source script:creator-identity-wiki` withdraws the whole batch.
 
-取页复用补别名后继的 `WikiSitePages`：页缓存、本条请求上限、站上没有的页记 30 天、403 与 429 按站名进来源冷却，两站共用 seesaawiki.jp 每 2 秒一次的主机间隔。没有新依赖。
+ADR-0095 narrowed observed to code criterion sources (`CODE_SOURCES`), and this prefix is added there with this decision: fetching, judging, and writing all happen in code with no person or model involved. People may edit the list produced by the command-line pass, and when it's written through `apply_entity_identity_research.py` it is still downgraded to candidate as before. To take back this level of trust, delete the prefix from `CODE_SOURCES`, then use `repair_identity_claims.py` to downgrade the backlog to candidates. Person pages, pages with too few performers, and pages that don't exist are never written; what was asked stays in that row on the activity page. A failed fetch is recorded as "not obtained" and dispatched again after 24 hours.
 
-两站主要收录日本发行资料；无法按站点编码表示的名称、没有同名页或只有人物页时，不形成发行角色断言。
+The follow-up doesn't change the entity type. Changing it to a label or series requires migrating video relations, which is the human review step; observed already removes it from the blogger roster and from video frame avatars (ADR-0095).
+
+Fetching reuses `WikiSitePages` from the alias-filling follow-up: the page cache, the per-item request limit, pages a site doesn't have are remembered for 30 days, 403 and 429 put the site into source cooldown by site name, and both sites share the seesaawiki.jp host interval of one request every 2 seconds. There are no new dependencies.
+
+Both sites mainly cover Japanese release information. Names that can't be represented in the site's encoding, names with no same-name page, or names with only a person page don't produce a release role assertion.

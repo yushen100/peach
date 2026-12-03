@@ -1,286 +1,290 @@
-# 发版
+<!-- translated-from: docs/zh-CN/maintain/RELEASING.md sha256:e5f00c8cdecb -->
 
-这份文档写给维护者，讲怎样把 master 发成一个可下载的版本：什么时候发、依赖升级批次、冻结输入与验证、定版与发布说明审阅、打标签、签名、下载镜像与备份、Docker 镜像、Sentry 的发布侧配置和 README 下载直链换版。安装包怎么构建见 [构建安装包](BUILDING.md)，遥测后台见 [遥测后台](TELEMETRY_BACKEND.md)，测试入口见 [测试](../dev/TESTING.md)。文中的项目术语见 [术语表](../dev/GLOSSARY.md)。
+# Releasing
 
-## 发布路径
+**English** · [简体中文](../zh-CN/maintain/RELEASING.md)
 
-发布只走 GitHub Actions。`scripts/release_tag.py` 是唯一入口：版本提交 `chore(release): 版本 X` 推上 master 后，Release 工作流（`.github/workflows/release.yml`）对这个提交做一次发布演练，只构建、验收，不发布；`--ship` 等 Test 转绿、演练成功才打标签；标签触发同一工作流，取回同一提交演练出的制品原样发布，不重新构建。依据见 [ADR-0121](../adr/0121-release-rehearsal-and-atomic-publication.md) 与 [ADR-0127](../adr/0127-verified-release-artifact-promotion.md)。
+This document is for maintainers. It covers how to turn master into a downloadable version: when to release, the dependency update batch, freezing inputs and verification, cutting the version and reviewing release notes, tagging, signing, download mirrors and backups, Docker images, the release-side Sentry configuration, and switching the README direct download links to the new version. For how installers are built, see [Building installers](BUILDING.md); for the telemetry backend, see [Telemetry backend](TELEMETRY_BACKEND.md); for test entry points, see [Testing](../dev/TESTING.md). For project terms used here, see the [Glossary](../dev/GLOSSARY.md).
 
-| 工作流 | 触发 | 作用 |
+## Release path
+
+Releases go only through GitHub Actions. `scripts/release_tag.py` is the only entry point: after the version commit `chore(release): 版本 X` is pushed to master, the Release workflow (`.github/workflows/release.yml`) runs a release rehearsal on that commit, which only builds and runs acceptance without publishing; `--ship` creates the tag only after Test turns green and the rehearsal succeeds; the tag triggers the same workflow, which fetches the artifacts rehearsed from the same commit and publishes them as is, without rebuilding. For the rationale, see [ADR-0121](../adr/0121-release-rehearsal-and-atomic-publication.md) and [ADR-0127](../adr/0127-verified-release-artifact-promotion.md).
+
+| Workflow | Trigger | Purpose |
 | --- | --- | --- |
-| `test.yml`（Test） | 推送与拉取请求 | `--ship` 与补打标签都要求同一提交最新的 Test 为绿 |
-| `release.yml`（Release） | 版本提交、`v*.*.*` 标签、手动 | 版本提交与手动运行：构建并验收候选制品；标签：发布 |
-| `docker.yml`（Docker） | 拉取请求与 master 上的镜像相关改动、手动 | 只构建验收镜像，不发布 |
-| `upgrade-smoke.yml`（Windows 覆盖升级验收） | 手动 | 用已发布制品验证覆盖升级 |
-| `gitgud-mirror.yml`（GitGud 备份） | master 与标签推送、手动 | 推送代码；手动带标签时备份该版制品 |
-| `ghcr-mirror.yml`（补发 ghcr 镜像） | 手动 | 把 Docker Hub 上已发布的版本按摘要复制到 ghcr |
-| `dockerhub-readme.yml`（Docker Hub 概览同步） | master 上概览变更、手动 | 更新 Docker Hub 概览正文 |
+| `test.yml` (Test) | Pushes and pull requests | `--ship` and late tagging both require the latest Test on the same commit to be green |
+| `release.yml` (Release) | Version commits, `v*.*.*` tags, manual | Version commits and manual runs: build and accept candidate artifacts; tags: publish |
+| `docker.yml` (Docker) | Image-related changes in pull requests and on master, manual | Only builds and accepts the image, without publishing |
+| `upgrade-smoke.yml` (Windows in-place upgrade check) | Manual | Verifies upgrade-in-place with published artifacts |
+| `gitgud-mirror.yml` (GitGud backup) | Pushes to master and tags, manual | Pushes code; when run manually with a tag, backs up that version's artifacts |
+| `ghcr-mirror.yml` (Republish to GHCR) | Manual | Copies a version already published on Docker Hub to ghcr by digest |
+| `dockerhub-readme.yml` (Docker Hub overview sync) | Overview changes on master, manual | Updates the Docker Hub overview text |
 
-GitGud 只保存代码与发布制品，不跑 CI：`gitgud-mirror.yml` 推送时带 `ci.skip`，仓库里也没有 GitLab 的构建或发布流水线；发布只走 GitHub Actions（[ADR-0183](../adr/0183-github-only-release-pipeline.md)）。
+GitGud only stores code and release artifacts and doesn't run CI: `gitgud-mirror.yml` pushes with `ci.skip`, and the repository has no GitLab build or release pipeline; releases go only through GitHub Actions ([ADR-0183](../adr/0183-github-only-release-pipeline.md)).
 
-## 什么时候发
+## When to release
 
-`scripts/agent_worktree.py integrate` 不改版本号，只报当前版本，并输出 `release` 字段（`scripts/changelog.py` 的 `due()`）。`due` 为真时提出发布，理由在 `why`：
+`scripts/agent_worktree.py integrate` doesn't change the version number; it only reports the current version and outputs a `release` field (`due()` in `scripts/changelog.py`). When `due` is true, propose a release; the reason is in `why`:
 
-- 节奏是每周一次（`DUE_DAYS`）。
-- 使用者看得见的变更条目攒够 `DUE_ENTRIES` 条时提前；只数变更条目，不数提交。这个条数是没有样本时的保守起点，`due()` 每次报出实际条目数与分组，供积累几次真实发布后校准。
-- 破坏性变化和安全修复不等周期。
+- The cadence is once a week (`DUE_DAYS`).
+- A release comes early when user-visible change entries reach `DUE_ENTRIES`; only change entries count, not commits. This count is a conservative starting point chosen without samples; `due()` reports the actual entry count and groups each time, for calibration after a few real releases.
+- Breaking changes and security fixes don't wait for the cycle.
 
-Claude 与 Codex 的 `Stop` 钩子运行 `scripts/release_due.py --hook-event`：只在主检出、master、工作区干净、这个 master 提交还没提醒过且 `due` 为真时输出一句提醒。已提醒记录在 `<Peach 数据目录>/state/release-due.json`，master 前进后才会再提醒。手工查看用不带参数的 `python scripts/release_due.py`，它只读，不改记录。
+The `Stop` hooks of Claude and Codex run `scripts/release_due.py --hook-event`: it prints a one-line reminder only in the main checkout, on master, with a clean working tree, when this master commit hasn't been reminded about yet, and `due` is true. Reminders are recorded in `<Peach data directory>/state/release-due.json`, and it reminds again only after master moves forward. To check manually, run `python scripts/release_due.py` without arguments; it's read-only and doesn't change the record.
 
-## 依赖升级批次
+## Dependency update batch
 
-依赖升级是定版前的固定批次。发版授权包含检查、适用升级、兼容修改、派生产物、验证和集成，不能只列出可用更新就进入定版。定版后发现需要改依赖时，先保存发行说明草稿，撤回本轮尚未提交的版本修改，完成升级后重新定版。依赖准入规则见 [依赖政策](../dev/DEPENDENCY_POLICY.md)。
+Dependency updates are a fixed batch before cutting the version. Release authorization covers checking, applicable updates, compatibility changes, derived artifacts, verification, and integration; you can't just list available updates and move on to cutting the version. If you find after cutting the version that dependencies need to change, first save the release notes draft, revert this round's uncommitted version changes, complete the update, and then cut the version again. For dependency admission rules, see [Dependency policy](../dev/DEPENDENCY_POLICY.md).
 
-### 发版前的依赖审阅
+### Pre-release dependency review
 
-开工先做只读审阅，再定升级方案，然后才是全量回归与制品构建：
+Start with a read-only review, then decide the update plan, and only then run the full regression and build artifacts:
 
-1. 运行 `scripts/release_review.py`（匿名读取 GitHub 元数据时加 `--public-github`），覆盖三份 Python 清单与锁、两份 npm 清单、Docker 镜像、GitHub Actions、按 SHA 固定的运行依赖及登记的参考来源。报告写到 `build/release-review.json`，含提交、时间、差异与逐项错误。网络失败记为「未取得」，其余检查继续。Docker 与 GitHub Actions 的更新以 Dependabot PR 为线索，不能凭空 PR 列表断言全部最新。
-2. 用 `scripts/npm_audit.py` 分别审计仓库根和 `frontend`（`--prefix frontend`）。未经补丁核对的 high 或任意 critical 漏洞会阻止发布。
-3. 用户手动提供的公开参考正文可以用 `--reference-evidence SOURCE=FILE` 交给本次检查。报告记录取证渠道、原始 URL 与正文 SHA-256；这个参数不修改来源登记、快照或之后发版的默认检查。参考来源的审阅与 `accept` 按 `peach-reference-evidence` 技能执行，人工笔记不被网页覆盖。
+1. Run `scripts/release_review.py` (add `--public-github` to read GitHub metadata anonymously). It covers the three Python manifests and locks, the two npm manifests, Docker images, GitHub Actions, runtime dependencies pinned by SHA, and registered reference sources. The report is written to `build/release-review.json`, with the commit, time, differences, and per-item errors. Network failures are recorded as "not obtained", and the other checks continue. Updates to Docker and GitHub Actions take Dependabot PRs as leads; an empty PR list doesn't prove everything is up to date.
+2. Audit the repository root and `frontend` (`--prefix frontend`) separately with `scripts/npm_audit.py`. A high vulnerability without a verified patch, or any critical vulnerability, blocks the release.
+3. Public reference text the user provides manually can be passed to this check with `--reference-evidence SOURCE=FILE`. The report records the evidence channel, the original URL, and the text's SHA-256; this parameter doesn't modify the source registry, snapshots, or the default checks of later releases. Reviewing and `accept`ing reference sources follows the `peach-reference-evidence` skill, and manual notes aren't overwritten by the web page.
 
-经审阅的 npm 临时回移补丁登记在 `scripts/npm-backports.json`：适用目录、包名和版本、公告、固定源码、压缩包路径、SHA-512 完整性和到期时间。审计仍输出完整报告，只有所有高危项都能追溯到已核对的补丁包时才记为 `verified_backport`。未登记的高危、严重漏洞、过期记录、缺失或不匹配的锁及压缩包继续阻止发布。上游修复版可用时升级并移除对应登记。
+Reviewed temporary npm backport patches are registered in `scripts/npm-backports.json`: the applicable directory, package name and version, advisory, pinned source, tarball path, SHA-512 integrity, and expiry. The audit still outputs the full report, and records `verified_backport` only when every high-severity item traces back to a verified patch package. Unregistered high or critical vulnerabilities, expired records, and missing or mismatched locks and tarballs still block the release. When an upstream fixed version is available, upgrade and remove the corresponding registration.
 
-### 接手 Dependabot 的升级
+### Taking over Dependabot updates
 
-Dependabot 的 PR 一律在本地接管，不在网页上合：
+Dependabot PRs are always taken over locally, never merged on the web:
 
-- npm 的两份清单各有一层派生产物：根 `package.json` 对应 `web/vendor/**` 与 `web/index.html` 的版本注释，`frontend/package.json` 对应 `web/dist/` 的主界面与独立页面包。Dependabot 算不出这些，它的 workflow 拿到的 token 又是只读的，推不回 `dependabot/**`，所以 `npm run check:vendor` 或前端产物检查会失败。这不代表依赖本身有兼容问题。
-- uv 与 github-actions 没有派生产物，但 master 在本机集成、通常领先 origin。在网页上合会让两边分叉，回并要在主检出 master 上 merge，会被 `scripts/githooks/` 拒收。
+- The two npm manifests each have a layer of derived artifacts: the root `package.json` corresponds to `web/vendor/**` and the version comments in `web/index.html`, and `frontend/package.json` corresponds to the main interface and standalone page bundles in `web/dist/`. Dependabot can't compute these, and the token its workflow gets is read-only, so it can't push back to `dependabot/**`; as a result, `npm run check:vendor` or the frontend artifact check fails. That doesn't mean the dependency itself has a compatibility problem.
+- uv and github-actions have no derived artifacts, but master is integrated locally and is usually ahead of origin. Merging on the web would make the two diverge, and merging back would require a merge on master in the main checkout, which `scripts/githooks/` rejects.
 
-每周的升级在一个隔离[工作树](../dev/GLOSSARY.md)里一次接完：
+The weekly updates are taken over all at once in an isolated [worktree](../dev/GLOSSARY.md):
 
-1. 运行 `scripts/adopt_dependency_bump.py --all-open --co-author '<工具> (<模型>) <厂商 noreply>'`，看它列出的 PR 与各自的清单。
-2. 加 `--apply`，按编号从小到大一个 PR 一个提交：取回分支，只把它对清单的改动三方合并套进来，npm 重算派生产物，uv 跑 `uv lock --check`。
-3. 两个 PR 改到相邻行时脚本停下，报出冲突文件，并在 `build/adopt-pr-<编号>.txt` 备好提交说明。按它印出的步骤解冲突、重算、提交，再跑一次 `--all-open --apply`；已接管的 PR 按提交说明跳过。
-4. 跑 `test.ps1 full`，走 `ready` / `integrate`，推送 master 后按它印出的 `gh pr close` 逐个关 PR。PR 显示为 Closed 而不是 Merged，因为提交是在本地重做的。
-5. 同一轮跑 `scripts/check_reference_updates.py check --cadence weekly --diff`，查 Dependabot 管不到的上游：按 SHA 钉住的 amane 是否前移，Peach 直接消费或逐字复制的参考来源是否变化。amane 前移单开分支升级。
+1. Run `scripts/adopt_dependency_bump.py --all-open --co-author '<tool> (<model>) <vendor noreply>'` and look at the PRs it lists and their manifests.
+2. Add `--apply`. It processes PRs in ascending number order, one commit per PR: it fetches the branch, three-way merges only its manifest changes, recomputes derived artifacts for npm, and runs `uv lock --check` for uv.
+3. When two PRs change adjacent lines, the script stops, reports the conflicting files, and prepares the commit message in `build/adopt-pr-<number>.txt`. Follow the steps it prints to resolve the conflict, recompute, and commit, then run `--all-open --apply` again; PRs already taken over are skipped by their commit messages.
+4. Run `test.ps1 full`, go through `ready` / `integrate`, push master, and then close the PRs one by one with the `gh pr close` commands it prints. The PRs show as Closed rather than Merged, because the commits were redone locally.
+5. In the same round, run `scripts/check_reference_updates.py check --cadence weekly --diff` to check upstreams Dependabot doesn't cover: whether amane, pinned by SHA, has moved forward, and whether reference sources that Peach consumes directly or copies verbatim have changed. When amane moves forward, update it on a separate branch.
 
-单个 PR 用 `--pr <编号>`，流程相同。`.github/dependabot.yml` 把每个生态的 minor 与 patch 合成一个 PR，semver-major 一个包一个 PR，接管前先读变更说明。需要改代码的大版本在隔离工作树完成迁移和验证。
+For a single PR, use `--pr <number>`; the flow is the same. `.github/dependabot.yml` combines minor and patch updates into one PR per ecosystem, and semver-major updates get one PR per package; read the changelog before taking one over. Major versions that require code changes are migrated and verified in an isolated worktree.
 
-不能升级的依赖逐项记录新旧版本、具体兼容问题、失败证据和恢复条件，其余升级继续完成。运行时遵守平台范围和官方支持周期；参考来源的变化只作证据。
+For dependencies that can't be updated, record the old and new versions, the specific compatibility problem, the failure evidence, and the condition for resuming, item by item, and finish the other updates. Runtimes follow the platform scope and official support cycles; changes in reference sources serve only as evidence.
 
-## 冻结输入与验证
+## Freezing inputs and verification
 
-1. 完成定向回归和适用的预览确认后，在重型验证之前复核依赖及安全更新，记录提交、清单、锁与固定来源，冻结本批输入。检查未完成或仍有待处理的安全更新时，先处理输入，不启动全量回归或制品构建；冻结检查不能推迟到集成、打包或生产重启之后。
-2. 对冻结输入完成 Windows、macOS 正式全量与适用的制品验证，再走 `ready` / `integrate` 和运行核验。同环境的有效测试记录按正式入口复用，只补受变更影响的检查；制品按实际源码、锁、构建入口和目标平台判断能否复用。文档或维护 CLI 的改动不触发运行内容未变的 amane 桥与 Docker 验证制品重建。
-3. 冻结后出现的普通更新登记到下一批。发现必须处理的安全更新时单独补充，重新冻结并验证实际受影响的部分，不整批无差别重跑。
+1. After targeted regression and any applicable preview confirmation, and before heavy verification, review dependencies and security updates again, record the commit, manifests, locks, and pinned sources, and freeze this batch's inputs. If checks are incomplete or security updates are still pending, deal with the inputs first and don't start the full regression or artifact builds; the freeze check can't be postponed until after integration, packaging, or a production restart.
+2. Complete the official full runs on Windows and macOS and the applicable artifact verification against the frozen inputs, then go through `ready` / `integrate` and runtime verification. Valid test records from the same environment are reused according to the official entry point, and only checks affected by changes are added; whether artifacts can be reused is decided by the actual source, locks, build entry point, and target platform. Changes to documentation or the maintenance CLI don't trigger rebuilding the amane bridge and Docker verification artifacts when the runtime content hasn't changed.
+3. Ordinary updates that appear after the freeze are registered for the next batch. When a security update that must be handled appears, add it separately, refreeze, and verify the parts actually affected, rather than rerunning the whole batch indiscriminately.
 
-### 发布演练验收什么
+### What the release rehearsal accepts
 
-版本提交触发的 Release 演练在 GitHub 托管 runner 上完成下列验收，全部通过 `--ship` 才打标签。普通 master 推送在 `validate` 作业就结束，不构建安装包；手动运行只构建验收，不上传公开资产。版本发布不取消进行中的同目标运行。
+The Release rehearsal triggered by a version commit completes the following acceptance on GitHub-hosted runners, and `--ship` creates the tag only when all of it passes. Ordinary pushes to master end at the `validate` job and don't build installers; manual runs only build and accept, without uploading public assets. A version release doesn't cancel runs in progress for the same target.
 
-| 作业 | 验收内容 |
+| Job | What it accepts |
 | --- | --- |
-| `ffmpeg` | 交叉编译 Windows 版 FFmpeg、untrunc 与对应源码包；缓存身份绑定固定源码、构建脚本、工具链与平台，未命中或校验不符时重新构建 |
-| `windows` | 用 `uv sync --locked --all-extras` 准备完整依赖，安装目录回归与 PyInstaller 构建共用这份 venv；跑 `test.ps1 -Scope packaging -Focus test_desktop_installer`，构建并拆分发行包 |
-| `desktop-smoke` | 不检出完整源码，只下载候选制品：完整 ZIP、由应用更新包与工具包重建的目录、安装包静默安装与卸载、轻量安装包、`smoke_update_tasks.py --apply` 的在途任务保护与覆盖后续跑 |
-| `macos` | Apple Silicon（`macos-15`）与 Intel（`macos-15-intel`）各自构建，解释器、依赖与目标架构一致 |
-| `macos-smoke` | 只下载候选 DMG：`hdiutil verify`、只读挂载、Applications 链接、许可证、`codesign` 校验、Sparkle 框架、原生架构，再在源码树外运行 `scripts/smoke_macos.py` |
-| `docker` | amd64 与 arm64 在原生 runner 上构建，`scripts/smoke_docker.py` 用临时卷验收，并保存镜像与 image ID 记录 |
+| `ffmpeg` | Cross-compiles Windows FFmpeg, untrunc, and the corresponding source packages; the cache identity is bound to the pinned source, build scripts, toolchain, and platform, and they're rebuilt on a cache miss or verification mismatch |
+| `windows` | Prepares the full dependencies with `uv sync --locked --all-extras`, shared by the install directory regression and the PyInstaller build; runs `test.ps1 -Scope packaging -Focus test_desktop_installer`, then builds and splits the release packages |
+| `desktop-smoke` | Downloads only the candidate artifacts, without checking out the full source: the full ZIP, the directory rebuilt from the app update package and tool packages, silent install and uninstall of the installer, the lite installer, and in-flight task protection and resumption after overwriting with `smoke_update_tasks.py --apply` |
+| `macos` | Apple Silicon (`macos-15`) and Intel (`macos-15-intel`) are built separately, with matching interpreter, dependencies, and target architecture |
+| `macos-smoke` | Downloads only the candidate DMG: `hdiutil verify`, read-only mount, the Applications link, the license, `codesign` verification, the Sparkle framework, and native architecture, then runs `scripts/smoke_macos.py` outside the source tree |
+| `docker` | Builds amd64 and arm64 on native runners, accepts them with `scripts/smoke_docker.py` using temporary volumes, and saves the images and image ID records |
 
-验收宿主从同一检出的 `scripts/` 加载辅助模块，按发行锁核对随包的 amane 运行时；被测应用启动时清除 `PYTHONPATH`，使用移除开发工具的 PATH。所有数据都在临时目录。
+The acceptance host loads helper modules from `scripts/` in the same checkout and checks the bundled amane runtime against the release lock; the app under test is started with `PYTHONPATH` cleared and a PATH with development tools removed. All data is in temporary directories.
 
-Docker 验收从 Docker Hub 实际发布的 `latest` 和 `edge` 取升级起点，两个标签指向同一镜像时只测一次：先用已发布镜像完成首次设置和样本扫描，再让候选镜像用原测试卷启动，核对鉴权、数据库记录、待执行迁移和迁移前备份。amd64 另用一个固定摘要的旧镜像验证一次跳版升级。
+Docker acceptance takes the upgrade starting points from the `latest` and `edge` actually published on Docker Hub, and tests only once when both tags point to the same image: it first completes first-time setup and a sample scan with the published image, then starts the candidate image on the original test volume and checks authentication, database records, pending migrations, and the pre-migration backup. For amd64, it also verifies a version-skipping upgrade once with an old image pinned by digest.
 
-下面两项不在 Release 工作流里，按需手动执行：
+The following two items aren't part of the Release workflow; run them manually as needed:
 
-- Actions 的「Windows 覆盖升级验收」：填写已发布的起始版本、目标版本和目标制品的完整构建提交，分别验证 ZIP 原位解压和安装包原位安装，每种都覆盖默认数据目录与 `PEACH_DATA_ROOT` 指定目录。它使用已发布制品，不重新构建或发布。
-- `scripts/smoke_online_update.py` 验证在线更新与失败回滚。
+- "Windows in-place upgrade check" in Actions: fill in the published starting version, the target version, and the full build commit of the target artifacts. It verifies in-place extraction of the ZIP and in-place installation of the installer separately, each covering both the default data directory and a directory set by `PEACH_DATA_ROOT`. It uses published artifacts and doesn't rebuild or publish.
+- `scripts/smoke_online_update.py` verifies online updates and rollback on failure.
 
-### 旧版客户端升级兼容检查
+### Upgrade compatibility check for older clients
 
-已装的独立包用自己的代码读新版本的发布条目与更新包，发版时改不了。`scripts/update_compat.py` 用支持范围内每个已发布版本标签里的更新代码原样读这一版：选不中新版本、读不了工具清单，或清单里有旧版不认得、运行时又补不齐的工具时失败（[ADR-0120](../adr/0120-standalone-update-client-compatibility.md)）。
+Installed standalone packages read the new version's release entries and update packages with their own code, which can't be changed at release time. `scripts/update_compat.py` reads this version with the update code, as is, from each published version tag within the supported range. It fails when an older client wouldn't select the new version, can't read the tool manifest, or finds a tool in the manifest that it doesn't recognize and that the runtime can't supply ([ADR-0120](../adr/0120-standalone-update-client-compatibility.md)).
 
-Release 工作流的 `windows` 作业在发行包拆分和增量包生成之后、上传候选制品之前运行这道检查；失败时作业中止，标签没有可发布的演练产物。作业为此做完整检出以取得全部版本标签，取不到标签时检查失败，不跳过。`tests/test_standalone_update.py` 用合成制品覆盖同一套核对逻辑。需要在本机对真实制品核对时，在带全部发布标签的检出里、对拆分后的发行目录运行：
+The `windows` job of the Release workflow runs this check after splitting the release packages and generating delta packages, and before uploading the candidate artifacts; on failure the job aborts, and the tag has no rehearsal output to publish. For this, the job does a full checkout to get all version tags; if it can't get the tags, the check fails rather than being skipped. `tests/test_standalone_update.py` covers the same checking logic with synthetic artifacts. To check real artifacts locally, run this in a checkout with all release tags, against the split release directory:
 
 ```text
-python scripts/update_compat.py --packages release --version <版本>
+python scripts/update_compat.py --packages release --version <version>
 ```
 
-## 定版
+## Cutting the version
 
-在干净的 master 主检出上运行：
+Run this in the main checkout on a clean master:
 
 ```text
 python scripts/release_tag.py --bump auto --apply
 ```
 
-它按上一个版本标签到 HEAD 的区间定档：有 `feat` 提交、带破坏性标记 `!` 的提交，或 `migrations/` 有新文件时推 minor，其余推 patch。major 只在 1.0 那一次手工给 `--bump major`，并另立 ADR（[ADR-0012](../adr/0012-version-and-update-boundary.md)）。版本号只在 `src/peach/__init__.py` 的 `__version__` 里定义，采用 pre-1.0 SemVer，一次发布加一格，所以每个 `X.Y.Z` 都有一份能下载的制品；Git 提交是构建标识，`vX.Y.Z` 标签是发布点。
+It decides the bump from the range between the previous version tag and HEAD: a `feat` commit, a commit with the breaking marker `!`, or a new file in `migrations/` bumps minor, and everything else bumps patch. Major is bumped only once, at 1.0, by passing `--bump major` manually, with a separate ADR ([ADR-0012](../adr/0012-version-and-update-boundary.md)). The version number is defined only in `__version__` in `src/peach/__init__.py`, following pre-1.0 SemVer with one step per release, so every `X.Y.Z` has downloadable artifacts; the Git commit is the build identifier, and the `vX.Y.Z` tag is the release point.
 
-`--bump` 写入 `__version__`，并把 `CHANGELOG.md` 的 `Unreleased` 一节定成这个版本号。每条写成「English / 中文」；Release 正文英文在前，中文与下载段折叠（`scripts/changelog.py`）。它只写文件不提交，并打印定版的那一节供人检查；不带 `--apply` 只打印计划。
+`--bump` writes `__version__` and turns the `Unreleased` section of `CHANGELOG.md` into this version. Each entry is written as "English / Chinese"; the Release body puts English first and collapses the Chinese and the downloads section (`scripts/changelog.py`). It only writes files without committing, and prints the section for this version for a person to check; without `--apply`, it only prints the plan.
 
-下列情况直接拒绝：
+It refuses outright in these cases:
 
-- 区间没有改到运行内容（只改了文档、技能、测试等），这样打出的包与上一个标签相同。
-- 中英文 README 的下载直链没有指向当前已发布版本。
-- minor 及以上的版本没有在 `src/peach/release_notices.py` 写好这一版的更新公告（[ADR-0152](../adr/0152-release-notice-after-upgrade.md)），或缺少对公告逐条审阅的记录 `build/release-notice-review.json`：每条要写明使用者为什么能明显感知、图标的登记含义为什么贴切，以及其余条目为什么不进公告；记录与当前公告的摘要对不上也拒绝。公告的 `features` 连同 `refs` 里的 issue 或 PR 编号是 Release 正文开头的重点，旧版本检查更新时只显示这一组。
-- 写文件前复查两份 npm 审计，有高危漏洞就停，版本文件不动。`--apply` 还会先跑一遍 `release_review.py`，检查不全时版本文件保持原样。
+- The range doesn't change runtime content (only documentation, skills, tests, and the like changed), so the resulting package would be the same as the previous tag.
+- The direct download links in the Chinese and English READMEs don't point to the current published version.
+- For minor versions and above, the update notice for this version hasn't been written in `src/peach/release_notices.py` ([ADR-0152](../adr/0152-release-notice-after-upgrade.md)), or the record of reviewing the notice item by item, `build/release-notice-review.json`, is missing: each item must state why users will clearly notice it and why the registered meaning of its icon fits, and why the other entries aren't in the notice. It also refuses when the record doesn't match the digest of the current notice. The notice's `features`, together with the issue or PR numbers in `refs`, are the highlights at the start of the Release body, and older versions show only this group when checking for updates.
+- Before writing files, it rechecks both npm audits and stops on any high vulnerability, leaving the version file untouched. `--apply` also runs `release_review.py` first, and when the checks are incomplete, the version file stays as is.
 
-## 发布说明审阅
+## Release notes review
 
-汇总 `Unreleased` 时，以最后一个公开发布标签的实际行为为基准。用提交主题和 PR 找遗漏，对照上一个发布版本与候选提交核实用户看得到的变化。同一功能的新增、改法和同版修正合成最终说明。上版已有的能力只记录本版新增的行为。同一个 PR 包含多项独立变化时可分条。
+When summarizing `Unreleased`, take the actual behavior of the last public release tag as the baseline. Use commit subjects and PRs to find omissions, and check user-visible changes by comparing the previous release with the candidate commit. Combine additions, changes, and same-version fixes of the same feature into a final description. For capabilities that already existed in the previous version, record only the behavior new in this version. When one PR contains several independent changes, they can be split into separate entries.
 
-应用内「更新重点」与 Release 开头共用同一组条目。安全修复和破坏性变化自动入选，随后列出手选条目和升级公告的 `features`。审阅时优先考虑恢复启动、播放、采集或数据访问的修复，以及会影响升级决定的变更。在已入选的双语条目句末加 `<!-- release-highlight -->`，两处显示都复用原条目。补丁版可以只靠变更日志生成重点。升级后必须手动操作时，在公告的 `attention` 写明步骤；用户需要在升级前准备的，在对应的破坏性变化条目里写明操作。
+The in-app **Highlights** and the start of the Release share the same group of entries. Security fixes and breaking changes are selected automatically, followed by hand-picked entries and the `features` of the upgrade notice. When reviewing, give priority to fixes that restore startup, playback, collection, or data access, and to changes that would affect the decision to upgrade. Add `<!-- release-highlight -->` at the end of each selected bilingual entry; both displays reuse the original entry. Patch versions can generate highlights from the changelog alone. When a manual action is required after upgrading, write the steps in the notice's `attention`; when users need to prepare something before upgrading, write the action in the corresponding breaking change entry.
 
-定版后运行：
+After cutting the version, run:
 
 ```text
-python scripts/changelog.py --review <版本> --to build/changelog-review.json
+python scripts/changelog.py --review <version> --to build/changelog-review.json
 ```
 
-清单包含上一个发布版本的原日志、候选与基准的差异入口，以及与每条文字或来源编号相关的历史记录。逐条在 `change` 写明相对上一个发布版本的真实变化。发现重复或误列为新增时直接修订变更日志，再重新生成清单。为较早的固定发布提交生成清单时，用 `--review-ref` 指定提交。
+The checklist contains the previous release's original log, a link to the differences between the candidate and the baseline, and the history related to each entry's text or source numbers. For each entry, write in `change` the real change relative to the previous release. When you find duplicates or items wrongly listed as new, revise the changelog directly and regenerate the checklist. To generate the checklist for an earlier pinned release commit, specify the commit with `--review-ref`.
 
-`--ship --apply` 与补打标签都读这份清单：清单缺失、与候选提交和最终日志对不上，或有条目没写 `change` 时拒绝，也拒绝本版重复的条目。
+`--ship --apply` and late tagging both read this checklist: they refuse when it's missing, doesn't match the candidate commit and final log, or has entries without `change`, and they also refuse duplicate entries within this version.
 
-## 标签与发布
+## Tagging and publishing
 
-### 一次发完：`--ship`
+### Releasing in one go: `--ship`
 
-人确认过定版那一节之后运行：
+After a person has confirmed the version section, run:
 
 ```text
 python scripts/release_tag.py --ship --apply
 ```
 
-它依次：提交 `src/peach/__init__.py` 与 `CHANGELOG.md`（消息 `chore(release): 版本 <新版本>`）→ 推送 master → 每 30 秒查一次这个提交的 Test 工作流 → Test 转绿后等同一提交的 Release 演练成功 → 复查两份 npm 审计 → 创建并推送 annotated tag → 等 GitHub Release 把 README 下载直链用到的制品全部上传完，再单独提交 `docs(readme): 下载直链指向 <标签>` 并推送。不带 `--apply` 只打印步骤。
+It runs these steps in order: commit `src/peach/__init__.py` and `CHANGELOG.md` (message `chore(release): 版本 <new version>`) → push master → check this commit's Test workflow every 30 seconds → after Test turns green, wait for the Release rehearsal on the same commit to succeed → recheck both npm audits → create and push an annotated tag → wait for the GitHub Release to finish uploading all artifacts used by the README direct download links, then separately commit `docs(readme): 下载直链指向 <tag>` and push. Without `--apply`, it only prints the steps.
 
-- 动手前拒绝：不在 master、变更日志缺这一节、标签已被占用（本地或远端）、工作区除了那两份定版文件还有别的改动。标签指向发布提交，夹带什么就等于发布什么。
-- 每一段等待默认最多 4 小时（`--timeout`，单位秒）。这个上限按整条演练定：macOS 两个架构可能要从源码编译媒体工具。
-- 能确定等不到结果的立刻停，不耗到超时：Test 已结束但不是绿色；推送 5 分钟后仍没有 Test 或演练记录；自建 runner 的任务排着队，而带这些标签的 runner 都不在线（列 runner 需要管理员权限，读不到时按排队满 5 分钟判停）。托管 runner 排队照常等。报错写明任务名、标签和已等时长。
-- 中途停下（断网、CI 还在跑、超时）就再运行同一条命令：每一步先看当前状态，已提交的不重复提交，已推送的不重复推送，Test 没绿绝不打标签。
-- 打标签后 README 仍指向上一个发布版本，直到制品齐全；中断后用 `--point-readme --apply` 补做。
+- It refuses before doing anything when: not on master, the changelog lacks this section, the tag is already taken (locally or remotely), or the working tree has changes other than the two version files. The tag points to the release commit, so whatever gets included is what gets released.
+- Each wait is at most 4 hours by default (`--timeout`, in seconds). This limit is set for the whole rehearsal: both macOS architectures may need to compile media tools from source.
+- It stops immediately, rather than waiting for the timeout, when it's certain no result will come: Test has finished but isn't green; 5 minutes after the push there's still no Test or rehearsal run; or a self-hosted runner job is queued while no runner with those labels is online (listing runners requires admin permission; when it can't read them, it stops after 5 minutes in the queue). Queues on hosted runners are waited out as normal. The error states the job name, labels, and time waited.
+- If it stops midway (network loss, CI still running, timeout), run the same command again: each step checks the current state first, so what's already committed isn't committed again, what's already pushed isn't pushed again, and it never tags unless Test is green.
+- After tagging, the README still points to the previous release until the artifacts are complete; after an interruption, finish it with `--point-readme --apply`.
 
-### 补打标签
+### Late tagging
 
-适用于发布提交已推送、只差标签的情况：
+For when the release commit is already pushed and only the tag is missing:
 
-- `python scripts/release_tag.py` 只检查：本地与 GitHub master 一致、这个提交最新的 Test 全绿、`CHANGELOG.md` 有这个版本的一节、标签不存在。加 `--apply` 才创建 annotated tag，并且只推送这个标签。
-- 已确认的发布提交推送后 master 又前进了，用 `--release-sha <完整提交 SHA>` 核对固定提交的发布计划：版本与变更日志从选定提交读取，并核对主线归属、同一提交最新的绿色 Test、可用的演练产物和标签占用；确认输出后加 `--apply`。它只推送标签，保留当前 master。
+- `python scripts/release_tag.py` only checks: local and GitHub master match, the latest Test on this commit is all green, `CHANGELOG.md` has a section for this version, and the tag doesn't exist. Only with `--apply` does it create the annotated tag, and it pushes only this tag.
+- If master has moved forward after the confirmed release commit was pushed, use `--release-sha <full commit SHA>` to check the release plan for the pinned commit: the version and changelog are read from the selected commit, and it checks main-line membership, the latest green Test on the same commit, usable rehearsal output, and whether the tag is taken; after confirming the output, add `--apply`. It pushes only the tag and leaves the current master as is.
 
-变更日志那一节是硬性要求，缺了先用 `--bump` 起草。版本标签不覆盖，下一版先改 `__version__`。推送失败留下本地标签时，先确认归属再人工处理，不强推。打标签代表公开预发布，不等于替换本机生产入口（见 [本机运行实例](LOCAL_RUNTIME.md)）。
+The changelog section is a hard requirement; if it's missing, draft it with `--bump` first. Version tags aren't overwritten; for the next version, change `__version__` first. When a failed push leaves a local tag, confirm who it belongs to before handling it manually, and don't force-push. Tagging means a public pre-release; it doesn't mean replacing the local production entry point (see [Local runtime instance](LOCAL_RUNTIME.md)).
 
-### 发布公告
+### Release announcements
 
-在 Git 本机配置中把 `peach.releaseAnnouncementScript` 设为受信任 Python 脚本的绝对路径，GitHub 发版后会执行公告。`--ship`、补打标签和 `--point-readme` 把本次 `--repo`、`--tag`、`--timeout` 交给该脚本；脚本负责等待发布完成、发送和去重，从标准输出返回 JSON 记录。失败时发布结果保留并附 `announcement_error`，进程返回非零；处理好后用 `--announce-tag vX.Y.Z --apply` 补做。预演和未配置的检出跳过公告。
+Set `peach.releaseAnnouncementScript` in your local Git configuration to the absolute path of a trusted Python script, and the announcement runs after the GitHub release. `--ship`, late tagging, and `--point-readme` pass this run's `--repo`, `--tag`, and `--timeout` to the script; the script is responsible for waiting for the release to finish, sending, and deduplication, and returns a JSON record on standard output. On failure, the release result is kept with `announcement_error` attached and the process returns non-zero; after fixing the problem, finish it with `--announce-tag vX.Y.Z --apply`. Dry runs and checkouts without this setting skip the announcement.
 
-### `release_tag.py` 参数
+### `release_tag.py` parameters
 
-| 参数 | 作用 |
+| Parameter | Effect |
 | --- | --- |
-| `--bump auto\|patch\|minor\|major` | 推进 `__version__` 并起草变更日志 |
-| `--ship` | 提交、推送、等 Test 与演练、打标签、换 README 直链 |
-| `--point-readme` | 当前版本制品齐全后把 README 下载直链换过去并推送 master |
-| `--announce-tag vX.Y.Z` | 为已存在的 GitHub 版本标签补做公告 |
-| `--release-sha <SHA>` | 为指定的已通过 CI 的主线提交补打标签 |
-| `--verify-sha <SHA>` | 只核对指定提交的主线归属与 Test，供 Release 工作流的 `validate` 作业使用 |
-| 不带上述模式 | 为当前 master 补打标签 |
-| `--apply` | 真的执行；不带时只打印计划 |
-| `--timeout <秒>` | 每段等待的上限，默认 4 小时 |
-| `--reference-evidence SOURCE=FILE` | 只能与 `--bump` 合用，提供本次参考正文 |
-| `--repo` | 目标仓库，默认 `peach-mitao/peach` |
+| `--bump auto\|patch\|minor\|major` | Advances `__version__` and drafts the changelog |
+| `--ship` | Commits, pushes, waits for Test and the rehearsal, tags, and switches the README direct links |
+| `--point-readme` | Once the current version's artifacts are complete, switches the README direct download links to them and pushes master |
+| `--announce-tag vX.Y.Z` | Runs the announcement for an existing GitHub version tag |
+| `--release-sha <SHA>` | Late-tags a specified main-line commit that has passed CI |
+| `--verify-sha <SHA>` | Only checks the specified commit's main-line membership and Test, for the Release workflow's `validate` job |
+| None of the modes above | Late-tags the current master |
+| `--apply` | Actually executes; without it, only prints the plan |
+| `--timeout <seconds>` | Upper limit for each wait, 4 hours by default |
+| `--reference-evidence SOURCE=FILE` | Only usable with `--bump`; provides reference text for this run |
+| `--repo` | Target repository, `peach-mitao/peach` by default |
 
-模式参数互斥：`--release-sha` 不能与 `--bump`、`--ship` 或 `--verify-sha` 合用。
+Mode parameters are mutually exclusive: `--release-sha` can't be combined with `--bump`, `--ship`, or `--verify-sha`.
 
-### 标签流水线
+### Tag pipeline
 
-| 作业 | 依赖 | 做什么 |
+| Job | Depends on | What it does |
 | --- | --- | --- |
-| `validate` | — | 核对标签提交在 master 历史里、同一提交的 Test 已通过、标签与 `__version__` 一致、变更日志有这一版 |
-| `release` | `validate` | 用 `scripts/github_release_candidate.py` 取回同一提交成功演练的桌面与 macOS 制品，生成并签名 `SHA256SUMS.txt`，创建 GitHub 预发布 |
-| `sparkle-appcast` | `release` | 仓库变量 `SPARKLE_APPCAST_ENABLED` 为 `true` 时生成并发布 macOS 更新源 |
-| `r2-mirror` | `release` | 转存到 R2 下载镜像并登记版本索引 |
-| `docker-publish` | `release` | 推送已验收的镜像；仓库变量 `DOCKERHUB_USERNAME` 为空时跳过 |
-| `project-board` | `release` | 触发项目看板同步 |
-| `gitgud-backup` | `release` | 触发 GitGud 制品备份 |
-| `publication-report` | 以上全部 | 汇总「发布同步回执」 |
+| `validate` | — | Checks that the tag commit is in master's history, that Test passed on the same commit, that the tag matches `__version__`, and that the changelog has this version |
+| `release` | `validate` | Uses `scripts/github_release_candidate.py` to fetch the desktop and macOS artifacts from the successful rehearsal of the same commit, generates and signs `SHA256SUMS.txt`, and creates a GitHub pre-release |
+| `sparkle-appcast` | `release` | Generates and publishes the macOS update feed when the repository variable `SPARKLE_APPCAST_ENABLED` is `true` |
+| `r2-mirror` | `release` | Copies to the R2 download mirror and registers the version index |
+| `docker-publish` | `release` | Pushes the accepted image; skipped when the repository variable `DOCKERHUB_USERNAME` is empty |
+| `project-board` | `release` | Triggers the project board sync |
+| `gitgud-backup` | `release` | Triggers the GitGud artifact backup |
+| `publication-report` | All of the above | Summarizes the "发布同步回执" (publication sync receipt) |
 
-发布作业失败时重跑同一作业，标签不动。
+When a publishing job fails, rerun that job; the tag stays as is.
 
-发布后查看标签运行的「发布同步回执」，分别核对 GitHub Release、Docker Hub 与 GHCR、R2 备用下载和 macOS 更新源。GitGud 和项目看板只显示「已触发」，要跟到各自工作流的最终结果。回执还列出在线演示实际使用的应用版本和提交；与本次发布不同时，按本次改动涉及的演示场景决定是否另行同步。
+After publishing, look at the "发布同步回执" (publication sync receipt) of the tag run, and check GitHub Release, Docker Hub and GHCR, the R2 fallback download, and the macOS update feed separately. GitGud and the project board only show "已触发" (triggered), so follow through to the final result of each workflow. The receipt also lists the app version and commit the online demo actually uses; when they differ from this release, decide whether to sync separately based on the demo scenarios this release's changes touch.
 
-## 签名
+## Signing
 
-### Windows 更新包签名
+### Windows update package signing
 
-Windows 独立包用内置公钥（`src/peach/release_signing.py` 的 `PUBLIC_KEYS`）校验每个版本 `SHA256SUMS.txt` 的 Ed25519 签名，带公钥的客户端只安装签名校验通过的版本；两个下载来源都验不过时停在当前版本，提示到发布页手动下载。取舍见 [ADR-0137](../adr/0137-release-sums-ed25519-signature.md)。
+Windows standalone packages use built-in public keys (`PUBLIC_KEYS` in `src/peach/release_signing.py`) to verify the Ed25519 signature of each version's `SHA256SUMS.txt`, and clients with public keys install only versions whose signature verifies; when neither download source verifies, the client stays on the current version and prompts the user to download manually from the release page. For the trade-offs, see [ADR-0137](../adr/0137-release-sums-ed25519-signature.md).
 
-- 标签流水线的 `release` 作业生成 `SHA256SUMS.txt` 后，把 `release` environment 的 secret `PEACH_RELEASE_SIGNING_KEY` 经标准输入交给 `scripts/sign_release.py`，签名文件 `SHA256SUMS.txt.sig` 随 Release 上传。`release` environment 只允许 `v*` 标签部署。
-- 源码已有公钥而 secret 为空时作业失败，不发布未签名的版本。源码没有公钥且没给私钥时跳过签名。
-- 生成密钥对：`scripts/sign_release.py --generate-key <私钥文件>`。私钥只写进该文件，已存在就拒绝覆盖，输出里只有公钥；私钥文件放进离线备份，用 `gh secret set PEACH_RELEASE_SIGNING_KEY --env release` 从标准输入写入。
-- 轮换：把新公钥追加进 `PUBLIC_KEYS`，secret 里一行一把放新旧两把私钥，签名文件各写一行；仍要自动升级的客户端都认得新公钥后，再删旧私钥和旧公钥。
+- After the `release` job of the tag pipeline generates `SHA256SUMS.txt`, it passes the secret `PEACH_RELEASE_SIGNING_KEY` of the `release` environment to `scripts/sign_release.py` over standard input, and the signature file `SHA256SUMS.txt.sig` is uploaded with the Release. The `release` environment allows deployment only from `v*` tags.
+- When the source already has a public key but the secret is empty, the job fails rather than publishing an unsigned version. When the source has no public key and no private key is given, signing is skipped.
+- To generate a key pair: `scripts/sign_release.py --generate-key <private key file>`. The private key is written only to that file, which it refuses to overwrite if it exists, and the output contains only the public key; put the private key file in an offline backup and write it from standard input with `gh secret set PEACH_RELEASE_SIGNING_KEY --env release`.
+- Rotation: append the new public key to `PUBLIC_KEYS`, put both the old and new private keys in the secret, one per line, and the signature file gets one line for each; once all clients that still need automatic upgrades recognize the new public key, delete the old private and public keys.
 
-### macOS 更新源（Sparkle）
+### macOS update feed (Sparkle)
 
-macOS 应用随包带 Sparkle 2，版本与摘要固定在 `scripts/sparkle-macos.json`；`src/peach/sparkle_update.py` 的 `PUBLIC_ED_KEY` 有值时构建写入 `SUPublicEDKey` 与更新源地址，清空后构建不写这些键，菜单栏「检查更新」改回版本检查与系统通知。取舍见 [ADR-0130](../adr/0130-macos-sparkle-in-app-update.md)。
+The macOS app ships with Sparkle 2, with the version and digest pinned in `scripts/sparkle-macos.json`. When `PUBLIC_ED_KEY` in `src/peach/sparkle_update.py` has a value, the build writes `SUPublicEDKey` and the update feed address; when it's cleared, the build doesn't write these keys, and **Check for updates** in the menu bar goes back to version checks and system notifications. For the trade-offs, see [ADR-0130](../adr/0130-macos-sparkle-in-app-update.md).
 
-发布侧的设置：
+Release-side settings:
 
-1. 私钥在 `release` environment 的 secret `SPARKLE_ED_PRIVATE_KEY`，维护者另有离线备份。导入 Mac 钥匙串用 Sparkle 发布包的 `generate_keys -f <私钥文件>`。应用是 ad-hoc 签名，这把密钥无法轮换；丢失后已装客户端只能手动重装。
-2. 同一 environment 需要 R2 的 secret `PEACH_R2_ACCESS_KEY_ID`、`PEACH_R2_SECRET_ACCESS_KEY`、`PEACH_R2_ENDPOINT` 与变量 `PEACH_R2_BUCKET`。
-3. 仓库变量 `SPARKLE_APPCAST_ENABLED` 为 `true` 时，标签运行 `sparkle-appcast` 作业：官方 `generate_appcast` 生成两个架构的 appcast，`scripts/sparkle_appcast.py` 补写迁移号，并从 `CHANGELOG.md` 写入英文和简体中文更新日志；核对版本、下载地址、大小、更新日志和签名后，上传到 `https://downloads.peach.video/sparkle/macos-<架构>.xml`。没有 appcast 时，Sparkle 的检查会报更新源不可用。
-4. 作业为每个架构从上一份公开且签名有效的磁盘映像生成增量包（`scripts/macos_update_delta.py`），实际应用补丁、检查重建应用的签名后再签名。增量包上传到 GitHub Release，同时备份到 R2 的 `sparkle/deltas/`；两处都回读校验后，才发布指向 GitHub 增量包的 appcast。增量包没通过校验时，本版 appcast 只提供完整磁盘映像。
-5. 不带公钥的旧版本不能经 Sparkle 升级到带公钥的版本，需要手动安装一次。
+1. The private key is in the secret `SPARKLE_ED_PRIVATE_KEY` of the `release` environment, and the maintainer keeps a separate offline backup. To import it into the Mac keychain, use `generate_keys -f <private key file>` from the Sparkle release package. The app is ad-hoc signed, so this key can't be rotated; if it's lost, installed clients can only be reinstalled manually.
+2. The same environment needs the R2 secrets `PEACH_R2_ACCESS_KEY_ID`, `PEACH_R2_SECRET_ACCESS_KEY`, and `PEACH_R2_ENDPOINT`, and the variable `PEACH_R2_BUCKET`.
+3. When the repository variable `SPARKLE_APPCAST_ENABLED` is `true`, the tag run runs the `sparkle-appcast` job: the official `generate_appcast` generates appcasts for both architectures, `scripts/sparkle_appcast.py` adds the migration number and writes English and Simplified Chinese release notes from `CHANGELOG.md`; after checking the version, download address, size, release notes, and signature, it uploads to `https://downloads.peach.video/sparkle/macos-<arch>.xml`. Without an appcast, Sparkle's check reports that the update feed is unavailable.
+4. For each architecture, the job generates a delta package from the previous public disk image with a valid signature (`scripts/macos_update_delta.py`), actually applies the patch, checks the signature of the rebuilt app, and then signs. Delta packages are uploaded to the GitHub Release and backed up to `sparkle/deltas/` in R2; only after both are read back and verified does it publish an appcast pointing to the GitHub delta packages. When a delta package fails verification, this version's appcast offers only the full disk image.
+5. Older versions without a public key can't upgrade through Sparkle to a version with a public key; they need one manual install.
 
-macOS 包使用本地 ad-hoc 签名，没有 Developer ID 签名和公证，不作为已签名发行包发布。
+macOS packages use local ad-hoc signing, without Developer ID signing and notarization, and aren't published as signed release packages.
 
-## 下载镜像与备份
+## Download mirrors and backups
 
-### 客户端从哪里取更新
+### Where clients get updates
 
-独立包的版本检查同时读 GitHub 公开发行记录与 R2 的公开版本索引，选可下载的最高版本，同版本优先 GitHub；发行说明统一指向 GitHub。任一来源不可用时仍检查另一来源，两个都未取得时显示检查失败。更新包、完整包和轻量安装器的工具包下载失败或校验不符时，改从另一来源取同版本同名文件，每次都按原发布记录的大小与 SHA-256 校验；不换成其他版本，也不放宽校验。所以 R2 镜像是连不上 GitHub 的客户端唯一的更新来源。
+The version check in standalone packages reads both GitHub's public release records and the public version index on R2, and picks the highest downloadable version, preferring GitHub for the same version; release notes always point to GitHub. When either source is unavailable, it still checks the other, and when neither is obtained, it shows that the check failed. When downloading an update package, a full package, or a lite installer's tool packages fails or doesn't verify, it fetches the same-named file of the same version from the other source, verifying each time against the size and SHA-256 in the original release record; it doesn't switch to another version or loosen verification. So the R2 mirror is the only update source for clients that can't reach GitHub.
 
-### R2 下载镜像
+### R2 download mirror
 
-标签流水线的 `r2-mirror` 作业在 Release 公开后下载它的制品、`SHA256SUMS.txt` 与签名，交给 `scripts/release_r2.py` 原样上传到 R2，逐个从 `https://downloads.peach.video` 完整下载核对大小与 SHA-256 后，才改写公开版本索引 `releases.json`。凭据与 Sparkle 共用 `release` environment 里的 R2 secret 和变量。
+After the Release is public, the `r2-mirror` job of the tag pipeline downloads its artifacts, `SHA256SUMS.txt`, and the signature, and hands them to `scripts/release_r2.py`, which uploads them to R2 as is. Only after downloading each one in full from `https://downloads.peach.video` and checking its size and SHA-256 does it rewrite the public version index `releases.json`. Credentials are the R2 secrets and variables in the `release` environment, shared with Sparkle.
 
-- 镜像只留最新三个版本（`KEEP`）：新版本登记进索引后删除更老的版本目录，GitHub 上的制品不受影响。比保留范围还旧的版本拒绝上传。
-- 上传前按桶内实际占用加本次文件估算峰值，默认超过 8 GB 时停止（`PEACH_R2_MAX_BYTES` 可调）。这个检查不能限制同账户的其他桶，也不代替请求量计费保护。
-- 版本文件设置长期缓存，公开版本索引只缓存一分钟。版本文件禁止覆盖上传，重跑作业必须写出同样的字节。
-- 作业失败时，连不上 GitHub 的客户端停在上一个镜像版本；重跑这个作业即可。
-- R2 公网下载流量免费，存储与请求按账户共享额度计费。预算告警只通知，不会停止服务，R2 不提供零费用硬封顶。要求绝不产生按量费用的部署不应启用 R2 发布。
+- The mirror keeps only the latest three versions (`KEEP`): after a new version is registered in the index, older version directories are deleted; artifacts on GitHub aren't affected. Uploading versions older than the retention range is refused.
+- Before uploading, it estimates the peak as the bucket's actual usage plus this run's files, and stops when that exceeds 8 GB by default (adjustable with `PEACH_R2_MAX_BYTES`). This check can't limit other buckets in the same account and doesn't replace protection against request-based billing.
+- Version files are set to long-term caching, while the public version index is cached for only one minute. Overwriting uploads of version files is forbidden, so rerunning the job must write the same bytes.
+- When the job fails, clients that can't reach GitHub stay on the previous mirrored version; just rerun this job.
+- Public download traffic from R2 is free, while storage and requests are billed against the account's shared quota. Budget alerts only notify and don't stop the service, and R2 offers no zero-cost hard cap. Deployments that must never incur usage-based charges shouldn't enable R2 publishing.
 
-### GitGud 备份
+### GitGud backup
 
-GitGud 只做备份，不跑验收：
+GitGud is only a backup and doesn't run acceptance:
 
-- `gitgud-mirror.yml` 在 master 和版本标签推送后，带 `ci.skip` 把同一个 ref 推到 GitGud，不强推，两边分叉就报错停下。
-- Release 发布后，`gitgud-backup` 作业按标签手动触发这个工作流的制品备份。制品由 GitGud 自己的 Linux runner 上传，因为从 GitHub Actions 上传超过 100 MB 的文件会被 GitGud 前面的 Cloudflare 以 413 拒绝。工作流把 `.github/gitgud-backup.gitlab-ci.yml` 作为唯一的 `.gitlab-ci.yml` 推到 GitGud 的 `release-backup` 分支，用 API 带上 `PEACH_BACKUP_TAG` 触发流水线并等它结束。
-- 流水线从 GitGud 上同步过去的 master 取脚本，运行 `scripts/publish_gitlab_release.py --github-release <标签>`：下载 GitHub Release 的制品、`SHA256SUMS.txt` 与签名，按 GitHub 记录的 SHA-256 逐个核对，存进 GitGud 包仓库并登记 Release，摘要与签名原样保存。GitGud 上已有这一版的 Release 时直接跳过。
-- 旧版本在 Actions 里手动运行「GitGud 备份」，填写版本标签即可补存。
-- 凭据是仓库 secret `GITGUD_MIRROR_TOKEN`：GitGud 上带 `api` scope、Maintainer 角色的项目访问令牌，过期后推送与备份都会失败。项目机器人令牌不能再建新的项目令牌，新建或续期要用项目所有者账号在网页上操作。
+- After pushes to master and version tags, `gitgud-mirror.yml` pushes the same ref to GitGud with `ci.skip`, without force-pushing; if the two sides diverge, it reports an error and stops.
+- After the Release is published, the `gitgud-backup` job manually triggers this workflow's artifact backup for the tag. Artifacts are uploaded by GitGud's own Linux runner, because Cloudflare in front of GitGud rejects files over 100 MB uploaded from GitHub Actions with a 413. The workflow pushes `.github/gitgud-backup.gitlab-ci.yml` as the only `.gitlab-ci.yml` to GitGud's `release-backup` branch, triggers the pipeline through the API with `PEACH_BACKUP_TAG`, and waits for it to finish.
+- The pipeline takes scripts from the master synced to GitGud and runs `scripts/publish_gitlab_release.py --github-release <tag>`: it downloads the GitHub Release's artifacts, `SHA256SUMS.txt`, and the signature, checks each one against the SHA-256 recorded by GitHub, stores them in the GitGud package registry, and registers a Release, keeping the checksums and signature as is. When GitGud already has a Release for this version, it skips directly.
+- For older versions, run "GitGud backup" manually in Actions and fill in the version tag to store them retroactively.
+- The credential is the repository secret `GITGUD_MIRROR_TOKEN`: a project access token on GitGud with the `api` scope and the Maintainer role; once it expires, both pushes and backups fail. A project bot token can't create new project tokens, so creating or renewing one has to be done on the web with the project owner's account.
 
-R2 只留最近三个版本，GitHub Release 与 GitGud 保留全部版本。
+R2 keeps only the latest three versions, while GitHub Release and GitGud keep all versions.
 
-## Docker 镜像发布
+## Publishing Docker images
 
-镜像内容由 [Dockerfile](../../Dockerfile) 决定：Python 基础镜像和 uv 版本在其中固定；应用与 amane 独立环境分别使用各自的 `uv.lock`；应用以非 editable 包安装，包含 Web 与迁移资源；镜像默认以 UID/GID 1000 运行，两个架构均内置 FFmpeg、FFprobe、OpenSSL、amane 独立环境、cloudflared 和 untrunc；uv 与 Git 只用于构建阶段。构建上下文只允许代码与资源，不包含工作树、媒体、真实数据库或凭据。
+The image content is determined by the [Dockerfile](../../Dockerfile): the Python base image and uv version are pinned in it; the app and the separate amane environment each use their own `uv.lock`; the app is installed as a non-editable package that includes the web and migration resources; the image runs as UID/GID 1000 by default, and both architectures include FFmpeg, FFprobe, OpenSSL, the separate amane environment, cloudflared, and untrunc; uv and Git are used only in the build stage. The build context allows only code and resources, and excludes worktrees, media, real databases, and credentials.
 
-untrunc（GPL-2.0-or-later）静态链接用于修复的 FFmpeg 库（LGPL-2.1-or-later）。镜像的 `/usr/local/share/doc/untrunc` 包含两份许可证、原始源码归档、固定哈希、构建脚本和编译配置。要离线重建，可将该目录复制到同架构的 Debian 构建环境，准备与镜像一致的 Python、build-essential、NASM 和 pkg-config。从复制出的目录建立 `rebuilt/sources`，把 `sources/` 内两份归档复制进去，执行 `bash scripts/build_untrunc_linux.sh "$PWD/rebuilt"`。生成的程序位于 `rebuilt/untrunc`。[源码锁](../../scripts/untrunc-sources.json)
+untrunc (GPL-2.0-or-later) statically links the FFmpeg libraries it uses for repair (LGPL-2.1-or-later). The image's `/usr/local/share/doc/untrunc` contains both licenses, the original source archives, pinned hashes, the build script, and the build configuration. To rebuild offline, copy that directory to a Debian build environment of the same architecture and prepare the same Python, build-essential, NASM, and pkg-config as the image. In the copied directory, create `rebuilt/sources`, copy the two archives from `sources/` into it, and run `bash scripts/build_untrunc_linux.sh "$PWD/rebuilt"`. The resulting program is `rebuilt/untrunc`. [Source lock](../../scripts/untrunc-sources.json)
 
-- 演练中的 `docker` 作业在 amd64 与 arm64 原生 runner 上构建候选镜像，不经 QEMU 模拟，验收后保存镜像与 image ID 记录。
-- 标签上的 `docker-publish` 排在 GitHub Release 成功之后：核对两个候选的 image ID，推送 `<版本>-amd64`、`<版本>-arm64`，再合成一个多架构 index，版本号、`edge` 与 `latest` 都指向它，然后回读核对摘要与架构。Docker Hub（`longmeidao/peach`）先推，GHCR（`ghcr.io/peach-mitao/peach`）推同一镜像（[ADR-0147](../adr/0147-image-also-published-to-ghcr.md)）。桌面包没发出去时，Docker 的版本号、`edge` 与 `latest` 都不动。
-- Docker Hub 发布用仓库变量 `DOCKERHUB_USERNAME` 和 secret `DOCKERHUB_TOKEN`，GHCR 用工作流令牌。变量为空时 `docker-publish` 整个跳过，演练里的构建验收照常执行。
-- 版本已推到 Docker Hub 却没推到 GHCR 时，手动运行「补发 ghcr 镜像」，它按摘要原样复制，不重新构建。
-- Docker Hub 概览正文取自 [docs/dockerhub/README.md](../dockerhub/README.md)。镜像、端口、目录或 Compose 示例变化时同批修改该文件；合入 master 后「Docker Hub 概览同步」更新正文和简介并从公开接口回读核对，需要补同步时在 master 上手动运行。它优先使用概览专用 secret `DOCKERHUB_DESCRIPTION_TOKEN`，未配置时用 `DOCKERHUB_TOKEN`；Docker Hub 拒绝更新时核对专用令牌是否有描述编辑权限。
+- The `docker` job in the rehearsal builds candidate images on native amd64 and arm64 runners, without QEMU emulation, and saves the images and image ID records after acceptance.
+- `docker-publish` on the tag runs after the GitHub Release succeeds: it checks the image IDs of the two candidates, pushes `<version>-amd64` and `<version>-arm64`, then assembles a multi-architecture index that the version number, `edge`, and `latest` all point to, and reads back to check the digest and architectures. Docker Hub (`longmeidao/peach`) is pushed first, then GHCR (`ghcr.io/peach-mitao/peach`) gets the same image ([ADR-0147](../adr/0147-image-also-published-to-ghcr.md)). When the desktop packages weren't published, the Docker version number, `edge`, and `latest` all stay as they were.
+- Docker Hub publishing uses the repository variable `DOCKERHUB_USERNAME` and the secret `DOCKERHUB_TOKEN`; GHCR uses the workflow token. When the variable is empty, `docker-publish` is skipped entirely, and build acceptance in the rehearsal runs as usual.
+- When a version has been pushed to Docker Hub but not to GHCR, run "Republish to GHCR" manually; it copies by digest as is, without rebuilding.
+- The Docker Hub overview text comes from [docs/dockerhub/README.md](../dockerhub/README.md). When the image, ports, directories, or Compose examples change, update that file in the same batch; after merging into master, "Docker Hub overview sync" updates the text and short description and reads them back from the public API to check. To sync again, run it manually on master. It prefers the overview-specific secret `DOCKERHUB_DESCRIPTION_TOKEN` and falls back to `DOCKERHUB_TOKEN` when that isn't configured; when Docker Hub refuses the update, check whether the dedicated token has permission to edit descriptions.
 
-## Sentry 的发布侧配置
+## Release-side Sentry configuration
 
-### DSN 从哪里来
+### Where the DSNs come from
 
-`release.yml` 在工作流级环境里从 GitHub 仓库变量读取 `PEACH_SENTRY_DSN` 与 `PEACH_LIBRARY_SENTRY_DSN`，PostHog 的 `POSTHOG_PROJECT_TOKEN` 与 `POSTHOG_HOST` 也从仓库变量读取。构建时由 `scripts/write_reporting_config.py` 写进包根的 `sentry.json`：Windows 由 `build_windows.ps1` 调用，macOS 由 `build_macos_standalone.py` 调用，Docker 镜像以同名构建参数传入，文件位于 wheel 的 `peach/_resources/`。
+`release.yml` reads `PEACH_SENTRY_DSN` and `PEACH_LIBRARY_SENTRY_DSN` from GitHub repository variables in the workflow-level environment, and PostHog's `POSTHOG_PROJECT_TOKEN` and `POSTHOG_HOST` are also read from repository variables. At build time, `scripts/write_reporting_config.py` writes them into `sentry.json` at the package root: on Windows it's called by `build_windows.ps1`, on macOS by `build_macos_standalone.py`, and the Docker image receives them as build arguments of the same names, with the file in the wheel's `peach/_resources/`.
 
-Release 工作流的 Windows、macOS 与镜像三处构建都带强制开关（`-RequireReporting`、`--require-reporting`、`PEACH_REQUIRE_REPORTING`）：两个 DSN 缺失、不合法或指向同一项目时发行构建失败。在 fork 上手动运行 Release 工作流时，也要先配好这两个仓库变量。本地构建不带开关时写空值。接收端项目与查询方法见 [遥测后台](TELEMETRY_BACKEND.md)。
+All three builds in the Release workflow, Windows, macOS, and the image, use the enforcement switch (`-RequireReporting`, `--require-reporting`, `PEACH_REQUIRE_REPORTING`): the release build fails when either DSN is missing, invalid, or both point to the same project. When running the Release workflow manually on a fork, configure these two repository variables first too. Local builds without the switch write empty values. For the receiving projects and how to query them, see [Telemetry backend](TELEMETRY_BACKEND.md).
 
 ### Source maps
 
-正式前端构建在 `build/sentry/browser/` 生成匹配的 JavaScript、source maps 与确定性 Debug ID，公开的 `web/dist` 只包含正式 JS/CSS。Windows 与 macOS 构建作业在各自构建后运行 `npm --prefix frontend run sentry:upload`：需要 secret `SENTRY_AUTH_TOKEN` 和仓库变量 `SENTRY_ORG`、`SENTRY_PROJECT`，缺任何一项时跳过上传。上传前核对私有 JS 与分发 JS 逐字节一致、map 与 Debug ID 对应。映射能否用于 Sentry 定位，要以接收端收到的新事件核对；构建成功不等于线上符号化成功。
+The official frontend build generates matching JavaScript, source maps, and deterministic Debug IDs in `build/sentry/browser/`, and the public `web/dist` contains only the official JS/CSS. The Windows and macOS build jobs each run `npm --prefix frontend run sentry:upload` after their build: it needs the secret `SENTRY_AUTH_TOKEN` and the repository variables `SENTRY_ORG` and `SENTRY_PROJECT`, and skips the upload when any of them is missing. Before uploading, it checks that the private JS and the distributed JS match byte for byte and that maps correspond to Debug IDs. Whether the maps can be used for Sentry symbolication has to be checked against new events received by the backend; a successful build doesn't mean symbolication works online.
 
-## README 下载直链
+## README direct download links
 
-中英文 README（`README.md`、`README.zh-CN.md`）的下载直链指向当前已发布版本：
+The direct download links in the Chinese and English READMEs (`README.md`, `README.zh-CN.md`) point to the current published version:
 
-- 定版前，`--bump` 核对两份 README 都指向当前版本，不对就拒绝。
-- 打标签后，`--ship` 等 Release 把直链用到的制品全部上传完，再单独提交换链并推送；换链提交之后核对远端 master 的两份 README 都指向新版本。
-- 换链中断时，在对应版本的 master 上运行 `python scripts/release_tag.py --point-readme --apply` 补做：已换的不重换，已提交未推送的只补推送。
+- Before cutting the version, `--bump` checks that both READMEs point to the current version and refuses if they don't.
+- After tagging, `--ship` waits for the Release to finish uploading all artifacts used by the direct links, then separately commits the link switch and pushes; after the switch commit, it checks that both READMEs on the remote master point to the new version.
+- When the link switch is interrupted, finish it by running `python scripts/release_tag.py --point-readme --apply` on master for that version: links already switched aren't switched again, and a commit that was made but not pushed is only pushed.

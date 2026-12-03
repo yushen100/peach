@@ -1,73 +1,77 @@
-# ADR-0058：连发帖挂到同批有出处的那组，连发与连号都看站内 id
+<!-- translated-from: docs/zh-CN/adr/0058-follow-bursts-anchor-on-declared-origins.md sha256:2c501bbe361f -->
 
-- 状态：已采纳
-- 日期：2026-09-24
-- 修订：[ADR-0046](0046-follow-booru-bursts-fold-into-one-work.md)（决策「只处理无出处条目、身份只看作品与角色标签」）
-- 修订：[ADR-0045](0045-follow-upload-packs-fold-per-character.md)（决策第三条「id 间隔」）
-- 被修订：[ADR-0077](0077-follow-reuploads-join-on-a-work-specific-length.md)（「后果」里保持分开的隔天重传：按作品专属的毫秒时长归组）
+# ADR-0058: Burst posts attach to the group in the same batch that has a declared source, and bursts and consecutive numbers both use site ids
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0058-follow-bursts-anchor-on-declared-origins.md)
 
-关注页上有三处同一作者、同一天的卡片没合成一张，逐条查了 ledger：
+- Status: Accepted
+- Date: 2026-09-24
+- Revises: [ADR-0046](0046-follow-booru-bursts-fold-into-one-work.md) (the decision's "only handle entries without an origin, with identity judged only by work and character tags")
+- Revises: [ADR-0045](0045-follow-upload-packs-fold-per-character.md) (the "id gap" in point 3 of the decision)
+- Revised by: [ADR-0077](0077-follow-reuploads-join-on-a-work-specific-length.md) (the next-day reuploads kept separate under "Consequences": grouped by the work's own millisecond duration)
 
-| 样本 | 卡在哪一条 | 实际数值 |
+## Context
+
+On the follow page, there were three places where cards by the same author from the same day weren't combined into one; the ledger was checked item by item:
+
+| Sample | Which condition blocked it | Actual values |
 | --- | --- | --- |
-| InitialA 在 rule34.paheal 的 Lily Artemis II | 连发判据只收无出处帖；paheal 不给标签分类，身份集合为空 | 同批 9 帖，8 帖出处是 subscribestar 2685233，最后一帖没写，晚 25 秒 |
-| LazyProcrastinator 在 rule34video 的 Barney's Mom | 连号间隔超过 30 | `Riding` 4608531 与下一条 4608595 相差 64；时长同为 20 秒 |
-| Rekin3D 在 rule34.xxx 的两帖 | 身份多一个 `horseguy`；一帖有出处 | 站上上传是 05-01 与 05-20，id 相差 198043 |
+| InitialA's Lily Artemis II on rule34.paheal | The burst criterion only accepts posts without an origin; paheal gives no tag categories, so the identity set is empty | 9 posts in the same batch, 8 with the origin subscribestar 2685233; the last one didn't state it and came 25 seconds later |
+| LazyProcrastinator's Barney's Mom on rule34video | The consecutive-id gap exceeds 30 | `Riding` 4608531 and the next one, 4608595, differ by 64; both are 20 seconds long |
+| Two posts by Rekin3D on rule34.xxx | The identity has an extra `horseguy`; one post has an origin | Uploaded on the site on 05-01 and 05-20, with ids differing by 198043 |
 
-第三个样本不是漏合并。两帖落库时间都是 09-14 03:0x，是 dapi 的 `change`（最后修改时间）：
-09-14 有人一起改了这两帖的标签。上传时间取详情页 Posted 的修正（a6ff2138）之前落库、
-已经补齐过分类的行不会再进第二阶段，`published_at` 就一直是改标签那一刻。
+The third sample isn't a missed merge. Both posts were recorded at 09-14 03:0x, which is dapi's `change` (last modified time):
+on 09-14 someone edited the tags of both posts together. Rows recorded before the fix that takes the upload time from the details page's Posted field (a6ff2138),
+and whose categories have already been filled, won't go through the second stage again, so their `published_at` stays at the moment the tags were edited.
 
-这也说明 ADR-0046 只看时间不够：一批旧帖被一起改标签，几个月前各自上传的帖子就成了
-「几分钟内连发」。
+This also shows that ADR-0046 looking only at time isn't enough: when a batch of old posts has its tags edited together, posts uploaded separately months ago become
+"bursts within a few minutes".
 
-## 决策
+## Decision
 
-连发判据（`follow_store._align_tag_bursts`）：
+Burst criterion (`follow_store._align_tag_bursts`):
 
-1. 有出处或与别的条目共用 `group_hint` 的帖子参与判断，但只当锚，键不动。没出处的一串
-   帖子前后 3 小时内、按同样的身份与重合度能对上的锚全在同一组时，这一串归进那一组；
-   对上两组以上，只在这一串里互相归。
-2. 这一步排到 `_align_by_group_hint` 之后，锚所在的那组已经共用一个键。
-3. 相邻两帖的站内 id 相差不超过 3000，锚与帖之间同样。id 不是纯数字的站只看时间。
-4. `tag_types` 里全是 general 的站（rule34.paheal）身份取整组标签（小写），整组相同才算。
+1. Posts that have an origin or share a `group_hint` with other entries take part in the judgment, but only as anchors, and their keys don't change. When a run of posts without an origin
+   matches, within 3 hours before and after and by the same identity and overlap, anchors that are all in the same group, the run is put into that group;
+   if it matches two or more groups, the posts are only grouped among themselves within the run.
+2. This step comes after `_align_by_group_hint`, so the group containing the anchor already shares one key.
+3. The site ids of adjacent posts differ by no more than 3000, and the same holds between an anchor and a post. Sites whose ids aren't purely numeric only look at time.
+4. For sites where everything in `tag_types` is general (rule34.paheal), the identity is the whole set of tags (lowercased), and it only counts when the whole set is identical.
 
-连号判据（`follow_store._align_upload_packs`）：相邻两条的 id 间隔从 30 放到 100，其余
-条件不变。
+Consecutive-number criterion (`follow_store._align_upload_packs`): the id gap between adjacent entries is widened from 30 to 100; the other
+conditions are unchanged.
 
-## 依据
+## Evidence
 
-2026-09-24 在真实 ledger 上只读试算，16019 条可见条目，分组数 11745：
+A read-only trial calculation on the real ledger on 2026-09-24, with 16019 visible entries and 11745 groups:
 
-| 判据 | 新并出的组 | 并入条目 | 拆开的旧组 | 抽查结论 |
+| Criterion | New groups merged | Entries merged in | Old groups split | Spot-check conclusion |
 | --- | --- | --- | --- | --- |
-| 连发挂锚，只看时间 | 16 | 23 | 0 | 8 组 id 相差 2 万到 97 万；取得上传时间的 7 组全部相隔 4 天到 3 个月 |
-| **连发挂锚，加 id 上限 3000（采用）** | 8 | 14 | 1 | 8 组都是同一批；拆开的那组 id 差 776581，站上 02-14 与 04-24 上传 |
-| **再把连号间隔放到 100（采用）** | 再加 2 | 再加 2 | 0 | Barney's Mom 一包、Taka84 同一片的三个字幕版 |
+| Bursts attach to anchors, time only | 16 | 23 | 0 | 8 groups had id differences of 20,000 to 970,000; all 7 groups with upload times obtained were 4 days to 3 months apart |
+| **Bursts attach to anchors, plus an id cap of 3000 (adopted)** | 8 | 14 | 1 | All 8 groups were the same batch; the split group had an id difference of 776581, uploaded on the site on 02-14 and 04-24 |
+| **Plus widening the consecutive-number gap to 100 (adopted)** | 2 more | 2 more | 0 | One Barney's Mom pack, and three subtitle versions of the same video by Taka84 |
 
-最终分组数 11730，按来源：rule34.xxx 5 组、rule34.paheal 2 组、rule34video 2 组、
-混合组 1 组（主条目在 pawchive）。逐组记录、缩略图地址与判断在主检出
-`build/fgm-audit.csv`。
+The final group count is 11730; by source: 5 groups on rule34.xxx, 2 on rule34.paheal, 2 on rule34video, and
+1 mixed group (with the main entry on pawchive). The per-group records, thumbnail URLs, and judgments are in the main checkout at
+`build/fgm-audit.csv`.
 
-id 上限的取值：现有连发串的 349 对相邻帖里，347 对 id 差不超过 1000，一对 1383（3 分钟内
-的同一批图），一对 776581（即上面拆开的那组）。rule34.xxx 实测约每天 1 万个新 id，3000 大致
-是 7 小时，比 3 小时的时间窗宽，只拦改标签造成的假连发。
+The value of the id cap: of the 349 adjacent pairs in existing burst runs, 347 have id differences of no more than 1000, one is 1383 (the same batch of images within 3 minutes),
+and one is 776581 (the group split above). rule34.xxx measures at about 10,000 new ids per day, so 3000 is roughly
+7 hours, wider than the 3-hour time window, and only blocks false bursts caused by tag edits.
 
-连号间隔的取值：除 id 外其他条件都满足的相邻对，id 差 44、48、64 的全在同一天；往上
-第一对是 263，已经跨天（`Ashley (black, full ver.)` 与 `(white, full ver.)`），再往上的
-`Lavinia-cowgirl` 与 `Lavinia-doggystyle` 相差 300、隔一天，是同一角色的两段新片。
+The value of the consecutive-number gap: among adjacent pairs that satisfy every condition except the id, those with id differences of 44, 48, and 64 are all on the same day; the next
+pair up is 263, which already crosses a day (`Ashley (black, full ver.)` and `(white, full ver.)`), and further up,
+`Lavinia-cowgirl` and `Lavinia-doggystyle` differ by 300 and are a day apart, being two new clips of the same character.
 
-## 拒绝方案
+## Rejected alternatives
 
-- 把改标签的时间修回上传时间再判。那要重新请求每条旧帖的详情页，是抓取侧的回填，
-  不能靠读时判据完成；读时判据先用 id 挡住，回填另议。
-- 锚对上两组以上时挂最近的那组。来源自己把它们分成了几个作品，挂哪组都是猜。
-- 连号间隔放到 300 以上。隔天的同角色新片会并进来，用户定过隔几天的新作不并。
+- Correct the tag-edit time back to the upload time before judging. That would mean re-requesting the details page of every old post, which is a backfill on the fetching side
+  and can't be done with a read-time criterion; the read-time criterion blocks it with ids first, and backfilling is a separate discussion.
+- When an anchor matches two or more groups, attach to the nearest one. The source itself split them into several works, so any choice would be a guess.
+- Widen the consecutive-number gap to 300 or more. New clips of the same character from a different day would be merged in, and the user decided that new works a few days apart aren't merged.
 
-## 后果
+## Consequences
 
-同一批里没写出处的那一帖跟进有出处的那组，paheal 的连发也能认出来。仍然漏的是同一段
-片子隔几天重传的情况（InitialA 的 11127566 与 11176396 时长逐毫秒相同，站上隔 6 天上传），
-按隔天不并的边界保持分开。落库时间是 `change` 的旧行，卡片上的日期仍是改标签那天。
+A post in the same batch that didn't state its origin follows the group that has one, and bursts on paheal can be recognized too. What's still missed is the same
+clip reuploaded a few days later (InitialA's 11127566 and 11176396 have identical durations down to the millisecond and were uploaded 6 days apart on the site),
+which stays separate under the boundary of not merging across days. For old rows whose recorded time is `change`, the date on the card is still the day the tags were edited.

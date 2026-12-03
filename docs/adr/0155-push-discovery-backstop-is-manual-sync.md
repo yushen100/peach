@@ -1,32 +1,36 @@
-# ADR-0155：推送发现漏掉的文件由手动同步补齐，不设定期全量扫描
+<!-- translated-from: docs/zh-CN/adr/0155-push-discovery-backstop-is-manual-sync.md sha256:ce3c5a1f1dea -->
 
-- 状态：已采纳
-- 日期：2026-11-08
-- 修订：[ADR-0041](0041-new-files-are-pushed-in-scanning-is-the-backstop.md)（第七条被取代：应用从未有定期全量扫描，漏掉的文件由「同步新增文件」补齐）
+# ADR-0155: Files missed by push discovery are filled in by manual sync, with no scheduled full scan
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0155-push-discovery-backstop-is-manual-sync.md)
 
-ADR-0041 第七条写的是「漏发由定期全量扫描补上，扫描照常跑，它仍是『账本与盘一致』的那个保证」。2026-11-08 的全库排查核对了实现：应用里没有任何定时扫描作业，后台调度只有自动更新、关注抓取、升级补修与任务恢复；本机也没有外部计划任务替它扫描。也就是说，这条保证从 ADR-0041 落地起就不存在，`docs/deploy/OPERATIONS.md` 与 `docs/guide/CLOUDDRIVE.md` 却一直按它来写。
+- Status: Accepted
+- Date: 2026-11-08
+- Revises: [ADR-0041](0041-new-files-are-pushed-in-scanning-is-the-backstop.md) (point 7 is superseded: the app never had a scheduled full scan, and missed files are filled in by "Sync new files")
 
-同一轮排查还发现推送发现的待办只在内存里，服务一重启，已收到、还在等文件写完的路径就丢了。这一项已在 #506 改为落盘（`push-discovery-pending.json`），重启后接着登记。
+## Context
 
-定期全量扫描本身的代价没有变：`A:`、`B:` 是 CloudDrive 挂载，每次列目录都是网络请求，本机误判过一次，一轮遍历读掉 167 GB。ADR-0041 把扫描频率钉在「不能勤」，正是因为这一点。
+Point 7 of ADR-0041 says "missed pushes are filled in by scheduled full scans; scanning runs as usual and is still the guarantee that the ledger matches the disk." The full-library review on 2026-11-08 checked the implementation: the app has no scheduled scan job at all; background scheduling only covers automatic updates, follow fetching, upgrade repairs, and task recovery, and there's no external scheduled task on this machine scanning for it either. In other words, this guarantee hasn't existed since ADR-0041 was implemented, yet `docs/deploy/OPERATIONS.md` and `docs/guide/CLOUDDRIVE.md` kept describing it.
 
-## 决策
+The same review also found that push discovery's pending items lived only in memory, so whenever the service restarted, paths already received and still waiting for the file to finish writing were lost. This was changed in #506 to persist to disk (`push-discovery-pending.json`), so registration continues after a restart.
 
-**一、不设定期全量扫描。** 推送发现漏掉的文件，即事件风暴丢事件、CloudDrive2 在 Peach 停机时推空、前缀表配错漏掉的那一类，由用户在界面上点「同步新增文件」补齐。它只枚举目录、跳过已知路径的逐文件属性读取，比全库维护轻得多。
+The cost of a scheduled full scan itself hasn't changed: `A:` and `B:` are CloudDrive mounts, every directory listing is a network request, and this machine once misjudged this, with one traversal reading 167 GB. That's exactly why ADR-0041 pinned the scan frequency at "not often".
 
-**二、能自己补的先自己补。** 已收到的推送先落盘再登记，重启接着做（#506）；等文件写完超时的路径照旧放弃，留给「同步新增文件」。
+## Decision
 
-**三、文档按实际行为写。** 运维文档与 CloudDrive 文档不再称有定期扫描兜底，写明停机或漏发期间新增的文件要靠「同步新增文件」。
+**1. No scheduled full scan.** Files missed by push discovery, the kind lost to event storms, to CloudDrive2 pushing into nothing while Peach was stopped, or to a misconfigured prefix table, are filled in by the user clicking "Sync new files" in the interface. It only enumerates directories and skips per-file attribute reads for known paths, so it's much lighter than full-library maintenance.
 
-## 被否决的方案
+**2. What can fill itself in does so first.** Received pushes are persisted to disk before registration, and work continues after a restart (#506); paths that time out waiting for the file to finish writing are still given up, left for "Sync new files".
 
-- **按 ADR-0041 原意补一个定时全量扫描。** 网盘挂载上一轮遍历就是几十到上百 GB 的列目录流量，频率只能很低，低到几天一次时它补漏的作用和用户手点一次「同步新增文件」差不多，却要多承担一次无人值守的大流量遍历。
-- **只对本地盘定期扫描。** 本地盘已经有 watchdog 实时订阅，漏事件的主要来源是网盘一侧，只扫本地盘补不到要补的那部分。
+**3. Documentation describes the actual behavior.** The operations and CloudDrive documents no longer claim a scheduled scan as a backstop, and state that files added while Peach was stopped or pushes were missed need "Sync new files".
 
-## 后果
+## Rejected alternatives
 
-- 账本与盘一致不再有自动保证：推送没配、Peach 停机或推送漏发时，新文件要等用户点「同步新增文件」才出现。
-- 不新增调度作业，不新增网盘流量。
-- 以后若要恢复自动补漏，须新增 ADR 说明频率、来源范围与流量预算。
+- **Adding a scheduled full scan as ADR-0041 originally intended.** On cloud drive mounts, a single traversal is tens to hundreds of GB of directory listing traffic, so the frequency can only be very low; at once every few days, its gap-filling effect is about the same as the user clicking "Sync new files" once, while taking on an extra unattended high-traffic traversal.
+- **Scheduled scans of local disks only.** Local disks already have real-time watchdog subscriptions, and missed events mainly come from the cloud drive side, so scanning only local disks can't fill the part that needs filling.
+
+## Consequences
+
+- There's no longer an automatic guarantee that the ledger matches the disk: when pushes aren't configured, Peach is stopped, or a push is missed, new files only appear after the user clicks "Sync new files".
+- No new scheduled jobs and no new cloud drive traffic.
+- Bringing back automatic gap-filling in the future requires a new ADR stating the frequency, source scope, and traffic budget.

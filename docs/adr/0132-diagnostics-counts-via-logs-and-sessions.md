@@ -1,35 +1,39 @@
-# ADR-0132：技术诊断的计数改走日志与会话
+<!-- translated-from: docs/zh-CN/adr/0132-diagnostics-counts-via-logs-and-sessions.md sha256:2f5021941b7d -->
 
-- 状态：已采纳
-- 日期：2026-11-03
-- 修订：[ADR-0109](0109-opt-in-diagnostics-and-population-research.md)（版本统计与故障计数的发送方式：改走日志与会话）
-- 相关：ADR-0109、ADR-0110
+# ADR-0132: Technical diagnostic counts move to logs and sessions
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0132-diagnostics-counts-via-logs-and-sessions.md)
 
-ADR-0109 让版本统计和故障计数都以 Sentry 错误事件发送。托管服务的错误事件按条计费，免费档有月度上限。实际运行中，上限在计费周期开始两天内就被耗尽，之后的事件全部被拒收，新故障也看不到了。事件的主要来源有三类：
+- Status: Accepted
+- Date: 2026-11-03
+- Revises: [ADR-0109](0109-opt-in-diagnostics-and-population-research.md) (how version statistics and fault counts are sent: moved to logs and sessions)
+- Related: ADR-0109, ADR-0110
 
-- 每台机器每天一条版本统计；
-- 同一台机器上的同一个故障，每个 UTC 日都重新上传一次「首次」，之后每小时再补一批增量次数；
-- 设计上应留在本机的预期失败，因为筛选判据有漏项而被上传。
+## Context
 
-免费档不提供按版本或消息的入站过滤、按密钥限流或数据转发，接收端没有可用的开关，只能由客户端少发。
+ADR-0109 sent both version statistics and fault counts as Sentry error events. The hosted service bills error events per event, and the free tier has a monthly limit. In practice, the limit was used up within two days of the billing period starting, after which all events were rejected and new faults couldn't be seen either. Events came mainly from three sources:
 
-## 决策
+- One version statistics event per machine per day;
+- The same fault on the same machine re-uploaded a "first" event every UTC day, followed by another batch of incremental counts every hour;
+- Expected failures that were designed to stay on the local computer were uploaded because the filtering criteria had gaps.
 
-错误事件只承载需要定位的诊断：带异常链和代码位置、按问题归组的那一条。计数和统计改用不按条计费的两种数据：
+The free tier doesn't provide inbound filtering by version or message, rate limiting per key, or data forwarding, so there's no usable switch on the receiving end; the only option is for the client to send less.
 
-1. **版本统计**：每天一次，改发一条 Sentry 日志（`log` 条目，属性沿用原版本统计字段），再加一条会话汇总（`sessions` 条目，只含版本与运行环境，记为一次正常结束）。会话汇总让接收端的 Releases 页显示各版本占比。会话不在托管服务的计费类别里；日志按字节计费，额度与错误事件分开。
-2. **故障计数**：同一台机器上同一个诊断键（脱敏技术字段的哈希，包含版本）只上传一次错误事件；之后的发生次数累计在本机，每 6 小时或正常退出时合并成计数日志，属性带 `diagnostic_key`、`occurrence_day` 和整数 `occurrence_count`，接收端可以直接按日期和版本求和。诊断键连续 7 天没有再发生，本机记录过期；再次发生时重新上传一次错误事件。每机每天最多上传 5 条首次错误事件，新出现的诊断键每天最多登记 20 个。
-3. **筛选判据补漏**：坏媒体与读写错误、文件锁争用、SQLite 磁盘与锁错误、媒体子进程超时、来源连接超时、路由主动返回的 502–504，以及读取方已断开时的管道写入失败，都留在本机。
+## Decision
 
-日志和会话条目由 Peach 自己组装成信封，不经过 SDK 的日志批处理器和会话追踪，因此 SDK 默认附加的主机名、SDK 名称和追踪上下文不会进入载荷。两类条目和错误事件走同一个传输闸门：发送前复查本机同意版本，关闭后排队的条目失效；测试模式下同样在最终 HTTP 边界阻止外发。
+Error events only carry diagnostics that need locating: the one with the exception chain and code location, grouped by issue. Counts and statistics move to two kinds of data that aren't billed per event:
 
-## 代价
+1. **Version statistics**: Once a day, send one Sentry log instead (a `log` item, keeping the original version statistics fields as attributes), plus one session aggregate (a `sessions` item, containing only the version and runtime environment, recorded as one normal exit). The session aggregate lets the receiver's Releases page show the share of each version. Sessions aren't in the hosted service's billing categories; logs are billed by bytes, with a quota separate from error events.
+2. **Fault counts**: The same diagnostic key (a hash of redacted technical fields, including the version) on the same machine uploads only one error event; later occurrences accumulate on the local computer and are merged into a count log every 6 hours or on normal exit, with the attributes `diagnostic_key`, `occurrence_day`, and the integer `occurrence_count`, so the receiver can sum directly by date and version. When a diagnostic key hasn't occurred again for 7 consecutive days, the local record expires; when it occurs again, one error event is uploaded again. Each machine uploads at most 5 first error events per day, and registers at most 20 new diagnostic keys per day.
+3. **Filling gaps in the filtering criteria**: Bad media and read/write errors, file lock contention, SQLite disk and lock errors, media subprocess timeouts, source connection timeouts, 502–504 responses returned deliberately by routes, and pipe write failures after the reader has disconnected all stay on the local computer.
 
-- 接收端的问题列表不再反映发生次数；频率要在日志查询里按 `diagnostic_key` 汇总。
-- 日志条目不归组、不触发问题告警，免费档只保留约 30 天。
-- 同一故障在一台机器上每个版本只报一次，修复验证要看计数日志是否归零，不能只看问题是否出现新事件。
-- 已安装的旧版本仍按旧节奏发送，直到用户升级。必要时可以在新版本换用新的接收密钥，待新版普及后停用旧密钥。
+Peach assembles log and session items into envelopes itself, without going through the SDK's log batch processor and session tracking, so the host name, SDK name, and tracing context the SDK attaches by default don't enter the payload. Both kinds of items go through the same transport gate as error events: the local consent version is rechecked before sending, and queued items are invalidated once it's turned off; in test mode, sending is likewise blocked at the final HTTP boundary.
 
-同意范围不变：两类数据仍由「版本统计与错误诊断」开关控制，字段白名单不扩大。[日志与诊断核验](../dev/DIAGNOSTICS_INTERNALS.md#计数与额度)同步改写了节奏和查询口径。
+## Costs
+
+- The receiver's issue list no longer reflects occurrence counts; frequency has to be summed by `diagnostic_key` in log queries.
+- Log items aren't grouped and don't trigger issue alerts, and the free tier only keeps them for about 30 days.
+- The same fault is only reported once per version on one machine, so verifying a fix means checking whether the count logs drop to zero, not just whether the issue gets new events.
+- Old versions already installed keep sending at the old pace until users upgrade. If necessary, a new version can switch to a new receiving key, and the old key can be disabled once the new version is widespread.
+
+The consent scope doesn't change: both kinds of data are still controlled by the "Send version stats and error reports" switch, and the field allowlist isn't expanded. [Diagnostics implementation](../dev/DIAGNOSTICS_INTERNALS.md#counts-and-quotas) was rewritten at the same time for the pace and query scope.

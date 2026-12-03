@@ -1,58 +1,62 @@
-# 资源搜索配置
+<!-- translated-from: docs/zh-CN/guide/RESOURCE_SEARCH.md sha256:11111ab36615 -->
 
-这份文档写给想让 Peach 通过索引器搜索资源的使用者。Peach 通过 Prowlarr 或 Jackett 提供的 Torznab 接口查询资源：先在索引器管理器里配置站点，再把接口地址和 API key 填入 Peach。
+# Resource search setup
 
-这里不讲：搜到资源后怎么下载（见 [CloudDrive 配置与调优](CLOUDDRIVE.md#云下载把磁力交给网盘离线下载)与[本地下载](LOCAL_DOWNLOAD.md)）、浏览器里一键添加（见[浏览器添加 JAV](JAV_BROWSER.md)）。
+**English** · [简体中文](../zh-CN/guide/RESOURCE_SEARCH.md)
 
-## 准备索引器
+This document is for people who want Peach to search for torrents through indexers. Peach queries torrents through the Torznab API that Prowlarr or Jackett provides: first configure sites in the indexer manager, then enter the API URL and API key in Peach.
 
-1. 在运行 Peach 的机器或它能访问的服务器上启动 Prowlarr 或 Jackett。
-2. 在管理器中添加需要的站点，完成该站要求的登录或连接配置。
-3. 用管理器的测试、手动搜索功能，确认站点能返回结果。
-4. 复制该站的 Torznab 地址，并取得管理器的 API key。Jackett 的入口名为 **Copy Torznab Feed**；使用所选站点的接口。
+Not covered here: how to download what you find (see [CloudDrive setup and tuning](CLOUDDRIVE.md#cloud-download-send-magnet-links-to-the-cloud-drive-for-offline-download) and [Local download](LOCAL_DOWNLOAD.md)), and one-click adding from the browser (see [Add JAV from browser](JAV_BROWSER.md)).
 
-界面和安装说明以 [Prowlarr 官方文档](https://wiki.servarr.com/prowlarr)与 [Jackett 官方说明](https://github.com/Jackett/Jackett#configuration)为准。
+## Prepare an indexer
 
-## 填入 Peach
+1. Start Prowlarr or Jackett on the machine that runs Peach, or on a server Peach can reach.
+2. Add the sites you need in the manager, and complete any sign-in or connection setup each site requires.
+3. Use the manager's test and manual search features to confirm the sites return results.
+4. Copy the site's Torznab URL and get the manager's API key. In Jackett, the button is **Copy Torznab Feed**; use the API for the site you chose.
 
-打开 **Peach 配置 → 来源与订阅 → 资源搜索**，添加索引器：
+For the UI and installation, follow the [official Prowlarr docs](https://wiki.servarr.com/prowlarr) and the [official Jackett instructions](https://github.com/Jackett/Jackett#configuration).
 
-| 字段 | 填写内容 |
+## Enter it in Peach
+
+Open **Settings → Feeds → Torrent search** and add an indexer:
+
+| Field | What to enter |
 | --- | --- |
-| 名称 | 便于识别的管理器与站点名称 |
-| Torznab 地址 | 该站的 HTTP 或 HTTPS API 地址 |
-| API key | 管理器提供的密钥，单独填写 |
-| 启用 | 参与资源搜索的索引器打开此项 |
+| Name | A manager and site name that's easy to recognize |
+| Torznab URL | The site's HTTP or HTTPS API URL |
+| API key | The key from the manager, entered separately |
+| Enable | Turn this on for indexers that take part in torrent search |
 
-复制的地址若包含 `?apikey=…`、`&t=…` 等查询参数，把查询部分去掉，只保留协议、主机、端口和路径；API key 填入独立字段。地址不能包含用户名、密码、查询参数或片段。
+If the copied URL contains query parameters such as `?apikey=…` or `&t=…`, remove the query part and keep only the scheme, host, port, and path; enter the API key in its own field. The URL can't contain a username, password, query parameters, or a fragment.
 
-地址由 Peach 服务访问。`127.0.0.1` 指运行 Peach 的机器；Peach 在容器中运行时，它指容器本身。索引器位于另一台机器时，填写 Peach 能访问的主机名或局域网地址。
+The Peach service is what accesses the URL. `127.0.0.1` means the machine that runs Peach; when Peach runs in a container, it means the container itself. When the indexer is on another machine, enter a hostname or LAN address that Peach can reach.
 
-最多配置 4 个索引器。填写后点 **保存配置**。读取配置只显示 API key 是否已保存；同一接口保留原密钥时，密钥字段留空即可。
+You can configure up to 4 indexers. When you're done, click **Save settings**. When the settings are loaded, the page only shows whether an API key is saved; to keep the existing key for the same API, leave the key field empty.
 
-## 验证搜索
+## Verify search
 
-1. 找一部已知在索引器里搜得到的作品，在 Peach 的云下载弹层里点 **查找资源**。
-2. 检查搜索结果的番号、体积、做种与质量信息。
-3. 选中需要的结果后提交下载。
+1. Pick a video you know the indexer can find, and click **Search torrents** in Peach's cloud download dialog.
+2. Check the code, size, seeders, and quality information in the search results.
+3. Select the result you want and submit the download.
 
-有结果说明搜索可用。提交下载还需要至少一个下载渠道：
+If results appear, search works. To submit a download, you also need at least one download channel:
 
-- 云下载：115（经 CloudDrive2）或 PikPak，见 [CloudDrive 配置与调优](CLOUDDRIVE.md)。
-- 本地下载：qBittorrent，见[本地下载](LOCAL_DOWNLOAD.md)。
+- Cloud download: 115 (through CloudDrive2) or PikPak; see [CloudDrive setup and tuning](CLOUDDRIVE.md).
+- Local download: qBittorrent; see [Local download](LOCAL_DOWNLOAD.md).
 
-## 设置优先下载的版本
+## Set preferred download versions
 
-在 **Peach 配置 → 下载渠道 → 云下载** 的「优先下载的版本」里拖动版本标签，按优先顺序排列后保存。浏览器一键入库按这个顺序选资源，「想要」的资源列表也按同一顺序显示。同一版本内仍按画质、做种数等条件排序；没有匹配的版本时，按画质和做种数排序。点 **恢复默认排序** 并保存，回到默认排序。
+In "Preferred download versions" under **Settings → Downloads → Cloud download**, drag the version tags into your order of preference and save. One-click adding from the browser picks torrents in this order, and the torrent list for "Wanted" shows them in the same order. Within the same version, results are still sorted by quality, seeders, and similar criteria; when no version matches, results are sorted by quality and seeders. To go back to the default order, click **Restore default ranking** and save.
 
-## 常见问题
+## Troubleshooting
 
-| 现象 | 检查位置 |
+| Symptom | Where to check |
 | --- | --- |
-| 连接失败 | 索引器进程、地址和端口；确认 Peach 所在机器或容器能访问 |
-| 认证失败 | API key 是否正确、保存后是否仍标记为已配置 |
-| 地址被拒绝 | 去掉地址中的查询参数、用户名、密码和片段 |
-| 管理器也搜不到 | 先处理站点登录、来源连接和搜索能力 |
-| 管理器有结果，Peach 没有 | 核对是否为同一番号，以及结果的体积、做种和版本信息 |
+| Connection failed | The indexer process, URL, and port; make sure the machine or container running Peach can reach it |
+| Authentication failed | Whether the API key is correct, and whether it's still marked as configured after saving |
+| URL rejected | Remove query parameters, username, password, and fragment from the URL |
+| The manager can't find it either | Fix the site sign-in, source connection, and search capability first |
+| The manager has results but Peach doesn't | Check that it's the same code, and compare the results' size, seeders, and version information |
 
-排查时不要在截图或问题报告中暴露 API key。
+When troubleshooting, don't expose your API key in screenshots or issue reports.

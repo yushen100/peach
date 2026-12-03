@@ -1,51 +1,55 @@
-# ADR-0056：图库同名多张时按封面人脸认人
+<!-- translated-from: docs/zh-CN/adr/0056-gallery-avatars-are-matched-by-cover-faces.md sha256:abab0ccde74d -->
 
-- 状态：已采纳
-- 日期：2026-09-24
-- 修订：[ADR-0040](0040-tasks-declare-followups-at-the-end.md)（第七条「补头像的判据」：图库同名多张时按封面人脸认人）
-- 修订：[ADR-0053](0053-followups-dispatch-when-a-run-settles.md)（第三条「女优的指纹」）
-- 被修订：[ADR-0057](0057-gallery-pictures-corroborate-each-other.md)（第二条「判据」：图库两张照片可以替一张封面参照作证）
-- 被修订：[ADR-0066](0066-small-gallery-pictures-vouch-and-stand-in.md)（「没过尺寸门槛的不比」：图库小图可以作证，也可以在最后一档装上）
-- 被修订：[ADR-0070](0070-small-faces-are-enlarged-before-matching.md)（「特征在整张图上检脸、摆正后提取」：小脸先裁出来放大再比）
+# ADR-0056: When a gallery has several pictures under the same name, identify the person by cover faces
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0056-gallery-avatars-are-matched-by-cover-faces.md)
 
-补头像后继（`peach.avatar_followup`）对图库的规则是：按她整条名字链（规范名加别名）在
-gfriends 里只找出一张、且过尺寸门槛才装，找出多张一张都不装，退到封面截脸。
+- Status: Accepted
+- Date: 2026-09-24
+- Revises: [ADR-0040](0040-tasks-declare-followups-at-the-end.md) (the "avatar filling criterion" in point 7: when a gallery has several pictures under the same name, identify the person by cover faces)
+- Revises: [ADR-0053](0053-followups-dispatch-when-a-run-settles.md) (point 3, "the actress fingerprint")
+- Revised by: [ADR-0057](0057-gallery-pictures-corroborate-each-other.md) (point 2, "criterion": two gallery photos can vouch in place of one cover reference)
+- Revised by: [ADR-0066](0066-small-gallery-pictures-vouch-and-stand-in.md) ("candidates below the size threshold aren't compared": small gallery images can vouch, and can be installed as a last resort)
+- Revised by: [ADR-0070](0070-small-faces-are-enlarged-before-matching.md) ("features are extracted after detecting the face on the whole image and aligning it": small faces are cropped and enlarged before matching)
 
-同一个人可能被多个图库目录分别收录；短单名也可能命中不同的人。名字无法独立判断照片身份，需要人脸证据。
+## Context
 
-## 决策
+The avatar follow-up's (`peach.avatar_followup`) rule for galleries is: install only when exactly one image is found in
+gfriends across her entire name chain (canonical name plus aliases) and it passes the size threshold; when several are found, install none and fall back to cropping a face from a cover.
 
-**一、拿封面上的脸认图库里的脸。** 比对用 OpenCV 的 SFace（`cv2.FaceRecognizerSF`，
-opencv_zoo 定版模型 `face_recognition_sface_2021dec.onnx`），与检脸用的 YuNet 同属一个包、
-同一套取法：放 `peach-data/tools/sface/`，按需下载，校验 sha256。参照是她单人作品封面上
-截到的脸（`avatar_cover_face`，与封面截脸那一档同一份），按脸宽取前三张。
+The same person may be collected separately by several gallery directories, and a short single name may match different people. A name alone can't establish a photo's identity; face evidence is needed.
 
-**二、判据。** 候选与参照各取主脸、按五个关键点摆正后提特征，算余弦相似度。候选要和
-两张参照都过 SFace 官方阈值 0.363 才算她本人；参照只截得出一张时，和那一张过线即可。
-三张参照时过两张就算。阈值不自己调：本库没有带真值的样本集。
+## Decision
 
-**三、挑哪一张。** 没过尺寸门槛（`acceptable_avatar`）的候选不比；其余照图库现有的先后
-（`gfriends.quality_key`）逐张比，第一张过线的装上，后面的不再取。不按像素挑：图库靠后的
-大库原图只有两三百像素、靠 AI 放大到五百以上，按像素排会让它们抢到片商原图前面。
+**1. Identify faces in the gallery by faces on covers.** Comparison uses OpenCV's SFace (`cv2.FaceRecognizerSF`,
+the pinned opencv_zoo model `face_recognition_sface_2021dec.onnx`), from the same package as YuNet, which is used for face detection,
+and obtained the same way: placed in `peach-data/tools/sface/`, downloaded on demand, and verified by sha256. The references are faces
+cropped from covers of her solo videos (`avatar_cover_face`, the same as the cover face cropping tier), taking the top three by face width.
 
-**四、退路。** 取不到比对模型、她没有单人作品封面、封面检不出脸或提不出特征、没有一张
-候选过线，一律不装图库的图，照旧退到封面截脸。取不到模型的那一次不记进
-`followup-attempts`：那一次的结论取决于有没有网，不取决于她的作品和名字。
+**2. Criterion.** For both the candidate and the references, take the main face, align it by its five landmarks, extract features, and compute cosine similarity. A candidate must
+pass SFace's official threshold of 0.363 against two references to count as her; when only one reference can be cropped, passing against that one is enough.
+With three references, passing two is enough. The threshold isn't tuned locally: this library has no sample set with ground truth.
 
-**五、留证据。** 装上的头像边车在原有来源字段旁加 `face_match`：模型名、阈值、要求过线
-的张数、每张参照封面的番号、作品 id 与分数、候选总数与实际比过的张数；`source_kind` 记
-`gallery_face_matched`。比对时取来的候选图只按地址存进图库缓存，不写成她取过的图。
+**3. Which one to pick.** Candidates below the size threshold (`acceptable_avatar`) aren't compared; the rest are compared one by one in the gallery's existing order
+(`gfriends.quality_key`), the first one to pass is installed, and the rest aren't fetched. Candidates aren't picked by pixel size: the large libraries further back in the gallery have originals of only two or three hundred pixels,
+upscaled by AI to over five hundred, so sorting by pixels would let them jump ahead of studio originals.
 
-**六、指纹加别名数。** 女优的指纹从「作品数」改为 `作品数:别名数`。别人补上别名之后，
-她在图库里能命中的名字变了，存量补派会让她重新排队。旧格式的记号全部不再匹配，存量里
-缺图的女优各重试一次。
+**4. Fallback.** If the comparison model can't be obtained, she has no solo video cover, no face can be detected on the covers or no features extracted, or no
+candidate passes, no gallery image is installed, and it falls back to cover face cropping as before. A run where the model couldn't be obtained isn't recorded in
+`followup-attempts`: that run's conclusion depends on whether there was a network, not on her videos and names.
 
-## 后果
+**5. Keep the evidence.** The installed avatar's sidecar gains `face_match` next to the existing source fields: model name, threshold, the number of references that must
+be passed, the code, video id, and score for each reference cover, the total number of candidates, and the number actually compared; `source_kind` records
+`gallery_face_matched`. Candidate images fetched during comparison are only stored in the gallery cache by URL, not recorded as images fetched for her.
 
-- 只有一张参照、且那张封面的脸被贴纸、口罩或马赛克挡住时（FC2 封面常见），过线的分数
-  可信度较低。装上的图边车里带
-  `source_kind: gallery_face_matched` 与每张参照的分数，可以按它筛出来复核、整批换掉。
-- 没有单人封面的那一大半仍然装不上，要解开它们需要别的参照（官方资料页人像等），不在本 ADR 内。
-- SFace 模型 37 MB，只在第一次真要比对时下载。
+**6. The fingerprint adds the alias count.** The actress fingerprint changes from "video count" to `video count:alias count`. After someone else adds aliases,
+the names she can match in the gallery change, and backlog dispatch requeues her. Markers in the old format no longer match at all, so each actress in the backlog
+missing an image is retried once.
+
+## Consequences
+
+- When there's only one reference and the face on that cover is blocked by stickers, a mask, or mosaic (common on FC2 covers), a passing score
+  is less trustworthy. The sidecar of an installed image carries
+  `source_kind: gallery_face_matched` and each reference's score, so these can be filtered out for review and replaced as a batch.
+- The larger half without solo covers still can't be installed; resolving them needs other references (such as portraits on official profile pages), which are outside this ADR.
+- The SFace model is 37 MB and is only downloaded the first time a comparison is actually needed.

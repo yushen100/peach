@@ -1,62 +1,66 @@
-# ADR-0055：女优艺名按两站名字栏确定性落库，不经候选
+<!-- translated-from: docs/zh-CN/adr/0055-performer-aliases-land-from-two-name-sites.md sha256:620422b74da8 -->
 
-- 状态：已采纳
-- 日期：2026-09-24
-- 被修订：[ADR-0061](0061-fc2cmadb-cast-lists-name-the-woman-behind-a-nickname.md)（「后果」第一条「不接 fc2cmadb 的 `alias_name`」：fc2cmadb 女优栏作为补别名第三站）
-- 被修订：[ADR-0063](0063-alias-followups-enter-av-neme-by-page-name-and-retry-unfetched.md)（第一条「av_neme 入口」与第二段「存量名额 16 条」）
-- 被修订：[ADR-0064](0064-name-columns-listing-two-entities-merge-them.md)（第六条「被占用的写法只记进复核产物」与「后果」第一条：名字栏把两条实体列成同一人时自动合并）
-- 被修订：[ADR-0072](0072-short-given-names-stay-out-and-alias-stock-starts-without-avatars.md)（第一条存量的先后、第五条不收的写法）
-- 依据：ADR-0052（实体层证据充分即落库）、ADR-0053（后继派单与存量补派）
+# ADR-0055: Actress stage names land deterministically from the name columns of two sites, without candidates
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0055-performer-aliases-land-from-two-name-sites.md)
 
-同一位女优换过艺名、在不同渠道挂着不同名字是常事。实体 9220「神山ももか」在账本里一条别名
-都没有，而 minnano-av 699633 那一页的资料表列着她在 FC2、着エロ、天然むすめ 用过的写法和现用名
-`雲母そら`，av_neme 的「雲母そら」人物页也列着同一串。按名字链找头像、搜作品、判合并时只拿着
-一个名字在走，图库里存在另外几个写法下的图整批出不来。
+- Status: Accepted
+- Date: 2026-09-24
+- Revised by: [ADR-0061](0061-fc2cmadb-cast-lists-name-the-woman-behind-a-nickname.md) (the first item under "Consequences", "fc2cmadb's `alias_name` isn't used": fc2cmadb's actress column becomes the third site for filling aliases)
+- Revised by: [ADR-0063](0063-alias-followups-enter-av-neme-by-page-name-and-retry-unfetched.md) (point 2, "the av_neme entry point", and the second paragraph's "16 backlog slots")
+- Revised by: [ADR-0064](0064-name-columns-listing-two-entities-merge-them.md) (point 6, "spellings taken by another entity are only recorded in review artifacts", and the first item under "Consequences": merge automatically when a name column lists two entities as the same person)
+- Revised by: [ADR-0072](0072-short-given-names-stay-out-and-alias-stock-starts-without-avatars.md) (the backlog order in point 1, and the spellings not accepted in point 5)
+- Basis: ADR-0052 (entity-level results land when the evidence is sufficient), ADR-0053 (follow-up dispatch and backlog dispatch)
 
-这类证据有确定的判据，不需要人逐条看，按 ADR-0052 直接落库。
+## Context
 
-## 决策
+It's common for the same actress to have changed stage names or to go by different names on different channels. Entity 9220, "神山ももか", had not a single alias
+in the ledger, while the profile table on minnano-av 699633 lists the names she used on FC2, 着エロ (gravure), and 天然むすめ (10musume), and her current name
+`雲母そら`, and av_neme's person page for "雲母そら" lists the same set. Finding avatars, searching videos, and judging merges by name chain all went by
+a single name, so images in the gallery stored under the other names never came up.
 
-**一、后继 `performer-alias`（补女优别名）。** 处理任务结算时和补头像、补厂牌一起声明：新登记的
-女优一人一条，排在存量前面；存量按作品数从多到少补。一轮 `MAX_FOLLOWUPS`（64）条里，存量给
-补别名留至多 16 条（`STOCK_SHARE`），其余先给补头像、再给补厂牌。一条要问两站、耗时十来秒，
-走写账本那条串行通道，给多了会把厂牌那几条挤到很后面。跑完记下指纹（她的名字链与 minnano-av
-编号），没变不再派。
+This kind of evidence has a definite criterion and doesn't need a person to look at each item, so per ADR-0052 it lands directly.
 
-**二、入口。** minnano-av 先用账本里已有的 `entity_external_ref` 编号；没有才按名字链检索，结果表
-里与这个写法精确同名的行只指向一个编号才采信（同一人几个别名各占一行，按编号去重）。av_neme 按
-名字站内搜索，读前三张页名像人物页的结果；恰好一张列着她才算，两张以上判歧义并停手。
+## Decision
 
-**三、双向核对。** 账本里她的某个名字（规范名或已有别名，本身得是收得下的写法）必须出现在那一页
-的主名或别名栏里。
+**1. The `performer-alias` follow-up (filling actress aliases).** It's declared when a processing task settles, together with avatar and label filling: one per newly registered
+actress, ahead of the backlog; the backlog is filled in descending order of video count. Of a round's `MAX_FOLLOWUPS` (64), the backlog reserves at most 16 for
+alias filling (`STOCK_SHARE`), and the rest go first to avatar filling, then to label filling. Each one queries two sites and takes about ten seconds,
+going through the serial lane that writes the ledger; giving it more would push the label items far back. When it finishes, it records a fingerprint (her name chain and minnano-av
+id), and if that hasn't changed, it isn't dispatched again.
 
-**四、只读名字栏。** minnano-av 读资料表 `act-profile` 里的「別名」行；av_neme 读人物页第一节
-「プロフィール」里的「名前(女優名)」「旧名義&別名」「名前(別名)」，且页名必须等于主名。读音和
-`(FC2)`、`【旧名】` 这类括号注记剥掉；作品小节里的素人名义不读。
+**2. Entry points.** minnano-av first uses the `entity_external_ref` id already in the ledger; only without one does it search by the name chain, and the results are trusted only when the rows
+that exactly match this spelling point to a single id (one person's several aliases each take a row, deduplicated by id). av_neme is searched on-site by
+name, reading the first three results whose page names look like person pages; it counts only when exactly one lists her, and two or more are judged ambiguous and it stops.
 
-**五、不收的写法。** 三个字以内的纯假名（`そら`、`みく`）会命中别人；罗马字写法；带 `?`、`▲`、
-`不明` 的；带 `ちゃん`、`さん` 这类敬称的一次性称呼（`metadata_alias_resolve.is_planning_alias`）；
-`145cm色白お嬢様` 这类描述性称呼（`is_descriptive`，ADR-0054）。这些写法也不拿去检索。
+**3. Two-way check.** One of her names in the ledger (the canonical name or an existing alias, itself an acceptable spelling) must appear in that page's
+main name or alias column.
 
-**六、四种不写**，与 `scripts/apply_alias_candidates.py` 同一口径：已有；被另一条女优实体占用
-（那是两条该不该合并的问题，记进复核产物）；统称已变；查无此人。
+**4. Only name columns are read.** minnano-av reads the 「別名」 (alias) row in the profile table `act-profile`; av_neme reads 「名前(女優名)」 (name (actress name)), 「旧名義&別名」 (former names & aliases), and 「名前(別名)」 (name (alias))
+in the first section of the person page, 「プロフィール」 (profile), and the page name must equal the main name. Readings and
+bracketed notes such as `(FC2)` and `【旧名】` are stripped; amateur names in the video sections aren't read.
 
-**七、归属与撤回。** `entity_alias` 没有批次列，`source` 直接存批次号
-`auto:performer-alias@<任务行 id>`，与 `avdb-actor-mapping@<rev>` 的形状一致，置信度 1.0。
-`scripts/revert_auto_landing.py --source auto:performer-alias` 撤回这个来源的全部，
-加 `--batch auto:performer-alias@<id>` 只撤一批。指纹不计这条后继自己写的别名，撤回之后她的
-名字链回到写之前，存量补派不会原样再落一遍；判据修正后想重跑，删掉
-`generated/provider-cache/followup-attempts/` 下对应的记号即可。每一轮的判词逐条写进
-`generated/performer-alias-landing.csv`。
+**5. Spellings not accepted.** Pure kana of three characters or fewer (`そら`, `みく`) would match other people; romanized spellings; spellings containing `?`, `▲`, or
+`不明`; one-off names with honorifics such as `ちゃん` and `さん` (`metadata_alias_resolve.is_planning_alias`);
+descriptive names like `145cm色白お嬢様` (`is_descriptive`, ADR-0054). These spellings aren't used for searching either.
 
-**八、访问约束。** 两站都走页面缓存与站间隔（minnano-av 3 秒、seesaawiki.jp 2 秒，进程内共用），
-一条后继每站至多 8 次请求。撞上 429、403 或机器人验证就记进 `scraping_access` 的冷却，本轮与
-之后的后继在冷却期内都不再问这一站，结论写「未取得」。验证页不进缓存。
+**6. Four cases are not written**, the same convention as `scripts/apply_alias_candidates.py`: already present; taken by another actress entity
+(that's a question of whether the two should be merged, recorded in review artifacts); the umbrella name has changed; no such person.
 
-## 后果
+**7. Attribution and reverting.** `entity_alias` has no batch column, so `source` stores the batch number directly,
+`auto:performer-alias@<task row id>`, the same shape as `avdb-actor-mapping@<rev>`, with confidence 1.0.
+`scripts/revert_auto_landing.py --source auto:performer-alias` reverts everything from this source,
+and adding `--batch auto:performer-alias@<id>` reverts only one batch. The fingerprint doesn't count aliases this follow-up wrote itself, so after reverting, her
+name chain returns to what it was before the write, and backlog dispatch won't land the same thing again; to rerun after fixing the criterion, delete
+the corresponding marker under `generated/provider-cache/followup-attempts/`. Each round's verdicts are written item by item to
+`generated/performer-alias-landing.csv`.
 
-- fc2cmadb 的女优栏由 ADR-0061 接成第三站，只收站上主名，`alias_name` 那一串仍不收。
-- 被占用的写法只记不写。复核产物里的这些行是合并候选的来源，处理方式仍按合并流程。
-- 第二圈检索：一站登记了新写法、另一站第一圈没命中时，拿新写法再搜那一站一次。
+**8. Access constraints.** Both sites go through the page cache and per-site intervals (3 seconds for minnano-av, 2 seconds for seesaawiki.jp, shared within the process),
+and one follow-up makes at most 8 requests per site. On a 429, 403, or bot check, it's recorded in `scraping_access`'s cooldown, and neither this round nor
+later follow-ups ask that site again during the cooldown, with the conclusion written as "not obtained". Verification pages aren't cached.
+
+## Consequences
+
+- fc2cmadb's actress column is connected as the third site by ADR-0061, taking only the site's main name; the `alias_name` list is still not taken.
+- Spellings taken by another entity are only recorded, not written. These rows in the review artifact are the source of merge candidates and are still handled through the merge process.
+- Second-round search: when one site registers a new spelling and the other site had no hit in the first round, search that site once more with the new spelling.

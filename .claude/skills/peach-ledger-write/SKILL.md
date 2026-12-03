@@ -42,7 +42,7 @@ Windows 写者的托盘在启动与「重启服务」时、子服务停着的间
   真正冲突或判据本身不确定的情况。发现问题后只计数或只标「需复核」不算修复（#478 乱码人物）。
 - 运维脚本默认 dry-run：`scrape_codes.py` 默认只写复核 CSV，`clean_names.py` 默认只生成
   改名计划且 `--apply` 前备份 SQLite 并在数据库更新失败时回滚文件名。
-- 种子包按 ADR-0073、0075、[0106](../../../docs/adr/0106-seed-correction-history-and-explicit-withdrawals.md) 校验；只匹配已有实体，保留源置信度与非种子归属，冲突记 `seed-landing.csv`。
+- 种子包按 ADR-0073、0075、[0106](../../../docs/zh-CN/adr/0106-seed-correction-history-and-explicit-withdrawals.md) 校验；只匹配已有实体，保留源置信度与非种子归属，冲突记 `seed-landing.csv`。
   只精确撤销 `auto:seed` 拥有的旧断言，不依据缺席撤销。`export` 只读；更新须递增版本与修订号、继承累计撤销，
   经差异复核后独立提交数据包。内容摘要与永久历史校验由导入入口执行；公开推送由用户看字段决定。
 

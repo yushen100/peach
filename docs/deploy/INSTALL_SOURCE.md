@@ -1,83 +1,87 @@
-# 从源码运行
+<!-- translated-from: docs/zh-CN/deploy/INSTALL_SOURCE.md sha256:99773b6e9c74 -->
 
-本文写给想直接用源码在 Windows 或 macOS 上运行 Peach 的部署者，讲依赖、克隆与安装、启动托盘、HTTPS 证书、开机自启、媒体工具和命名隧道。这些内容只适用于源码部署。安装包见 [Windows 安装](INSTALL_WINDOWS.md) 与 [macOS 安装](INSTALL_MACOS.md)，NAS 见 [Docker 部署](DOCKER.md)；设置文件、环境变量和命令行见 [配置参考](CONFIGURATION.md)；参与开发见 [开发上手](../dev/DEVELOPING.md)。
+# Run from source
 
-## 准备
+**English** · [简体中文](../zh-CN/deploy/INSTALL_SOURCE.md)
 
-需要 Git 和 [uv](https://docs.astral.sh/uv/getting-started/installation/)。Python 下限为 3.14，项目由 `.python-version` 固定运行版本，uv 会自动下载缺少的解释器。源码运行不需要下载 Windows 安装包。
+This page is for deployers who want to run Peach directly from source on Windows or macOS. It covers dependencies, cloning and installing, starting the tray, HTTPS certificates, startup at login, media tools, and named tunnels. Everything here applies only to source deployments. For the installers, see [Windows installation](INSTALL_WINDOWS.md) and [macOS installation](INSTALL_MACOS.md). For NAS, see [Docker deployment](DOCKER.md). For the settings file, environment variables, and command line, see [Configuration reference](CONFIGURATION.md). To contribute to development, see [Getting started with development](../dev/DEVELOPING.md).
 
-## 克隆与安装依赖
+## Prerequisites
 
-在 PowerShell 7（Windows）或 zsh（macOS）中依次执行：
+You need Git and [uv](https://docs.astral.sh/uv/getting-started/installation/). Python 3.14 is the minimum; the project pins its runtime version in `.python-version`, and uv downloads a missing interpreter automatically. Running from source doesn't require the Windows installer.
 
-1. 克隆仓库：`git clone https://github.com/peach-mitao/peach.git peach-app`。
-2. 进入项目目录：`cd peach-app`。后续命令都在这个目录执行。
-3. 安装依赖：
-   - Windows：`uv sync --locked --python 3.14`
-   - macOS：`uv sync --locked --python 3.14 --extra macos`
+## Clone and install dependencies
 
-## 启动
+In PowerShell 7 (Windows) or zsh (macOS), run the following in order:
 
-- Windows：`& .\.venv\Scripts\peach-tray.exe`
-- macOS：`./.venv/bin/peach-tray`
+1. Clone the repository: `git clone https://github.com/peach-mitao/peach.git peach-app`.
+2. Go to the project folder: `cd peach-app`. Run all later commands in this folder.
+3. Install dependencies:
+   - Windows: `uv sync --locked --python 3.14`
+   - macOS: `uv sync --locked --python 3.14 --extra macos`
 
-托盘会在浏览器里打开首次设置页，步骤见 [首次设置页](OPERATIONS.md#首次设置页)。也可以在终端运行 `peach init` 按问答完成设置，参数见 [配置参考](CONFIGURATION.md#peach-init)。
+## Start
 
-源码运行时，Peach 数据目录默认是项目目录旁边的 `peach-data/`，查找规则见 [设置文件在哪](CONFIGURATION.md#设置文件在哪)。
+- Windows: `& .\.venv\Scripts\peach-tray.exe`
+- macOS: `./.venv/bin/peach-tray`
 
-服务器上没有桌面环境时，可以用无桌面服务 `python -m peach.server` 代替托盘：它负责启动网页服务，并在配置重载或迁移数据目录时重新拉起服务。直接运行 `peach serve` 也能提供页面，但没有看守进程，不能在设置页迁移数据目录。
+The tray opens the first-time setup page in your browser; for the steps, see [First-time setup page](OPERATIONS.md#first-time-setup-page). You can also run `peach init` in a terminal to complete setup by answering prompts; for its options, see [Configuration reference](CONFIGURATION.md#peach-init).
 
-## 访问地址与 HTTPS
+When you run from source, the Peach data directory is `peach-data/` next to the project folder by default. For the lookup rules, see [Where the settings file is](CONFIGURATION.md#where-the-settings-file-is).
 
-源码部署的托盘同时运行一个 HTTP 服务和一个 HTTPS 服务。HTTP 服务只负责把浏览器引到 HTTPS 地址，浏览器打开 `https://<mdns_name>.local` 即可，其中 `<mdns_name>` 是设置文件 `[server].mdns_name` 的值。
+On a server without a desktop environment, you can use the headless service `python -m peach.server` instead of the tray. It starts the web service and restarts it when the configuration is reloaded or the data directory is migrated. Running `peach serve` directly also serves the pages, but without a supervising process, so you can't migrate the data directory from the settings page.
 
-- **Windows**：托盘直接监听 80 和 443 端口。
-- **macOS**：1024 以下的端口只有管理员能监听，托盘的 HTTP 服务在 8900、HTTPS 服务在 8443。要不带端口打开 `peach.local`，运行 `sudo sh scripts/setup_macos_port80.sh install`，让系统的 pf 把 80 转到 8900、443 转到 8443；`sh scripts/setup_macos_port80.sh check` 只检查不修改，`uninstall` 移除转发。pf 只转发 IPv4，所以 macOS 源码部署的两条服务只监听 IPv4。
+## Access address and HTTPS
 
-源码部署用本机自签的 CA 签发 HTTPS 证书（`.local` 名字无法使用公开 CA），首次设置时生成在 `<Peach 数据目录>/secrets/tls/`。每台运行 Peach 的电脑有自己独立的 CA。手机和其他电脑要先安装并信任这台电脑的 CA 证书，步骤见 [让其他设备信任 HTTPS 证书](NETWORK_ACCESS.md#让其他设备信任-https-证书)。
+In a source deployment, the tray runs both an HTTP service and an HTTPS service. The HTTP service only redirects the browser to the HTTPS address. Open `https://<mdns_name>.local` in your browser, where `<mdns_name>` is the value of `[server].mdns_name` in the settings file.
 
-Windows 上 TLS 私钥关闭了权限继承，只允许实际运行服务的账户、SYSTEM 和 Administrators 读取。
+- **Windows**: the tray listens on ports 80 and 443 directly.
+- **macOS**: only administrators can listen on ports below 1024, so the tray's HTTP service uses 8900 and its HTTPS service uses 8443. To open `peach.local` without a port, run `sudo sh scripts/setup_macos_port80.sh install`, which makes the system's pf forward 80 to 8900 and 443 to 8443. `sh scripts/setup_macos_port80.sh check` only checks without changing anything, and `uninstall` removes the forwarding. pf forwards only IPv4, so both services in a macOS source deployment listen only on IPv4.
 
-局域网 IPv4 地址默认自动选择，可以用环境变量 `PEACH_LAN_ADDRESS` 指定，见 [环境变量](CONFIGURATION.md#环境变量)。
+A source deployment issues HTTPS certificates from a self-signed local CA (a public CA can't be used for `.local` names). The CA is generated in `<Peach data directory>/secrets/tls/` during first-time setup. Each computer that runs Peach has its own separate CA. Phones and other computers must first install and trust this computer's CA certificate; for the steps, see [Trust the HTTPS certificate on other devices](NETWORK_ACCESS.md#trust-the-https-certificate-on-other-devices).
 
-## 开机自启
+On Windows, permission inheritance is turned off for the TLS private key, and only the account that actually runs the service, SYSTEM, and Administrators can read it.
 
-在配置页「应用与维护 → 开机自启」里开关，可以同时选择「只启动托盘，不打开网页」和「在桌面创建快捷方式」。
+The LAN IPv4 address is chosen automatically by default. You can set it with the environment variable `PEACH_LAN_ADDRESS`; see [Environment variables](CONFIGURATION.md#environment-variables).
 
-macOS 的开机自启是一个 LaunchAgent，也可以在终端管理：`python scripts/install_macos_agent.py install`、`status`、`uninstall`。开启后菜单栏异常退出会由 launchd 自动拉起，规则见 [异常退出后的自动恢复](INSTALL_MACOS.md#异常退出后的自动恢复)；源码的 `.app` 外壳双击时同样交给 launchd 启动，开机自启开着时也有这层恢复。
+## Startup at login
 
-## 媒体工具
+Turn it on or off under **Maintenance > Startup** in Settings. You can also select **Start only the tray, without opening the web app** and **Create a desktop shortcut**.
 
-浏览器能直接播放的格式（例如常见的 MP4）不需要额外软件。转码、抽帧和修复损坏 MP4 需要 FFmpeg、ffprobe 和 untrunc：
+On macOS, startup at login is a LaunchAgent, which you can also manage in a terminal: `python scripts/install_macos_agent.py install`, `status`, `uninstall`. When it's on, launchd automatically restarts the menu bar app after an unexpected exit; for the rules, see [Automatic recovery after an unexpected exit](INSTALL_MACOS.md#automatic-recovery-after-an-unexpected-exit). When you double-click the source `.app` wrapper, it is also started through launchd, so it has the same recovery while startup at login is on.
 
-- **Windows x64**：在配置页「应用与维护 → 运行信息」对应一行点「安装」。Peach 从最新发布下载同一份 `tools-ffmpeg.zip` 或 `tools-untrunc.zip`，经「Peach 代理」出网，校验整包和包内每个文件后解压到数据目录的 `tools/ffmpeg`、`tools/untrunc`，装好后那一行显示版本。下载中断或校验不符时已有文件不变，再点一次重新下载；已装且校验相符时不重复下载。
-- **macOS 与 Linux**：没有发布的工具包，按页面上的官方下载入口自行安装，或把工具加入 PATH。
+## Media tools
 
-首次设置缺少 OpenSSL 时也会给出下载入口。Peach 按什么顺序找这些工具，见 [工具查找顺序](CONFIGURATION.md#工具查找顺序)。
+Formats that browsers can play directly (for example common MP4 files) don't need extra software. Transcoding, frame extraction, and repairing damaged MP4 files need FFmpeg, ffprobe, and untrunc:
 
-垃圾文件检查在 Linux 上用独立 Python 3.14 环境中的 RapidOCR 识别画面文字。源码部署首次使用时由 uv 按独立清单准备这个环境，再下载约 30 MiB 的固定模型，按 SHA-256 校验后保存在工具目录。
+- **Windows x64**: under **Maintenance > Runtime** in Settings, click **Install** on the matching row. Peach downloads the same `tools-ffmpeg.zip` or `tools-untrunc.zip` from the latest release through **Peach proxy**, verifies the whole package and each file in it, and extracts it to `tools/ffmpeg` or `tools/untrunc` in the data directory. Once installed, the row shows the version. If the download is interrupted or verification fails, existing files stay unchanged; click again to download again. If the tool is installed and verification passes, it isn't downloaded again.
+- **macOS and Linux**: there are no published tool packages. Install the tools yourself from the official download links on the page, or add them to PATH.
 
-## Cloudflare 公网入口
+If OpenSSL is missing during first-time setup, a download link is shown as well. For the order in which Peach looks for these tools, see [Tool lookup order](CONFIGURATION.md#tool-lookup-order).
 
-源码运行需要自己安装官方 cloudflared，查找顺序见 [工具查找顺序](CONFIGURATION.md#工具查找顺序)。临时链接的用法见 [Cloudflare 公网入口](NETWORK_ACCESS.md#cloudflare-公网入口)。源码部署时，Cloudflare 连的是本机实际的 HTTPS 服务，并带上项目 CA 和 mDNS 名字做校验。
+On Linux, the junk file check uses RapidOCR in a separate Python 3.14 environment to read on-screen text. In a source deployment, uv prepares this environment from a separate manifest the first time it's used, then downloads a pinned model of about 30 MiB, verifies it with SHA-256, and saves it in the tools folder.
 
-### 命名隧道
+## Cloudflare remote access
 
-命名隧道的地址在重启后保持不变。下列步骤适用于源码部署。Docker 的容器内服务地址见 [Docker 部署](DOCKER.md#cloudflare-公网入口)。桌面安装包提供临时链接。
+When you run from source, you need to install the official cloudflared yourself; for the lookup order, see [Tool lookup order](CONFIGURATION.md#tool-lookup-order). For how to use quick tunnel links, see [Cloudflare remote access](NETWORK_ACCESS.md#cloudflare-remote-access). In a source deployment, Cloudflare connects to the actual local HTTPS service and verifies it with the project CA and the mDNS name.
 
-1. 在 Cloudflare Zero Trust 的 Networks → Tunnels 里新建一条 Cloudflared 隧道，复制它的隧道令牌（Token）。
-2. 给这条隧道加一个 Public hostname，主机名用自己的域名。Service 填本机的 HTTPS 地址：`https://<局域网 IP>:443`（macOS 按实际 TLS 端口）。在 Additional settings 里把 Origin Server Name 填成 `<mdns_name>.local`，并把项目 CA 填进 CA Pool，否则本机自签证书过不了校验。
-3. 在配置页「网络与访问 → Cloudflare 公网入口」里切到「命名隧道」，填公开主机名和隧道令牌，点「保存配置」。令牌只写进设置文件的 `[tunnel] token`，页面不再显示，数据库、日志和 `/healthz` 里也没有它。换令牌时填新的；留空表示沿用已保存的那一份。
-4. 建议在 Cloudflare Access 里给这个主机名配一条身份策略。这一层完全在 Cloudflare 后台配置，Peach 不读取也不管理。Peach 自己的访问密码仍然是启动隧道的前提，两道检查同时存在。
+### Named tunnel
 
-## 更新
+A named tunnel keeps its address after a restart. The steps below apply to source deployments. For the service address inside a container, see [Docker deployment](DOCKER.md#cloudflare-remote-access). Desktop installers provide quick tunnel links.
 
-在项目目录拉取新代码后重新运行 `uv sync`（参数同安装时），再重启托盘。启动时 Peach 会自动迁移数据库，迁移前先备份，见 [升级后会自动做什么](OPERATIONS.md#升级后会自动做什么)。
+1. In Cloudflare Zero Trust, under Networks → Tunnels, create a Cloudflared tunnel and copy its tunnel token.
+2. Add a Public hostname to the tunnel, using your own domain as the hostname. Set Service to this computer's HTTPS address: `https://<LAN IP>:443` (on macOS, use the actual TLS port). Under Additional settings, set Origin Server Name to `<mdns_name>.local` and add the project CA to CA Pool; otherwise the self-signed local certificate fails verification.
+3. In Settings, go to **Network > Cloudflare remote access**, switch to **Named tunnel**, enter the public hostname and the tunnel token, and click **Save settings**. The token is written only to `[tunnel] token` in the settings file. The page doesn't show it again, and it doesn't appear in the database, logs, or `/healthz`. To change the token, enter the new one; leave the field empty to keep the saved one.
+4. We recommend adding an identity policy for this hostname in Cloudflare Access. This layer is configured entirely in the Cloudflare dashboard; Peach doesn't read or manage it. Peach's own access password is still required to start the tunnel, so both checks apply.
 
-## 卸载
+## Update
 
-源码部署不能自动卸载：
+After pulling new code in the project folder, run `uv sync` again (with the same options as during installation), then restart the tray. On startup, Peach migrates the database automatically and makes a backup first; see [What happens automatically after an upgrade](OPERATIONS.md#what-happens-automatically-after-an-upgrade).
 
-1. 在配置页关闭开机自启，退出托盘。macOS 上如果装过端口转发，运行 `sudo sh scripts/setup_macos_port80.sh uninstall`。
-2. 按配置页「应用与维护 → 卸载 Peach」列出的路径，手动删除数据目录。
-3. 删除项目目录。Peach 不会自动删除 Git 工作区。
+## Uninstall
+
+A source deployment can't be uninstalled automatically:
+
+1. In Settings, turn off startup at login and quit the tray. On macOS, if you installed the port forwarding, run `sudo sh scripts/setup_macos_port80.sh uninstall`.
+2. Delete the data directory by hand, using the paths listed under **Maintenance > Uninstall Peach** in Settings.
+3. Delete the project folder. Peach doesn't delete Git working trees automatically.

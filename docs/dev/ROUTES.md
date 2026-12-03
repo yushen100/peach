@@ -1,154 +1,158 @@
-# 页面地址
+<!-- translated-from: docs/zh-CN/dev/ROUTES.md sha256:14847a98947d -->
 
-这份文档列出浏览器地址栏里能打开的 Peach 页面：每个页面的规范地址、详情对象的身份、播放上下文、设置分区和旧地址的改写。读者是改前端路由、写站内链接或排查「这个地址该打开什么」的贡献者。`/api/*` 端点与请求约定见 [API 参考](API.md)；页面怎么挂载见 [前端](FRONTEND.md)；各功能怎么用见 [文档地图](../README.md) 的使用指南部分。
+# Page addresses
 
-地址规则：
+**English** · [简体中文](../zh-CN/dev/ROUTES.md)
 
-- 路径标识对象或页面，查询参数表达筛选、排序与[播放上下文](#播放上下文)。名称只用于展示和检索，不进路径。
-- 页面与名册是一层路径（`/performers`、`/tasks`），对象详情是对象种类加 ID 的两层路径（`/assets/:id`）。数据管理工具（`/data-cleanup/organize`）与设置分区（`/settings/playback`）用两层路径表示「上级页面 / 子页」，不是详情。
-- 服务端按 `src/peach/routes_pages.py` 给每个页面地址回同一份页面壳，前端按 `frontend/src/react/router/managed-routes.tsx` 挂页面；标题与侧栏高亮登记在 `frontend/src/history/route-meta.ts`，旧地址改写在 `frontend/src/history/canonical-path.ts`。新增页面时三处一起改。
+This document lists the Peach pages you can open from the browser address bar: each page's canonical address, the identity of detail objects, playback context, settings sections, and rewrites of old addresses. It is for contributors who change frontend routes, write in-app links, or troubleshoot "what should this address open". For `/api/*` endpoints and request conventions, see [API reference](API.md); for how pages are mounted, see [Frontend](FRONTEND.md); for how each feature is used, see the user guide section of the [Documentation map](../README.md).
 
-## 详情对象
+Address rules:
 
-| 对象 | 规范地址 | 身份 |
+- The path identifies an object or page; query parameters express filtering, sorting, and [playback context](#playback-context). Names are used only for display and search and never go into the path.
+- Pages and rosters use one-level paths (`/performers`, `/tasks`); object details use two-level paths of object kind plus ID (`/assets/:id`). Library tools (`/data-cleanup/organize`) and settings sections (`/settings/playback`) use two-level paths to express "parent page / subpage"; they are not details.
+- The server returns the same page shell for every page address according to `src/peach/routes_pages.py`, and the frontend mounts pages according to `frontend/src/react/router/managed-routes.tsx`. Titles and sidebar highlighting are registered in `frontend/src/history/route-meta.ts`, and old address rewrites are in `frontend/src/history/canonical-path.ts`. When you add a page, change all three places together.
+
+## Detail objects
+
+| Object | Canonical address | Identity |
 | --- | --- | --- |
-| 资产 | `/assets/:id` | [ledger](GLOSSARY.md) 中的一条媒体记录；同一作品的不同文件版本各有 ID |
-| 作品 | `/works/:code` | 规范番号；一个作品可对应多个资产 |
-| 关注条目 | `/posts/:id` | 关注来源的一条帖子，包含视频或图片 |
-| 艺人 | `/performers/:id` | `performer` [实体](GLOSSARY.md)，含女优等艺人 |
-| 厂牌、片商 | `/studios/:id` | `studio` 实体；资料按厂牌与上级片商关系展示 |
-| 创作者 | `/creators/:id` | `creator` 实体，含 FC2 卖家与动画作者 |
-| 事务所 | `/agencies/:id` | `agency` 实体 |
-| 系列 | `/series/:id` | `series` 实体 |
-| 本地标签 | `/tags/:id` | `tag` 实体；聚合相关资产与图片 |
+| Asset | `/assets/:id` | One media record in the [ledger](GLOSSARY.md); different file versions of the same video each have their own ID |
+| Video | `/works/:code` | Canonical code (release ID); one video can correspond to multiple assets |
+| Follow item | `/posts/:id` | One post from a followed source, containing videos or images |
+| Performer | `/performers/:id` | `performer` [entity](GLOSSARY.md), including JAV actresses and other performers |
+| Studio, maker | `/studios/:id` | `studio` entity; the profile is shown by studio and parent maker relationships |
+| Creator | `/creators/:id` | `creator` entity, including FC2 sellers and animation creators |
+| Agency | `/agencies/:id` | `agency` entity |
+| Series | `/series/:id` | `series` entity |
+| Local tag | `/tags/:id` | `tag` entity; aggregates related assets and images |
 
-- 数字 ID 不包含名字。实体改名沿用同一地址；被合并的 ID 跳到最终身份。来源中的人物或厂牌没有本地身份时只显示名称，不生成链接。
-- 作品路径使用规范番号，例如 `/works/ABP-968`；服务端把其他写法跳到规范写法。资产和帖子使用正整数 ID。不存在或种类不匹配的实体 ID 返回 404。
-- 站内详情链接在当前页面上打开覆盖层，关闭时回到来源地址，保留查询参数、页内锚点和背景页面的滚动位置。未被控件接管的普通详情链接也走这一入口；带修饰键、新窗口打开与下载链接沿用浏览器行为。
-- 从文件管理弹窗打开已收录的作品，关闭详情后回到原目录、页码和滚动位置。浏览和关闭文件管理弹窗不改变当前地址与筛选。
-- 管理区的锚点链接走站内导航，等目标页内容与字体就绪后平滑滚动；系统开启减少动态效果时直接定位。
+- Numeric IDs do not include names. A renamed entity keeps the same address; a merged ID redirects to the final identity. People or studios from a source that have no local identity are shown by name only, without a link.
+- Video paths use the canonical code, for example `/works/ABP-968`; the server redirects other spellings to the canonical one. Assets and posts use positive integer IDs. Entity IDs that don't exist or don't match the kind return 404.
+- In-app detail links open an overlay on the current page; closing it returns to the source address and keeps query parameters, in-page anchors, and the background page's scroll position. Plain detail links not taken over by a control also go through this entry. Links with modifier keys, links opened in a new window, and download links keep the browser's behavior.
+- When you open a video already in the library from the file manager dialog, closing the details returns to the original folder, page number, and scroll position. Browsing and closing the file manager dialog does not change the current address or filters.
+- Anchor links in the management area use in-app navigation and scroll smoothly once the target page's content and fonts are ready; when the system has reduced motion turned on, they jump directly.
 
-## 浏览入口
+## Browsing entries
 
-| 地址 | 用途 |
+| Address | Purpose |
 | --- | --- |
-| `/` | 全部馆藏，含本地硬盘与已挂载网盘 |
-| `/?browse=folders` | 按原目录浏览；`folder` 指定目录，`folder_recursive=0` 只看当前层 |
-| `/?jav=1` | JAV 馆藏 |
-| `/jav?tab=wants` | JAV「想要」清单 |
-| `/jav?tab=releases` | JAV 新作 |
-| `/jav?tab=discover` | JAV 探索 |
-| `/jav?tab=online` | JAV 在线目录 |
-| `/ai` | AI 助手；`ask` 带入初始输入 |
-| `/follow` | 关注更新；作者、来源、标签和观看状态用查询参数 |
-| `/wall` | 视频播放墙 |
-| `/immerse` | 沉浸浏览；`id` 指定起始资产 |
-| `/performers` | 艺人名册；`scope=online` 看在线来源；`category=animation` 是动画作者 |
-| `/studios` | 厂牌、片商名册 |
-| `/creators` | FC2 卖家名册 |
-| `/agencies` | 事务所名册 |
-| `/series` | 系列总览，可切换到厂牌、事务所页签 |
-| `/tags` | 本地标签；`scope=online` 看在线标签 |
-| `/playlists` | 播放列表 |
-| `/unseen` | 没看过 |
-| `/watch-later` | 稍后看 |
-| `/flagged` | 已标记 |
-| `/junk-files` | 垃圾文件 |
-| `/trash` | 回收站 |
+| `/` | The whole collection, including local disks and mounted cloud drives |
+| `/?browse=folders` | Browse by original folders; `folder` specifies the folder, and `folder_recursive=0` shows only the current level |
+| `/?jav=1` | JAV collection |
+| `/jav?tab=wants` | JAV "Wanted" list |
+| `/jav?tab=releases` | JAV new releases |
+| `/jav?tab=discover` | JAV Discover |
+| `/jav?tab=online` | JAV online catalog |
+| `/ai` | AI Assistant; `ask` prefills the initial input |
+| `/follow` | Follow updates; creator, source, tag, and watch status use query parameters |
+| `/wall` | Video wall |
+| `/immerse` | Immersive browsing; `id` specifies the starting asset |
+| `/performers` | Performer roster; `scope=online` shows online sources; `category=animation` is animation creators |
+| `/studios` | Studio and maker roster |
+| `/creators` | FC2 seller roster |
+| `/agencies` | Agency roster |
+| `/series` | Series overview, with tabs to switch to studios and agencies |
+| `/tags` | Local tags; `scope=online` shows online tags |
+| `/playlists` | Playlists |
+| `/unseen` | Unwatched |
+| `/watch-later` | Watch later |
+| `/flagged` | Flagged |
+| `/junk-files` | Junk files |
+| `/trash` | Trash |
 
-`/jav` 不带 `tab` 或带 `tab=library` 时改写成 `/?jav=1`，馆藏只有这一个地址。事务所和系列名册默认不在侧栏，可在外观设置里添加入口。
+`/jav` without `tab`, or with `tab=library`, is rewritten to `/?jav=1`; the collection has only this one address. The agency and series rosters are not in the sidebar by default; you can add entries for them in appearance settings.
 
-### 查询参数
+### Query parameters
 
-列表页的筛选、排序与范围都写在地址里，点开详情再退出时沿用原列表、滚动与筛选状态。下面只列含义不直观的键。
+Filtering, sorting, and scope on list pages are all written in the address, so opening details and then leaving keeps the original list, scroll position, and filters. Only keys whose meaning isn't obvious are listed below.
 
-| 页面 | 参数 | 含义 |
+| Page | Parameter | Meaning |
 | --- | --- | --- |
-| 馆藏 | `library` | 持久的媒体库 ID；未知 ID 得到空结果 |
-| 馆藏 | `year` | 发行年份，逗号分隔可多选（`year=2024,2023`）；`year=none` 是未知年份。按发行日期算，不按入库日期 |
-| JAV 探索 | `scope` | `library` 看馆藏，`external` 看外部发现 |
-| JAV 探索、新作 | `code`、`column_filters` | 按番号与表头条件筛选当前结果；`column_filters.taste.range` 是 0–1 的口味分区间 |
-| JAV 探索 | `q`、`tag`、`sort`、`dir` | 搜索词、标签、排序键与方向 |
-| JAV 在线目录 | `performer` | 按艺名查找 DMM 艺名页；命中多个时可在页面上切换 |
-| JAV 在线目录 | `actress`、`maker`、`genre` | DMM 的艺人、厂牌和类别编号；`genre` 逗号分隔取交集 |
-| JAV 在线目录 | `date` | 按日本时间的配信日筛选 |
-| JAV 在线目录 | `code`、`status`、`column_filters` | 只筛当前页：番号、`released` 或 `preOrder`、发行日期与时长范围。起止日期相同时改用 `date` 查单日目录 |
-| JAV 在线目录 | `sort`、`dir` | 不带时沿用来源的时间顺序；带上时在本页按时间、时长或番号重排 |
+| Collection | `library` | Persistent library ID; an unknown ID returns empty results |
+| Collection | `year` | Release year; comma-separated for multiple values (`year=2024,2023`); `year=none` is unknown year. Based on release date, not the date added |
+| JAV Discover | `scope` | `library` shows the collection; `external` shows external discoveries |
+| JAV Discover, new releases | `code`, `column_filters` | Filter the current results by code and column header conditions; `column_filters.taste.range` is a 0–1 range of taste scores |
+| JAV Discover | `q`, `tag`, `sort`, `dir` | Search terms, tags, sort key, and direction |
+| JAV online catalog | `performer` | Look up the DMM performer page by stage name; when there are multiple matches, you can switch between them on the page |
+| JAV online catalog | `actress`, `maker`, `genre` | DMM performer, studio, and genre IDs; `genre` is comma-separated and takes the intersection |
+| JAV online catalog | `date` | Filter by distribution date in Japan time |
+| JAV online catalog | `code`, `status`, `column_filters` | Filter only the current page: code, `released` or `preOrder`, release date and duration ranges. When the start and end dates are the same, use `date` to query the single-day catalog instead |
+| JAV online catalog | `sort`, `dir` | Without them, the source's chronological order is kept; with them, the page is reordered by time, duration, or code |
 
-在线目录只查询，不登记作品或订阅；功能说明见 [JAV 新作与探索](../guide/JAV_DISCOVERY.md)。
+The online catalog only queries; it does not register videos or subscriptions. For a description of the feature, see [JAV new releases and discovery](../guide/JAV_DISCOVERY.md).
 
-## 播放上下文
+## Playback context
 
-| 地址示例 | 上下文 |
+| Example address | Context |
 | --- | --- |
-| `/assets/30741?playlist=7` | 播放列表 7 |
-| `/assets/30741?mix=30740` | 以资产 30740 为起点的 Mix |
-| `/assets/30741?parts=30740` | 资产 30740 所在分卷组 |
-| `/assets/30741?editions=30740` | 资产 30740 所在版本组 |
+| `/assets/30741?playlist=7` | Playlist 7 |
+| `/assets/30741?mix=30740` | Mix starting from asset 30740 |
+| `/assets/30741?parts=30740` | The multi-part group containing asset 30740 |
+| `/assets/30741?editions=30740` | The edition group containing asset 30740 |
 
-路径始终标识当前资产。播放器换条时更新路径里的 ID，查询参数里的队列键标识队列来源。复制播放地址时保留当前时间与队列上下文。
+The path always identifies the current asset. When the player moves to another item, it updates the ID in the path, and the queue key in the query parameters identifies where the queue came from. Copying the playback address keeps the current time and queue context.
 
-## 设置与管理
+## Settings and management
 
-| 地址 | 用途 |
+| Address | Purpose |
 | --- | --- |
-| `/settings`、`/settings/appearance` | 外观与导航 |
-| `/settings/playback` | 浏览与播放 |
-| `/settings/jav` | JAV 与新作 |
-| `/settings/search` | 搜索与推荐 |
-| `/settings/content` | 内容显示 |
-| `/settings/library` | 媒体库与入库 |
-| `/settings/subscriptions` | 来源与订阅参数 |
-| `/settings/ai` | AI 接入、任务与提示词、用量 |
-| `/settings/ai/authorization` | ChatGPT 授权结果页，完成后返回 AI 接入；只在运行 Peach 的电脑上可用 |
-| `/settings/downloads` | 下载渠道 |
-| `/settings/network` | 网络与访问 |
-| `/settings/maintenance` | 应用与维护 |
-| `/settings/maintenance/repairs` | 修复与迁移，从「应用与维护」进入 |
-| `/settings/diagnostics` | 系统诊断 |
-| `/subscriptions` | 关注管理；`tab=add` 是添加关注 |
-| `/sources` | 来源和凭证 |
-| `/tasks` | 任务中心与下载进度。`?downloads=reconciliation#cloudDownloads` 列出等待恢复对账的下载，条目恢复后移出该列表。 |
-| `/stats` | 馆藏统计。`tab=coverage` 打开资料覆盖，`metric=thumb&state=missing` 列出未抽帧的视频。`breakdown=recent` 打开最近看过的作品。明细表支持 `q` 搜索、`sort` 与 `dir` 排序、`page` 与 `limit` 分页。 |
-| `/taste` | 口味分析 |
-| `/review` | 人工复核 |
-| `/data-cleanup` | 数据管理概览 |
-| `/data-cleanup/organize` | 文件整理与批次历史 |
-| `/data-cleanup/resource-sync` | 核对文件与馆藏记录 |
-| `/data-cleanup/orphan-records` | 文件已丢失、仍有个人记录的作品 |
-| `/data-cleanup/media-repair` | 媒体修复 |
-| `/data-cleanup/links` | 链接检查 |
-| `/data-cleanup/batch-delete` | 按女优批量删除 |
-| `/duplicates` | 重复文件 |
-| `/quality-goals` | 高清版目标 |
-| `/login` | 登录 |
+| `/settings`, `/settings/appearance` | Appearance (appearance and navigation) |
+| `/settings/playback` | Playback (browsing and playback) |
+| `/settings/jav` | JAV (JAV and new releases) |
+| `/settings/search` | Search (search and recommendations) |
+| `/settings/content` | Content (content display) |
+| `/settings/library` | Library (library and import) |
+| `/settings/subscriptions` | Feeds (source and subscription parameters) |
+| `/settings/ai` | AI connections, tasks and prompts, usage |
+| `/settings/ai/authorization` | ChatGPT authorization result page; returns to AI connections when done; available only on the computer running Peach |
+| `/settings/downloads` | Downloads (download channels) |
+| `/settings/network` | Network (network and access) |
+| `/settings/maintenance` | Maintenance (app and maintenance) |
+| `/settings/maintenance/repairs` | Repairs and migrations, opened from "Maintenance" |
+| `/settings/diagnostics` | Diagnostics |
+| `/subscriptions` | Subscriptions (follow management); `tab=add` is "Add follow" |
+| `/sources` | Sources (sources and credentials) |
+| `/tasks` | Tasks and download progress. `?downloads=reconciliation#cloudDownloads` lists downloads awaiting reconciliation. Recovered downloads leave the list. |
+| `/stats` | Library statistics. `tab=coverage` opens metadata coverage, and `metric=thumb&state=missing` lists videos without extracted thumbnails. `breakdown=recent` opens recently watched works. Detail tables support search (`q`), sorting (`sort`, `dir`), and pagination (`page`, `limit`). |
+| `/taste` | Taste analysis |
+| `/review` | Review (manual review) |
+| `/data-cleanup` | Library tools overview |
+| `/data-cleanup/organize` | Organize files and batch history |
+| `/data-cleanup/resource-sync` | Reconcile files with collection records |
+| `/data-cleanup/orphan-records` | Videos whose files are lost but that still have personal records |
+| `/data-cleanup/media-repair` | Media repair |
+| `/data-cleanup/links` | Link check |
+| `/data-cleanup/batch-delete` | Batch delete by actress |
+| `/duplicates` | Duplicates |
+| `/quality-goals` | HD upgrade targets |
+| `/login` | Sign in |
 
-- `/settings/<分区>` 的分区 ID 由 `frontend/src/history/settings-route.ts` 与 `routes_pages.py` 共同登记，未登记的分区返回 404。旧链接里的中文分区名（`?section=下载渠道`）照旧能打开对应分区。
-- 设置分区可直接打开、刷新和前进后退。偏好分区（外观、播放、JAV、搜索、内容）从当前页面打开时保留背景页面；其余配置分区复用配置页及其本机管理检查。
+- The section IDs of `/settings/<section>` are registered jointly by `frontend/src/history/settings-route.ts` and `routes_pages.py`; unregistered sections return 404. Chinese section names in old links (`?section=下载渠道`) still open the corresponding section.
+- Settings sections can be opened directly, refreshed, and navigated with back and forward. Preference sections (appearance, playback, JAV, search, content) keep the background page when opened from the current page; the other configuration sections reuse the configuration page and its local administration check.
 
-## 兼容地址
+## Compatibility addresses
 
-旧地址都改写到规范地址，保留查询参数；后退前进时背景信息留在历史条目中。
+Old addresses are all rewritten to canonical addresses, keeping query parameters; with back and forward, the background information stays in the history entry.
 
-| 旧地址 | 规范去处 |
+| Old address | Canonical destination |
 | --- | --- |
 | `/item/:id` | `/assets/:id` |
 | `/jav/movie/:code` | `/works/:code` |
 | `/follow/item/:id` | `/posts/:id` |
-| `/mix/:seed/:item`、`/parts/:seed/:item`、`/editions/:seed/:item` | `/assets/:item` 加相应队列参数 |
+| `/mix/:seed/:item`, `/parts/:seed/:item`, `/editions/:seed/:item` | `/assets/:item` plus the corresponding queue parameter |
 | `/playlists/:playlist/:item` | `/assets/:item?playlist=:playlist` |
-| 实体的姓名、别名路径（`/performers/<名字>`） | 对应数字 ID 地址 |
-| `/performers/` 等名册地址带尾斜杠 | 去掉尾斜杠 |
+| Entity name and alias paths (`/performers/<name>`) | The corresponding numeric ID address |
+| Roster addresses such as `/performers/` with a trailing slash | Trailing slash removed |
 | `/activity` | `/tasks` |
 | `/scraping` | `/sources` |
 | `/follow-manage` | `/subscriptions` |
 | `/configuration` | `/settings/library` |
 | `/diagnostics` | `/settings/diagnostics` |
 | `/resource-sync` | `/data-cleanup/resource-sync` |
-| `/subscriptions?tab=tags` | `/tags?scope=online`，去掉 `tab`、`page`、`sort`、`dir` |
+| `/subscriptions?tab=tags` | `/tags?scope=online`, removing `tab`, `page`, `sort`, and `dir` |
 | `/subscriptions?tab=wants` | `/jav?tab=wants` |
 | `/subscriptions?tab=source` | `/settings/subscriptions` |
-| `/jav`、`/jav?tab=library` | `/?jav=1` |
+| `/jav`, `/jav?tab=library` | `/?jav=1` |
 | `/data-cleanup#organize` | `/data-cleanup/organize` |
 | `/data-cleanup#mediaRepair` | `/data-cleanup/media-repair` |
 | `/data-cleanup#link-manager` | `/data-cleanup/links` |
@@ -156,4 +160,4 @@
 | `/data-cleanup#orphan-records` | `/data-cleanup/orphan-records` |
 | `/data-cleanup#batch-delete` | `/data-cleanup/batch-delete` |
 
-从 `/item/:id` 到 `/diagnostics` 的各行由服务端用 307 跳转，浏览器直接打开也成立；`/resource-sync` 及以下各行由前端改写。`/data-cleanup#…` 的锚点表在 `frontend/src/cleanup-routes.ts`。
+The rows from `/item/:id` through `/diagnostics` are redirected by the server with 307, so they work when the browser opens them directly too; the rows from `/resource-sync` down are rewritten by the frontend. The anchor table for `/data-cleanup#…` is in `frontend/src/cleanup-routes.ts`.

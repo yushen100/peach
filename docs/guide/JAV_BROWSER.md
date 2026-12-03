@@ -1,158 +1,164 @@
-# 浏览器添加 JAV
+<!-- translated-from: docs/zh-CN/guide/JAV_BROWSER.md sha256:009ee58b8eb2 -->
 
-这份文档写给在浏览器里看片、想一键把作品加进 Peach 的使用者：装好 Peach 用户脚本并配对后，在支持站点的影片详情页点「加入 Peach 馆藏」，Peach 按番号搜索磁力，自动选出确认属于该番号的正片资源，提交到默认下载渠道；文件下载完成后，由现有下载流程登记、补资料并整理。
+# Add JAV from browser
 
-这里不讲：索引器怎么配（见[资源搜索配置](RESOURCE_SEARCH.md)）、网盘离线下载怎么配（见 [CloudDrive 配置与调优](CLOUDDRIVE.md)）、本地下载器怎么配（见[本地下载](LOCAL_DOWNLOAD.md)）、「想要」清单怎么用（见 [JAV 发现与想要](JAV_DISCOVERY.md)）。给脚本开发者看的接口说明在 [API 说明](../dev/API.md)。
+**English** · [简体中文](../zh-CN/guide/JAV_BROWSER.md)
 
-## 准备
+This document is for people who browse videos in a web browser and want to add them to Peach in one click. After you install and pair the Peach userscript, click **Add to Peach collection** (加入 Peach 馆藏) on a video details page of a supported site. Peach searches for magnet links by code (release ID), automatically picks a full-video resource confirmed to belong to that code, and submits it to the default download channel. When the file finishes downloading, the existing download flow registers it, fills in metadata, and organizes it.
 
-- 在允许修改数据库的设备上运行 Peach；只读设备不接收浏览器添加。
-- 配好至少一个下载渠道，填好目标目录：
-  - 云下载：添加云盘媒体库，配置云下载账号、目标目录与挂载路径。经 CloudDrive2 连接的网盘按目录返回的云下载能力筛选，PikPak 也可直连。光鸭等网盘只有在当前连接器确认支持云下载时才出现在列表里。
-  - 本地下载：配置 qBittorrent，见[本地下载](LOCAL_DOWNLOAD.md)。
-- 浏览器装好支持 GM API 的用户脚本管理器，以 [Tampermonkey 官方安装与浏览器说明](https://www.tampermonkey.net/)为准。
+The userscript's interface is in Chinese only. This page gives each userscript label in English, with the original Chinese in parentheses the first time it appears, so you can find it on the page.
 
-CloudDrive2 对每个网盘分别报告能否提交云下载、能否管理离线任务。能管理的网盘在任务列表里跟踪进度；只能提交的网盘等目标目录里出现文件，取消要到网盘里操作，Peach 不显示远端取消按钮。
+Not covered here: how to configure indexers (see [Resource search configuration](RESOURCE_SEARCH.md)), how to configure cloud drive offline downloads (see [CloudDrive configuration and tuning](CLOUDDRIVE.md)), how to configure a local downloader (see [Local download](LOCAL_DOWNLOAD.md)), and how to use the Wanted list (see [JAV discovery and Wanted](JAV_DISCOVERY.md)). The API description for script developers is in [API reference](../dev/API.md).
 
-## 安装与配对
+## Before you start
 
-1. 在运行 Peach 的电脑上打开「Peach 配置 → 下载渠道 → 浏览器添加 JAV」。
-2. 点「安装 Peach 用户脚本」，由脚本管理器安装当前 Peach 随附的脚本。公开安装页在 [Sleazy](https://sleazyfork.org/zh-CN/scripts/600821)。
-3. 选择默认下载渠道，点「启用并生成令牌」，再点「复制配对信息」。令牌只在生成后显示这一次；离开页面后要用「更新渠道与令牌」重新生成。
-4. 打开支持的站点，点右下角「配置 Peach」或设置按钮，在「Peach 地址」里粘贴配对信息，地址和令牌会自动填好，再保存设置。也可以从脚本菜单「配置 Peach 地址与令牌」打开设置面板，分别填写地址和令牌。
-5. 允许脚本管理器连接你的 Peach 地址。
+- Run Peach on a device that is allowed to modify the database. Read-only devices don't accept adds from the browser.
+- Set up at least one download channel and fill in its target directory:
+  - Cloud download: add a cloud drive library, and configure the cloud download account, target directory, and mount path. Cloud drives connected through CloudDrive2 are filtered by the cloud download capability that each directory reports; PikPak can also be connected directly. Cloud drives such as 光鸭 (Guangya) appear in the list only if the current connector confirms they support cloud download.
+  - Local download: configure qBittorrent. See [Local download](LOCAL_DOWNLOAD.md).
+- Install a userscript manager that supports the GM API in your browser. Follow the [official Tampermonkey installation and browser instructions](https://www.tampermonkey.net/).
 
-地址要求：
+CloudDrive2 reports separately for each cloud drive whether it can submit cloud downloads and whether it can manage offline tasks. For drives that can manage tasks, progress is tracked in the task list. For drives that can only submit, Peach waits for the file to appear in the target directory; to cancel, do it in the cloud drive itself, because Peach doesn't show a remote cancel button.
 
-- 浏览器必须信任 Peach 的 HTTPS 证书；HTTP 只允许回环地址（`127.0.0.1`、`localhost`）。
-- 在别的设备上用时，填写那台设备能访问的 Peach HTTPS 地址。
+## Install and pair
 
-配对后，配置页的「Peach 用户脚本」显示检测结果：
+1. On the computer running Peach, open **Settings → Downloads → Add JAV from browser**.
+2. Click **Install Peach userscript** to have the userscript manager install the script bundled with the current Peach. The public install page is on [Sleazy](https://sleazyfork.org/zh-CN/scripts/600821).
+3. Choose the default download channel, click **Enable and generate token**, then click **Copy pairing info**. The token is shown only once, right after it is generated. If you leave the page, use **Update channel and token** to generate a new one.
+4. Open a supported site, click **Configure Peach** (配置 Peach) or the settings button in the lower-right corner, paste the pairing info into **Peach URL** (Peach 地址) (the URL and token are filled in automatically), and save the settings. You can also open the settings panel from the script menu with **Configure Peach URL and token** (配置 Peach 地址与令牌) and fill in the URL and token separately.
+5. Allow the userscript manager to connect to your Peach URL.
 
-| 状态 | 含义 |
+URL requirements:
+
+- The browser must trust Peach's HTTPS certificate. HTTP is allowed only for loopback addresses (`127.0.0.1`, `localhost`).
+- When you use the script on another device, enter a Peach HTTPS URL that device can reach.
+
+After pairing, **Peach userscript** in Settings shows the detection result:
+
+| Status | Meaning |
 | --- | --- |
-| 已连接 | 脚本已为当前地址保存配对；令牌是否有效、服务能否连上，以站点页面上的状态查询为准 |
-| 待配对 | 脚本已安装，还没为当前地址保存配对 |
-| 可更新、需更新 | 有新版本；「需更新」表示当前版本低于 Peach 要求的最低版本 |
-| 未检测到 | 没收到脚本响应：脚本被禁用、脚本管理器没有访问当前 Peach 站点的权限，或脚本版本太旧 |
+| Connected | The script has saved pairing for the current URL. Whether the token is valid and the service is reachable is shown by the status check on the site page |
+| Not paired | The script is installed but hasn't saved pairing for the current URL |
+| Update available, Update required | A new version exists. "Update required" means the current version is below the minimum version Peach requires |
+| Not detected | No response from the script: the script is disabled, the userscript manager doesn't have permission to access the current Peach site, or the script version is too old |
 
-设置面板里令牌留空会保留已保存的令牌；更换地址时必须重新填写令牌。导入配对信息只填充表单，点「保存设置」后才生效。
+If you leave the token empty in the settings panel, the saved token is kept. When you change the URL, you must enter the token again. Importing pairing info only fills in the form; it takes effect after you click **Save settings** (保存设置).
 
-## 添加与查看进度
+## Add a video and check progress
 
-1. 打开影片详情页，点「加入 Peach 馆藏」。
-2. 脚本的进度条依次显示排队、搜索、下载、入库、整理五个阶段，完成的阶段打勾，当前阶段高亮，并显示「提交网盘」「文件可访问」等具体状态。网盘百分比只属于下载阶段。
-3. 提交后，在 Peach 的「任务中心」查看下载与入库后整理的进度。
+1. Open a video details page and click **Add to Peach collection**.
+2. The script's progress bar shows five stages in order: queued, searching, downloading, importing, and organizing. Completed stages are checked, the current stage is highlighted, and specific states such as **Submitting to cloud drive** (提交网盘) and **File accessible** (文件可访问) are shown. The cloud drive percentage belongs only to the downloading stage.
+3. After submission, check the progress of downloading and post-import organizing in **Tasks** in Peach.
 
-几条规则：
+A few rules:
 
-- 馆藏已有该番号时显示「馆藏已有该番号影片」，按钮变成「已有该影片」。同一番号已有进行中的任务时复用那一条，不重复添加。
-- 搜索期间可以关掉源站页面，队列由 Peach 保存；Peach 重启后继续未完成的搜索。提交后脚本自动刷新状态，最长一小时。
-- 浮卡标题栏可以折叠详情，也可以收成右下角的 Peach 小球。点小球只展开并查询现有任务，不会再次添加。
-- 网络超时不等于下载失败，脚本也不会自动重复添加；先查询状态，确认服务器结果后再决定是否重试。
+- If the collection already has the code, the script shows **This code is already in your collection** (馆藏已有该番号影片), and the button changes to **Already in collection** (已有该影片). If a task for the same code is already in progress, that task is reused instead of adding another.
+- You can close the source page while the search runs; Peach keeps the queue. If Peach restarts, unfinished searches continue. After submission, the script refreshes the status automatically for up to one hour.
+- The floating card's title bar can collapse the details or shrink to a small Peach ball in the lower-right corner. Clicking the ball only expands it and checks existing tasks; it doesn't add the video again.
+- A network timeout doesn't mean the download failed, and the script doesn't add the video again automatically. Check the status first, and decide whether to retry after you confirm the server's result.
 
-### 没找到资源与自动换磁力
+### No resource found and automatic magnet switching
 
-Peach 直接查询 manko.fun、JavDB、sukebei、JavBus 四个磁力来源，再用你配置的索引器补充。
+Peach queries four magnet sources directly, manko.fun, JavDB, sukebei, and JavBus, and then adds results from the indexers you configured.
 
-- 四个来源都答复了（站上没有这个番号也算答复）、仍没有可下载的磁力时，才记为「未找到资源」。
-- 有来源没查成（要求登录、正在冷却、连接失败）且没有可用结果时，不记为未找到：Peach 按来源冷却时间与 1 分钟、5 分钟、30 分钟的间隔自动重试，状态里点名没查成的来源；三次用完记为失败。
-- 「下载渠道 → 浏览器添加 JAV」里的「没找到资源时加入想要」开着时（默认开启），没搜到磁力的番号会加进 JAV 的「想要」，这次搜索记作一次查找；已在馆藏的跳过。想要清单的定时查找见 [JAV 发现与想要](JAV_DISCOVERY.md#想要)。
+- A code is recorded as **No resource found** (未找到资源) only when all four sources have answered (a site that doesn't have the code also counts as an answer) and there is still no downloadable magnet link.
+- If some source couldn't be queried (it requires sign-in, is cooling down, or the connection failed) and there are no usable results, the code isn't recorded as not found. Peach retries automatically according to the source's cooldown and intervals of 1 minute, 5 minutes, and 30 minutes, and the status names the sources that couldn't be queried. After three attempts, it is recorded as failed.
+- If **Add to Wanted when nothing is found** under **Downloads → Add JAV from browser** is on (it is on by default), codes with no magnet links found are added to the JAV Wanted list, and this search counts as one search attempt. Codes already in the collection are skipped. For scheduled searches of the Wanted list, see [JAV discovery and Wanted](JAV_DISCOVERY.md#wanted).
 
-失败分两类处理：
+Failures are handled in two ways:
 
-| 失败原因 | 处理 |
+| Failure reason | Handling |
 | --- | --- |
-| 磁力问题：网盘拒绝、链接无效、没有下载源、内容不符、被网盘拦截 | Peach 自动换磁力：跳过已失败的，查完所有来源后取下一个，最多自动换 3 次；之后可以点「换一个磁力」继续 |
-| 网盘问题：配置或登录、额度、网络、文件未出现在目标目录 | 先在 Peach 检查网盘，再点「重试加入 Peach 馆藏」；重试用同一个磁力 |
+| Magnet problem: rejected by the cloud drive, invalid link, no download source, content mismatch, blocked by the cloud drive | Peach switches magnets automatically: it skips the ones that already failed, takes the next one after all sources are checked, and switches automatically up to 3 times. After that, you can click **Try another magnet** (换一个磁力) to continue |
+| Cloud drive problem: configuration or sign-in, quota, network, the file didn't appear in the target directory | First check the cloud drive in Peach, then click **Retry adding to Peach collection** (重试加入 Peach 馆藏). The retry uses the same magnet link |
 
-没有可换的磁力时显示未找到资源，可以在 Peach 的云下载弹层里手动查找或选其他版本。
+When there are no more magnet links to switch to, the script shows **No resource found**. You can search manually or choose another version in Peach's cloud download dialog.
 
-### 自动重试
+### Automatic retries
 
-搜索或入库后处理遇到可恢复的问题（网络超时、来源暂时出错、挂载离线、文件被占用）时，Peach 在后台自动重试，最多 3 次，间隔 1、5、30 分钟；来源要求等更久时按来源的要求等。
+When searching or post-import processing hits a recoverable problem (network timeout, temporary source error, offline mount, file in use), Peach retries automatically in the background, up to 3 times, at intervals of 1, 5, and 30 minutes. If a source asks to wait longer, Peach waits as the source requires.
 
-- 等待期间任务仍算进行中，脚本显示「待自动重试」，任务中心写明下次时间与次数。
-- 计划和次数会保存，关掉网页或重启服务都不丢。
-- 已经入库的影片只重跑整理，不重新提交下载。
-- 凭据、额度、身份不符、文件冲突、路径过长、文件不完整和程序错误不自动重试。重试用完后保留失败状态和手动重试入口，手动重试会重新开始一轮自动重试。
+- While waiting, the task still counts as in progress. The script shows **Waiting to retry** (待自动重试), and Tasks shows the next attempt time and count.
+- The schedule and counts are saved, so closing the web page or restarting the service doesn't lose them.
+- For videos already imported, only organizing runs again; the download isn't resubmitted.
+- Credentials, quota, identity mismatches, file conflicts, paths that are too long, incomplete files, and program errors aren't retried automatically. When retries run out, the failed state and a manual retry button remain. A manual retry starts a new round of automatic retries.
 
-### 本页番号
+### Codes on this page
 
-列表类页面可以用「本页番号」一次识别页面上的多个番号。识别后先逐个查询它们在 Peach 的状态，再开放加入：
+On list pages, **Codes on this page** (本页番号) recognizes multiple codes on the page at once. After recognition, the script first checks each code's status in Peach, and then allows adding:
 
-- 馆藏已有、已入库和进行中的任务不计入「全部加入」；未加入和可重试的仍可勾选。
-- 查询失败时显示无法连接、请求超时等原因，可以点「重新识别」再查。
-- 离开页面后不再查询剩下的番号，已提交的任务照常由 Peach 处理。
+- Videos already in the collection, already imported, and tasks in progress don't count toward **Add all** (全部加入). Codes not yet added and codes that can be retried can still be selected.
+- If a check fails, the reason is shown, such as "can't connect" (无法连接) or "request timed out" (请求超时). Click **Scan again** (重新识别) to check again.
+- After you leave the page, the remaining codes aren't checked. Tasks already submitted are still processed by Peach.
 
-### 已结束任务的显示
+### How finished tasks are shown
 
-脚本会列出所有进行中的任务，包括从任务中心、想要清单等其他入口提交的下载。
+The script lists all tasks in progress, including downloads submitted from other places such as Tasks and the Wanted list.
 
-- 从浏览器添加的任务结束后一直保留，直到你在脚本里标为已读；浏览器全关掉时结束的，下次打开也能看到。没生成下载任务的「未找到资源」和搜索失败也保留到标为已读。
-- 从其他入口提交的任务结束后保留 10 分钟。
-- 已读记录保存在 Peach 本机，所有窗口共用，重启后仍有效。
+- Tasks added from the browser stay listed after they finish until you mark them as read in the script. If one finishes while all browser windows are closed, you see it the next time you open the browser. **No resource found** results and search failures that didn't create a download task also stay until marked as read.
+- Tasks submitted from other places stay listed for 10 minutes after they finish.
+- Read marks are saved locally in Peach, shared by all windows, and kept after a restart.
 
-## 从女优页订阅新作
+## Subscribe to new releases from an actress page
 
-在女优页点「订阅新作」，Peach 关注她的新作。支持的页面：
+On an actress page, click **Subscribe to new releases** (订阅新作) to have Peach follow her new releases. Supported pages:
 
-- JavDB 演员页（`/actors/<id>`）
-- DMM 女优片单（`?actress=<编号>`，以及旧版 `article=actress/id=<编号>`）
-- MISSAV 女优页（`/actresses/<名字>`）
+- JavDB actor pages (`/actors/<id>`)
+- DMM actress video lists (`?actress=<ID>`, and the older `article=actress/id=<ID>`)
+- MISSAV actress pages (`/actresses/<name>`)
 
-Peach 先看页面上的编号属于哪位女优，再按名字认正名或唯一的别名；编号还没归属的，新建这位女优并记下编号。只有名字的页面，库里有编号的直接订阅，否则到 JavDB 搜索，名字对得上且确认是同一个人才登记。同名不止一位、搜不到或 JavDB 正在冷却时，脚本显示原因，不登记。
+Peach first checks which actress the ID on the page belongs to, then matches the official name or a unique alias by name. If the ID doesn't belong to anyone yet, Peach creates the actress and records the ID. On pages that only have a name, an actress already in the library with an ID is subscribed directly; otherwise Peach searches JavDB and registers her only if the name matches and it is confirmed to be the same person. If more than one person has the same name, the search finds nothing, or JavDB is cooling down, the script shows the reason and doesn't register anyone.
 
-在还没订阅的 MISSAV 女优页上，新版脚本会在 Peach 里打开已填好艺名的订阅搜索页，由你勾选 JavDB 或 DMM 来源后登记。取舍见 [ADR-0143](../adr/0143-userscript-performer-pages-subscribe.md)。
+On a MISSAV actress page you haven't subscribed to yet, newer versions of the script open the subscription search page in Peach with the stage name filled in, and you select JavDB or DMM as the source before registering. For the rationale, see [ADR-0143](../adr/0143-userscript-performer-pages-subscribe.md).
 
-## 记录浏览
+## Recording browsing
 
-在用户脚本设置里勾选「记录浏览」后，你在作品页、女优页上的访问会记到 Peach 本机，作为口味分析和发现推荐的证据。默认关闭；关掉后不再记录，已记下的保留。记什么、存在哪里、怎么清除，见[口味](TASTE.md#用户脚本的浏览记录)。
+If you select **Record browsing** (记录浏览) in the userscript settings, your visits to video pages and actress pages are recorded locally in Peach as evidence for taste analysis and Discover recommendations. It is off by default. After you turn it off, nothing new is recorded, and what was already recorded is kept. For what is recorded, where it is stored, and how to clear it, see [Taste](TASTE.md#browsing-records-from-the-userscript).
 
-## 番号识别规则
+## How codes are recognized
 
-脚本读作品详情页的主标题和明确的番号字段。字段缺失时可以选中完整番号再添加；字段互相冲突时停止自动添加，提示你核对。标记为「选中番号」的站点要先选中一个完整番号，再从脚本菜单选「选中番号加入 Peach」，最后点浮出的添加按钮。识别和状态查询都不会创建下载任务。
+The script reads the main title and explicit code fields on a video details page. If the fields are missing, you can select the full code and then add it. If the fields conflict, automatic adding stops and asks you to check. On sites marked **Selected code** (选中番号), first select a complete code, choose **Add selected code to Peach** (选中番号加入 Peach) from the script menu, and then click the add button that appears. Neither recognition nor status checks create download tasks.
 
-DMM / FANZA 与 MGS 的商品号由 Peach 按详情地址和页面上的「メーカー品番」「品番」一起核对：
+For DMM / FANZA and MGS, Peach checks product IDs against both the details URL and the "メーカー品番" (maker product code) and "品番" (product code) on the page:
 
-- DMM 的 `/av/content/?id=…` 与旧版数字、DVD 详情路径，MGS 的 `/product/product_detail/…/`，都会自动把商品号交给 Peach 识别。例如 DMM 的 `1dandy00899` 对应 `DANDY-899`，`h_086iqqq00026` 对应 `IQQQ-026`；MGS 的 `104DANDY-851C` 保留发行前缀和尾字母。
-- DMM 分段发售的商品号（`sora00613a`、`sora00613b`）在 DMM 也卖整片 `sora00613` 时，按整片番号 `SORA-613` 查状态和添加，之前按分段番号失败的记录重试时由整片接替。没有整片的（`1dandy00851c`），尾字母代表另一部作品，照样保留。问不到 DMM 时按保留处理。
-- 商品番号与文件名里的字幕标记各按自己的上下文解释；日期式番号的分隔符也是番号的一部分。
-- 支持 KIRARI 的 `MKBD-S`／`MKD-S` 和二至四位序号的日期式番号。
+- DMM's `/av/content/?id=…` and the older numeric and DVD details paths, and MGS's `/product/product_detail/…/`, pass the product ID to Peach automatically for recognition. For example, DMM's `1dandy00899` corresponds to `DANDY-899` and `h_086iqqq00026` to `IQQQ-026`; MGS's `104DANDY-851C` keeps its release prefix and trailing letter.
+- For DMM product IDs sold in parts (`sora00613a`, `sora00613b`), if DMM also sells the full video `sora00613`, status checks and adds use the full code `SORA-613`, and earlier failed records for the part codes are taken over by the full video when retried. If there is no full video (`1dandy00851c`), the trailing letter stands for a separate video and is kept. If DMM can't be queried, the letter is kept.
+- Product codes and subtitle markers in file names are each interpreted in their own context. In date-style codes, the separators are part of the code.
+- KIRARI's `MKBD-S` / `MKD-S` and date-style codes with two- to four-digit sequence numbers are supported.
 
-## 支持的站点
+## Supported sites
 
-脚本覆盖在线播放、数据库与资料、发行销售平台、片商官网、无码发行站和资源索引几类站点。站点、镜像域名和识别方式以用户脚本仓库的[完整站点表](https://github.com/peach-mitao/peach-userscript/blob/main/docs/SITES.md)为准，机器可读的清单是同一仓库的 [`jav-sites.json`](https://github.com/peach-mitao/peach-userscript/blob/main/jav-sites.json)。
+The script covers online streaming sites, databases and metadata sites, distribution and sales platforms, studio websites, uncensored distribution sites, and resource indexes. For the sites, mirror domains, and recognition methods, the [full site table](https://github.com/peach-mitao/peach-userscript/blob/main/docs/SITES.md) in the userscript repository is authoritative; the machine-readable list is [`jav-sites.json`](https://github.com/peach-mitao/peach-userscript/blob/main/jav-sites.json) in the same repository.
 
-- 镜像域名单独登记，不按相似名称自动认作同一站。
-- 站点登记不代表该站当前能打开。脚本只在脚本管理器允许访问的站点上运行。
-- Peach 用随附的站点快照独立核对来源地址，运行时不下载远程规则或代码。
+- Mirror domains are registered separately and aren't treated as the same site because of a similar name.
+- A registered site isn't necessarily reachable right now. The script runs only on sites the userscript manager is allowed to access.
+- Peach uses the bundled site snapshot to verify source URLs independently and doesn't download remote rules or code at runtime.
 
-脚本源码由 [peach-mitao/peach-userscript](https://github.com/peach-mitao/peach-userscript) 维护；英文与简体中文的安装说明见 [Sleazy 发布页](https://sleazyfork.org/zh-CN/scripts/600821)。
+The script source is maintained in [peach-mitao/peach-userscript](https://github.com/peach-mitao/peach-userscript). Installation instructions in English and Simplified Chinese are on the [Sleazy release page](https://sleazyfork.org/zh-CN/scripts/600821).
 
-## 更新脚本
+## Update the script
 
-- 脚本设置、浮卡和脚本管理器菜单都有「检查更新」。匹配的页面即使没识别出番号或还没配对，也能检查。
-- 页面可见时，脚本每天自动检查一次发布信息。检查不带 Peach 令牌、不执行返回的内容，失败可以稍后手动再查。
-- 有新版本时提供安装入口。更新后已打开的页面保留当前操作并提示刷新；从很旧的版本更新时需要先刷新一次页面。
-- Peach 配置页分别显示最低兼容版本和当前发布版本；兼容的旧脚本也会提示可更新。
+- The script settings, the floating card, and the userscript manager menu all have **Check for updates** (检查更新). You can check on a matching page even if no code was recognized or the script isn't paired yet.
+- While the page is visible, the script checks release information automatically once a day. The check doesn't send the Peach token and doesn't run anything it receives. If it fails, you can check manually later.
+- When a new version is available, the script offers an install link. After an update, pages already open keep the current operation and prompt you to refresh. When you update from a very old version, refresh the page once first.
+- Settings in Peach show both the minimum compatible version and the current release version. Older compatible scripts are also shown as updatable.
 
-## 令牌与隐私
+## Token and privacy
 
-- 专用令牌只能查询添加状态、发起添加和写入脚本错误记录；网盘账号仍由 Peach 管理。配对信息里含令牌，要像令牌一样保管。Peach 只保存令牌的哈希，读不回明文。
-- 点「关闭浏览器添加」会作废令牌，并停止队列里还没开始提交的添加；已经在提交或已提交的下载到任务中心查看和取消。
-- 提交给 Peach 的来源地址只保留协议、主机、路径和站点清单允许的作品参数（例如 JavLibrary 的 `v`、FANZA 的 `id`）；其他查询参数、片段、Cookie 和网站播放器地址不提交。
-- 脚本把请求超时、连接失败、HTTP 拒绝和无效响应写进 Peach 本机日志，随诊断报告导出（见[诊断与数据分享](DIAGNOSTICS.md)）。记录只含时间、脚本版本、站点、番号、操作、耗时和 HTTP 状态，不含令牌、账号、完整地址或页面内容。记录失败不会重试添加。
+- The dedicated token can only check add status, start adds, and write script error records; cloud drive accounts are still managed by Peach. The pairing info contains the token, so keep it as safe as the token. Peach stores only a hash of the token and can't read back the plain text.
+- Clicking **Turn off adding from browser** invalidates the token and stops adds in the queue that haven't started submitting. Downloads that are being submitted or already submitted can be viewed and canceled in Tasks.
+- Source URLs submitted to Peach keep only the scheme, host, path, and the video parameters allowed by the site list (for example JavLibrary's `v` and FANZA's `id`). Other query parameters, fragments, cookies, and site player URLs aren't submitted.
+- The script writes request timeouts, connection failures, HTTP rejections, and invalid responses to Peach's local log, which is exported with diagnostics reports (see [Diagnostics and data sharing](DIAGNOSTICS.md)). Records contain only the time, script version, site, code, action, duration, and HTTP status, with no token, account, full URL, or page content. A failed record doesn't retry the add.
 
-## 常见问题
+## FAQ
 
-| 现象 | 处理 |
+| Symptom | What to do |
 | --- | --- |
-| 页面上没有按钮 | 核对域名、脚本是否启用、脚本管理器是否允许访问该站；打开作品详情页，或选中番号后用脚本菜单 |
-| 已安装但配置页显示「未检测到」 | Chrome 要在 Tampermonkey 扩展详情里开启「允许用户脚本」或开发者模式，并允许访问当前 Peach 站点；确认脚本已启用并更新，刷新页面后点「重新检测」。见 [Tampermonkey 权限说明](https://www.tampermonkey.net/faq.php#Q209) |
-| 番号存在冲突 | 核对地址、标题和详情字段；脚本不会提交身份不一致的页面 |
-| 无法连接 Peach | 核对 Peach 地址、证书信任、服务是否在线和脚本管理器的连接权限 |
-| 令牌无效或无权限 | 在「浏览器添加 JAV」里点「更新渠道与令牌」，重新配置脚本；只读设备不接收添加 |
-| 下载渠道未配置 | 保存网盘账号或本地下载器与目标目录后再启用 |
-| 未找到资源 | 在 Peach 云下载弹层里手动查找或选其他版本，之后可以再次添加 |
-| 下载或入库失败 | 在 Peach 任务中心查看原因，按下载流程重试 |
+| No button on the page | Check the domain, whether the script is enabled, and whether the userscript manager is allowed to access the site. Open a video details page, or select a code and use the script menu |
+| The script is installed, but Settings shows "Not detected" | In Chrome, turn on "Allow User Scripts" or developer mode in the Tampermonkey extension details, and allow access to the current Peach site. Make sure the script is enabled and up to date, refresh the page, and click **Check again**. See [Tampermonkey permissions](https://www.tampermonkey.net/faq.php#Q209) |
+| Code conflict | Check the URL, title, and details fields. The script doesn't submit pages whose identity is inconsistent |
+| Can't connect to Peach | Check the Peach URL, certificate trust, whether the service is online, and the userscript manager's connection permission |
+| Invalid token or no permission | In **Add JAV from browser**, click **Update channel and token** and configure the script again. Read-only devices don't accept adds |
+| Download channel not configured | Save a cloud drive account or local downloader and a target directory, then enable it |
+| No resource found | Search manually or choose another version in Peach's cloud download dialog, then add it again |
+| Download or import failed | Check the reason in Tasks in Peach, and retry following the download flow |

@@ -1,52 +1,56 @@
-# ADR-0037：新导入补人物资料并规范 NFO 标签
+<!-- translated-from: docs/zh-CN/adr/0037-import-performer-profile-and-normalize-nfo-tags.md sha256:35acdfa3985e -->
 
-- 状态：已采纳
-- 日期：2026-09-20
+# ADR-0037: New imports fill in person profiles and normalize NFO tags
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0037-import-performer-profile-and-normalize-nfo-tags.md)
 
-独立测试包新导入 `ABW-358` 后，NFO 已给出女优 `涼森れむ`，r18.dev 同一人物对象还给出
-DMM id、假名、罗马字与 `image_url`。ADR-0029 规定 NFO 已给出的字段不再收在线候选，结果
-人物真值虽然正确，附着在在线人物对象上的头像与别名也一起丢了。
+- Status: Accepted
+- Date: 2026-09-20
 
-同一份 NFO 的 tag 还有另一个问题：本地标签此前绕过 `genre_taxonomy` 原样落库，页面因此同时
-出现繁体写法与发行属性，例如 `主觀視角`、`苗條`、`單體作品`、`フルハイビジョン(FHD)`。
-前三类分别应当规范化、规范化和排除，只有词表不认识的自定义标签应保留原文。
+## Context
 
-## 决策
+After a standalone test bundle newly imported `ABW-358`, the NFO already named the actress `涼森れむ`, and r18.dev's object for the same person also gave
+a DMM id, kana, romaji, and an `image_url`. ADR-0029 says fields the NFO already gives no longer collect online candidates, so
+although the person's true value was correct, the avatar and aliases attached to the online person object were lost along with it.
 
-**一、NFO 标签经过同一套 genre 词表。** 已知内容词投影为 Peach 中文标签，明确的画质、促销、
-发行属性和演员编成不落库；未收录词仍按 NFO 自定义标签原样保留，不进入「未知 genre」复核。
+The tags in the same NFO had another problem: local tags used to bypass `genre_taxonomy` and land as they were, so the page showed
+both traditional Chinese spellings and release attributes, for example `主觀視角`, `苗條`, `單體作品`, and `フルハイビジョン(FHD)`.
+The first three should respectively be normalized, normalized, and excluded; only custom tags the vocabulary doesn't recognize should keep their original text.
 
-**二、NFO 人物真值与同名在线人物资料可以合并。** 在线人物规范化主名必须与 NFO 人物逐字相同，
-只补 `external_id`、假名、罗马字、头像地址与资料来源，不替换 NFO 的演员列表。名字不一致时仍按
-ADR-0029 丢弃在线演员候选。
+## Decision
 
-**三、人物候选自动落库后立即补别名与头像。** 别名仅写到已经连着该资产的人物实体；与别的实体
-规范名或别名冲突时不写。头像只接受 Peach 自己从 r18 combined 数据拼出的
-`https://pics.dmm.co.jp/mono/actjpgs/<文件名>`，候选文件被改成任意地址也不会请求。
+**1. NFO tags go through the same genre vocabulary.** Known content terms are projected to Peach's Chinese tags; clear picture-quality, promotional,
+release-attribute, and cast-composition terms don't land; unlisted terms are still kept as NFO custom tags in their original form and don't enter the "unknown genre" review.
 
-**四、125×125 的 DMM 图只作首次头像。** 它是来源人物 id 直接绑定的官方缩略图，身份可靠但清晰度
-不高；缺头像时先消除首字母占位，之后仍可在换头像页用 Gfriends、社媒或本地图片替换。它不进入
-高清头像批处理，也不降低那套批处理的尺寸与人脸门槛。
+**2. An NFO person's true value can be merged with the online person profile of the same name.** The online person's normalized canonical name must match the NFO person character for character;
+it only fills `external_id`, kana, romaji, the avatar URL, and the profile source, and doesn't replace the NFO's performer list. When the names don't match, online performer candidates
+are still discarded per ADR-0029.
 
-## 理由
+**3. Aliases and the avatar are filled right after a person candidate lands automatically.** Aliases are only written to person entities already linked to the asset; they aren't written when they
+conflict with another entity's canonical name or alias. The avatar only accepts
+`https://pics.dmm.co.jp/mono/actjpgs/<file name>` that Peach builds itself from r18's combined data; even if the candidate file is changed to an arbitrary URL, that URL isn't requested.
 
-- 人物主名精确相同且资料来自同一个发行记录，不需要再靠图片或模糊姓名猜身份。
-- 自定义 NFO 标签是用户数据，不能因为词表不认识就删除；画质和促销词已有明确的非内容判据，
-  不应继续污染内容筛选。
-- 官方缩略图虽小，仍比无头像更有用；把它标成可替换的首次头像，不会妨碍后续质量升级。
+**4. The 125×125 DMM image only serves as a first avatar.** It's an official thumbnail bound directly to the source's person id, so the identity is reliable but the resolution
+is low; when the avatar is missing, it first removes the initial-letter placeholder, and afterward it can still be replaced with Gfriends, social media, or local images on the **Change avatar** page. It doesn't enter the
+high-resolution avatar batch job, and it doesn't lower that batch job's size and face thresholds.
 
-## 被否决的方案
+## Rationale
 
-- **NFO 有演员就完全不看在线人物对象。** 这正是别名与头像缺失的原因。
-- **自动选 Gfriends 同名结果的第一张。** 同名可能对应多人，`ななみ` 已有三人撞名样本；缺少
-  身份绑定时自动挑图会装错人。
-- **丢掉所有词表未收录的 NFO 标签。** 会删除用户自己的分类，与本地 NFO 的可信边界相冲突。
-- **把 DMM 缩略图算作高清头像候选。** 125×125 达不到现有显示与批处理质量门槛。
+- When a person's canonical name matches exactly and the profile comes from the same release record, there's no need to guess identity from images or fuzzy names.
+- Custom NFO tags are user data and can't be deleted just because the vocabulary doesn't recognize them; picture-quality and promotional terms already have clear non-content criteria
+  and shouldn't keep polluting content filters.
+- Although the official thumbnail is small, it's still more useful than no avatar; marking it as a replaceable first avatar doesn't get in the way of later quality upgrades.
 
-## 后果
+## Rejected alternatives
 
-- 新导入在扫描与采集完成时即可得到可搜索的假名、罗马字别名和首次头像，不必打开复核页。
-- 旧账本不会因升级自动重写；重新采集相关项目时才经过新规则。
-- 处理状态新增别名、头像、冲突与失败计数；单张头像网络或解码失败不打断整批导入。
+- **Ignore the online person object entirely when the NFO has performers.** That's exactly why the aliases and avatar were missing.
+- **Automatically pick the first Gfriends result with the same name.** The same name can belong to several people, and `ななみ` already has a sample of three people sharing the name; picking an image automatically
+  without an identity binding would install the wrong person.
+- **Drop all NFO tags the vocabulary doesn't list.** That would delete the user's own categories, which conflicts with the trust boundary for local NFO files.
+- **Count the DMM thumbnail as a high-resolution avatar candidate.** 125×125 doesn't meet the existing display and batch-job quality thresholds.
+
+## Consequences
+
+- New imports get searchable kana and romaji aliases and a first avatar as soon as scanning and scraping finish, without opening the review page.
+- An old ledger isn't rewritten automatically on upgrade; the new rules apply only when the related items are scraped again.
+- The processing status adds counts for aliases, avatars, conflicts, and failures; a network or decoding failure on a single avatar doesn't interrupt the whole import batch.

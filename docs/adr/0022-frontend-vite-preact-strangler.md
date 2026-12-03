@@ -1,45 +1,49 @@
-# ADR-0022：前端改用 Vite + TypeScript + Preact，按页面绞杀式迁移
+<!-- translated-from: docs/zh-CN/adr/0022-frontend-vite-preact-strangler.md sha256:45d57e6ad5b7 -->
 
-- 状态：已被 ADR-0031 取代
-- 日期：2026-09-02
-- 备注：绞杀式迁移、产物入库、`/dist/` 路由与单一测试入口仍有效
-- 被取代：[ADR-0031](0031-frontend-react-boardui-tailwind.md)（框架与样式选择改为 React + Tailwind v4 + BoardUI；绞杀式迁移、构建产物入库、`/dist/` 路由与单一测试入口沿用）
-- 被修订：[ADR-0118](0118-main-bundle-route-chunks.md)（「文件名固定不带哈希」：低频页面拆出带哈希的 chunk）
-- 关系：细化 ADR-0001 的「独立 web 表面」；替代 AGENTS.md 中「不做 React 重写」的字面约束（结论不变：不整体重写）；ADR-0014 的 Video.js 保留。
+# ADR-0022: The frontend moves to Vite + TypeScript + Preact with page-by-page strangler migration
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0022-frontend-vite-preact-strangler.md)
 
-`web/app.js` 是一份 6.7k 行、无构建、无类型的单文件，`app.css` 2.4k 行；页面切换靠 25 分支的 `if` 链，四份卡片模板各写一遍，`let` 状态被前置函数引用只是因为运行时机恰好没踩到 TDZ。行为契约由 `tests/test_web_ui.py` 里约 1600 条源码字符串断言锁住，改一处实现要改一批测试。
+- Status: Superseded by ADR-0031
+- Date: 2026-09-02
+- Notes: The strangler migration, committing build output, the `/dist/` route, and the single test entry point still apply
+- Superseded by: [ADR-0031](0031-frontend-react-boardui-tailwind.md) (the framework and styling choice changes to React + Tailwind v4 + BoardUI; the strangler migration, committing build output, the `/dist/` route, and the single test entry point carry over)
+- Revised by: [ADR-0118](0118-main-bundle-route-chunks.md) ("file names are fixed, without hashes": low-traffic pages are split into hashed chunks)
+- Relations: Refines ADR-0001's "separate web surface"; replaces the literal constraint "no React rewrite" in AGENTS.md (the conclusion is unchanged: no wholesale rewrite); ADR-0014's Video.js is kept.
 
-这些代价在个人项目里可以忍。项目即将开源为通用的自托管单人媒体应用，之后维护者不止一个，每个页面还会长出更多状态（追更、复核、播放列表、批处理面板）。没有类型和组件模型的话，新贡献者的每次改动都要读整份文件才能确认没有把别的页面弄坏。
+## Context
 
-曾评估但不采用的方案：
+`web/app.js` is a single 6.7k-line file with no build step and no types, and `app.css` is 2.4k lines; page switching relies on a 25-branch `if` chain, four card templates are each written separately, and `let` state referenced by earlier functions only works because the runtime timing happens not to hit the TDZ. The behavior contract is locked down by about 1600 source-string assertions in `tests/test_web_ui.py`, so changing one implementation means changing a batch of tests.
 
-- 继续 vanilla 只拆 ES modules：解决文件大小，不解决状态管理和类型；测试仍只能对源码字符串断言。
-- Preact + `htm` 无构建：拿到组件模型，但没有类型检查，没有 tree-shaking，模板字符串没有编辑器支持。
-- React / Vue 全量重写：违反「只有替代实现测试通过后才删旧代码」，且一次性迁 6.7k 行代码没有可验收的中间态。
-- StyleX（Linear 的方案）：面向多团队、多主题、多平台的样式治理，Peach 只有一套 CSS 变量和两套主题，收益不抵构建链复杂度。
+These costs were tolerable in a personal project. The project is about to be open-sourced as a general self-hosted single-user media app, after which there will be more than one maintainer, and each page will grow more state (follow updates, review, playlists, batch panels). Without types and a component model, every change by a new contributor would require reading the whole file to confirm that nothing else broke on other pages.
 
-## 决策
+Options evaluated but not adopted:
 
-- 前端新代码一律用 **Vite + TypeScript（strict）+ Preact + `@preact/signals`**，源码放在 `frontend/`，单测用 vitest。
-- **绞杀式迁移（strangler）**：旧的 `web/app.js` 继续拥有壳、导航与全部未迁移页面。每个页面被重写为一个 Preact「岛」，通过 `frontend/src/islands.ts` 导出的 `mountIsland(name, el, props)` / `unmountIsland(el)` 契约由旧路由挂载；旧页面的渲染函数在岛通过页面源测试与 vitest 后立即删除，不保留双实现。
-- 迁移顺序：先小而自包含的页面（单个 GET、无共享 DOM），再实体、追更、播放器；最后把壳与路由本体迁进去并删除 `web/app.js`。每次迁移一到两个页面，作为独立分支集成。
-- **构建产物入库**：`npm run build` 输出到 `web/dist/`，文件名固定不带哈希，提交到 Git。Python 服务、PyInstaller 打包和 macOS 只读端运行时不需要 Node；CI 里 `git diff --exit-code web/dist` 阻止源码与产物漂移。
-- **单一测试入口不变**：`scripts/test.ps1` / `scripts/test.sh` 新增 `web` 域，Node 存在时跑 vitest，缺失时显式跳过并说明；`full` 包含它。
-- 服务端新增 `/dist/{path}` 静态路由，与 `/js/{name}` 同一套路径遍历、扩展名和缓存头检查；不引入 CDN。
-- 现有手工 vendored 的 video.js / swiper / lucide 暂不改；等对应页面迁移时再决定是否改为 npm 依赖经 Vite 打包。
-- 直接依赖数量要最小，每个依赖在 [docs/dev/FRONTEND.md](../dev/FRONTEND.md) 登记一句用途；版本精确锁定并提交 lockfile。
-- 测试契约从「源码字符串」转向「用户可见文案、`data-*`、`aria-*`、路由与 API 路径」；纯函数（路由匹配、时长格式、标签显示名、回退链解析）先抽成 `web/js/*.js` 模块，供 vitest 直接测试。
+- Staying vanilla and only splitting into ES modules: solves file size but not state management or types; tests could still only assert on source strings.
+- Preact + `htm` without a build step: gets a component model, but no type checking, no tree-shaking, and no editor support for template strings.
+- A full React / Vue rewrite: violates "only delete old code after the replacement implementation passes its tests", and migrating 6.7k lines of code at once has no intermediate state that can be accepted.
+- StyleX (Linear's approach): aimed at style governance across multiple teams, themes, and platforms; Peach has only one set of CSS variables and two themes, and the benefit doesn't outweigh the build chain complexity.
 
-## 后果
+## Decision
 
-- 贡献者需要 Node 24+ 才能改前端；只改后端仍然不需要。
-- `web/dist/` 产物 diff 会出现在前端 PR 里，审阅时看 `frontend/src/` 即可。
-- 迁移期内存在两套渲染方式，边界由岛契约固定；每个页面只能属于其中一套。
-- `tests/test_web_ui.py` 在页面迁走时相应删减；不允许为了保留断言而保留旧渲染函数。
+- All new frontend code uses **Vite + TypeScript (strict) + Preact + `@preact/signals`**, with the source in `frontend/` and unit tests in vitest.
+- **Strangler migration**: the old `web/app.js` keeps owning the shell, navigation, and all pages not yet migrated. Each page is rewritten as a Preact "island", mounted by the old router through the `mountIsland(name, el, props)` / `unmountIsland(el)` contract exported by `frontend/src/islands.ts`; the old page's render function is deleted as soon as the island passes the page source tests and vitest, and no dual implementation is kept.
+- Migration order: small, self-contained pages first (a single GET, no shared DOM), then entities, follow updates, and the player; finally the shell and the router itself are migrated in and `web/app.js` is deleted. Each migration covers one or two pages and is integrated as a separate branch.
+- **Build output is committed**: `npm run build` outputs to `web/dist/` with fixed file names without hashes, committed to Git. The Python service, PyInstaller packaging, and the macOS read-only runtime don't need Node; in CI, `git diff --exit-code web/dist` prevents drift between source and output.
+- **The single test entry point is unchanged**: `scripts/test.ps1` / `scripts/test.sh` gain a `web` domain that runs vitest when Node is present and explicitly skips with an explanation when it's missing; `full` includes it.
+- The server adds a static `/dist/{path}` route with the same path traversal, extension, and cache header checks as `/js/{name}`; no CDN is introduced.
+- The existing manually vendored video.js / swiper / lucide are left alone for now; whether to switch them to npm dependencies bundled by Vite is decided when the corresponding pages are migrated.
+- Keep the number of direct dependencies minimal, and register each dependency with a one-sentence purpose in [docs/dev/FRONTEND.md](../dev/FRONTEND.md); versions are pinned exactly and the lockfile is committed.
+- The test contract shifts from "source strings" to "user-visible text, `data-*`, `aria-*`, routes, and API paths"; pure functions (route matching, duration formatting, tag display names, fallback chain resolution) are first extracted into `web/js/*.js` modules so vitest can test them directly.
 
-## 验收门槛
+## Consequences
 
-- 每个迁移分支：目标页面在桌面与 390×844 下功能等价、`-Scope web` 与 `full` 全绿、`web/dist/` 与源码一致。
-- 迁移完成的定义：`web/app.js` 删除，`index.html` 只挂载一个入口，AGENTS.md 与 README 的前端章节只描述 `frontend/`。
+- Contributors need Node 24+ to change the frontend; changing only the backend still doesn't need it.
+- `web/dist/` output diffs appear in frontend PRs; reviewers only need to look at `frontend/src/`.
+- During the migration there are two ways of rendering, with the boundary fixed by the island contract; each page can belong to only one of them.
+- `tests/test_web_ui.py` is trimmed accordingly as pages move out; keeping old render functions just to preserve assertions isn't allowed.
+
+## Acceptance gate
+
+- Each migration branch: the target page is functionally equivalent on desktop and at 390×844, `-Scope web` and `full` are all green, and `web/dist/` matches the source.
+- Definition of migration complete: `web/app.js` is deleted, `index.html` mounts only one entry point, and the frontend sections of AGENTS.md and the README only describe `frontend/`.

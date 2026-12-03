@@ -1,4 +1,4 @@
-name: GitGud 备份
+name: GitGud backup
 
 # GitGud 只保存代码与发布制品，不跑 CI：master 与版本标签推上来后原样推过去，推送带 ci.skip，不触发 GitGud 流水线。
 # 版本发布后由 release.yml 按标签手动触发本工作流，让 GitGud 自己的 runner 把 GitHub Release 的制品存进包仓库并登记 Release；

@@ -1,20 +1,20 @@
 ---
-name: 功能建议 / Feature request
-about: 建议新功能或改善使用体验 / Suggest a feature or improve the experience
+name: Feature request / 功能建议
+about: Suggest a feature or improve the experience / 建议新功能或改善使用体验
 type: Feature
 ---
 
-<!-- 请先搜索已有 issue。可以用中文或英文填写。/ Search existing issues first. Write in Chinese or English. -->
+<!-- Search existing issues first. Write in English or Chinese. / 请先搜索已有 issue。可以用英文或中文填写。 -->
 
-## 使用场景 / Use case
+## Use case / 使用场景
 
-<!-- 想完成什么，遇到了什么不便？/ What are you trying to do, and what gets in the way? -->
+<!-- What are you trying to do, and what gets in the way? / 想完成什么，遇到了什么不便？ -->
 
-## 期望的行为 / Desired behavior
+## Desired behavior / 期望的行为
 
-<!-- 希望 Peach 怎样帮助完成？/ How should Peach help with this? -->
+<!-- How should Peach help with this? / 希望 Peach 怎样帮助完成？ -->
 
-## 补充（可选）/ Additional context (optional)
+## Additional context (optional) / 补充（可选）
 
-<!-- 现有替代方案、截图或参考链接。/ Current workarounds, screenshots, or reference links. -->
-<!-- 公开截图和录屏使用不含露骨画面的演示资料，并遮盖隐私信息。/ Use demo data without sexually explicit imagery in public screenshots and recordings, and redact private information. -->
+<!-- Current workarounds, screenshots, or reference links. / 现有替代方案、截图或参考链接。 -->
+<!-- Use demo data without sexually explicit imagery in public screenshots and recordings, and redact private information. / 公开截图和录屏使用不含露骨画面的演示资料，并遮盖隐私信息。 -->

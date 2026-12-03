@@ -2372,7 +2372,7 @@ def w_follow_check(contract, body) -> dict:
     「抓更早的一页」就是它。`backfill_all` 与 `rewind` 只跟着 `older` 生效，是存量行
     重抓的运维入口、不进界面：前者一页记完接着抓到尽头，后者把这一轮的起点拨回第
     1 页。连接器新学到一个字段（图片宽高、封面）之后，已经入库的旧行要靠这一组参数
-    重走一遍才补得上，做法见 `docs/dev/FOLLOWS.md`「从哪些来源读更新」。
+    重走一遍才补得上，做法见 `docs/zh-CN/dev/FOLLOWS.md`「从哪些来源读更新」。
     """
     if "sources" in body and (not isinstance(body["sources"], list)
             or not body["sources"] or not all(type(value) is int for value in body["sources"])):

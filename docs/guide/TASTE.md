@@ -1,119 +1,123 @@
-# 口味
+<!-- translated-from: docs/zh-CN/guide/TASTE.md sha256:50b0fae8d011 -->
 
-这份文档写给使用者，讲「口味」页用哪些记录分析你的偏好：Peach 里的观看与评价、浏览器历史与书签、用户脚本的浏览记录、主动下载与关注；也讲怎么添加和移除这些数据源，以及哪些网站的记录算数。发现页如何用口味做推荐，见 [JAV 发现与想要](JAV_DISCOVERY.md#推荐怎么算)。
+# Taste
 
-所有浏览记录、书签和偏好分都只保存在本机的私有历史库里，不写入馆藏数据库，也不会把任何人物或厂牌资料标为已确认。口味分析用规则解析和统计，不调用 LLM。
+**English** · [简体中文](../zh-CN/guide/TASTE.md)
 
-## 口味证据从哪来
+This document is for people who use Peach. It covers which records the **Taste** page uses to analyze your preferences: watching and ratings in Peach, browser history and bookmarks, browsing records from the userscript, and active downloads and follows. It also covers how to add and remove these data sources, and which websites' records count. For how Discover uses taste for recommendations, see [JAV discovery and Wanted](JAV_DISCOVERY.md#how-recommendations-are-calculated).
 
-从弱到强：
+All browsing records, bookmarks, and preference scores are stored only in the private history database on your computer. They aren't written to the collection database and never mark any person or label profile as confirmed. Taste analysis uses rule-based parsing and statistics, not an LLM.
 
-| 证据 | 来源 |
+## Where taste evidence comes from
+
+From weakest to strongest:
+
+| Evidence | Source |
 | --- | --- |
-| 馆藏积累 | 已入库的作品 |
-| 浏览 | 浏览器历史、书签和用户脚本的浏览记录；按天计 |
-| 主动下载 | 用户脚本「加入 Peach 馆藏」提交的作品（批量补库脚本的提交不算） |
-| 关注、反复下载 | Peach 里启用的关注；同一位女优下载到第三部时与关注同档 |
-| 观看与反馈 | 播放、喜欢、评分等 |
+| Collection | Videos already imported |
+| Browsing | Browser history, bookmarks, and browsing records from the userscript; counted by day |
+| Active downloads | Videos submitted with "Add to Peach collection" in the userscript (submissions from batch backfill scripts don't count) |
+| Follows, repeated downloads | Active follows in Peach; downloading a third video of the same actress ranks the same as a follow |
+| Watching and feedback | Playback, likes, ratings, and so on |
 
-- 浏览与下载按女优计；作品已入库时，下载也计入厂牌和系列。
-- 偏好覆盖出演者、创作者、内容标签、厂牌、系列、发行年代和时长。重复访问按对象和日期去重。
-- 技术标签、时长标签和标记为「不合口味」的作品不提供正向偏好。剧情类标签（如剧情、强制剧情、绿帽NTR、出轨、师生、近亲、痴汉、偷拍偷窥、醉酒、药物、泄密流出、处女设定、妄想剧情）出现在看过的作品里只是巧合，不算口味特征；服装、玩法与人物类型标签照常计入。
-- 有多种偏好时，其他偏好不会降低某部作品与它对应偏好的匹配分。
+- Browsing and downloads count toward the actress. If the video is already imported, downloads also count toward the label and series.
+- Preferences cover performers, creators, content tags, labels, series, release era, and duration. Repeat visits are deduplicated by subject and date.
+- Technical tags, duration tags, and videos marked "Dislike" don't provide positive preference. Plot tags (such as drama, forced-scenario plot, cuckold/NTR, infidelity, teacher-student, incest, groping, voyeur/hidden camera, drunk, drugged, leaked, virgin setting, and fantasy plot) appearing in videos you watched are only coincidence and don't count as taste features. Costume, play-style, and character-type tags count as usual.
+- When you have several preferences, the others don't lower a video's match score against the preference it matches.
 
-浏览记录不能证明购买、平台收藏或关注，也不包含页面正文和停留时长。外部平台的关注要通过你导出的文件或已授权的连接取得，Peach 不从访问 `following` 页面推断关注列表。
+Browsing records can't prove purchases, platform favorites, or follows, and they don't include page content or time spent on the page. Follows on external platforms must come from files you export or from an authorized connection. Peach doesn't infer a following list from visits to a `following` page.
 
-## 管理数据源
+## Manage data sources
 
-浏览器和导入文件都在「口味」页的「数据源」里管理，每个来源一张卡片。
+Browsers and imported files are both managed under **Data sources** on the **Taste** page, with one card per source.
 
-- **读取浏览器记录**：读取运行 Peach 的这台电脑上的浏览历史与书签。常见的 Chromium 和 Firefox 系浏览器自动发现，范围见下表。
-- **添加浏览器**：便携版、自定义安装位置或自定义 Firefox 资料，手动添加资料目录或历史文件。资料目录可以直接包含历史文件，也可以多一层资料子目录。文件格式按数据库结构识别，与浏览器名称或文件名无关。
-- **导入历史文件、导入书签文件**：记录在其他设备上时，导出文件后在「更多取得浏览记录的方式」里导入。书签文件支持浏览器导出的 Netscape HTML 和 Chromium 的 `Bookmarks` JSON；Safari 等浏览器可以先导出 HTML 再导入。
+- **Read browser history**: Reads browsing history and bookmarks on the computer running Peach. Common Chromium-based and Firefox-based browsers are discovered automatically; see the table below for the scope.
+- **Add browser**: For portable versions, custom installation locations, or custom Firefox profiles, add the profile directory or history file manually. The profile directory can contain the history file directly or have one extra level of profile subdirectories. The file format is identified by its database structure, regardless of the browser name or file name.
+- **Import history file**, **Import bookmarks file**: If the records are on another device, export the files and import them under **More ways to get browsing history**. Bookmark files can be Netscape HTML exported by a browser or Chromium's `Bookmarks` JSON. For Safari and other browsers, export HTML first and then import it.
 
-几条规则：
+A few rules:
 
-- 本机读取的历史和书签归到对应浏览器的卡片；文件导入的卡片标为「导入文件」。
-- 浏览器卡片可以停止和恢复读取，停止时已导入的记录保留。
-- 历史文件被浏览器占用时，提示退出浏览器后重读，其他资料照常导入；一份资料损坏不影响其他资料。
-- 删除浏览器来源会清掉它已导入的历史与书签，并停止自动发现和读取；浏览器原文件保留，之后可以通过「添加浏览器」重新接入。
-- 移除导入文件来源只删除已导入的记录，上传的原文件保留。
+- History and bookmarks read locally go to the card of the corresponding browser. Cards for imported files are labeled "Imported file".
+- You can stop and resume reading on a browser card. Records already imported are kept while it is stopped.
+- If a history file is locked by the browser, you are asked to quit the browser and read again; other data is imported as usual. A damaged profile doesn't affect the others.
+- Deleting a browser source removes the history and bookmarks it imported and stops automatic discovery and reading. The browser's original files are kept, and you can connect it again later with **Add browser**.
+- Removing an imported-file source deletes only the imported records. The uploaded original file is kept.
 
-### 自动发现的浏览器
+### Automatically discovered browsers
 
-| 平台 | 自动发现 |
+| Platform | Discovered automatically |
 | --- | --- |
-| Windows | Chrome、Chromium、Edge、Firefox、Zen、Aside、Brave、Vivaldi、Opera、Opera GX、115、QQ、360 安全、360 极速、360 极速 X、搜狗新版、2345、Maxthon |
-| macOS | Chrome、Edge、Firefox、Zen、Aside、Brave、Vivaldi、Opera、Opera GX、Safari |
-| Linux | Chrome、Chromium、Edge、Firefox、Brave、Vivaldi、Opera；另含 Chrome Flatpak、Firefox Flatpak 与 Snap 默认目录 |
+| Windows | Chrome, Chromium, Edge, Firefox, Zen, Aside, Brave, Vivaldi, Opera, Opera GX, 115 Browser, QQ Browser, 360 Secure Browser (360 安全), 360 Speed Browser (360 极速), 360 Speed Browser X (360 极速 X), Sogou Browser (new version), 2345 Explorer, Maxthon |
+| macOS | Chrome, Edge, Firefox, Zen, Aside, Brave, Vivaldi, Opera, Opera GX, Safari |
+| Linux | Chrome, Chromium, Edge, Firefox, Brave, Vivaldi, Opera; also the default directories for Chrome Flatpak, Firefox Flatpak, and Snap |
 
-Windows 按当前设备的 `APPDATA`、`LOCALAPPDATA` 查找，Linux 按 `XDG_CONFIG_HOME` 查找。
+On Windows, browsers are found through the current device's `APPDATA` and `LOCALAPPDATA`; on Linux, through `XDG_CONFIG_HOME`.
 
-数据源卡片按浏览器名称显示品牌图标，覆盖全部自动发现的浏览器和常见的手动来源。图标随应用分发，页面不向第三方请求图标；名称对不上或图标加载失败时显示通用浏览器图标。有图标不代表支持该浏览器的历史格式。
+Data source cards show a brand icon based on the browser name, covering all automatically discovered browsers and common manual sources. The icons ship with the app, and the page doesn't request icons from third parties. If the name doesn't match or the icon fails to load, a generic browser icon is shown. Having an icon doesn't mean the browser's history format is supported.
 
-### 手动添加时去哪找资料目录
+### Where to find the profile directory when adding manually
 
-- **Chrome、Chromium**：以[官方说明](https://chromium.googlesource.com/chromium/src/+/HEAD/docs/user_data_dir.md)和 `chrome://version` 的「Profile Path」为准；用 `--user-data-dir` 指定的位置需要手动添加。
-- **Firefox**：从 `about:profiles` 找到资料根目录后手动添加。Peach 只查找默认资料位置，不解析 [`profiles.ini`](https://github.com/mozilla-firefox/firefox/blob/main/toolkit/profile/nsToolkitProfileService.cpp) 和新版 [Profile Groups](https://github.com/mozilla-firefox/firefox/blob/main/toolkit/profile/ProfilesDatastoreService.sys.mjs) 里记录的外置位置。
-- **Opera**：在 `opera:about/` 查看资料目录，见[官方帮助](https://help.opera.com/en/latest/crashes-and-issues/)。
-- **115**：默认资料目录为 `%LOCALAPPDATA%\115Chrome\User Data`，网页历史可能存在 `HistoryEx` 里。Peach 只读其中的网页访问表，下载记录不计入口味。[115 官方下载故障说明](https://115.com/115115/T344887.html)也提到这个文件，但它不只有下载记录。
-- **QQ、360 极速、360 极速 X、搜狗新版**：按 Chromium 网页历史读取。默认目录参考 [HackBrowserData 的 Windows 浏览器目录](https://github.com/moonD4rk/HackBrowserData/blob/master/browser/browser_windows.go)；360 安全浏览器另见[官方社区说明](https://bbs.360.cn/archiver/tid-15857311.html)。自定义安装位置要手动添加。
-- **2345**：`%LOCALAPPDATA%\2345Explorer\User Data`，依据[官方帮助](https://ie.2345.cc/help/v7/help_scj.htm)；历史文件仍须符合支持的数据库结构。
-- **Maxthon**：同时查找 `%LOCALAPPDATA%\Maxthon\User Data` 与 `%LOCALAPPDATA%\Maxthon\Application\User Data`。前者见 [Winapp2 维护源码](https://github.com/MoscaDotTo/Winapp2/blob/master/Non-CCleaner/Winapp2.ini)，后者见[官方社区](https://forum.maxthon.com/d/6744-aimax--cant-turn-off/5)；[官方答复](https://forum.maxthon.com/d/3314-restore-last-visit-page-after-update-)确认历史文件是 `History`。旧版专有的 `.dat` 文件不支持。
-- **UC**：[Autopsy 的目录规则](https://github.com/sleuthkit/autopsy/blob/develop/RecentActivity/src/org/sleuthkit/autopsy/recentactivity/Chromium.java)显示其资料目录和文件名后缀与标准 Chromium 不同，不在自动发现范围内；可以手动选择历史文件，按实际格式校验。
+- **Chrome, Chromium**: Follow the [official documentation](https://chromium.googlesource.com/chromium/src/+/HEAD/docs/user_data_dir.md) and the "Profile Path" in `chrome://version`. A location set with `--user-data-dir` must be added manually.
+- **Firefox**: Find the profile root directory in `about:profiles` and add it manually. Peach looks only in the default profile location. It doesn't parse external locations recorded in [`profiles.ini`](https://github.com/mozilla-firefox/firefox/blob/main/toolkit/profile/nsToolkitProfileService.cpp) or the newer [Profile Groups](https://github.com/mozilla-firefox/firefox/blob/main/toolkit/profile/ProfilesDatastoreService.sys.mjs).
+- **Opera**: View the profile directory at `opera:about/`. See the [official help](https://help.opera.com/en/latest/crashes-and-issues/).
+- **115 Browser**: The default profile directory is `%LOCALAPPDATA%\115Chrome\User Data`, and web history may be stored in `HistoryEx`. Peach reads only its web visits table; download records don't count toward taste. The [official 115 download troubleshooting note](https://115.com/115115/T344887.html) also mentions this file, but it contains more than download records.
+- **QQ Browser, 360 Speed Browser, 360 Speed Browser X, Sogou Browser (new version)**: Read as Chromium web history. For default directories, see [HackBrowserData's Windows browser directories](https://github.com/moonD4rk/HackBrowserData/blob/master/browser/browser_windows.go); for 360 Secure Browser, also see the [official community note](https://bbs.360.cn/archiver/tid-15857311.html). Custom installation locations must be added manually.
+- **2345 Explorer**: `%LOCALAPPDATA%\2345Explorer\User Data`, based on the [official help](https://ie.2345.cc/help/v7/help_scj.htm). The history file must still use a supported database structure.
+- **Maxthon**: Peach looks in both `%LOCALAPPDATA%\Maxthon\User Data` and `%LOCALAPPDATA%\Maxthon\Application\User Data`. For the former, see the [Winapp2 maintained source](https://github.com/MoscaDotTo/Winapp2/blob/master/Non-CCleaner/Winapp2.ini); for the latter, see the [official community](https://forum.maxthon.com/d/6744-aimax--cant-turn-off/5). An [official reply](https://forum.maxthon.com/d/3314-restore-last-visit-page-after-update-) confirms that the history file is `History`. The proprietary `.dat` files of older versions aren't supported.
+- **UC Browser**: [Autopsy's directory rules](https://github.com/sleuthkit/autopsy/blob/develop/RecentActivity/src/org/sleuthkit/autopsy/recentactivity/Chromium.java) show that its profile directory and file name suffixes differ from standard Chromium, so it isn't discovered automatically. You can select the history file manually, and it is validated against its actual format.
 
-不支持的格式：搜狗旧版的 `HistoryUrl3.db` 是专有格式，表结构与标准网页访问表不同（见[取证研究](https://www.huorong.cn/document/tech/vir_report/805)），不能按 Chromium 格式读取。
+Unsupported format: the old Sogou Browser's `HistoryUrl3.db` is a proprietary format whose table structure differs from the standard web visits table (see the [forensic study](https://www.huorong.cn/document/tech/vir_report/805)), so it can't be read as Chromium.
 
-## 书签
+## Bookmarks
 
-书签随「读取浏览器记录」一起采集：Chromium 读 `Bookmarks`，Firefox 与 Zen 读 `places.sqlite`。也可以用「导入书签文件」导入。
+Bookmarks are collected along with **Read browser history**: Chromium's `Bookmarks`, and `places.sqlite` for Firefox and Zen. You can also import them with **Import bookmarks file**.
 
-- 只保存 URL、标题和添加时间，不访问书签指向的页面。
-- 书签作为单独的「浏览器书签」证据参与标签、创作者和人物分析。同一 URL 在多个来源里只算一次，不计入访问次数或活跃时间；口味页分别显示浏览数和书签数。
-- 本机读取成功后按来源更新书签：浏览器里删掉的书签不再算数；读取失败时保留上次的结果。
-- 时间范围按书签添加时间计算；没有有效日期的书签只在「全部时间」里出现。
+- Only the URL, title, and date added are saved. The pages bookmarks point to aren't visited.
+- Bookmarks are a separate "Browser bookmarks" evidence type used in tag, creator, and person analysis. The same URL counts only once across sources, and bookmarks don't count toward visit counts or active time. The Taste page shows browsing counts and bookmark counts separately.
+- After a successful local read, bookmarks are updated per source: bookmarks deleted in the browser no longer count. If a read fails, the previous result is kept.
+- Time ranges are based on when a bookmark was added. Bookmarks without a valid date appear only under **All time**.
 
-## 用户脚本的浏览记录
+## Browsing records from the userscript
 
-使用[浏览器添加 JAV](JAV_BROWSER.md) 的用户脚本时，可以让 Peach 记下你在 JAV 站点上看过哪些作品页和女优页。它和浏览器历史一样算浏览证据，但不会被浏览器清空。
+When you use the userscript from [Add JAV from browser](JAV_BROWSER.md), you can have Peach record which video pages and actress pages you viewed on JAV sites. These records count as browsing evidence, the same as browser history, but they aren't cleared when you clear your browser.
 
-- **开关在用户脚本里**：在用户脚本设置里勾选「记录浏览」，默认关闭。Peach 自己没有开关；关掉后不再记录，已记的保留。
-- **记什么**：作品浮卡与女优页的查询各记一次，内容是页面类型（作品或女优页）、番号或女优页地址、站点、地址、当时本机认得的出演者名字和时间。列表面板的批量查询、任务进度和加入下载不算浏览。
-- **去重**：同一作品或女优页 30 分钟内再查（刷新、跟踪进度）只算一次。
-- **怎么计分**：与浏览器历史按天合并，同一天取两边较大的一方。作品还没入库时，用记录里的出演者名字找到女优；那时本机没有出演者资料的，这次浏览只留番号，进不了女优维度，之后有了资料也不回补。同一位女优在不同站点的页面分别记录，计分时按名字合并。
-- **存在哪里**：数据目录下的 `sources/taste-history/browsing.sqlite`，与浏览器历史放在同一目录、分开存放。页面上没有清除入口；要清除时删除这个文件。
-- 记录失败只写日志，不影响脚本的查询结果。
+- **The switch is in the userscript**: In the userscript settings, select "Record browsing". It is off by default. Peach itself has no switch. After you turn it off, nothing new is recorded, and what was already recorded is kept.
+- **What is recorded**: Each lookup from a video's floating card or an actress page is recorded once, with the page type (video or actress page), the code or actress page URL, the site, the URL, the performer names this computer recognized at the time, and the time. Batch lookups from the list panel, task progress, and adding downloads don't count as browsing.
+- **Deduplication**: Looking up the same video or actress page again within 30 minutes (refreshing, tracking progress) counts only once.
+- **How it is scored**: It is merged with browser history by day, taking the larger of the two for the same day. If a video isn't imported yet, the performer names in the record are used to find the actress. If this computer had no performer data at the time, the visit keeps only the code and doesn't reach the actress dimension, and it isn't backfilled when the data becomes available later. Pages for the same actress on different sites are recorded separately and merged by name when scoring.
+- **Where it is stored**: `sources/taste-history/browsing.sqlite` in the data directory, in the same directory as browser history but stored separately. The page has no way to clear it; to clear it, delete this file.
+- Recording failures are only written to the log and don't affect the script's lookup results.
 
-决策见 [ADR-0164](../adr/0164-userscript-browsing-as-taste-evidence.md)。
+For the decision, see [ADR-0164](../adr/0164-userscript-browsing-as-taste-evidence.md).
 
-## 哪些网站的记录算数
+## Which websites' records count
 
-| 来源 | 范围 | 用到的信息 |
+| Source | Scope | Information used |
 | --- | --- | --- |
-| 成人作品目录 | DMM/FANZA 成人域、MGS、JavDB、JavBus、JavLibrary、厂牌网站等 | 搜索词、路径里的标签、已知人物与厂牌名称 |
-| 视频、图集、漫画、音声与创作者来源 | Rule34、Gelbooru、NHentai、Hitomi、OnlyFans、Fansly、Kemono、Coomer、常见视频及直播来源 | 标签、搜索词、账号与已知的人物关联 |
-| 混合内容平台 | X/Twitter、Instagram、YouTube、Reddit、Bluesky、Tumblr、Pixiv、Patreon、FANBOX、Fantia | 已登记的人物链接、Peach 里启用的关注；已知人物名称和明确的成人标记只作为线索 |
-| 混合发行平台 | DMM.com 的 FANZA 分区、DLsite 成人分区 | 只用成人分区的网址；普通业务的访问不算 |
-| 自有网站 | 人物资料里登记的网址 | 精确页面或官方根域名；不凭未知域名猜测成人性质 |
+| Adult video catalogs | DMM/FANZA adult domains, MGS, JavDB, JavBus, JavLibrary, label websites, and others | Search terms, tags in paths, and known person and label names |
+| Video, image gallery, comic, audio, and creator sources | Rule34, Gelbooru, NHentai, Hitomi, OnlyFans, Fansly, Kemono, Coomer, and common video and live-streaming sources | Tags, search terms, accounts, and known person links |
+| Mixed-content platforms | X/Twitter, Instagram, YouTube, Reddit, Bluesky, Tumblr, Pixiv, Patreon, FANBOX, Fantia | Registered person links and active follows in Peach; known person names and explicit adult markers are used only as clues |
+| Mixed distribution platforms | The FANZA section of DMM.com, the adult section of DLsite | Only URLs in the adult sections; visits to the general business don't count |
+| Personal websites | URLs registered in person profiles | Exact pages or the official root domain; adult status isn't guessed from unknown domains |
 
-- 域名名单只说明 Peach 认得这些网站，不代表网站当前能访问，也不覆盖所有成人网站。已登记的域名也不代表每种作品详情地址都能提取题材。
-- 未知域名不按名称猜性质；页面标题有明确成人上下文时，只从这一次访问里提取线索，不把整站当成人来源。未知的成人账号只作为线索，不自动建档。
-- Rule34 搜索里的排除标签不产生正向偏好，平台控制词不当作内容标签。DMM/FANZA 的服务关系参考 [FANZA 帮助](https://support.dmm.co.jp/digital)；Rule34 标签语义参考[站点标签说明](https://rule34.xxx/index.php?page=help&topic=post)。
+- The domain list only means Peach recognizes these websites. It doesn't mean a website is currently reachable, and it doesn't cover all adult websites. A registered domain also doesn't mean subject matter can be extracted from every kind of video details URL.
+- Unknown domains aren't classified by name. If a page title has a clear adult context, clues are extracted only from that one visit, and the whole site isn't treated as an adult source. Unknown adult accounts are used only as clues, and no profiles are created automatically.
+- Excluded tags in Rule34 searches don't produce positive preferences, and platform control terms aren't treated as content tags. For DMM/FANZA's service relationship, see [FANZA help](https://support.dmm.co.jp/digital); for Rule34 tag semantics, see the [site's tag guide](https://rule34.xxx/index.php?page=help&topic=post).
 
-## 口味怎么算
+## How taste is calculated
 
-历史和书签一起解析标题与 URL：
+History and bookmarks are parsed together by title and URL:
 
-- URL 提供搜索词、标签路径和个人页账号；标题按中文、英文、日文内容词表提取题材，并按已登记的规范名和别名认人。
-- 同一条记录里的同义标签只算一次。词表取最长匹配，英文按词边界匹配，缩写和单字不参与标题扫描。
-- 只有作品编号的详情地址也可以从标题取证据；普通网站仍要有成人上下文或已绑定的账号，不会把所有网页标题都拿来推断口味。
-- 没有标题、URL 里只有编号时，题材记为未取得；Peach 不为补题材去逐页抓取。
-- 厂牌和系列的标题证据参与发现推荐；口味页的厂牌和系列榜只显示 Peach 内的证据。
+- URLs provide search terms, tag paths, and accounts on profile pages. Titles are scanned against Chinese, English, and Japanese content vocabularies to extract subject matter, and people are recognized by registered canonical names and aliases.
+- Synonymous tags in the same record count only once. The vocabulary uses the longest match, English is matched on word boundaries, and abbreviations and single characters aren't used when scanning titles.
+- Details URLs that only have a video code can also provide evidence from the title. Ordinary websites still need an adult context or a linked account; Peach doesn't infer taste from every web page title.
+- If there is no title and the URL only contains a code, the subject matter is recorded as not obtained. Peach doesn't fetch pages one by one to fill in subject matter.
+- Title evidence for labels and series is used in Discover recommendations. The label and series rankings on the Taste page show only evidence from within Peach.
 
-浏览器榜按信号数排序，综合分是 Peach 行为分加 `2 × log₂(1 + 浏览器信号数)`。发现推荐里，各人物、厂牌、系列的偏好强度由观看反馈、馆藏、浏览天数、书签和关注加权，映射到 0–1 后再与作品特征匹配，并保持推荐结果的多样性。
+The browser ranking is sorted by signal count. The combined score is the Peach behavior score plus `2 × log₂(1 + browser signal count)`. In Discover recommendations, preference strength for each person, label, and series is weighted from watch feedback, the collection, browsing days, bookmarks, and follows, mapped to 0–1, and then matched against video features while keeping the recommendations diverse.
 
-## 限制
+## Limits
 
-- Chrome 的可选停留时长、Firefox 的可选描述与预览图缺失时照常读取。
-- 原始 URL 和标题只保存在本机私有历史库，不出现在接口返回和复核报告里。
-- 目录支持不代表已在每种浏览器的当前版本上实机验证过。
+- If Chrome's optional visit duration or Firefox's optional description and preview image are missing, reading continues as usual.
+- Raw URLs and titles are saved only in the local private history database. They don't appear in API responses or review reports.
+- Directory support doesn't mean it has been tested on the current version of every browser.

@@ -1,82 +1,62 @@
-# ADR-0017：双机本机运行与分通道同步
+<!-- translated-from: docs/zh-CN/adr/0017-dual-host-local-runtime-and-sync-boundaries.md sha256:f94616c424fe -->
 
-- 状态：已采纳
-- 日期：2026-08-21
-- 备注：已实施（显式 writer/reader、图片 artifact 与复核只读镜像已落地；其余 artifact 拆分待续）
+# ADR-0017: Dual-host local runtime and per-channel sync
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0017-dual-host-local-runtime-and-sync-boundaries.md)
 
-Windows 与 macOS 各自持有代码、运行数据、虚拟环境和 worktree，媒体盘只承担资源存储。移除媒体盘不应同时移除代码或运行账本。
+- Status: Accepted
+- Date: 2026-08-21
+- Notes: Implemented (explicit writer/reader, image artifacts, and the read-only review mirror have landed; splitting out the remaining artifacts is still pending)
 
-外置盘现有 `peach-data` 也不能整体搬进 GitHub或普通双向同步：`database/` 含活跃 WAL 账本和
-大量历史备份，`generated/` 同时混有可重建缓存、图片资产和人工复核产物，另外还有凭据、日志、
-机器锁、工具与临时文件。同步整个目录会扩大冲突面，并可能传播凭据或损坏 SQLite。
+## Context
 
-## 决策
+Windows and macOS each hold their own code, runtime data, virtual environment, and worktrees; the media drive only stores resources. Removing the media drive shouldn't also remove the code or the runtime ledger.
 
-### 每台机器独立持有运行环境
+The existing `peach-data` on the external drive also can't be moved wholesale into GitHub or ordinary two-way sync: `database/` contains the active WAL ledger and many historical backups, `generated/` mixes rebuildable caches, image assets, and manual review artifacts, and there are also credentials, logs, machine locks, tools, and temporary files. Syncing the whole directory would widen the conflict surface and might spread credentials or corrupt SQLite.
 
-- 两个平台都使用 `<项目父目录>/{peach-app,peach-data,peach-worktrees,peach-sync}`，各机独立持有运行文件。
-- 媒体挂载路径由配置声明。拔盘只让 `local` 来源进入脱盘模式，不影响代码、账本、115/PikPak
-  或应用启动。
-- `.venv`、打包产物、凭据、日志、机器锁、临时文件和可重建缓存均为本机状态，不跨机器复制。
+## Decision
 
-### 不同步 worktree 目录
+### Each machine holds its own runtime environment
 
-- Git 仓库只同步被跟踪的代码、公开文档、迁移、可分发资源和分支。
-- 主分支和仍需跨机器继续的任务分支必须先 commit/push；另一台 fetch 后按分支重建 worktree。
-- `peach-worktrees` 目录及其 `.git` 指针带绝对本机路径，不进入 GitHub，也不通过文件同步工具复制。
+- Both platforms use `<project parent directory>/{peach-app,peach-data,peach-worktrees,peach-sync}`, and each machine holds its own runtime files.
+- Media mount paths are declared in configuration. Unplugging the drive only puts `local` sources into disconnected mode and doesn't affect the code, the ledger, 115/PikPak, or application startup.
+- `.venv`, packaged artifacts, credentials, logs, machine locks, temporary files, and rebuildable caches are all local state and aren't copied between machines.
 
-### `peach-data` 按性质分通道
+### Worktree directories aren't synced
 
-- `database/ledger.db`：两台机器各持本地 SQLite 工作副本，通过 Peach 自己的单写者复制同步，
-  不进入 GitHub，也不交给通用文件同步。复制继续使用 SQLite backup API。
-- 第一阶段的共享账本副本放在 Windows 内置盘的专用同步目录，由 SMB 暴露给 macOS；它是同步
-  传输点，不是任一 Peach 实例直接运行的数据库。Windows 关机时 macOS 仍用本地副本运行，恢复
-  后再同步。
-- 两台服务可以同时在线，但账本仍是单写者：marker 的 `device` 是唯一写入端，另一台由 API
-  强制只读。服务启动、浏览和退出都不复制；同步与写入端切换只由托盘显式动作执行。
-- 需要跨机器保存的图片资产、原始证据和复核产物从 `generated/`、`sources/`、`review/` 中拆成
-  独立、稳定命名的 artifact 集；拆分后可用 Syncthing 一类文件同步工具复制。活账本、`-wal`、
-  `-shm`、同步标记、凭据、日志、锁、临时文件、转码与流分片必须排除。
-- 复核候选在完成 artifact 拆分前仍由 writer 本机生成和解释。reader 不复制原始 CSV，而是通过
-  本地 CA 严格校验的 HTTPS 读取 writer 的归一化 `GET /api/review` 契约，并只保留一个原子替换的
-  最近成功 JSON 缓存。macOS 会把文件 CA 与系统/登录钥匙串中受信任的同名 Peach CA 合并为
-  校验集合，以兼容两台机器各自签发 CA 的现状；只读取公钥证书，不导出私钥。读取前必须确认
-  目标实例仍是 writer。launchd 的 Python 主体若被 macOS 本地网络权限拦截，则由系统
-  `/usr/bin/curl` 经回环 Stash 代理发起同一严格请求：协议限 HTTPS、响应限 8 MiB，令牌经
-  stdin 传入，非回环代理拒绝。
-  reader 页面不提供任何复核决定写入。
+- The Git repository only syncs tracked code, public documentation, migrations, distributable resources, and branches.
+- The main branch and task branches that still need to continue on another machine must be committed/pushed first; the other machine fetches and rebuilds the worktree from the branch.
+- The `peach-worktrees` directory and its `.git` pointers contain absolute local paths; they don't go into GitHub and aren't copied by file sync tools.
 
-### 两个局域网入口
+### `peach-data` is split into channels by nature
 
-- macOS 固定使用 `peach.local`，Windows 固定使用 `peach-writer.local`，两台可以同时广播，避免
-  同名 mDNS 记录互相覆盖。
+- `database/ledger.db`: each machine holds a local SQLite working copy, synced through Peach's own single-writer replication; it doesn't go into GitHub and isn't handed to generic file sync. Replication continues to use the SQLite backup API.
+- In phase one, the shared ledger copy lives in a dedicated sync directory on the Windows internal drive and is exposed to macOS over SMB; it is a sync transfer point, not a database that any Peach instance runs on directly. When Windows is shut down, macOS keeps running on its local copy and syncs again after Windows comes back.
+- Both services can be online at the same time, but the ledger still has a single writer: the marker's `device` is the only writer, and the API forces the other machine to be read-only. Service startup, browsing, and exit never copy anything; syncing and switching the writer are only done through explicit tray actions.
+- Image assets, raw evidence, and review artifacts that need to be kept across machines are split out of `generated/`, `sources/`, and `review/` into separate, stably named artifact sets; after the split they can be copied with a file sync tool such as Syncthing. The live ledger, `-wal`, `-shm`, sync markers, credentials, logs, locks, temporary files, transcodes, and stream segments must be excluded.
+- Until the artifact split is complete, review candidates are still generated and interpreted on the writer's machine. The reader doesn't copy the raw CSV; instead it reads the writer's normalized `GET /api/review` contract over HTTPS strictly verified against the local CA, and keeps only one atomically replaced JSON cache of the most recent successful read. macOS merges the file CA with trusted Peach CAs of the same name in the system/login keychain into the verification set, to accommodate the current situation where each machine issued its own CA; it only reads public certificates and doesn't export private keys. Before reading, it must confirm that the target instance is still the writer. If the launchd Python principal is blocked by macOS local network permissions, the system `/usr/bin/curl` sends the same strict request through the loopback Stash proxy: the protocol is limited to HTTPS, the response to 8 MiB, the token is passed through stdin, and non-loopback proxies are refused. The reader page doesn't offer any way to write review decisions.
 
-## 放弃方案
+### Two LAN entry points
 
-- 把 `peach-data`、worktree 或整个 Peach 父目录提交到 GitHub：会传播真实数据库、凭据和大量
-  派生文件；worktree 的本机路径在另一台也无效。
-- 用 Syncthing、Dropbox 等直接双向同步整个 `peach-data`：文件冲突副本不能合并 SQLite 事务，
-  也不能保证 WAL 与主库是一致快照。
-- 继续让外置盘保存代码、运行数据和共享账本：任一机器没插盘就无法独立运行，违背本次目标。
-- 改成 PostgreSQL 或新增远程数据库服务：当前单用户规模不需要，且会把本地优先应用变成网络
-  服务依赖；除非以后明确需要双主写入，否则不引入。
+- macOS always uses `peach.local` and Windows always uses `peach-writer.local`; both can broadcast at the same time without mDNS records of the same name overwriting each other.
 
-## 后果
+## Abandoned options
 
-- GitHub 同步范围保持小而可审查；worktree、venv 和运行态问题不再跨机器污染。
-- Windows 内置盘克隆、venv、运行数据播种、默认路径、共享同步点和托盘入口已切换完成。
-- 数据根与共享根由设置文件提供（`settings_file`，`config.py` 只读它，没有内置盘符）；
-  `peach.sync` 已实现显式 writer/reader 角色、手动同步、显式接管和 SMB immutable 快照拉取。
-- artifact 拆分前不启用 `peach-data` 整体同步；外置盘上的旧目录保留为只读迁移来源和备份，
-  直到两端独立运行验收完成后再单独决定清退。
+- Committing `peach-data`, worktrees, or the whole Peach parent directory to GitHub: would spread the real database, credentials, and many derived files; a worktree's local paths are also invalid on the other machine.
+- Using Syncthing, Dropbox, or similar for direct two-way sync of the whole `peach-data`: file conflict copies can't merge SQLite transactions, and there's no guarantee that the WAL and the main database form a consistent snapshot.
+- Continuing to keep the code, runtime data, and shared ledger on the external drive: any machine without the drive plugged in couldn't run on its own, which defeats the goal of this change.
+- Switching to PostgreSQL or adding a remote database service: not needed at the current single-user scale, and would turn a local-first application into one that depends on a network service; not introduced unless dual-primary writes are explicitly needed later.
 
-## 实施结果
+## Consequences
 
-1. 已完成：Windows 内置盘 checkout、`.venv`、`peach-data`、worktree、账本播种、
-   内置盘 SMB 同步点、默认路径和指向内置盘的 Startup 托盘入口。
-2. 已完成：Windows 固定发布 `peach-writer.local`；外置盘只保留 `R:\media` 媒体职责。
-3. 已完成：五类图片 artifact 单向同步；Mac reader 可实时或从最近缓存浏览 writer 复核队列，
-   不复制候选 CSV，也没有第二条写入路径。
-4. 待续：其余 durable artifact 拆分，以及拔盘后的双机完整验收。
+- The scope of GitHub sync stays small and reviewable; worktree, venv, and runtime state problems no longer contaminate the other machine.
+- The clone on the Windows internal drive, the venv, runtime data seeding, default paths, the shared sync point, and the tray entry point have all been switched over.
+- The data root and shared root come from the settings file (`settings_file`; `config.py` only reads it and has no built-in drive letters); `peach.sync` implements explicit writer/reader roles, manual sync, explicit takeover, and pulling immutable snapshots over SMB.
+- Whole-directory sync of `peach-data` isn't enabled before the artifact split; the old directory on the external drive is kept as a read-only migration source and backup until both ends pass acceptance running independently, and its retirement is decided separately after that.
+
+## Implementation results
+
+1. Done: the checkout, `.venv`, `peach-data`, worktrees, ledger seeding, SMB sync point on the internal drive, default paths, and a Startup tray entry pointing to the internal drive, all on the Windows internal drive.
+2. Done: Windows always publishes `peach-writer.local`; the external drive keeps only the media role at `R:\media`.
+3. Done: one-way sync of five kinds of image artifacts; the Mac reader can browse the writer's review queue live or from the most recent cache, without copying the candidate CSV and without a second write path.
+4. Pending: splitting out the remaining durable artifacts, and full dual-host acceptance with the drive unplugged.

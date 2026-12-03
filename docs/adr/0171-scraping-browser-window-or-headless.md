@@ -1,45 +1,35 @@
-# ADR-0171：后台采集浏览器分保留窗口与无窗口两种模式，都不抢前台
+<!-- translated-from: docs/zh-CN/adr/0171-scraping-browser-window-or-headless.md sha256:41650d7649e2 -->
 
-- 状态：已采纳
-- 日期：2026-11-16
-- 修订：[ADR-0065](0065-cloudflare-sources-load-in-the-local-browser.md)（第二条的上屏与「不用无头模式」、「后果」第三条：窗口不再自己上屏，另有无窗口模式可选）
-- 关系：主动登录窗口沿用 [ADR-0093](0093-pikpak-browser-login.md)，不受影响
-- 依据：#309 的反馈（验证窗口在用户干别的事时跳到前台）、社区 PR #310（后台采集一律用无窗口浏览器）
+# ADR-0171: The background scraping browser has a kept-window mode and a windowless mode, and neither steals focus
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0171-scraping-browser-window-or-headless.md)
 
-ADR-0065 让 Cloudflare 后面的来源由本机浏览器取页：窗口平时在屏幕外，验证自动过不了时把窗口挪上屏并调
-`Page.bringToFront` 顶到前面，等人点 `CLICK_SECONDS`（120 秒）。处理任务多在后台跑，用户正在打字、看片或开会时，
-一个浏览器窗口突然抢走焦点；验证页上常常只是转圈、没有可点的框，弹出来也没用。
+- Status: Accepted
+- Date: 2026-11-16
+- Revises: [ADR-0065](0065-cloudflare-sources-load-in-the-local-browser.md) (bringing the window on screen and "no headless mode" in point 2, and point 3 of "Consequences": the window no longer comes on screen by itself, and a windowless mode is available)
+- Relations: The attended sign-in window keeps following [ADR-0093](0093-pikpak-browser-login.md) and isn't affected
+- Basis: feedback in #309 (the verification window jumped to the foreground while the user was doing something else), and community PR #310 (always use a windowless browser for background scraping)
 
-PR #310 的做法是后台采集一律 `--headless=new`，自动过不了就交给来源冷却。它解决了抢前台，但也去掉了人工点击这条退路：
-有的站拒绝无窗口浏览器，有的出口被 Cloudflare 升级到要人点的那一档，这些情况下无窗口模式只能一直冷却。
-两种取舍各有用户需要，由设置决定。
+## Context
 
-## 决策
+ADR-0065 has the local browser fetch pages for sources behind Cloudflare: the window normally sits off screen, and when verification can't pass automatically, the window is moved on screen and brought to the front with `Page.bringToFront`, waiting `CLICK_SECONDS` (120 seconds) for a person to click. Processing tasks mostly run in the background, and while the user is typing, watching a video, or in a meeting, a browser window suddenly steals focus; the verification page often just spins with no box to click, so popping up doesn't help.
 
-**一、两种模式，按设置选，默认保留窗口。** 「来源与采集」里的「采集浏览器」一项选 `window`（保留窗口）或
-`headless`（无窗口）。只影响后台采集用的浏览器。
+PR #310 always used `--headless=new` for background scraping and left anything that couldn't pass automatically to source cooldown. It solved focus stealing, but also removed the fallback of a manual click: some sites refuse windowless browsers, and some egresses are escalated by Cloudflare to the tier that needs a person to click, and in these cases windowless mode can only keep cooling down. Users need each of the two trade-offs, so a setting decides.
 
-**二、保留窗口模式：窗口始终在屏幕外，不自己上屏。** 自动阶段（清 Cookie 重载、`AUTO_SECONDS`）与 ADR-0065 相同。
-自动过不了时登记 `browser_transport.attention()`（`/healthz` 带出去），再等 `CLICK_SECONDS` 让人点；窗口留在屏幕外，
-不调整位置，不调 `Page.bringToFront`。用户从任务栏点开它时（屏幕外的窗口点任务栏只会被最小化，`minimized_by_user`
-据此识别），Peach 才把窗口放回屏幕内给人点，过了或放弃都再最小化收起。`_unsolved` 照旧：同一站等过一次没人点，
-之后撞验证到自动时限就报 `ChallengeUnsolved`，直到哪次页面正常打开；用户从任务栏点开时 `_unsolved` 里的站也照样等点击。
+## Decision
 
-**三、无窗口模式：`--headless=new`，自动阶段过不了就冷却。** 不创建桌面窗口，没有人工点击这一段：重载后自动时限内
-没过就清空验证页、报 `ChallengeUnsolved`，`SourceTransport` 按拒绝访问那一档冷却该来源，队列继续。
-接受部分站点拒绝无窗口浏览器的代价，那时同样走冷却。
+**1. Two modes, chosen by setting, with the kept window as the default.** The **Scraping browser** item under "Sources and scraping" chooses `window` (**Keep a window**) or `headless` (**No window**). It only affects the browser used for background scraping.
 
-**四、主动登录不受影响。** 用户在界面上发起的浏览器登录（ADR-0093，眼下是 PikPak）由人主动打开，始终开在屏幕内并顶到前面，
-与模式设置无关。
+**2. Kept-window mode: the window always stays off screen and doesn't come on screen by itself.** The automatic phase (clearing cookies and reloading, `AUTO_SECONDS`) is the same as in ADR-0065. When it can't pass automatically, it registers `browser_transport.attention()` (reported through `/healthz`) and waits `CLICK_SECONDS` for a person to click; the window stays off screen, its position isn't adjusted, and `Page.bringToFront` isn't called. Only when the user opens it from the taskbar (clicking an off-screen window on the taskbar only minimizes it, and `minimized_by_user` uses that to recognize it) does Peach put the window back on screen for a person to click, and it minimizes it again whether verification passes or is given up. `_unsolved` works as before: once a site has waited without anyone clicking, later verifications that reach the automatic time limit report `ChallengeUnsolved`, until a page opens normally; when the user opens the window from the taskbar, sites in `_unsolved` still wait for a click.
 
-**五、模式按机器存。** 设置写在凭据根下 `scraping-browser.json`（`{"mode": "window" | "headless"}`），没设过或读不出来按
-`window`。它描述这台机器上的浏览器行为，与 `browser/` profile 放在一起，不进账本、不随账本同步。浏览器每次拉起前读一遍；
-运行中的浏览器模式与设置不一致时，下一条请求按新模式重开。
+**3. Windowless mode: `--headless=new`, and cool down if the automatic phase can't pass.** No desktop window is created, and there's no manual click step: if verification doesn't pass within the automatic time limit after reloading, the verification page is cleared and `ChallengeUnsolved` is reported, `SourceTransport` cools down that source at the access-refused tier, and the queue continues. The cost that some sites refuse windowless browsers is accepted; those also go to cooldown.
 
-## 后果
+**4. Attended sign-in isn't affected.** Browser sign-in started by the user in the interface (ADR-0093, currently PikPak) is opened deliberately by a person, always opens on screen and is brought to the front, regardless of the mode setting.
 
-- 后台采集不再在用户使用电脑时抢焦点；保留窗口模式下要人点的验证只在 `/healthz` 与任务栏里可见，没人点的话两分钟后这一站冷却。
-- 无窗口模式省掉屏幕外窗口，但被拒绝无窗口浏览器的站与要人点的验证都只能等冷却到期。
-- ADR-0065 第六条的 CDP 命令里 `Page.bringToFront` 只剩主动登录在用；认出用户从任务栏点开窗口另用 `Browser.getWindowBounds`。
+**5. The mode is stored per machine.** The setting is written to `scraping-browser.json` under the credentials root (`{"mode": "window" | "headless"}`), and is treated as `window` if never set or unreadable. It describes the browser behavior on this machine, sits with the `browser/` profile, and doesn't go into the ledger or sync with it. It's read each time before the browser is launched; when a running browser's mode doesn't match the setting, the next request reopens it in the new mode.
+
+## Consequences
+
+- Background scraping no longer steals focus while the user is using the computer. In kept-window mode, verifications that need a click are only visible in `/healthz` and on the taskbar; if nobody clicks, that site cools down after two minutes.
+- Windowless mode saves the off-screen window, but sites that refuse windowless browsers and verifications that need a click can only wait for the cooldown to expire.
+- Of the CDP commands in point 6 of ADR-0065, `Page.bringToFront` is now used only by attended sign-in; recognizing that the user opened the window from the taskbar uses `Browser.getWindowBounds` instead.

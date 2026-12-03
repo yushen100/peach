@@ -1,18 +1,22 @@
-# ADR-0181：Windows 托盘在默认浏览器中打开 Peach
+<!-- translated-from: docs/zh-CN/adr/0181-windows-tray-opens-default-browser.md sha256:588837d6be39 -->
 
-- 状态：已采纳
-- 日期：2026-11-28
-- 修订：[ADR-0179](0179-native-peach-windows-with-browser-fallback.md)（Windows 托盘和独立启动器改在系统默认浏览器里打开 Peach）
+# ADR-0181: The Windows tray opens Peach in the default browser
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0181-windows-tray-opens-default-browser.md)
 
-[ADR-0179](0179-native-peach-windows-with-browser-fallback.md) 将 Windows 托盘的打开动作交给 WebView2，以便反馈截取原生窗口的视口。用户从托盘访问馆藏时需要沿用系统默认浏览器里的会话和标签页。
+- Status: Accepted
+- Date: 2026-11-28
+- Revises: [ADR-0179](0179-native-peach-windows-with-browser-fallback.md) (the Windows tray and standalone launcher open Peach in the system default browser instead)
 
-## 决策
+## Context
 
-- Windows 托盘与独立启动器在系统默认浏览器里打开 Peach。首次设置仍使用引导页地址。
-- WebView2 宿主保留反馈截图能力，只能截取自身视口。浏览器内发起的反馈复用当前标签页捕获或 SnapDOM。
+[ADR-0179](0179-native-peach-windows-with-browser-fallback.md) handed the Windows tray's open action to WebView2, so that feedback could capture the native window's viewport. When the user opens the collection from the tray, they need to keep the sessions and tabs in the system default browser.
 
-## 影响
+## Decision
 
-托盘打开 Peach 使用默认浏览器已有的会话。标签页捕获需要浏览器授权，SnapDOM 根据当前页面内容生成截图。
+- The Windows tray and the standalone launcher open Peach in the system default browser. First-time setup still uses the onboarding page address.
+- The WebView2 host keeps its feedback screenshot capability, which can only capture its own viewport. Feedback started in the browser reuses capture of the current tab or SnapDOM.
+
+## Impact
+
+Opening Peach from the tray uses the default browser's existing session. Tab capture needs the browser's permission, and SnapDOM generates screenshots from the current page content.

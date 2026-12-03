@@ -1,91 +1,95 @@
-# BoardUI 对照
+<!-- translated-from: docs/zh-CN/dev/BOARD_UI.md sha256:1f7dc4f7bbbf -->
 
-这份文档登记 Peach 界面控件与 [BoardUI](https://www.boardui.com/) 条目的对应关系：每个控件照哪份上游、是原样复制还是改了样式或自写、主动偏离了什么、为什么，证据在哪个取证文件。读者是改界面的贡献者与维护者；代码注释写「登记在 BOARD_UI」的，从这里的对照表找到证据。
+# BoardUI mapping
 
-四份界面文档的分工：
+**English** · [简体中文](../zh-CN/dev/BOARD_UI.md)
 
-| 文档 | 回答的问题 |
+This document records how Peach interface controls correspond to [BoardUI](https://www.boardui.com/) entries: which upstream each control follows, whether it's copied as is, restyled, or written by Peach, what it deliberately deviates from and why, and which evidence file holds the proof. It is for contributors and maintainers who change the interface; when a code comment says "registered in BOARD_UI", find the evidence through the mapping table here.
+
+How the four interface documents divide the work:
+
+| Document | Question it answers |
 | --- | --- |
-| [设计准则](DESIGN_GUIDELINES.md) | 为什么这样做、怎样算好 |
-| [界面组件契约](UI_COMPONENT_CONTRACTS.md) | 用哪个组件、哪个 token、什么状态怎么表现（现行规则的唯一来源） |
-| 本文件 | Peach 控件对应 BoardUI 哪个条目，主动差异与理由 |
-| [界面验收预览](UI_PREVIEW.md) | 怎么起一份给人看的界面预览 |
+| [Design guidelines](DESIGN_GUIDELINES.md) | Why it's done this way and what counts as good |
+| [Interface component contracts](UI_COMPONENT_CONTRACTS.md) | Which component and which token to use, and how each state looks (the single source of current rules) |
+| This document | Which BoardUI entry a Peach control corresponds to, with deliberate differences and reasons |
+| [Interface acceptance preview](UI_PREVIEW.md) | How to start an interface preview for people to look at |
 
-这里不写组件选择规则，也不写实测像素与上游哈希：前者在组件契约，后者在 `docs/reference-snapshots/` 的取证文件。术语（主动差异、未取得、遗留层等）见 [术语表](GLOSSARY.md)。
+This document doesn't contain component choice rules, measured pixels, or upstream hashes: the former are in the component contracts, and the latter are in the evidence files in `docs/reference-snapshots/`. For terms (deliberate difference, not obtained, legacy layer, and so on), see the [Glossary](GLOSSARY.md).
 
-## 采用原则
+## Adoption principles
 
-- **逐字复制，不改副本。** BoardUI 的公开实现建在 React Aria 上，按 [ADR-0031](../adr/0031-frontend-react-boardui-tailwind.md) 把注册表条目的源码逐字复制进 `frontend/src/react/boardui/`，由 `UPSTREAM.sha256` 逐文件核对。需要不同的组合或外观时，在 Peach 自己的目录组合，差异写进 `frontend/src/react/boardui/ORIGIN.md`。
-- **遗留页走视觉层。** 没有改成 React 的页面由 `frontend/src/ui-kit/` 的共享 HTML 控件与原生键盘行为承担适配。`web/board.css` 是盖在 `web/css/` 上的视觉层，随页面一起加载，没有开关：尺寸、颜色和布局的底稿在 `web/css/`，`board.css` 只做覆盖，选择器权重必须压得过底稿，改样式时两份一起读。
-- **采用视觉与组件语义，不搬框架。** Peach 保留 Vite、FastAPI 与现有媒体行为；视频播放器、照片灯箱、沉浸队列这类没有 Board 等价物的交互保持专用实现，只统一外围卡片与控件。
-- **Pro 只作外观参考。** Pro 模板与图表只参考公开外观与信息层级，不取用收费源码；自有图表不宣称来自 Pro，也不承诺 Pro 更新权益。
-- **证据不足写「未取得」。** 拿不到的上游行为、取值或源码写「未取得」，不用猜测顶替；取证分级见 [`peach-reference-evidence`](../../.claude/skills/peach-reference-evidence/SKILL.md)。
+- **Copy verbatim; don't change the copy.** BoardUI's public implementation is built on React Aria. Following [ADR-0031](../adr/0031-frontend-react-boardui-tailwind.md), the source of registry entries is copied verbatim into `frontend/src/react/boardui/` and checked file by file against `UPSTREAM.sha256`. When you need a different composition or appearance, compose it in Peach's own directories and record the difference in `frontend/src/react/boardui/ORIGIN.md`.
+- **Legacy pages go through the visual layer.** Pages not converted to React are adapted by the shared HTML controls and native keyboard behavior in `frontend/src/ui-kit/`. `web/board.css` is a visual layer on top of `web/css/`, loaded with the page, with no switch: the base for size, color, and layout is in `web/css/`, and `board.css` only overrides. Its selector specificity must beat the base, so read both files when you change styles.
+- **Adopt visuals and component semantics, not the framework.** Peach keeps Vite, FastAPI, and its existing media behavior; interactions with no Board equivalent, such as the video player, photo lightbox, and immersive queue, keep their dedicated implementations, and only the surrounding cards and controls are unified.
+- **Pro is only an appearance reference.** Pro templates and charts are referenced only for their public appearance and information hierarchy; paid source isn't used. Peach's own charts don't claim to come from Pro and don't promise Pro update rights.
+- **When evidence is insufficient, write "not obtained".** Upstream behavior, values, or source that can't be obtained are written as "not obtained" and aren't replaced by guesses; for evidence levels, see [`peach-reference-evidence`](../../.claude/skills/peach-reference-evidence/SKILL.md).
 
-## 许可
+## Licenses
 
-- BoardUI 免费源码按官网声明的 MIT 条款使用，许可原文在 `web/vendor/boardui-LICENSE.txt`，复制范围与条目哈希见 `frontend/src/react/boardui/ORIGIN.md`。
-- Remix Icon 按包内的 Remix Icon License 登记（`web/vendor/remixicon-LICENSE.txt`、`web/vendor/remixicon-ORIGIN.md`）；官网所写的 Apache 2.0 不代替实际包许可证。
-- 全部第三方组件与许可的总表见仓库根 [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md)。
+- BoardUI's free source is used under the MIT terms stated on its official site; the license text is in `web/vendor/boardui-LICENSE.txt`, and the copied scope and entry hashes are in `frontend/src/react/boardui/ORIGIN.md`.
+- Remix Icon is registered under the Remix Icon License included in the package (`web/vendor/remixicon-LICENSE.txt`, `web/vendor/remixicon-ORIGIN.md`); the Apache 2.0 stated on its official site doesn't replace the actual package license.
+- The full table of third-party components and licenses is [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md) in the repository root.
 
-## 控件对照表
+## Control mapping table
 
-采用方式：**原样**＝逐字复制的 BoardUI 条目直接使用；**改样式**＝复用上游结构或参数，外观或行为按 Peach 调整；**自写**＝上游没有对应源码，参照公开外观自行实现。证据列链接的文件都在 `docs/reference-snapshots/`。
+Adoption modes: **As is** = the verbatim-copied BoardUI entry is used directly; **Restyled** = reuses upstream structure or parameters, with appearance or behavior adjusted for Peach; **Peach-written** = there is no upstream source, so Peach implements it from the public appearance. The files linked in the evidence column are all in `docs/reference-snapshots/`.
 
-| Peach 控件 | BoardUI 条目 | 采用方式 | 主动差异与理由 | 证据 |
+| Peach control | BoardUI entry | Adoption mode | Deliberate differences and reasons | Evidence |
 | --- | --- | --- | --- | --- |
-| `Button`；遗留层 `.primary` | Button | 原样（React）；改样式（遗留层） | 左右内边距加宽：中文字比拉丁字宽，四边等距时两侧字贴边；按下不跟上游的缩放，换渐变已经读得出按下 | [Button 实测](../reference-snapshots/boardui-pro-access-card-measured.md) |
-| `IconButton`；筛选浮层 `FilterIconButton` | Icon Button | 原样；筛选浮层用包装件 | 纯图标键清除默认内边距；收藏入口、换一批与资料更新共用同一包装件 | [注册表记录](../reference-snapshots/boardui-registry-measured.md) |
-| `LinkButton`、`ButtonLink` | Link Button | 原样 | 外链保持外链字形与蓝字；带字按钮的字形改取 `--icon-inline`，随字号缩放 | [注册表记录](../reference-snapshots/boardui-registry-measured.md) |
-| BoardUI `Input`、`HintText` | Input | 原样 | 用 `errorMessage` 将校验错误关联到输入框 | [`upstream/boardui-input.json`](../reference-snapshots/upstream/boardui-input.json) |
-| 带单位数值设置（`NumberSetting`） | Number Field、Switch | 原样组件加 Peach 校验 | 单位跟在数字框后，范围错误显示在下方。可选设置关闭时隐藏数字框，再打开时恢复上次合法值 | [数值设置](../../frontend/src/react/settings-panel/number-setting.tsx) |
-| BoardUI `Switch`；遗留 Toggle | Switch | 原样；改样式（遗留层） | 保留 checkbox 与 switch 语义 | [注册表记录](../reference-snapshots/boardui-registry-measured.md) |
-| `SegmentedRadioGroup`；遗留 Switch（radio 分段） | Segmented Control | 改样式 | 暗色滑块比轨道亮一档：Peach 暗色页面更深，上游取值会与轨道同色；与排序键同行时取紧凑档 | [页面对照](../reference-snapshots/boardui-pages-measured.md)、[设置与页签](../reference-snapshots/boardui-settings-tabs.md) |
-| `Select`（`frontend/src/react/components/select.tsx`） | Select | 原样外加前缀 | 收一个文字 `prefix`，工具栏里的下拉不点开也看得出在选什么；面板最小宽度跟随触发框 | `frontend/src/react/boardui/ORIGIN.md` |
-| BoardUI `Checkbox`；遗留 `.ui-pcheck` | Checkbox | 原样；改样式（遗留层） | 暗色未选边线抬一档，否则暗色下看不出框；遗留层用雪碧图模拟描线动画 | [表格与勾选框](../reference-snapshots/boardui-table-measured.md#checkbox-与-checkbox-card) |
-| `CheckboxCard`（关注来源行） | Checkbox Card | 原样 | 勾选框在左，行右侧留给动作键；选中行描焦点环色边 | [表格与勾选框](../reference-snapshots/boardui-table-measured.md#checkbox-与-checkbox-card) |
-| `RadioCard`、`Radio`（复核候选） | Radio Card、Radio | 原样 | 依据展开用单选卡之外的折叠正文，不会选中来源 | [复核卡片](../reference-snapshots/boardui-review-cards.md) |
-| `BoardTabs`、`PillTabList`（管理导航、页面分区、复核分类、配置分区、搜索补全类别） | Tabs（PillTab） | 改样式 | 灰色选中面用 Peach 中性色；React Aria 集合通过 Portal 挂装饰层；保留 Peach 的路由、tab 语义与方向键 | [设置与页签](../reference-snapshots/boardui-settings-tabs.md) |
-| 遗留下划线页签（`wireBoardTabs`、`wireBoardSegments`） | Tabs、Segmented Control | 改样式 | 按上游字号、间距与计数徽标重排 | [页面对照](../reference-snapshots/boardui-pages-measured.md) |
-| 设置弹层、收藏窗口（`settings-rows.tsx`、`SettingsDialogClose`） | Settings Modal | 原样（设置行）；改样式（外壳） | 导航用玻璃材质；收藏窗口复用设置弹层布局，不引入页面 Tabs 与树形层级 | [设置与页签](../reference-snapshots/boardui-settings-tabs.md)、[页面对照](../reference-snapshots/boardui-pages-measured.md#收藏窗口2026-10-14) |
-| `ModalFrame` | Modal | 改样式 | 遮罩用 Peach 语义色 `--color-scrim`；保留 Portal 与键盘瞬时关闭 | [浮层取证](../reference-snapshots/boardui-overlays-measured.md#modal) |
-| 菜单面板（锚定菜单、Select、上下文卡、媒体库菜单、搜索建议、通知中心菜单） | Dropdown（`menu-styles.ts`） | 原样参数 | 全站下拉共用同一份开合动效；面板边框与投影沿用 Board 层写法（上游值未取得） | [浮层取证](../reference-snapshots/boardui-overlays-measured.md#dropdown-菜单开合) |
-| Toast（`frontend/src/react/toaster.tsx`） | Notification 的面加 Sonner 的栈 | 自写 | 不画状态圆与倒计时条；单段正文、最多一个撤销；成功态用主色（上游 token 未取得） | [浮层取证](../reference-snapshots/boardui-overlays-measured.md#notification-与-toast) |
-| `BoardNotificationCenter` | Notification Center | 改样式 | 接入 Peach 的通知分类、本地化、导航与右侧重试 | [`upstream/boardui-notification-center.json`](../reference-snapshots/upstream/boardui-notification-center.json) |
-| `Note`、Banner | 无（Announcement 未取得） | 自写 | 持久反馈留在发生位置，失败带重试入口，不改成会自动消失的通知 | [浮层取证](../reference-snapshots/boardui-overlays-measured.md#notification-与-toast) |
-| 全站提示（`frontend/src/board-tooltip.ts`） | Tooltip | 改样式 | 用原生 Popover 定位；保留含义与键盘焦点可见性 | [注册表记录](../reference-snapshots/boardui-registry-measured.md) |
-| `DataTableFrame`、`DataTable`（TanStack Table 驱动） | Table；Data Table 只读不抄 | 原样（Table）加自组合 | 选中行铺蓝色薄底；不采用紧凑档分段器；行不可聚焦，焦点落在格内控件 | [表格与勾选框](../reference-snapshots/boardui-table-measured.md) |
-| 索引搜索、标签候选 | Search Field、ComboBox | 原样 | 索引搜索按输入过滤，标签从候选列表选取 | [上游条目](../../frontend/src/react/boardui/ORIGIN.md) |
-| 作品行菜单 | Context Menu | 原样加 Peach 行操作 | 右键和长按均可打开菜单，多选与打开详情沿用各页面动作 | [上游条目](../../frontend/src/react/boardui/ORIGIN.md) |
-| 上传与容量读数 | File Upload、Progress、Meter | Peach 拖放组件与上游读数组合 | 各入口校验允许的文件类型和数量。上传进度按请求体字节计算，文件传完后等待服务器确认 | [上游条目](../../frontend/src/react/boardui/ORIGIN.md) |
-| `Pagination`、`DataTableFooter` | Pagination | 原样加本地化 | `TemplateCopyProvider` 提供页码的读屏名称；上一页和下一页也使用当前语言 | [表格与勾选框](../reference-snapshots/boardui-table-measured.md#pagination) |
-| `Chip`；筛选条上的标签 | Chip、Badge | 原样（Chip）；自写（标签） | 已生效的筛选以详情面板标签为基底，带移除键：每一颗都要能就地撤掉，跨页面认得出是同一个词 | [页面对照](../reference-snapshots/boardui-pages-measured.md) |
-| BoardUI `Avatar`；身份头像 | Avatar | 原样加暗色例外 | 无图头像底色不用上游暗色默认值，它与卡面同色 | [页面对照](../reference-snapshots/boardui-pages-measured.md) |
-| 侧栏与切换器 | Sidebar | 改样式 | 数据库标识放进圆盘，悬停与展开态同一圈线；移动端使用遮罩 | [页面对照](../reference-snapshots/boardui-pages-measured.md#排名列表批量条与侧栏切换器2026-09-08) |
-| `StatCard`、`PlainStat`、`SnapshotStat` | Stat Cards | 原样（静态读数）加 Peach 组合 | 口味汇总和资源同步使用页脚说明来源或范围。带操作的指标卡保留入口，没有历史对比时隐藏涨跌 | [页面对照](../reference-snapshots/boardui-pages-measured.md#首页两排复核分页与数据管理页2026-09-09) |
-| `ExpandableRanking` 与排行条 | Bar List（Pro 未取得） | 自写 | 保留底部渐隐与展开高度过渡；直接显示终值，没有入场动画 | [页面对照](../reference-snapshots/boardui-pages-measured.md) |
-| 统计与口味图表（径向、雷达、热力、流向） | Radial、Radar、Heatmap、Sankey（Pro 未取得） | 自写 | 依据公开文档实现，至少三个有效维度才绘制雷达；实现与依赖见 ORIGIN | [注册表记录](../reference-snapshots/boardui-registry-measured.md#charts-公开行为) |
-| 目录树与面包屑 | Tree View、Breadcrumb、Direction | 原样 | 面包屑按钮走 Peach 导航；不引入 Next.js | [页面对照](../reference-snapshots/boardui-pages-measured.md#目录浏览2026-10-17) |
-| 首次设置、登录、错误页外框（`frontend/src/react/pages/auth-card.tsx`） | Auth Card | 自写（参照公开外观） | 登录卡最宽 400px，首次设置表单最宽 560px。卡面在亮色用 `background-primary-default`、暗色用 `background-secondary-default`，保留路径选择、访问模式和密码表单 | [页面对照](../reference-snapshots/boardui-pages-measured.md#首次设置页2026-09-10) |
-| 扫描与采集键（`ProcessingActions`） | Split Button 外观、`menu-styles.ts` | 自写 | 触发键是 `iconOnly` 的 `Button`，面板用 React Aria `Popover`；`DropdownTrigger` 套不进 `Button` 的档位 | `frontend/src/react/boardui/ORIGIN.md` |
-| 常驻处理任务、三档处理强度 | Agent Progress、Composer Panel Effort（公开演示） | 自写 | 进度由服务端真实阶段推进，不把计时当作完成 | [扫描任务控件](../reference-snapshots/processing-task-controls.md) |
-| 安装后教程卡 | NotificationViewport、Announcement；RareUI Task List | 自写 | 任务按实际状态自动打勾，不可手动勾选 | [安装后教程](../reference-snapshots/rareui-boardui-post-setup-tutorial.md) |
-| AI 助手对话与输入区 | Multi-agent Chat、Composer Attachments；参考 Chat Starter、Questionnaire、Web Search、Agent Progress、Task List 的公开页面 | 自写 | 推荐回复来自当轮模型响应，数字键只在推荐回复区域内生效；查询轨迹按实际请求状态变化 | [Multi-agent Chat](../reference-snapshots/boardui-multi-agent-chat.md)、[对话附件](../reference-snapshots/boardui-composer-attachments.md) |
-| 窄屏搜索框形变 | 无（参照 liquid-gooey） | 自写 | 轮廓弹性形变，不用裁切或透明度代替 | [搜索形变](../reference-snapshots/liquid-gooey-search-measured.md) |
-| 视频播放器、照片灯箱、沉浸队列 | 无直接替代 | 自写 | 保留专用交互，只统一外围卡片与控件 | — |
+| `Button`; legacy layer `.primary` | Button | As is (React); restyled (legacy layer) | Wider horizontal padding: Chinese characters are wider than Latin ones, and with equal padding on all sides, the text touches both edges; pressing doesn't follow the upstream scale, since the gradient change already reads as pressed | [Button measurements](../reference-snapshots/boardui-pro-access-card-measured.md) |
+| `IconButton`; filter overlay `FilterIconButton` | Icon Button | As is; the filter overlay uses a wrapper | Icon-only buttons clear the default padding; the favorites entry, Shuffle, and metadata update share the same wrapper | [Registry record](../reference-snapshots/boardui-registry-measured.md) |
+| `LinkButton`, `ButtonLink` | Link Button | As is | External links keep the external-link glyph and blue text; the glyph on buttons with text uses `--icon-inline` instead and scales with font size | [Registry record](../reference-snapshots/boardui-registry-measured.md) |
+| BoardUI `Input`, `HintText` | Input | As is | `errorMessage` associates the validation error with its input | [`upstream/boardui-input.json`](../reference-snapshots/upstream/boardui-input.json) |
+| Numeric settings with units (`NumberSetting`) | Number Field, Switch | As-is components with Peach validation | The unit follows the number field, with range errors below it. Turning off an optional setting hides the field. Turning it back on restores the last valid value | [Number setting](../../frontend/src/react/settings-panel/number-setting.tsx) |
+| BoardUI `Switch`; legacy Toggle | Switch | As is; restyled (legacy layer) | Keeps checkbox and switch semantics | [Registry record](../reference-snapshots/boardui-registry-measured.md) |
+| `SegmentedRadioGroup`; legacy Switch (radio segments) | Segmented Control | Restyled | The dark-theme thumb is one step brighter than the track: Peach's dark pages are deeper, and the upstream value would match the track; uses the compact tier when in the same row as the sort button | [Page comparison](../reference-snapshots/boardui-pages-measured.md), [Settings and tabs](../reference-snapshots/boardui-settings-tabs.md) |
+| `Select` (`frontend/src/react/components/select.tsx`) | Select | As is, plus a prefix | Accepts a text `prefix`, so dropdowns in toolbars show what they select without being opened; the panel's minimum width follows the trigger | `frontend/src/react/boardui/ORIGIN.md` |
+| BoardUI `Checkbox`; legacy `.ui-pcheck` | Checkbox | As is; restyled (legacy layer) | The unchecked border in dark theme is raised one step, or the box can't be seen in dark theme; the legacy layer uses the sprite to simulate the stroke animation | [Tables and checkboxes](../reference-snapshots/boardui-table-measured.md#checkbox-与-checkbox-card) |
+| `CheckboxCard` (follow source rows) | Checkbox Card | As is | Checkbox on the left, the right of the row left for action buttons; selected rows get a focus-ring-colored outline | [Tables and checkboxes](../reference-snapshots/boardui-table-measured.md#checkbox-与-checkbox-card) |
+| `RadioCard`, `Radio` (review candidates) | Radio Card, Radio | As is | Expanding the evidence uses collapsible body text outside the radio card, so it doesn't select the source | [Review cards](../reference-snapshots/boardui-review-cards.md) |
+| `BoardTabs`, `PillTabList` (management navigation, page sections, review categories, configuration sections, search autocomplete categories) | Tabs (PillTab) | Restyled | The gray selected surface uses Peach's neutral color; React Aria collections mount the decoration layer through a Portal; Peach's routes, tab semantics, and arrow keys are kept | [Settings and tabs](../reference-snapshots/boardui-settings-tabs.md) |
+| Legacy underline tabs (`wireBoardTabs`, `wireBoardSegments`) | Tabs, Segmented Control | Restyled | Rearranged to the upstream font size, spacing, and count badges | [Page comparison](../reference-snapshots/boardui-pages-measured.md) |
+| Settings overlay, favorites window (`settings-rows.tsx`, `SettingsDialogClose`) | Settings Modal | As is (settings rows); restyled (shell) | Navigation uses a glass material; the favorites window reuses the settings overlay layout without introducing page Tabs or a tree hierarchy | [Settings and tabs](../reference-snapshots/boardui-settings-tabs.md), [Page comparison](../reference-snapshots/boardui-pages-measured.md#收藏窗口2026-10-14) |
+| `ModalFrame` | Modal | Restyled | The backdrop uses Peach's semantic color `--color-scrim`; Portal and instant keyboard close are kept | [Overlay evidence](../reference-snapshots/boardui-overlays-measured.md#modal) |
+| Menu panels (anchored menus, Select, context cards, library menu, search suggestions, notification center menu) | Dropdown (`menu-styles.ts`) | Upstream parameters as is | All dropdowns site-wide share the same open/close motion; panel border and shadow keep the Board layer's style (upstream values not obtained) | [Overlay evidence](../reference-snapshots/boardui-overlays-measured.md#dropdown-菜单开合) |
+| Toast (`frontend/src/react/toaster.tsx`) | Notification surface plus Sonner's stack | Peach-written | No status circle or countdown bar; single-paragraph body, at most one undo; the success state uses the primary color (upstream token not obtained) | [Overlay evidence](../reference-snapshots/boardui-overlays-measured.md#notification-与-toast) |
+| `BoardNotificationCenter` | Notification Center | Restyled | Connected to Peach's notification categories, localization, navigation, and retry on the right | [`upstream/boardui-notification-center.json`](../reference-snapshots/upstream/boardui-notification-center.json) |
+| `Note`, Banner | None (Announcement not obtained) | Peach-written | Persistent feedback stays where it happened, failures carry a retry entry, and they aren't turned into notifications that disappear on their own | [Overlay evidence](../reference-snapshots/boardui-overlays-measured.md#notification-与-toast) |
+| Site-wide tooltips (`frontend/src/board-tooltip.ts`) | Tooltip | Restyled | Positioned with the native Popover; meaning and keyboard focus visibility are kept | [Registry record](../reference-snapshots/boardui-registry-measured.md) |
+| `DataTableFrame`, `DataTable` (driven by TanStack Table) | Table; Data Table read but not copied | As is (Table) plus Peach compositions | Selected rows get a thin blue background; the compact-tier segmented control isn't adopted; rows aren't focusable, and focus lands on controls inside cells | [Tables and checkboxes](../reference-snapshots/boardui-table-measured.md) |
+| Index search and tag suggestions | Search Field, ComboBox | As is | Index search filters by the entered text. Tag entry offers a list of candidates | [Upstream entries](../../frontend/src/react/boardui/ORIGIN.md) |
+| Work row menus | Context Menu | As is with Peach row actions | Right-clicking or long-pressing opens the menu. Selection and detail actions follow the page’s own behavior | [Upstream entries](../../frontend/src/react/boardui/ORIGIN.md) |
+| Uploads and capacity readings | File Upload, Progress, Meter | Peach drop target with upstream indicators | Each entry point validates the accepted file types and counts. Upload progress follows request-body bytes and waits for the server response after transfer | [Upstream entries](../../frontend/src/react/boardui/ORIGIN.md) |
+| `Pagination`, `DataTableFooter` | Pagination | As is with localization | `TemplateCopyProvider` localizes page numbers for screen readers. Previous and next page labels use the current language | [Tables and checkboxes](../reference-snapshots/boardui-table-measured.md#pagination) |
+| `Chip`; tags on the filter bar | Chip, Badge | As is (Chip); Peach-written (tags) | Active filters are based on the tags in the details panel, with a remove button: each one must be removable in place and recognizable as the same term across pages | [Page comparison](../reference-snapshots/boardui-pages-measured.md) |
+| BoardUI `Avatar`; identity avatars | Avatar | As is, plus a dark-theme exception | Image-less avatars don't use the upstream dark default background, which matches the card surface | [Page comparison](../reference-snapshots/boardui-pages-measured.md) |
+| Sidebar and switcher | Sidebar | Restyled | The database identifier goes into a disc, and hover and expanded states share the same ring; mobile uses a backdrop | [Page comparison](../reference-snapshots/boardui-pages-measured.md#排名列表批量条与侧栏切换器2026-09-08) |
+| `StatCard`, `PlainStat`, `SnapshotStat` | Stat Cards | As is for static readings, with Peach compositions | Taste summaries and resource sync use the footer to show the source or scope. Interactive cards keep their actions. Change badges appear only when a comparison is available | [Page comparison](../reference-snapshots/boardui-pages-measured.md#首页两排复核分页与数据管理页2026-09-09) |
+| `ExpandableRanking` and ranking bars | Bar List (Pro not obtained) | Peach-written | Keeps the bottom fade and expansion height transition; shows final values directly, with no entrance animation | [Page comparison](../reference-snapshots/boardui-pages-measured.md) |
+| Stats and taste charts (radial, radar, heatmap, flow) | Radial, Radar, Heatmap, Sankey (Pro not obtained) | Peach-written | Implemented from the public documentation; the radar is drawn only with at least three valid dimensions; implementation and dependencies are in ORIGIN | [Registry record](../reference-snapshots/boardui-registry-measured.md#charts-公开行为) |
+| Folder tree and breadcrumbs | Tree View, Breadcrumb, Direction | As is | Breadcrumb buttons use Peach navigation; Next.js isn't introduced | [Page comparison](../reference-snapshots/boardui-pages-measured.md#目录浏览2026-10-17) |
+| Outer frame of setup, sign-in, and error pages (`frontend/src/react/pages/auth-card.tsx`) | Auth Card | Peach-written from the public design | Sign-in is at most 400px wide and setup is at most 560px wide. The card uses `background-primary-default` in light mode and `background-secondary-default` in dark mode and holds the path, access mode, and password forms | [Page comparison](../reference-snapshots/boardui-pages-measured.md#首次设置页2026-09-10) |
+| Scan and fetch buttons (`ProcessingActions`) | Split Button appearance, `menu-styles.ts` | Peach-written | The trigger is an `iconOnly` `Button`, and the panel uses the React Aria `Popover`; `DropdownTrigger` doesn't fit into `Button`'s size tiers | `frontend/src/react/boardui/ORIGIN.md` |
+| Resident processing tasks, three processing intensity levels | Agent Progress, Composer Panel Effort (public demos) | Peach-written | Progress advances with real server stages and doesn't treat timing as completion | [Scan task controls](../reference-snapshots/processing-task-controls.md) |
+| Post-install tutorial card | NotificationViewport, Announcement; RareUI Task List | Peach-written | Tasks are checked off automatically by actual state and can't be checked manually | [Post-install tutorial](../reference-snapshots/rareui-boardui-post-setup-tutorial.md) |
+| AI Assistant conversation and input area | Multi-agent Chat, Composer Attachments; references the public pages of Chat Starter, Questionnaire, Web Search, Agent Progress, and Task List | Peach-written | Suggested replies come from the current round's model response, and number keys work only inside the suggested reply area; the query trace changes with actual request state | [Multi-agent Chat](../reference-snapshots/boardui-multi-agent-chat.md), [Conversation attachments](../reference-snapshots/boardui-composer-attachments.md) |
+| Narrow-screen search box morph | None (based on liquid-gooey) | Peach-written | The outline morphs elastically, without substituting clipping or opacity | [Search morph](../reference-snapshots/liquid-gooey-search-measured.md) |
+| Video player, photo lightbox, immersive queue | No direct replacement | Peach-written | Keep dedicated interactions; only the surrounding cards and controls are unified | — |
 
-## 上游没有、Peach 自写的控件
+## Controls missing upstream and written by Peach
 
-下列控件在 BoardUI 注册表里没有对应源码，由 Peach 在 `frontend/src/react/components/` 等目录自写；每一项的实现位置与原因见 `frontend/src/react/boardui/ORIGIN.md`「没有逐字复制的部分」。
+The following controls have no corresponding source in the BoardUI registry and are written by Peach in `frontend/src/react/components/` and other directories; for each one's implementation location and reason, see "Parts not copied verbatim" in `frontend/src/react/boardui/ORIGIN.md`.
 
-- 反馈与等待：`Note`、`TaskProgress`、语义等待动画、`EmptyState`、Toast 栈和骨架。确定进度使用 BoardUI 的横条或圆环。
-- 结构与折叠：`Fieldset`、设置分区、`CollapseRegion`、覆盖式滚动条。`Disclosure` 在普通说明中使用 `AccordionItem`，可定位设置和行式折叠使用原生 `details`。
-- 选择与操作：`SelectionDock`、图标选择弹层、二选一切换、`ProcessingActions`、三档处理强度。
-- 数据展示：读数兼页签、排行、径向图、雷达图与排行条、热力图、流向图。
-- 媒体：视频播放器、照片灯箱、沉浸队列、媒体轮播。
+- Feedback and waiting: `Note`, `TaskProgress`, semantic waiting animations, `EmptyState`, the Toast stack, and skeletons. Determinate progress uses the BoardUI bar or circle.
+- Structure and collapse: `Fieldset`, settings sections, `CollapseRegion`, and the overlay scrollbar. `Disclosure` uses `AccordionItem` for ordinary explanations and native `details` for searchable settings and row disclosures.
+- Selection and actions: `SelectionDock`, the icon picker overlay, the two-option switch, `ProcessingActions`, the three processing intensity levels.
+- Data display: readings that double as tabs, rankings, radial charts, radar charts and ranking bars, heatmaps, flow charts.
+- Media: video player, photo lightbox, immersive queue, media carousel.
 
-## 怎么更新
+## How to update
 
-1. 对齐或升级某个上游条目前，按 [`peach-reference-evidence`](../../.claude/skills/peach-reference-evidence/SKILL.md) 取证：先取实时行为与源码，取不到写「未取得」。
-2. 实测数值、上游哈希与对照过程写进 `docs/reference-snapshots/` 的同主题取证文件（BoardUI 用 `boardui-*`），可变上游原文由 `docs/reference-sources.json` 锁定。
-3. 逐字复制的条目按 `frontend/src/react/boardui/ORIGIN.md` 重新复制、重算 `UPSTREAM.sha256`。
-4. 本文件只更新对照表的一行：采用方式、主动差异与理由、证据链接。现行界面规则改在 [界面组件契约](UI_COMPONENT_CONTRACTS.md)。
+1. Before aligning with or upgrading an upstream entry, gather evidence according to [`peach-reference-evidence`](../../.claude/skills/peach-reference-evidence/SKILL.md): first obtain live behavior and source, and write "not obtained" for what you can't get.
+2. Write measured values, upstream hashes, and the comparison process into the evidence file on the same topic in `docs/reference-snapshots/` (BoardUI uses `boardui-*`); mutable upstream originals are locked by `docs/reference-sources.json`.
+3. For verbatim-copied entries, recopy them according to `frontend/src/react/boardui/ORIGIN.md` and recompute `UPSTREAM.sha256`.
+4. In this document, update only the row in the mapping table: adoption mode, deliberate differences and reasons, and evidence link. Current interface rules are changed in [Interface component contracts](UI_COMPONENT_CONTRACTS.md).

@@ -1,69 +1,73 @@
-# ADR-0082：生词收录后按并集补标签，人批准标签只增不删，目录名窄兜底认番号
+<!-- translated-from: docs/zh-CN/adr/0082-collected-genres-union-tags-and-narrow-folder-identity.md sha256:97bd2b6772bf -->
 
-- 状态：已采纳
-- 日期：2026-09-27
-- 修订：[ADR-0018](0018-narrow-auto-apply-for-empty-scraped-fields.md)（第 3 条加了文件名读不出番号时的目录名窄兜底）
-- 修订：[ADR-0079](0079-stale-decisions-rejudge-and-fc2-descriptive-names-auto-reject.md)（决策二里人批准的标签只增不删，带 `pending_genres` 的行在词收录后按并集补标签）
-- 相关：ADR-0018、ADR-0038、ADR-0052、ADR-0079
+# ADR-0082: After new terms are collected, tags fill by union; human-approved tags are only added, never removed; directory names narrowly back up code recognition
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0082-collected-genres-union-tags-and-narrow-folder-identity.md)
 
-2026-09-27 复核页清完一轮之后，还有三类行按 ADR-0052「证据足的自动落」本该不用人看：
+- Status: Accepted
+- Date: 2026-09-27
+- Revises: [ADR-0018](0018-narrow-auto-apply-for-empty-scraped-fields.md) (condition 3 gains a narrow directory name fallback when the file name has no readable code)
+- Revises: [ADR-0079](0079-stale-decisions-rejudge-and-fc2-descriptive-names-auto-reject.md) (in decision 2, tags approved by a person are only added, never removed, and rows with `pending_genres` get tags filled in by union once the terms are collected)
+- Related: ADR-0018, ADR-0038, ADR-0052, ADR-0079
 
-- **生词收录了，标签却没进账本。** ADR-0038 让标签部分落库，三张表都不认的词记进
-  `note.pending_genres`。词收录之后复核页按 `genres_still_pending` 把这一行藏起来，可自动落库
-  对带 `pending_genres` 的行一律不重判，收录出的标签只在页面上消失。整套重落也走不通：标签落过
-  一次，现值就不空了，javbus 这类非官方来源不能改非空的现值（ADR-0033）。
-- **人批准过的标签过期，候选比账本少。** 来源给出的标签集合可能减少或停用某个原词；重判不能删除人工批准的标签。
-- **文件名读不出番号。** 文件名可能只写编号的数字段，直接父目录却写着完整番号；宽泛的目录名解析又可能把论坛合集误认成作品身份。
+## Context
 
-## 决策
+After a round of clearing the review page on 2026-09-27, three kinds of rows remained that, under ADR-0052's "land automatically when evidence is sufficient", shouldn't have needed a person:
 
-**一、生词收录后按并集补收录出的标签。** 自动落库的批准（note 有 `auto_applied`）带
-`pending_genres`、其中有词已经有了去向而还没补过时，用落库那条候选（按 `candidate_key` 或
-`refreshed_candidate_key` 认，genre 按现在的决定折过）只插这几个词收录出的标签；落库后被手删的
-其余标签不跟着回来。归属是 `auto:metadata-tags@<时间>`。note 的 `pending_genres` 原样留着，补过的
-词记进 `collected_genres`，补进去的标签累加进 `added_tags`；词收成非内容时只记 `collected_genres`。
+- **The new term was collected, but the tag didn't reach the ledger.** ADR-0038 lets tags land partially, and terms none of the three tables recognize are recorded in
+  `note.pending_genres`. Once the term was collected, the review page hid the row by `genres_still_pending`, but automatic landing
+  never re-judged rows with `pending_genres`, so the collected tag only disappeared from the page. Re-landing the whole set didn't work either: once tags had landed
+  once, the current value was no longer empty, and unofficial sources like javbus can't change a non-empty current value (ADR-0033).
+- **Tags a person approved went stale, with fewer candidates than the ledger.** The set of tags a source gives may shrink or stop using a source term; re-judging must not delete tags a person approved.
+- **No code can be read from the file name.** The file name may contain only the numeric part of the code, while the immediate parent directory has the full code; but broad directory name parsing may mistake a forum compilation for a video identity.
 
-**二、人批准过的标签重判时只增不删。** 修订 ADR-0079 决策二的表格：
+## Decision
 
-| 重判结果（按现在的词表换过名） | 原决定 | 做法 |
+**1. After a new term is collected, fill in the collected tags by union.** When an automatically landed approval (note has `auto_applied`) carries
+`pending_genres`, and some of those terms now have a destination but haven't been filled in yet, the candidate that was landed (identified by `candidate_key` or
+`refreshed_candidate_key`, with genres folded by current decisions) is used to insert only the tags these terms were collected as; other tags
+deleted by hand after landing don't come back. The attribution is `auto:metadata-tags@<time>`. The note's `pending_genres` stays as it is, terms filled in
+are recorded in `collected_genres`, and tags filled in accumulate in `added_tags`; when a term is collected as non-content, only `collected_genres` is recorded.
+
+**2. Tags approved by a person are only added to, never removed, when re-judged.** This revises the table in decision 2 of ADR-0079:
+
+| Re-judgment result (renamed by the current term table) | Original decision | Action |
 | --- | --- | --- |
-| 候选全在账本里 | 人批准的 | 真相不写，只追加 `refreshed_candidate_key` |
-| 候选有账本没有的标签 | 人批准的 | 只插那几个，人批准过的一个不删；追加 `refreshed_candidate_key` 与 `added_tags` |
+| All candidates are in the ledger | Approved by a person | Truth isn't written; only `refreshed_candidate_key` is appended |
+| Candidates have tags the ledger doesn't | Approved by a person | Only those are inserted, and none of the tags a person approved are deleted; `refreshed_candidate_key` and `added_tags` are appended |
 
-账本里一个标签都没有、落库的闸不过（资产已删、来源番号对不上），仍交人。其余字段不变。
+If the ledger has no tags at all, or the landing gate doesn't pass (the asset was deleted, the source code doesn't match), it still goes to a person. Other fields don't change.
 
-**三、文件名读不出番号时，按直接父目录窄兜底。** 下列条件全部成立才算这一组认得出番号：
+**3. When no code can be read from the file name, the immediate parent directory is a narrow fallback.** A group counts as having a recognizable code only when all of the following hold:
 
-1. 组里没有一个文件名 `_filename_carries_code`，也没有一个文件名 `release_code_from_filename`
-   读得出任何番号——读得出别的番号时照旧交人；
-2. 番号是明确形态（`is_jav_code`）；
-3. 直接父目录名逐字（不分大小写）包含完整番号，目录名不跑番号解析；
-4. 同一个文件的文件名里单独出现番号最长的那段数字，至少三位，并列时取最后一段。
+1. No file name in the group satisfies `_filename_carries_code`, and no file name yields any code through `release_code_from_filename`
+   — if a different code is readable, it still goes to a person as before;
+2. The code has an explicit shape (`is_jav_code`);
+3. The immediate parent directory name contains the full code verbatim (case-insensitive), and the directory name isn't run through code parsing;
+4. The file name of the same file contains the longest numeric segment of the code on its own, at least three digits; when tied, the last segment is taken.
 
-撤回口径与 ADR-0079 决策四相同：`revert_auto_landing.py --source auto:metadata-tags` 删掉并集
-补进的标签，并去掉 note 里的 `refreshed_candidate_key`、`added_tags` 与 `collected_genres`，
-下一轮按那时的判据重来。
+The withdrawal rule is the same as decision 4 of ADR-0079: `revert_auto_landing.py --source auto:metadata-tags` deletes the tags filled in by union
+and removes `refreshed_candidate_key`, `added_tags`, and `collected_genres` from the note,
+and the next round starts over by the criteria at that time.
 
-## 理由
+## Rationale
 
-- 收录一个词就是用户给出的判断，收录出的标签不进账本，等于这个判断只改了页面。
-- ADR-0079 放行超集的理由是「人判过的标签一个不少，新增的只是补空」；不删之后，这条理由对
-  「候选少了几个」同样成立。来源这一次没给某个标签，说明不了人当时判错了。
-- 目录名兜底只收两种都要成立的证据：目录写着完整番号，文件名写着番号里那段足够长的数字。
-  两位数字（`WX-17` 的 `17`）碰巧撞上的余地太大；不对目录名跑解析器，凑出来的番号就进不来。
+- Collecting a term is a judgment the user made; if the collected tag doesn't reach the ledger, that judgment only changed the page.
+- ADR-0079 let supersets through on the grounds that "none of the tags a person judged are lost, and the new ones only fill gaps"; once nothing is deleted, the same reasoning holds
+  for "the candidates are missing a few". A source not giving a tag this time doesn't show that the person judged wrongly at the time.
+- The directory name fallback only accepts evidence where both kinds hold: the directory has the full code, and the file name has a sufficiently long numeric segment of the code.
+  Two digits (the `17` of `WX-17`) leave too much room for coincidence; by not running the parser on directory names, cobbled-together codes can't get in.
 
-## 被否决的方案
+## Rejected alternatives
 
-- **收录后整套重落。** 现值非空时非官方来源不能替换，这条路对它们走不通；走得通的那些
-  还会按来源重写整套标签，把用户手删的标签加回来。
-- **目录名也按文件名规则解析。** `[mtfdz.club]WX17.3` 这类合集名会被解析成一个像样的番号。
-- **描述性称呼自动否决推广到所有番号。** 与 ADR-0079 决策三、ADR-0025 冲突：素人企划番号的
-  真名常在别处查得到，交人仍有意义。这次不改范围，那几行按冲突逐条审核。
+- **Re-land the whole set after collection.** Unofficial sources can't replace a non-empty current value, so this path doesn't work for them; for the ones where it works,
+  it would rewrite the whole tag set by source, bringing back tags the user deleted by hand.
+- **Parse directory names with the file name rules too.** Compilation names like `[mtfdz.club]WX17.3` would be parsed into a plausible-looking code.
+- **Extend automatic rejection of descriptive names to all codes.** This conflicts with decision 3 of ADR-0079 and with ADR-0025: the real names in amateur project codes
+  can often be found elsewhere, so handing them to a person still makes sense. The scope isn't changed this time, and those rows are reviewed one by one as conflicts.
 
-## 后果
+## Consequences
 
-- 来源不能覆盖非空现值，或组内身份未经确认时，仍交人复核。
-- 撤回并集补标签之后，生词那一行不回复核页，下一轮按当时的收录结果重补；要让它停下，先改
-  genre 的收录决定再撤。
+- When a source can't overwrite a non-empty current value, or identity within a group hasn't been confirmed, it still goes to a person for review.
+- After the tags filled in by union are withdrawn, the new-term row doesn't return to the review page, and the next round fills it in again by the collection results at that time; to make it stop, first change
+  the genre's collection decision, then withdraw.

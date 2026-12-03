@@ -1,57 +1,40 @@
-# ADR-0099：个人博主按两部作品互证自动截脸，其余账号用代表作画面占位
+<!-- translated-from: docs/zh-CN/adr/0099-account-work-portraits.md sha256:7bbcd3946c77 -->
 
-- 状态：已采纳
-- 日期：2026-10-09
-- 修订：[ADR-0095](0095-entity-classification.md)（作品头像判据「`work_portrait_predicate`」：个人博主按两部作品互证自动截脸）
-- 相关：ADR-0040、ADR-0053、ADR-0074
+# ADR-0099: Individual bloggers get auto-cropped faces from two corroborating videos; other accounts use a representative video frame as a placeholder
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0099-account-work-portraits.md)
 
-发布账号（`creator`）的作品画面是否代表账号本人，由 `entity_classification.work_portrait_predicate`
-判定：账号须有可信的 `identity=person` 或出演类职业断言（`adult_performer`、`model`、`actor`），
-且没有卖家、厂牌、动画作者或机构类断言。判据成立的是个人博主，其余是只发布他人作品的账号。
+- Status: Accepted
+- Date: 2026-10-09
+- Revises: [ADR-0095](0095-entity-classification.md) (video avatar criterion "`work_portrait_predicate`": individual bloggers get faces cropped automatically when two videos corroborate each other)
+- Related: ADR-0040, ADR-0053, ADR-0074
 
-补头像后继只派女优，个人博主有作品也装不上头像。不过判据的账号在名册、资料页、口味榜与统计里
-一律不显示作品帧，圆框只剩首字母。`TokyoDolls`（745 部作品，分类只有 `identity=account`）
-就属于这种情况。
+## Context
 
-博主作品大多没有番号。`western_artwork.artwork_key` 给它们的键是 `ASSET-ID-<资产 id>`，
-封面目录里一般没有这张图；画面来源是接触印相（3×3 九格，与 `/poster` 同一网格）。
+Whether the video frames of a publishing account (`creator`) represent the account holder is decided by `entity_classification.work_portrait_predicate`: the account must have a trusted `identity=person` assertion or a performing occupation assertion (`adult_performer`, `model`, `actor`), and no seller, label, animator, or organization assertion. Accounts that pass the criterion are individual bloggers; the rest are accounts that only publish other people's videos.
 
-## 决策
+The avatar follow-up was only dispatched for actresses, so individual bloggers couldn't get an avatar even when they had videos. Meanwhile, accounts that failed the criterion showed no video frames at all in the roster, the profile page, the taste rankings, or statistics, and the round frame was left with only an initial. `TokyoDolls` (745 videos, classified only as `identity=account`) is one such case.
 
-**一、补头像后继派给个人博主。**`avatar_followup.KINDS` 包含 `creator`。新登记与存量补派都只取
-过判据的账号，跑的时候再判一次：派出之后分类被改、不再过判据时结论是「账号没有本人身份依据」，
-这一次不写 `Attempts`。
+Most blogger videos have no code. `western_artwork.artwork_key` gives them the key `ASSET-ID-<asset id>`, and the cover directory usually doesn't have this image; the image source is the contact sheet (3×3, nine cells, the same grid as `/poster`).
 
-**二、博主不查图库，只从自己的作品画面截脸。**作品按 `role='creator'` 取，同一作品挂着别的发布
-账号就不取（`avatar_cover_face.single_works`）。每部作品把接触印相切成九格，有封面的作品封面
-也算一格，逐格检脸，留脸最宽、截出来还检得出脸的那一格（`sheet_faces`）。截法沿用
-`face_square` 与 `readable_cut`。一条后继最多看 24 部作品。
+## Decision
 
-**三、两部不同作品的脸互相过线才装。**判据复用 ADR-0074 第四条：比截出来的方图，余弦落在
-`COSINE_THRESHOLD` 与 `NEAR_DUPLICATE` 之间才算互证（`avatar_offsite_cover_face.agreeing`）。一部作品
-只出一张脸，同一部片的两格不算两份证据。情侣号、多人号的两部作品截出不同的人时一张都不装，
-截到的脸留进候选缓存，挑图弹层里可以点。不另设分类排除情侣号。
+**1. The avatar follow-up is dispatched for individual bloggers.** `avatar_followup.KINDS` includes `creator`. Both new registrations and backlog dispatch only take accounts that pass the criterion, and the criterion is checked again at run time: if the classification changed after dispatch and the account no longer passes, the conclusion is "the account has no basis for a personal identity", and this run doesn't write `Attempts`.
 
-**四、装上的与封面截脸同一档。**来源记录 `provider: cover-face`、`identity_verified: false`，
-带 `sheet_cell` 与互证证据（作品键、每一对的余弦）。之后有人挑的图或更宽的脸，照样换掉它。
+**2. Bloggers don't look up the gallery; faces are cropped only from their own video frames.** Videos are taken by `role='creator'`, and a video that also has another publishing account attached isn't taken (`avatar_cover_face.single_works`). Each video's contact sheet is cut into nine cells, and for videos with a cover, the cover also counts as a cell. Faces are detected cell by cell, and the cell with the widest face whose crop still detects a face is kept (`sheet_faces`). Cropping reuses `face_square` and `readable_cut`. One follow-up looks at no more than 24 videos.
 
-**五、指纹按印相数作品。**博主的作品数只数铺过接触印相的作品，后补印相会让账号重新入列。女优的
-指纹不变，规则版本保持 6。
+**3. An avatar is installed only when faces from two different videos pass the threshold against each other.** The criterion reuses point 4 of ADR-0074: the cropped squares are compared, and only a cosine between `COSINE_THRESHOLD` and `NEAR_DUPLICATE` counts as corroboration (`avatar_offsite_cover_face.agreeing`). Each video contributes only one face, and two cells from the same video don't count as two pieces of evidence. When two videos from a couple account or a multi-person account yield different people, nothing is installed; the cropped faces go into the candidate cache and can be clicked in the image picker. There's no separate category to exclude couple accounts.
 
-**六、过不了判据的账号用代表作画面占位，并标明不是本人。**`web_catalog.attach_avatar_availability`
-照常按印相判 `has_avatar`；账号不过判据时另下发 `avatar_stand_in: true`。资料页、索引、搜索、
-口味榜与统计都从这一处取标志。前端在代表作头像打头的圆图上加 `title` 与 `aria-label`
-「代表作画面，非本人」，不加徽章。已装实体图的圆图不加。
+**4. What gets installed is on the same tier as cover face crops.** The source records `provider: cover-face` and `identity_verified: false`, with `sheet_cell` and the corroboration evidence (video keys and the cosine of each pair). An image someone picks later, or a wider face, still replaces it.
 
-**七、挑图弹层照列作品画面。**这类账号的作品格说明以「代表作画面，非本人」开头。人挑哪一张由
-用户决定；作品画面装上的来源记录写 `identity_verified: false`。
+**5. The fingerprint counts videos by contact sheet.** A blogger's video count only counts videos that have a contact sheet, so filling in contact sheets later puts the account back in the queue. The actress fingerprint doesn't change, and the rule version stays at 6.
 
-## 后果
+**6. Accounts that fail the criterion use a representative video frame as a placeholder, marked as not the person.** `web_catalog.attach_avatar_availability` decides `has_avatar` from contact sheets as usual; when an account fails the criterion, it additionally sends `avatar_stand_in: true`. The profile page, index, search, taste rankings, and statistics all take the flag from this one place. The frontend adds a `title` and `aria-label` of "Still from a video, not this person" to round images that lead with a representative video avatar, without a badge. Round images with an installed entity image don't get it.
 
-- 有两部以上独占作品、印相里截得出同一张脸的个人博主，会自动装上头像。
-- `TokyoDolls` 这类只有账号身份的条目，圆框显示代表作画面，悬停可见「代表作画面，非本人」。
-  它们不会派补头像后继。
-- 卡片署名、Mix 叠放头像与沉浸作者那一格读的是顶栏代表作表（`representatives.ts`），表里
-  只有女优与厂牌，不带 `avatar_stand_in`。
+**7. The image picker still lists video frames.** For these accounts, the description of video cells starts with "Still from a video, not this person". Which image to pick is up to the user; the source record for an installed video frame writes `identity_verified: false`.
+
+## Consequences
+
+- Individual bloggers with two or more exclusive videos whose contact sheets yield the same face get an avatar installed automatically.
+- Entries like `TokyoDolls` that only have an account identity show a representative video frame in the round frame, with "Still from a video, not this person" visible on hover. They don't get avatar follow-ups.
+- Card bylines, Mix stacked avatars, and the immersive author cell read the top bar's representative table (`representatives.ts`), which only contains actresses and labels and doesn't carry `avatar_stand_in`.

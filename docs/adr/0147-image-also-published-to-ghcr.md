@@ -1,22 +1,26 @@
-# ADR-0147：镜像同时发布到 ghcr.io
+<!-- translated-from: docs/zh-CN/adr/0147-image-also-published-to-ghcr.md sha256:7580935bf403 -->
 
-- 状态：已采纳
-- 日期：2026-11-05
-- 关系：扩展 [ADR-0105](0105-linux-headless-container.md) 的镜像仓库；发布顺序沿用 [ADR-0121](0121-release-rehearsal-and-atomic-publication.md)
+# ADR-0147: The image is also published to ghcr.io
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0147-image-also-published-to-ghcr.md)
 
-镜像只推 Docker Hub 的 `longmeidao/peach`，仓库页侧栏的 Packages 是空的，从 GitHub 找不到镜像。Docker Hub 对匿名拉取限频，NAS 与 VPS 用户偶尔撞上。`Dockerfile` 已带 `org.opencontainers.image.source` 指向本仓库，推到组织的 ghcr 后 GitHub 会把包挂到仓库上。
+- Status: Accepted
+- Date: 2026-11-05
+- Relations: Extends the image registry of [ADR-0105](0105-linux-headless-container.md); the release order follows [ADR-0121](0121-release-rehearsal-and-atomic-publication.md)
 
-## 决策
+## Context
 
-**一、发布作业把同一个已验收镜像推到 `ghcr.io/peach-mitao/peach`。** 版本号与 `edge` 两个标签与 Docker Hub 一致，先推 Docker Hub，再推 ghcr。登录用作业自带的 `GITHUB_TOKEN`（`packages: write`），不新增凭据。
+The image was only pushed to `longmeidao/peach` on Docker Hub, the Packages section in the repository sidebar was empty, and the image couldn't be found from GitHub. Docker Hub rate-limits anonymous pulls, and NAS and VPS users occasionally hit the limit. The `Dockerfile` already has `org.opencontainers.image.source` pointing to this repository, so once the image is pushed to the organization's ghcr, GitHub attaches the package to the repository.
 
-**二、漏推的版本用「补发 ghcr 镜像」工作流按摘要复制。** 手动触发、填版本号，把 Docker Hub 上已发布的同一份镜像原样复制到 ghcr，复制后核对两边摘要一致，不重新构建。本 ADR 之前的版本（0.55.1 起）用它补发。
+## Decision
 
-**三、Docker Hub 仍是主来源。** 配置页检查更新（`docker_update.py`）与 Watchtower 一键更新照旧按 Docker Hub 判断新版本；ghcr 只是多一个拉取地址。
+**1. The release job pushes the same accepted image to `ghcr.io/peach-mitao/peach`.** The two tags, the version number and `edge`, match Docker Hub; Docker Hub is pushed first, then ghcr. Login uses the job's built-in `GITHUB_TOKEN` (`packages: write`), with no new credentials.
 
-## 代价
+**2. Missed versions are copied by digest with the "补发 ghcr 镜像" (republish ghcr image) workflow.** Triggered manually with a version number, it copies the same image already published on Docker Hub to ghcr unchanged, checks that the digests on both sides match afterward, and doesn't rebuild. Versions before this ADR (from 0.55.1 on) are republished with it.
 
-- 组织下新建的包默认私有，首次发布后要由维护者在包设置里改成公开，匿名才能拉取。
-- ghcr 推送失败时，Docker Hub 已经推完；重试发布作业即可，两边标签都会补齐。
+**3. Docker Hub remains the primary source.** The update check on the configuration page (`docker_update.py`) and Watchtower one-click updates still decide new versions by Docker Hub; ghcr is just one more pull address.
+
+## Costs
+
+- Packages newly created under the organization are private by default, so after the first release, a maintainer has to make the package public in its settings before anonymous pulls work.
+- When the ghcr push fails, Docker Hub has already been pushed; just rerun the release job, and the tags on both sides will be completed.

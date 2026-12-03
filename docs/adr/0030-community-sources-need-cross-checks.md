@@ -1,59 +1,50 @@
-# ADR-0030：官方渠道落空时用 AVBase 与 javdb 补，社区来源互相印证才免复核
+<!-- translated-from: docs/zh-CN/adr/0030-community-sources-need-cross-checks.md sha256:123bc5f18dd4 -->
 
-- 状态：已采纳
-- 日期：2026-09-14
-- 被修订：[ADR-0032](0032-single-origin-community-covers-and-javbus.md)（封面只有一个图源时的处理：照样用，JavBus 作第三个社区来源）
-- 被修订：[ADR-0034](0034-lone-community-source-fills-and-javdb-settles.md)（资料的决策一被取代：只有一家社区来源也补空，社区来源不一时取 javdb）
+# ADR-0030: When official channels come up empty, fill from AVBase and javdb; community sources skip review only when they corroborate each other
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0030-community-sources-need-cross-checks.md)
 
-既有库采集只问 r18.dev 要资料，封面只走官方渠道（DMM CDN、MGS、Prestige）。独立包读本地
-JAV 文件夹实测，问题清单里大量「请检查采集来源后重试」，用户逐条在 javdb 上都搜得到。
+- Status: Accepted
+- Date: 2026-09-14
+- Revised by: [ADR-0032](0032-single-origin-community-covers-and-javbus.md) (handling of covers with only one image source: use them anyway, and JavBus becomes the third community source)
+- Revised by: [ADR-0034](0034-lone-community-source-fills-and-javdb-settles.md) (decision 1 on metadata is superseded: even a single community source fills empty fields, and when community sources disagree, javdb's value is used)
 
-- r18.dev 没有收录的番号（下架片、素人系）资料直接落空；
-- 官方封面宽度不足 700px 或是 DMM 的「准备中」占位图（302 到 `now_printing`，590×800）时，
-  `best_cover` 报「候选都不是可用封套」，落进采集任务的通用失败分支，文案只剩一句「请检查采集来源」；
-- 素人系官方图只有 300×300 左右，门槛一卡就是没有封面。
+## Context
 
-2026-09-14 实测：AVBase 搜索页 `/works?q=<番号>` 能直接取得，`__NEXT_DATA__` 带作品在各店铺的
-商品条目；javdb 搜索页与详情页也能取得。两家的值并不总是对的：`ABW-358` 在 javdb 上的发行日期
-是 MGS 的上架日，标题带 MGS 附注，演员栏混着男优。
+Collection for an existing library only asked r18.dev for metadata, and covers only came through official channels (DMM CDN, MGS, Prestige). Testing the standalone package reading a local JAV folder, the issue list was full of "check the collection sources and try again", and the user could find every one of them by searching on javdb.
 
-决定：用 javdb、AVBase 补；官方取不到时要多方比对求证；小封面比没有封面好。
+- Codes r18.dev doesn't have (delisted videos, amateur labels) simply came up empty for metadata;
+- When the official cover was narrower than 700px, or was DMM's "coming soon" placeholder (302 to `now_printing`, 590×800), `best_cover` reported "none of the candidates is a usable cover sleeve", which fell into the generic failure branch of the collection task, leaving only the message "check the collection sources";
+- Official images for amateur labels are only around 300×300, so the threshold meant no cover at all.
 
-## 决策
+Testing on 2026-09-14: AVBase's search page `/works?q=<code>` can be fetched directly, and its `__NEXT_DATA__` carries the work's product entries at each store; javdb's search and detail pages can also be fetched. Neither site's values are always right: on javdb, `ABW-358`'s release date is MGS's listing date, the title carries an MGS note, and the actress column mixes in male actors.
 
-**一、资料。** r18.dev 说没有或出错时，按顺序问 AVBase、javdb，两家的值各自进候选。候选 CSV
-的 `source_profile` 为 `library` 时，`metadata_auto_apply_candidate` 对只有社区来源的字段多一道
-门槛：至少两家来源给出同一个值才免复核，否则进人工。r18.dev 与本地 NFO 的规则不变。两家各记
-「没有」的记忆（`community` 键），一周内不重问。
+Decision: fill from javdb and AVBase; when official sources can't be reached, verify by comparing multiple sources; a small cover is better than no cover.
 
-**二、封面。** 官方渠道先取；宽度 ≥700px 直接用。取不到或只有小图时，取 AVBase 与 javdb
-给的封面，按 dHash（9×8，宽高比差 ≤4%、指纹差 ≤10 位）比对，只有在两个图源（DMM、DUGA、MGS、
-javdb 各算一个；官方小图也算一个）上都出现的图才用，多张时取像素最大者。社区来源都对不上时
-退回官方小图（宽度 ≥240px）。`.scraping.json` 记 `verified_by` 图源。
+## Decision
 
-**三、礼貌访问。** javdb 主机间隔 5 秒；javdb 与 AVBase 回 403 时整源暂停（javdb 24 小时、
-AVBase 6 小时），不换出口、不绕验证页。
+**1. Metadata.** When r18.dev says it has nothing or errors, ask AVBase and then javdb in that order, and each site's values become candidates. When the candidate CSV's `source_profile` is `library`, `metadata_auto_apply_candidate` adds a gate for fields that only have community sources: at least two sources must give the same value to skip review; otherwise the field goes to manual review. The rules for r18.dev and local NFO are unchanged. Each of the two sites keeps a memory of "not found" (the `community` key) and isn't asked again within a week.
 
-**四、问题清单写原因。** 未归类的失败也写出具体原因，例如「封面未取得：官方封面只有缩略图或
-占位图；社区来源的封面没有第二个图源能对上」「外部资料未取得：r18.dev：来源返回 HTTP 503」。
+**2. Covers.** Official channels are tried first; a width ≥700px is used directly. When nothing can be fetched or only a small image is available, take the covers AVBase and javdb give and compare them by dHash (9×8, aspect ratio difference ≤4%, fingerprint difference ≤10 bits); an image is used only if it appears on two image sources (DMM, DUGA, MGS, and javdb each count as one; the official small image also counts as one), and when there are several, the one with the most pixels is taken. When none of the community sources match, fall back to the official small image (width ≥240px). `.scraping.json` records the image sources in `verified_by`.
 
-## 理由
+**3. Polite access.** javdb requests are spaced 5 seconds apart per host; when javdb or AVBase returns 403, the whole source pauses (24 hours for javdb, 6 hours for AVBase), without switching exits or getting around verification pages.
 
-- 社区站抄录官方数据时会带进别的店铺的日期和附注，两家独立抄录还一致，出错的概率才低到能跳过复核。
-- 封面是图，比文字更好比：同一张图在两个图源各出现一次，就不是 javdb 把别的片挂错了。
-- 小图至少让卡片认得出是哪部片；有更大的、经过印证的图时照样换上。
+**4. The issue list states the reason.** Unclassified failures also state the specific reason, for example "Cover not obtained: the official cover is only a thumbnail or placeholder; no second image source matches the community covers" or "External metadata not obtained: r18.dev: the source returned HTTP 503".
 
-## 被否决的方案
+## Rationale
 
-- **javdb 单家的值免复核。** 用户 2026-09-04 允许单一社区来源补空，是针对已登记来源的批量候选；
-  采集任务里 javdb 出现的恰恰是官方都没有的片，身份更弱，一家之言放行就会把 MGS 上架日写成发行日。
-- **社区封面不比对直接用。** javdb 偶有把合集或同系列别作的图挂到番号下，没有第二个图源无从发现。
-- **只接受 700px 以上封面。** 素人系官方就没有大图，结果是整批没有封面。
+- When community sites copy official data, they bring in other stores' dates and notes; only when two independent copies agree is the chance of an error low enough to skip review.
+- Covers are images, which are easier to compare than text: if the same image appears once on each of two image sources, it isn't a case of javdb attaching the wrong video.
+- A small image at least lets the card show which video it is; when a larger, corroborated image is available, it's swapped in anyway.
 
-## 后果
+## Rejected alternatives
 
-- 采集每部官方落空的片多 1～3 次请求；javdb 5 秒间隔让这类片每部至少多等 10 秒。
-- 只有 javdb 一家收录的片，资料全部进人工复核；封面若没有第二个图源，只能用官方小图或没有封面。
-- `/scraping` 页多出 JavDB 与 AVBase 两项来源连接设置。
+- **Skipping review for values from javdb alone.** The user's 2026-09-04 permission for a single community source to fill empty fields applies to batch candidates from registered sources; in collection tasks, the videos javdb shows up for are exactly the ones no official source has, so their identity is weaker, and letting a single source through would write MGS listing dates as release dates.
+- **Using community covers directly without comparison.** javdb occasionally attaches an image from a compilation or another work in the same series to a code, and without a second image source there's no way to catch it.
+- **Only accepting covers of 700px and above.** Amateur labels simply have no large official images, so a whole batch would end up without covers.
+
+## Consequences
+
+- Collection makes 1–3 more requests for each video where official sources come up empty; the 5-second javdb spacing means each such video waits at least 10 seconds longer.
+- For videos that only javdb has, all metadata goes to manual review; if the cover has no second image source, only the official small image or no cover can be used.
+- The `/scraping` page gains two source connection settings, JavDB and AVBase.

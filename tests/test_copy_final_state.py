@@ -21,7 +21,7 @@ import check_copy_final_state as checker  # noqa: E402
 class CopyFinalStateTests(unittest.TestCase):
     def test_project_markdown_passes_seiso_stable_rules(self):
         executable = shutil.which("seiso", path=str(Path(sys.executable).parent))
-        self.assertIsNotNone(executable, "缺少文档检查器，请按 docs/dev/TESTING.md 安装开发依赖。")
+        self.assertIsNotNone(executable, "缺少文档检查器，请按 docs/zh-CN/dev/TESTING.md 安装开发依赖。")
         result = subprocess.run(
             [executable, "check", "--output-format", "concise"], cwd=ROOT,
             capture_output=True, text=True, encoding="utf-8", timeout=60)
@@ -92,6 +92,7 @@ class CopyFinalStateTests(unittest.TestCase):
         picked = {path.relative_to(ROOT).as_posix() for path in checker.targets(ROOT)}
         for required in ("AGENTS.md", "CONTRIBUTING.md", "README.md", "docs/README.md", "docs/dev/WRITING.md",
                          "docs/guide/SOURCES.md", "docs/deploy/OPERATIONS.md", "docs/maintain/RELEASING.md",
+                         "docs/zh-CN/README.md", "docs/zh-CN/dev/WRITING.md", "docs/zh-CN/maintain/RELEASING.md",
                          "web/index.html",
                          "src/peach/web_entity.py",
                          "tests/test_web_ui.py",
@@ -99,7 +100,7 @@ class CopyFinalStateTests(unittest.TestCase):
             self.assertIn(required, picked)
         self.assertFalse(any(path.startswith("frontend/src/") for path in picked))
         # ADR 正文的内容就是决策与被否掉的备选方案，本门槛不适用。
-        self.assertFalse(any(path.startswith("docs/adr/") for path in picked))
+        self.assertFalse(any(path.startswith(("docs/adr/", "docs/zh-CN/adr/")) for path in picked))
 
 
 if __name__ == "__main__":

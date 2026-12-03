@@ -1,38 +1,42 @@
-# ADR-0116：媒体库来源色与处理策略
+<!-- translated-from: docs/zh-CN/adr/0116-library-processing-policy.md sha256:d213d87e8ab6 -->
 
-- 状态：已采纳
-- 日期：2026-10-22
+# ADR-0116: Library source colors and processing policy
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0116-library-processing-policy.md)
 
-不同媒体库的整理程度差别很大：有的已经由整理工具配齐 NFO 与封面，联网补全只会消耗流量、还可能用外部结果替换本地图片；有的完全没有资料，要靠联网补全。原有做法只有全局开关 `metadata_only`（只管九宫格预览），无法按媒体库区分。
+- Status: Accepted
+- Date: 2026-10-22
 
-卡片原来也没有区分来源的方式。来源类型（本地、115、PikPak）不能当身份：同一类型可以有多个媒体库。
+## Context
 
-## 决策
+Libraries differ widely in how organized they are. Some already have NFOs and covers filled in by an organizing tool, so filling in online only uses traffic and may replace local images with external results; others have no metadata at all and depend on filling in online. The previous approach only had the global switch `metadata_only` (which only controls contact sheet previews) and couldn't distinguish between libraries.
 
-来源色与处理策略都是媒体库一级的属性，存进 ADR-0115 的 `media.library_catalog.<library_id>`：
+Cards also had no way to distinguish sources. The source type (local, 115, PikPak) can't serve as identity: one type can have several libraries.
 
-- `color`：界面强调色的键名，空表示不上色。后端只校验写法，色值由界面按键名取。
-- `policy`：`auto`（自动补全）、`local`（仅使用本地资料）、`custom`（自定义）。`auto` 是默认值，不写进配置。
-- `stages`：仅 `custom` 时存在，逗号分隔，取值 `probe`（读取视频信息）、`metadata`（联网补资料）、`cover`（联网补封面）、`people`（联网补人物图片）、`preview`（生成九宫格预览）。
+## Decision
 
-三档的含义：自动补全做全部步骤；仅使用本地资料保留读取视频信息与生成预览，不做三项联网步骤；自定义只做所选步骤。三档都先读本地 NFO 与同目录图片，NFO 损坏、番号冲突、图片读不出照常报告。
+Source color and processing policy are both library-level attributes, stored in `media.library_catalog.<library_id>` from ADR-0115:
 
-处理流程只在现有闸口按作品所属根目录查策略，不另起机制。读取视频信息按根目录跳过；资料与封面按作品跳过对外部来源的询问；九宫格按作品跳过；人物资料与实体后继在没有任何媒体库允许 `people` 时整轮不派。定时扫描、增量入库与重试都经过 `process_library`，因此一并遵守。
+- `color`: The key name of an interface accent color; empty means no color. The backend only validates the format, and the interface looks up the color value by key name.
+- `policy`: `auto` (fill in automatically), `local` (use only local metadata), or `custom` (custom). `auto` is the default and isn't written to the configuration.
+- `stages`: Present only for `custom`, comma-separated, with values `probe` (read video info), `metadata` (fetch metadata online), `cover` (fetch covers online), `people` (fetch person images online), and `preview` (generate contact sheet previews).
 
-界面的媒体库列表来自壳每次加载都会请求的 `/api/libraries`，卡片来源色读同一份，不另发请求；本机只缓存上一次的颜色供首屏铺色，以服务端为准。
+What the three options mean: **Fill in automatically** does every step; **Local only** keeps reading video info and generating previews but skips the three online steps; **Custom** only does the selected steps. All three read the local NFO and images in the same directory first, and damaged NFOs, code conflicts, and unreadable images are reported as usual.
 
-## 后续
+The processing flow only looks up the policy by the video's root directory at existing checkpoints, without starting a new mechanism. Reading video info is skipped per root directory; metadata and covers skip asking external sources per video; contact sheets are skipped per video; person metadata and entity follow-ups aren't dispatched at all in a round when no library allows `people`. Scheduled scans, incremental imports, and retries all go through `process_library`, so they all follow it.
 
-下列行为尚未实现，在后续变更中补齐并更新本文：
+The interface's library list comes from `/api/libraries`, which the shell requests on every load, and card source colors read the same data without another request; the local computer only caches the last colors to paint the first screen, and the server is authoritative.
 
-- 「本次跳过 / 以后也跳过」：本次跳过只影响当前任务并在续跑时保持；以后也跳过写入对应媒体库。
-- 被策略跳过的步骤显示为「已跳过」，不算失败、不进入自动重试；恢复启用后允许补跑。
-- 流量、磁盘与进度估算排除被跳过的步骤。
-- 人物图片按人物所属媒体库细分：只出现在不允许 `people` 的媒体库里的人物不派头像与资料后继。
-- 本地封面的候选、形状判断与保留门槛按「仅使用本地资料」调整（本地封面方案另行记录）。
+## Follow-up work
 
-## 代价
+The following behavior isn't implemented yet; it will be added in later changes and this document updated:
 
-策略按根目录投影，作品换根目录归属时随之变化。自定义策略的步骤组合较多，界面只在选了自定义时展开步骤列表。
+- "Skip this time / Always skip": skipping this time only affects the current task and persists when it resumes; always skipping is written to the corresponding library.
+- Steps skipped by policy show as "Skipped", don't count as failures, and don't enter automatic retries; once re-enabled, they can be run to catch up.
+- Traffic, disk, and progress estimates exclude skipped steps.
+- Person images are broken down by the library the person belongs to: people who only appear in libraries that don't allow `people` don't get avatar or metadata follow-ups.
+- Candidates, shape judgment, and the keep threshold for local covers are adjusted for **Local only** (the local cover approach is recorded separately).
+
+## Costs
+
+The policy is projected by root directory, so it changes when a video's root directory ownership changes. Custom policies have many step combinations, so the interface only expands the step list when Custom is selected.

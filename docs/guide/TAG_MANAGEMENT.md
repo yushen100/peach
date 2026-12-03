@@ -2,82 +2,86 @@
 kind: howto
 ---
 
-# 管理标签
+<!-- translated-from: docs/zh-CN/guide/TAG_MANAGEMENT.md sha256:833dae9af16a -->
 
-这份文档写给使用者，讲怎么整理本地与在线标签：重命名、合并、隐藏、按标签屏蔽内容、给内容手动加标签，以及采集来的标签如何归类。新建标签、把视频批量归到标签下、编辑标签的别名和简介，见 [名册](ROSTER.md)。标签相关的接口见 [API 说明](../dev/API.md)。
+# Manage tags
 
-## 进入管理模式
+**English** · [简体中文](../zh-CN/guide/TAG_MANAGEMENT.md)
 
-在「标签」页选择「本地」或「在线」，点标题旁的铅笔图标进入管理模式；再点一次同一图标回到浏览。
+This document is for people who use Peach. It covers how to organize local and online tags: renaming, merging, hiding, blocking content by tag, adding manual tags to content, and how scraped tags are classified. To create tags, assign videos to tags in bulk, or edit a tag's aliases and description, see [Rosters](ROSTER.md). For the tag-related APIs, see [API reference](../dev/API.md).
 
-- 两种模式共用页头搜索栏和标签筛选栏。管理模式可以在筛选栏切换「使用中 / 已隐藏」，按分类、标签云或字母表浏览；搜索同时匹配名称和别名。
-- 每页默认显示 100 个标签，可切换为 50、100 或 200 个。管理中的勾选跨页保留；搜索、分类、状态或视图变化时清空勾选并回到第一页。
-- 本地与在线标签都可以点星形按钮收藏或取消收藏。「我的收藏」的标签分类包含两种收藏；在线标签标明所属词表，点开后进入关注页的对应标签筛选。在线收藏随改名与合并自动更新。
+## Enter management mode
 
-## 重命名
+On the **Tags** page, choose **Local** or **Online**, then click the pencil icon next to the title to enter management mode. Click the same icon again to return to browsing.
 
-本地标签：在管理模式点标签内的铅笔图标，打开「编辑资料」，在「统一名称」里输入新名称后点「保存」。同一窗口还能改别名和简介，见 [名册](ROSTER.md#编辑资料)。
+- Both modes share the header search bar and the tag filter bar. In management mode, you can switch between **In use** and **Hidden** in the filter bar, and browse by category, **Tag cloud**, or **A–Z**. Search matches both names and aliases.
+- Each page shows 100 tags by default; you can switch to 50, 100, or 200. Selections in management mode persist across pages. Changing the search, category, status, or view clears the selection and returns to the first page.
+- You can click the star button on both local and online tags to add or remove them from favorites. The tag section of **Favorites** includes both kinds. Online tags show the vocabulary they belong to, and clicking one opens the matching tag filter on the Following page. Online favorites update automatically when tags are renamed or merged.
 
-在线标签：在管理模式点标签内的铅笔图标，输入名称，点「预览影响范围」。确认资源数量和名称后，点「重命名标签」。
+## Rename
 
-浏览模式只保留收藏按钮，编辑入口只在管理模式显示。
+Local tags: In management mode, click the pencil icon inside a tag to open **Edit profile**, enter the new name in **Primary name**, and click **Save**. The same window also lets you change aliases and the description; see [Rosters](ROSTER.md#edit-a-profile).
 
-- 标签身份不变，旧名称保留为别名。作品上的标签、来源词的归类、收藏名称和单条资源上的隐藏选择一起迁移；之后采集遇到旧名时归到这条标签。
-- 新名称已经属于另一条标签时，改用合并。
+Online tags: In management mode, click the pencil icon inside a tag, enter a name, and click **Preview changes**. After you confirm the number of items and the name, click **Rename tag**.
 
-## 合并
+Browsing mode keeps only the favorite button; the edit button appears only in management mode.
 
-在管理模式勾选至少两个标签，点「合并」，选择保留哪一个。预览显示资源数量和重叠的关联数量，确认后执行。
+- The tag's identity stays the same, and the old name is kept as an alias. Tags on videos, source term classifications, favorite names, and per-item hide choices all move with it. Later scraping that encounters the old name assigns it to this tag.
+- If the new name already belongs to another tag, merge them instead.
 
-- 同一资源上只显示一次标签；来源关系和旧名称随保留的标签保存；保留标签的隐藏状态作为合并结果。
-- 在线标签只能与同一来源类型的标签合并。
-- 合并不能直接撤销，写入前自动备份数据库。
+## Merge
 
-「整理重复标签」只在存在重复项时显示，只处理登记的同义词、显示名称和全半角等确定规则。含义相近的标签由你决定是否合并。
+In management mode, select at least two tags, click **Merge**, and choose which one to keep. The preview shows the number of items and the number of overlapping links. Confirm to run it.
 
-## 隐藏和恢复
+- A tag appears only once on the same item. Source relationships and old names are saved with the kept tag, and the kept tag's hidden state becomes the result of the merge.
+- Online tags can only be merged with tags of the same source type.
+- A merge can't be undone directly. The database is backed up automatically before writing.
 
-勾选标签后点「隐藏」，预览影响范围并确认。隐藏对已有资源和以后的采集都生效，来源记录照常保留。切到「已隐藏」，勾选标签后点「恢复」，浏览和筛选入口恢复。单条资源上的隐藏选择单独保留。
+**Merge duplicate tags** appears only when duplicates exist. It handles only definite rules such as registered synonyms, display names, and full-width/half-width variants. You decide whether to merge tags with similar meanings.
 
-## 按在线标签屏蔽内容
+## Hide and unhide
 
-在「关注管理」的「标签管理」页签选择标签并点「屏蔽内容」；「标签」页的在线管理模式里也可以操作。预览影响范围并确认后，带任一所选标签的内容及其其他版本会从关注列表、创作者在线作品和筛选项中隐藏，之后的更新沿用这个选择。
+Select tags, click **Hide**, preview the changes, and confirm. Hiding applies to existing items and to future scraping, and source records are kept as usual. To undo it, switch to **Hidden**, select the tags, and click **Unhide**; the browsing and filter entries come back. Per-item hide choices are kept separately.
 
-- 在管理模式切到「已屏蔽内容」，选择标签后点「恢复内容」可以解除屏蔽。
-- 标签改名和别名沿用同一身份；合并后的标签保留任一成员的屏蔽选择。
-- 直接打开内容详情仍可查看和管理标签。
+## Block content by online tag
 
-「隐藏标签」控制标签本身是否显示、能否用来筛选；「屏蔽内容」控制带这个标签的作品是否出现在浏览列表。两种选择分开保存。
+On the **Manage tags** tab of **Subscriptions**, select tags and click **Block content**. You can also do this in online management mode on the **Tags** page. After you preview the changes and confirm, content with any of the selected tags, and its other versions, is hidden from the Following list, creators' online videos, and filter options. Later updates follow the same choice.
 
-## 在线内容的手动标签
+- To unblock, switch to **Blocked content** in management mode, select tags, and click **Unblock content**.
+- Renamed tags and aliases keep the same identity. A merged tag keeps the block choice of any of its members.
+- You can still view content and manage its tags by opening the content details directly.
 
-本地与在线详情共用同一行标签：
+**Hide tags** controls whether the tag itself is shown and can be used as a filter. **Block content** controls whether videos with the tag appear in browsing lists. The two choices are saved separately.
 
-- 点「添加标签」的加号，搜索已有标签，或输入名称新建。标签名 1 至 80 个字符，不能含逗号或控制字符；每条内容最多 100 个手动标签。
-- 标签右侧的铅笔用来改名：先预览影响范围，确认后对这个标签的全部内容生效，旧名称保留为别名。
-- 标签右侧的叉号把标签从当前内容上隐藏。
+## Manual tags for online content
 
-手动标签和单条隐藏选择保存在本机用户设置里，来源更新时保留，来源资料保留原词。一部作品有多个版本时，卡片和筛选项显示各版本的手动标签；详情里的添加与删除只作用于当前版本，成功后可以撤销。
+Local and online details share the same tag row:
 
-关注页的标签页签有自己的搜索框。在线标签的改名、合并和隐藏也保存在本机用户设置里，标签页、关注页卡片、详情和筛选共用这份归类；旧名称仍可用于筛选。
+- Click the plus sign of **Add tag** to search existing tags, or type a name to create one. Tag names are 1 to 80 characters and can't contain commas or control characters. Each item can have up to 100 manual tags.
+- The pencil to the right of a tag renames it: preview the changes first; after you confirm, it applies to all content with this tag, and the old name is kept as an alias.
+- The X to the right of a tag hides the tag on the current item.
 
-## 来源标签怎么归类
+Manual tags and per-item hide choices are saved in local user settings. They are kept when the source updates, and the source metadata keeps the original terms. When a video has multiple versions, cards and filter options show the manual tags of each version. Adding and removing in the details applies only to the current version, and you can undo it after it succeeds.
 
-「设置 → JAV 与新作 → 抓取标签」决定采集来的内容标签怎么写：
+The Tags tab on the Following page has its own search box. Renaming, merging, and hiding of online tags are also saved in local user settings, and the Tags page, Following cards, details, and filters share this classification. Old names can still be used for filtering.
 
-- **Peach 优选**（默认）：按 Peach 词表合并同义词、统一写法。
-- **来源原文**：之后的扫描与采集保留站点的写法，在线目录、库外作品详情、发现与新作也显示来源写法。
+## How source tags are classified
 
-已入库的标签随作品保留；需要时可以对指定作品重新采集。无论选哪一种，促销、画质等非内容分类都按规则排除。
+**Preferences → JAV → Scraped tags** determines how scraped content tags are written:
 
-选「Peach 优选」时的归类规则：
+- **Peach curated** (default): merges synonyms and normalizes spelling according to the Peach vocabulary.
+- **Source original**: later scans and scraping keep the site's spelling. The online catalog, details for videos not in your collection, Discover, and New releases also show the source spelling.
 
-- 来源标签按 Peach 词表映射成中文标签；JavDB 的「類別」与日文、英文来源词共用同一张词表。词表里没有的词保留来源原文。
-- 中文来源词的简体与繁体写法都认，归到同一个标签。
-- 一个意思只保留一个标签名：旧写法归到规范名，旧名留作别名（例如 `OL` 归到 `秘书OL`）。`OL制服`、`JK制服` 保留完整名称；制服算外观，`秘书OL` 算角色。
-- `乳系`、`足系` 这类过粗的分类没有对应的规范标签，采集时丢弃。
-- 遇到词表里没有的来源词时，「人工复核」的资料卡上会列出「未收录 genre」。可以就地「收录」成一个中文标签，或标为「不是内容」；收录只更新词表，这条资料仍要你点通过才写入。
+Tags already imported stay with their videos; if needed, you can scrape specific videos again. Whichever you choose, non-content categories such as promotions and video quality are excluded by rule.
 
-## 维护脚本
+Classification rules when **Peach curated** is selected:
 
-`scripts/repair_duplicate_tags.py` 与页面上的「整理重复标签」用同一套规则：默认只生成待复核的 CSV，真实写入要同时提供 `--apply` 与 `--backup`。备份与恢复见[运行与配置](../deploy/OPERATIONS.md)。
+- Source tags are mapped to Chinese tags through the Peach vocabulary. JavDB's "類別" (genres) share the same vocabulary as Japanese and English source terms. Terms not in the vocabulary keep the source's original text.
+- Both Simplified and Traditional Chinese spellings of Chinese source terms are recognized and assigned to the same tag.
+- Each meaning keeps only one tag name: old spellings are assigned to the canonical name, and the old name is kept as an alias (for example, `OL` is assigned to `秘书OL`). `OL制服` and `JK制服` keep their full names; a uniform counts as appearance, while `秘书OL` counts as a role.
+- Overly broad categories such as `乳系` and `足系` have no matching canonical tag and are discarded during scraping.
+- When a source term isn't in the vocabulary, the metadata card in **Review** lists it under **Unmapped genres**. You can **Map** it to a Chinese tag on the spot, or mark it as **Not content**. Mapping only updates the vocabulary; that metadata still needs your approval before it is written.
+
+## Maintenance script
+
+`scripts/repair_duplicate_tags.py` uses the same rules as **Merge duplicate tags** on the page. By default, it only generates a CSV for review. To actually write changes, provide both `--apply` and `--backup`. For backup and restore, see [Operations and configuration](../deploy/OPERATIONS.md).

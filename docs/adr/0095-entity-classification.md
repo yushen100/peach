@@ -1,18 +1,22 @@
-# ADR-0095：身份、职业与作品角色分开记录
+<!-- translated-from: docs/zh-CN/adr/0095-entity-classification.md sha256:1af7aa7c5302 -->
 
-- 状态：已采纳
-- 日期：2026-10-06
-- 最后复核：2026-10-06
-- 被修订：[ADR-0099](0099-account-work-portraits.md)（作品头像判据「`work_portrait_predicate`」：个人博主按两部作品互证自动截脸）
+# ADR-0095: Identity, occupation, and video roles are recorded separately
 
-`performer` 表示出演者，`creator` 表示发布账号，`studio` 表示发行机构。作品关系不直接断言职业、国籍或性别。日本 AV 与西方成人发行是可并存的发行市场，不是互斥的人物身份。
+**English** · [简体中文](../zh-CN/adr/0095-entity-classification.md)
 
-身份事实使用独立的多值来源断言：身份类型、职业、发行市场、账号角色。每条记录保留来源 URL、证据、置信度、核验时间与状态。状态按 ADR-0052 决策一划分：observed 只属于代码判据，即抓取器从来源页解析出的 `source:` 事实、FC2 作品页快照解析出的卖家，以及查创作者身份后继按页名直取资料站判定的作品一览（ADR-0098）；目录推断、搜索命中与人或智能体读页面写成的研究清单都是 candidate；用户复核才能 approved。`write_claim` 拒绝其他来源写 observed，查询侧的可信口径（`trusted_sql`）与它一致。
+- Status: Accepted
+- Date: 2026-10-06
+- Last reviewed: 2026-10-06
+- Revised by: [ADR-0099](0099-account-work-portraits.md) (video avatar criterion "`work_portrait_predicate`": individual bloggers get faces cropped automatically when two videos corroborate each other)
 
-浏览分类是查询时生成的显示投影：艺人页为女优、素人、西方，允许同一个人同时命中多类。女优复用 `entry_links.JAV_DIRECTORIES` 的已绑定 performer id 或可信日本 AV 市场断言；西方采用可信市场断言或作品发行地区；素人需要可信的 `amateur_performer` 断言，或至少有一部有效出演作品且全部有效出演作品都是素人发行（FC2-PPV 番号，或带刮削、文件名、用户等非模型来源的素人标签；视觉模型标签不参与），两种情况都要求不命中女优、可信 `adult_performer` 断言与西方。素人表示作品类型，不断言职业经历，也不写入断言。MinnanoAV 的 production id、Stash 本机 id、Babepedia 的普通收录与候选不单独证明 JAV 身份。发布账号分为网黄博主、卖家、动画作者，后两类分别需要可信 seller、animator 断言。待核验是来源状态，不作为浏览分类。分类计数按搜索和有效作品计算，每类独立计数，筛选条隐藏空分类。
+`performer` means a person who appears in videos, `creator` means a publishing account, and `studio` means a distributing organization. A relation to a video doesn't directly assert occupation, nationality, or gender. Japanese AV and Western adult releases are distribution markets that can coexist, not mutually exclusive personal identities.
 
-跨角色身份使用可撤回的 same_person 或 operates_account 关系。姓名相同不能自动建立关联，也不能自动合并实体；既有 id、别名、作品关系和行为历史保留。用户执行实体合并时来源断言随实体迁移，同来源冲突拒绝合并。
+Identity facts use separate multi-valued source assertions: identity type, occupation, distribution market, and account role. Each record keeps the source URL, evidence, confidence, verification time, and status. Status follows decision 1 of ADR-0052: observed belongs only to code criteria, namely `source:` facts a scraper parses from a source page, sellers parsed from FC2 video page snapshots, and the video lists that the creator identity follow-up determines by fetching reference sites directly by page name (ADR-0098). Directory inference, search hits, and research lists written by a person or agent reading pages are all candidates; only user review makes something approved. `write_claim` refuses observed writes from any other source, and the trusted scope on the query side (`trusted_sql`) matches it.
 
-FC2 卖家名称仍遵守 ADR-0054 的候选 label 规则；有可核验账号证据才记录 seller。平台与合辑目录不能摄取为个人创作者。索引筛选在分页前执行，与资料页采用相同判据。资料页的分类带人物图标，排列在视频数量、事务所与别名左侧；资料接口只下发分类投影，完整来源断言留在来源表与复核产物里。
+Browse categories are a display projection generated at query time: the **Performers** page shows **Actresses**, **Amateur**, and **Western**, and the same person may match several categories. **Actresses** reuses bound performer ids from `entry_links.JAV_DIRECTORIES` or trusted Japanese AV market assertions. **Western** uses trusted market assertions or the video's release region. **Amateur** needs a trusted `amateur_performer` assertion, or at least one valid appearance where all valid appearances are amateur releases (FC2-PPV codes, or amateur tags from non-model sources such as scraping, file names, or the user; vision model tags don't count). In both cases the person must not match **Actresses**, a trusted `adult_performer` assertion, or **Western**. **Amateur** describes the type of video; it doesn't assert occupational history and isn't written as an assertion. A MinnanoAV production id, a Stash local id, or a plain Babepedia listing or candidate doesn't prove a JAV identity on its own. Publishing accounts are divided into **Influencers**, **Sellers**, and **Animators**; the last two need trusted seller and animator assertions respectively. Pending verification is a source status, not a browse category. Category counts are computed from searches and valid videos, each category is counted independently, and the filter bar hides empty categories.
 
-复用 [Schema.org Person](https://schema.org/Person) 的职业与同一身份语义，以及 [Role](https://schema.org/Role) 的作品角色语义；使用 SQLite 来源表实现，不引入新的解析依赖。真实修复使用冻结计划、SQLite 备份与逐关系撤回回执。
+Cross-role identities use revocable same_person or operates_account relations. Identical names can't create an association automatically, and can't merge entities automatically; existing ids, aliases, video relations, and behavior history are kept. When the user merges entities, source assertions move with the entity, and a conflict from the same source refuses the merge.
+
+FC2 seller names still follow the candidate label rule of ADR-0054; seller is recorded only with verifiable account evidence. Platform and compilation directories can't be ingested as individual creators. Index filtering runs before pagination and uses the same criteria as the profile page. On the profile page, categories carry a person icon and sit to the left of the video count, agency, and aliases; the profile API only sends the category projection, and complete source assertions stay in the source tables and review artifacts.
+
+Reuse the occupation and same-identity semantics of [Schema.org Person](https://schema.org/Person) and the video role semantics of [Role](https://schema.org/Role); implement with SQLite source tables, without introducing new parsing dependencies. Real repairs use a frozen plan, a SQLite backup, and per-relation withdrawal receipts.

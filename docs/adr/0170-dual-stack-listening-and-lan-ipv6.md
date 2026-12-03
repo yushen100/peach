@@ -1,29 +1,33 @@
-# ADR-0170：局域网监听改为双栈，IPv6 只收局域网来源
+<!-- translated-from: docs/zh-CN/adr/0170-dual-stack-listening-and-lan-ipv6.md sha256:899d77382dfb -->
 
-- 状态：已采纳
-- 日期：2026-10-29
-- 关系：补充 ADR-0004 的网络边界与 ADR-0009 的 mDNS 发布语义
+# ADR-0170: LAN listening becomes dual-stack, and IPv6 only accepts LAN sources
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0170-dual-stack-listening-and-lan-ipv6.md)
 
-`0.0.0.0` 只收 IPv4，Windows 源码部署的 HTTPS 还绑在单个局域网 IPv4 上，mDNS 只发布 A 记录。只有 IPv6 地址或优先走 IPv6 的客户端连不上 `peach.local`。
+- Status: Accepted
+- Date: 2026-10-29
+- Relations: Supplements the network boundary of ADR-0004 and the mDNS publication semantics of ADR-0009
 
-把 `host` 改成 `::` 也解决不了：uvicorn 只建一个单栈套接字，asyncio 会给 IPv6 套接字强制打开 `IPV6_V6ONLY`，结果是换成只收 IPv6。IPv6 地址又是全球可路由的，没有家用 NAT 那层隔离，路由器放行时公网可以直接连到服务。
+## Context
 
-## 决策
+`0.0.0.0` only accepts IPv4, HTTPS in Windows source deployments was also bound to a single LAN IPv4 address, and mDNS only published an A record. Clients with only an IPv6 address, or that prefer IPv6, couldn't connect to `peach.local`.
 
-1. `host` 为 `0.0.0.0` 或 `::` 时，Peach 用 `socket.create_server(dualstack_ipv6=True)` 绑一个 `::` 套接字交给 uvicorn，同时接收 IPv4 与 IPv6；系统没有 IPv6 时退回 `0.0.0.0`。`--ipv4-only` 保留旧行为。已有的 `0.0.0.0` 配置不需要修改就获得 IPv6。
-2. 连接进入应用前统一经过一层连接边界：IPv4 映射地址还原成 IPv4，下游的本机与私网判断不变；IPv6 来源只接受回环、链路本地、ULA、本机网卡同一 /64 前缀和 `PEACH_LAN_IPV6_PREFIXES` 列出的前缀，其余返回 403。判据是 TCP 来源，排在代理头改写之前。
-3. mDNS 只在监听套接字确实接收 IPv6 时发布 AAAA，地址取发布的 IPv4 所在网卡上的全球单播与 ULA 地址。Windows 与 Linux 沿用 `Zeroconf()` 全网卡发布；macOS 沿用 `dns-sd -P`，它只带一个地址，不发布 AAAA。
-4. Windows 源码部署的 HTTPS 改为监听所有网卡，`--mdns-address` 只钉住发布的 IPv4 与健康检查地址。macOS 源码部署的 pf 转发只覆盖 IPv4，两条服务带 `--ipv4-only`。
+Changing `host` to `::` doesn't solve it either: uvicorn only creates a single-stack socket, and asyncio forces `IPV6_V6ONLY` on for IPv6 sockets, so the result is switching to IPv6 only. IPv6 addresses are also globally routable, without the isolation layer of a home NAT; if the router allows it, the public internet can connect to the service directly.
 
-## 已拒绝方案
+## Decision
 
-- **只把默认 `host` 改成 `::`**：受 `IPV6_V6ONLY` 影响会丢掉 IPv4。
-- **两个单栈套接字**：uvicorn 支持多个套接字，但两个套接字分别报告监听地址，mDNS、诊断与端口占用都要按两份处理；一个双栈套接字已经覆盖需求。
-- **只靠访问密码保护 IPv6**：访问密码可以留空，ADR-0004 也要求应用本身不裸露公网端口。
-- **macOS 再起一个 `dns-sd -R` 补 AAAA**：与 `dns-sd -P` 的主机名记录互判冲突，实测其中一方会因名称冲突被撤销。macOS 源码部署本来只转发 IPv4，暂不发布 AAAA。
+1. When `host` is `0.0.0.0` or `::`, Peach binds a single `::` socket with `socket.create_server(dualstack_ipv6=True)` and hands it to uvicorn, accepting both IPv4 and IPv6; when the system has no IPv6, it falls back to `0.0.0.0`. `--ipv4-only` keeps the old behavior. Existing `0.0.0.0` configurations get IPv6 without any changes.
+2. Before connections reach the application, they all pass through one connection boundary: IPv4-mapped addresses are restored to IPv4, so downstream local and private network checks don't change; IPv6 sources are only accepted from loopback, link-local, ULA, the same /64 prefix as the machine's network interface, and prefixes listed in `PEACH_LAN_IPV6_PREFIXES`, and everything else gets 403. The criterion is the TCP source, applied before proxy header rewriting.
+3. mDNS publishes AAAA only when the listening socket actually accepts IPv6, using the global unicast and ULA addresses on the network interface of the published IPv4 address. Windows and Linux keep publishing on all interfaces with `Zeroconf()`; macOS keeps `dns-sd -P`, which carries only one address and doesn't publish AAAA.
+4. HTTPS in Windows source deployments switches to listening on all network interfaces, and `--mdns-address` only pins the published IPv4 and the health check address. The pf forwarding in macOS source deployments only covers IPv4, so both services carry `--ipv4-only`.
 
-## 后果
+## Rejected alternatives
 
-IPv6 客户端可以经 `peach.local` 和本机 IPv6 地址访问。证书只签局域网 IPv4，用 IPv6 字面地址访问 HTTPS 会报证书不匹配，`.local` 名称不受影响。运营商下发的前缀不是 /64、或局域网用了多个前缀时，需要用 `PEACH_LAN_IPV6_PREFIXES` 补充。Docker 默认网络没有 IPv6，容器看到的来源是网关；要看到真实 IPv6 来源须为网络开启 IPv6。
+- **Only change the default `host` to `::`**: because of `IPV6_V6ONLY`, IPv4 would be lost.
+- **Two single-stack sockets**: uvicorn supports multiple sockets, but each socket reports its own listening address, so mDNS, diagnostics, and port usage would all have to handle two copies; one dual-stack socket already covers the need.
+- **Protect IPv6 only with the access password**: the access password can be left empty, and ADR-0004 also requires that the application itself doesn't expose ports to the public internet.
+- **Start another `dns-sd -R` on macOS to add AAAA**: it conflicts with the host name record of `dns-sd -P`, and in testing one of them was withdrawn because of the name conflict. macOS source deployments only forward IPv4 anyway, so AAAA isn't published for now.
+
+## Consequences
+
+IPv6 clients can connect through `peach.local` and the machine's IPv6 address. The certificate only covers the LAN IPv4 address, so accessing HTTPS with a literal IPv6 address reports a certificate mismatch; `.local` names aren't affected. When the ISP-assigned prefix isn't /64, or the LAN uses several prefixes, add them with `PEACH_LAN_IPV6_PREFIXES`. Docker's default network has no IPv6, and the container sees the gateway as the source; to see real IPv6 sources, enable IPv6 for the network.

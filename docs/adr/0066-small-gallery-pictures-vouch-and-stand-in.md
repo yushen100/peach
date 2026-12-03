@@ -1,34 +1,38 @@
-# ADR-0066：图库小图可以作证，也可以在最后一档装上
+<!-- translated-from: docs/zh-CN/adr/0066-small-gallery-pictures-vouch-and-stand-in.md sha256:731478d97aeb -->
 
-- 状态：已采纳
-- 日期：2026-09-25
-- 修订：[ADR-0056](0056-gallery-avatars-are-matched-by-cover-faces.md)（「没过尺寸门槛的不比」：图库小图可以作证，也可以在最后一档装上）
-- 修订：[ADR-0062](0062-gallery-pictures-vouch-for-each-other-without-a-cover.md)（第一条「过尺寸门槛的候选两两比」）
-- 被修订：[ADR-0102](0102-profile-avatar-priority.md)（小图安装次序与替换规则：清晰档案小图优先于封面裁片）
+# ADR-0066: Small gallery images can vouch, and can be installed as a last resort
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0066-small-gallery-pictures-vouch-and-stand-in.md)
 
-补头像后继把没过 `acceptable_avatar`（长边 500、短边 300）的图库候选在比对前直接跳过，
-不取脸特征、不参与互证。缺少单人封面参照时，大图可能需要小图作第二份身份证据；全部候选都偏小时，也可能存在能确认身份但不能满足展示尺寸的图。
+- Status: Accepted
+- Date: 2026-09-25
+- Revises: [ADR-0056](0056-gallery-avatars-are-matched-by-cover-faces.md) ("images that don't pass the size threshold aren't compared": small gallery images can vouch, and can be installed as a last resort)
+- Revises: [ADR-0062](0062-gallery-pictures-vouch-for-each-other-without-a-cover.md) (point 1, "candidates that pass the size threshold are compared pairwise")
+- Revised by: [ADR-0102](0102-profile-avatar-priority.md) (the install order and replacement rules for small images: sharp small profile images take priority over cover crops)
 
-尺寸门槛管的是「装上去够不够清楚」，不是「这张是不是她」。认人时把小图扔掉，丢的是证据。
+## Context
 
-## 决策
+The avatar follow-up skipped gallery candidates that don't pass `acceptable_avatar` (long side 500, short side 300) before comparing,
+without extracting face features or including them in corroboration. When there's no solo cover reference, a large image may need a small image as a second piece of identity evidence; when all candidates are on the small side, there may also be images that can confirm identity but don't meet the display size.
 
-**一、小图作证。** 图库比对里没过尺寸门槛的候选照样取脸特征、进 `compared`：在 ADR-0057 的三方
-互证与 ADR-0062 的图库自证里可以当作证那张，也计入多数的分母；但不当被装上的那张。
+The size threshold governs "is it clear enough once installed", not "is this her". Throwing out small images when identifying a person throws away evidence.
 
-**二、小图兜底。** 过门槛的图库候选与封面截脸两档都落空、盘上又没有别的头像时，装一张认得准的
-小图：名下只有一张就装它；有好几张时照同一套判据挑，小图也能当胜者，认定的几张里挑像素最大的。
-边车 `source_kind` 记 `gallery_small`，活动页来源写「（小图兜底）」。
+## Decision
 
-**三、之后可换。** `gallery_small` 与封面截脸一样算可换的一档：有了过门槛的图库候选或封面人脸，
-下一轮就换掉。人挑的、图库按门槛装上的不碰。
+**1. Small images vouch.** In gallery comparison, candidates that don't pass the size threshold still have face features extracted and enter `compared`: in the three-way
+corroboration of ADR-0057 and the gallery self-corroboration of ADR-0062 they can be the photo that vouches, and they count in the denominator of the majority; but they aren't the one installed.
 
-**四、判据版本。** `MATCH_RULE` 升到 4，存量里缺图的女优按新判据各重比一次。
+**2. Small images as a last resort.** When both the gallery candidates that pass the threshold and the cover face crop come up empty, and there's no other avatar on disk, a reliably identified
+small image is installed: if there's only one under the name, it's installed; if there are several, they're picked by the same criteria, a small image can also win, and among those identified, the one with the most pixels is picked.
+The sidecar's `source_kind` records `gallery_small`, and the source on the activity page reads "(small image as last resort)".
 
-## 后果
+**3. Replaceable later.** `gallery_small`, like the cover face crop, counts as a replaceable tier: once there's a gallery candidate that passes the threshold or a face from a cover,
+it's replaced in the next round. Avatars chosen by a person, or installed from the gallery by passing the threshold, aren't touched.
 
-- 多数那一条的分母变大：名下的小图若是别人，原来两张大图互证过半的，现在可能不过半。这是有意的：
-  那几张小图同样挂在这个名字下，只数大图等于替名字挑了证人。
-- 小图兜底装上的头像在卡片上会糊一些，比首字母强；头像选择器里仍可一点换掉。
+**4. Criterion version.** `MATCH_RULE` goes up to 4, and actresses in the backlog missing an image are each compared once more under the new criterion.
+
+## Consequences
+
+- The denominator of the majority rule gets bigger: if the small images under a name are someone else, two large images that used to corroborate each other and make a majority may no longer do so. This is intentional:
+  those small images are filed under the same name, and counting only large images amounts to picking witnesses on the name's behalf.
+- Avatars installed from a small image as a last resort look a bit blurry on cards, but beat initials; one click in the avatar picker still swaps them.

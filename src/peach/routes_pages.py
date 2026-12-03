@@ -571,7 +571,7 @@ def _submitted_media_rows(rows: object) -> dict[str, list]:
 async def setup_submit_json(request: Request):
     """首启提交：校验一份答卷，全对就落盘；错误按题目 key 回给页面写回原位。
 
-    正文形态见 `docs/dev/RUNTIME_INTERNALS.md`「首次设置」。正文先换成扁平 dict：媒体
+    正文形态见 `docs/zh-CN/dev/RUNTIME_INTERNALS.md`「首次设置」。正文先换成扁平 dict：媒体
     文件夹三列是列表，其余是字串。错误按题目的 key 收集，访问密码的错误在 `access_password`；
     先报全部字段错误，字段都对了才看设置文件在不在（409，并发提交或重发，不能覆盖别人刚
     写好的那份）。

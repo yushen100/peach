@@ -1,79 +1,83 @@
-# ADR-0139：核查差异按确定判据结算，复核页只留要人判的
+<!-- translated-from: docs/zh-CN/adr/0139-verification-differences-settle-by-rule.md sha256:1657d97e5e38 -->
 
-- 状态：已采纳
-- 日期：2026-11-04
-- 修订：[ADR-0108](0108-nfo-verification-and-reviewed-overwrites.md)（「覆盖已有值必须复核」：核查差异按确定判据结算，只有判据给不出结论的、以及 NFO 与链首来源说法不一的仍交人）
-- 关系：ADR-0025 否决的归一化比对与来源优先级取舍只在本 ADR 划定的范围内放开；沿用 [ADR-0033](0033-online-sources-only-fill-empty-fields.md) 的社区来源只补空、[ADR-0038](0038-field-priority-chain-settles-dissent.md) 的字段优先级链与 [ADR-0052](0052-entity-results-land-when-evidence-is-sufficient.md) 的可撤回自动落库
-- 补充：[ADR-0141](0141-review-page-reverts-settlement-writes.md) 让复核页逐条列出这两条规则的写入、勾选后预览并撤回，覆盖改为一次结算一个批次号
+# ADR-0139: Verification differences settle by deterministic criteria; the review page keeps only what needs a person
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0139-verification-differences-settle-by-rule.md)
 
-2026-11-04 复核页待处理 2819 条，其中元数据字段 2775 条。逐条核对后，绝大多数挂在同一道门上：
+- Status: Accepted
+- Date: 2026-11-04
+- Revises: [ADR-0108](0108-nfo-verification-and-reviewed-overwrites.md) ("overwriting existing values requires review": verification differences settle by deterministic criteria, and only those the criteria can't decide, plus disagreements between the NFO and the chain-head source, still go to a person)
+- Relations: The normalized comparison and source-priority trade-off rejected by ADR-0025 are opened up only within the scope this ADR defines; keeps community sources only filling empty fields from [ADR-0033](0033-online-sources-only-fill-empty-fields.md), the field priority chain from [ADR-0038](0038-field-priority-chain-settles-dissent.md), and revertible automatic landing from [ADR-0052](0052-entity-results-land-when-evidence-is-sufficient.md)
+- Supplement: [ADR-0141](0141-review-page-reverts-settlement-writes.md) has the review page list the writes from these two rules item by item, preview selected ones, and revert them; overwrites now use one batch ID per settlement
 
-- 有 NFO 的资产整条走核查模式（`library_processing._read_local_metadata` 返回 `nfo is not None`），升级补修的影片补全又以 `recheck_existing=True` 跑处理任务。两条路上，在线来源与账本现值不同的取值一律带 `requires_review`。10-28 与 11-04 两轮升级补修就带回 2533 条。
-- 复核页把这些行从其余过滤器外面加回来（`overrides`），处理任务对它们一律跳过。快照里 2591 条是这一道挡住的，与来源可信度、取值是否真有分歧无关。
+## Context
 
-ADR-0108 记的是用户 10-17 的要求：「补漏无需复核，覆盖已有值必须复核」。11-04 用户在补女优资料的会话里说：「允许填，而且这个逻辑应该通用，让人工复核尽量少让人工去复核」。两次决定并列，本 ADR 的范围是：确定判据给得出结论的差异不再交人，结论要写账本时只写能整批撤回的，写不了撤回的照旧交人。
+On 2026-11-04 the review page had 2819 pending items, 2775 of them metadata fields. After checking them one by one, the vast majority were held at the same gate:
 
-核查差异里大致有四类：
+- Assets with an NFO go through verification mode as a whole (`library_processing._read_local_metadata` returns `nfo is not None`), and video completion in upgrade repairs runs the processing task with `recheck_existing=True`. On both paths, any value from an online source that differs from the ledger's current value is marked `requires_review`. The two rounds of upgrade repairs on 10-28 and 11-04 alone brought back 2533 items.
+- The review page adds these rows back from outside the other filters (`overrides`), and the processing task always skips them. In the snapshot, 2591 items were held by this gate alone, regardless of source reliability or whether the values really disagreed.
 
-| 类别 | 例子 | 快照条数 |
+ADR-0108 records the user's requirement from 10-17: "fill-ins need no review; overwriting existing values requires review." On 11-04, in a session about filling actress profiles, the user said: "allow filling, and this logic should be general: keep manual review to as little as possible." With both decisions standing side by side, this ADR's scope is: differences that deterministic criteria can decide no longer go to a person; when the conclusion needs to write to the ledger, only writes that can be rolled back as a batch are made, and anything that can't be rolled back still goes to a person.
+
+Verification differences fall roughly into four kinds:
+
+| Kind | Examples | Items in the snapshot |
 | --- | --- | --- |
-| 没有新信息 | 标签候选是现值子集；标题只差全半角、标点、打码字，或是现值的一段、去掉【】装饰后是；出演者按实体是同一批人 | 约 710 |
-| 社区来源对非空现值的异议 | javdb 的配信日比发售日早几天；FC2 促销前缀；合集出演表 | 约 590 |
-| 证据确定、能撤回的补充 | 标签候选里有账本没有的；官方来源一致给出的标题与日期 | 约 1070 |
-| 真冲突 | 三家出演者全不同（ACC-006）；厂牌与 label 混写（HOISW-002）；系列命名不一；厂牌实体缺别名（`Deep's` 与 `ディープス`） | 约 80 |
+| No new information | Tag candidates are a subset of the current value; titles differ only in full-width/half-width forms, punctuation, or masking characters, or are a segment of the current value, or become one after removing 【】 decorations; the cast is the same set of people by entity | About 710 |
+| Community source objections to a non-empty current value | javdb's distribution date is a few days earlier than the release date; FC2 promotional prefixes; compilation cast lists | About 590 |
+| Additions with definite evidence that can be rolled back | Tag candidates the ledger doesn't have; titles and dates that official sources agree on | About 1070 |
+| Real conflicts | Three sources give entirely different casts (ACC-006); maker and label mixed up (HOISW-002); inconsistent series naming; a maker entity missing an alias (`Deep's` and `ディープス`) | About 80 |
 
-## 决策
+## Decision
 
-**一、核查差异只走一套判据。** `metadata_auto_apply.verification_outcome` 给一行核查差异定去向：保留现值、并集、覆盖或交人。复核页、处理任务结算与升级补修调同一个函数；复核页只把「交人」那一种摆出来，其余三种不占队列。`metadata_auto_apply_candidate` 不再接核查差异，避免链首覆盖（ADR-0035、0038）绕过这套判据。
+**1. Verification differences go through one set of criteria only.** `metadata_auto_apply.verification_outcome` decides where a verification difference row goes: keep the current value, union, overwrite, or hand to a person. The review page, processing task settlement, and upgrade repairs call the same function; the review page shows only the "hand to a person" kind, and the other three don't occupy the queue. `metadata_auto_apply_candidate` no longer accepts verification differences, so chain-head overwrites (ADR-0035, 0038) can't bypass these criteria.
 
-**二、零写入的保留现值。** 下列情况账本不变，也不写决定：
+**2. Keeping the current value with zero writes.** In the following cases the ledger doesn't change and no decision is written:
 
-1. 现值归人（`user:`、`review:`）；
-2. 日期式番号的发行日期，现值就是番号那天（ADR-0034）；
-3. 每条候选对现值都没有新东西（`_adds_nothing`）。标题按 NFKC、大小写、空白与标点折叠后比；候选一侧的打码字（`●`、`○`、`＊`，可盖住多个字）可对上任意字，现值打码、候选没打码的不算；候选是现值的一段，或去掉【】、［］装饰后是。出演者按实体身份是现值的子集，或整条剪不出艺名（企划名义与称呼）。厂牌、系列只差写法与码，或候选在现值后面加了读音与上级注记（`E-BODY（イーボディ）`、`Flower/妄想族`）。标签候选是现值子集；
-4. 提出新东西的只有社区来源（ADR-0033）；
-5. 链首那一档（本地 NFO、官方来源、字段上提到链首的来源）里有 NFO 以外的来源与现值一致；
-6. 现值由链上更靠前的来源自动写入（ADR-0038 已经取过舍），例如 `auto:makers` 写下的 `HHH` 不被 dmm 的 `ロイヤル` 挑战。
+1. The current value is owned by a person (`user:`, `review:`);
+2. For the release date of a date-style code, the current value is the date in the code (ADR-0034);
+3. No candidate brings anything new compared with the current value (`_adds_nothing`). Titles are compared after folding NFKC, case, whitespace, and punctuation; masking characters on the candidate side (`●`, `○`, `＊`, which can cover several characters) match any character, but a masked current value against an unmasked candidate doesn't count; or the candidate is a segment of the current value, or becomes one after removing 【】 or ［］ decorations. The cast is a subset of the current value by entity identity, or no stage name at all can be extracted from the whole entry (production names and forms of address). Makers and series differ only in spelling and codes, or the candidate appends a reading or a parent annotation to the current value (`E-BODY（イーボディ）`, `Flower/妄想族`). Tag candidates are a subset of the current value;
+4. Only community sources propose something new (ADR-0033);
+5. In the chain-head tier (local NFO, official sources, sources promoted to the chain head for the field), a source other than the NFO agrees with the current value;
+6. The current value was written automatically by a source earlier in the chain (ADR-0038 already made that trade-off), for example `HHH` written by `auto:makers` isn't challenged by dmm's `ロイヤル`.
 
-兜底来源 javbus 不挑战已有值（ADR-0038 决策三），r18dev 给厂牌、系列的英文译名（`Amateur Pussies` 之于 `しろうとまんまん`）既不挑战也不作证，判断前先剔掉。
+The fallback source javbus doesn't challenge existing values (ADR-0038 decision 3), and r18dev's English translations of makers and series (`Amateur Pussies` for `しろうとまんまん`) neither challenge nor serve as evidence; they're removed before judging.
 
-这里的归一化只用来判「保留现值」，结论不写账本。ADR-0025 否决的是拿归一化判两家「一致」然后落库；放在这一侧没有写入，被否决的那个风险不存在。
+The normalization here is only used to decide "keep the current value", and the conclusion isn't written to the ledger. What ADR-0025 rejected was using normalization to decide that two sources "agree" and then landing the result; on this side nothing is written, so the rejected risk doesn't exist.
 
-**三、可撤回的写入只有两种。**
+**3. Only two kinds of revertible writes.**
 
-- **标签并集。** 证据候选里认得出、账本没有的标签按链上先后补上，一个不删。复用 ADR-0082 的并集写法，标签行归属是批次号 `auto:metadata-tags@<时间>`。决定记 `rule: adr-0139-verified-tags-union`、`added_tags`、各次 `batches` 与当时全部候选身份。之后又收录了生词时，下一轮照样补。人批准过、已过期的标签决定按 ADR-0082 只增不删，原决定只追加 `added_tags` 与候选身份。
-- **官方一致的标题与日期覆盖。** 链首那一档有异议的来源取值一致、现值不归人、没有更靠前的来源写过、番号身份核得上（`_auto_apply_targets`），按链首那一家覆盖，归属 `auto:<来源>`。决定记 `rule: adr-0139-official-replaces-verified`、批次号，以及每条资产覆盖前的取值与归属（`previous`）。
+- **Tag union.** Tags recognized among the evidence candidates that the ledger doesn't have are added in chain order, and none are removed. This reuses the union write of ADR-0082, and the tag rows are owned by the batch ID `auto:metadata-tags@<time>`. The decision records `rule: adr-0139-verified-tags-union`, `added_tags`, each round's `batches`, and the identity of all candidates at the time. When new terms are added to the vocabulary later, the next round fills them in the same way. For tag decisions a person approved that have since expired, ADR-0082 only adds and never removes, and the original decision only appends `added_tags` and candidate identities.
+- **Title and date overwrites where official sources agree.** When the dissenting sources in the chain-head tier agree, the current value isn't owned by a person, no earlier source in the chain wrote it, and the code identity checks out (`_auto_apply_targets`), the value is overwritten with the first chain-head source and owned by `auto:<source>`. The decision records `rule: adr-0139-official-replaces-verified`, the batch ID, and each asset's value and ownership before the overwrite (`previous`).
 
-`scripts/revert_auto_landing.py --source <规则名> [--batch …]` 按决定撤回：并集删掉那一行补进的标签，覆盖把旧值与旧归属原样写回，之后被别人改过的资产不动。两种都删掉决定，下一轮按那时的判据重判，所以先改判据再撤。并集补的标签与 ADR-0082 同一个批次前缀，`--source auto:metadata-tags` 也能删掉它们，但决定里的规则名还在，下一轮会照样补回来。
+`scripts/revert_auto_landing.py --source <rule name> [--batch …]` reverts by decision: a union removes the tags that row added, and an overwrite writes back the old value and old ownership as they were, leaving assets that someone changed afterward untouched. Both delete the decision, and the next round rejudges with the criteria at that time, so change the criteria first, then revert. Tags added by the union share a batch prefix with ADR-0082, so `--source auto:metadata-tags` can also remove them, but the rule name in the decision remains, and the next round will add them back.
 
-按文件出的候选行（`asset:<编号>:<字段>`）此前按「编号＋路径」认文件。扫描按番号改指挪过的文件时编号不变（ADR-0131），处理任务重出同一行又沿用旧路径，2026-11-04 真实账本里 697 行因此谁批准都写不进去。落库闸（`_landing_scope`，人工批准与自动落库共用）改为：路径对不上、编号还在且番号相同，仍是这条资产；编号已不在库或成了别的番号，这一行保留现值、不入队。
+Per-file candidate rows (`asset:<number>:<field>`) used to identify the file by "ID plus path". When a scan repoints a moved file by code, the ID doesn't change (ADR-0131), but the processing task reissues the same row with the old path, so in the real ledger on 2026-11-04, 697 rows couldn't be written no matter who approved them. The landing gate (`_landing_scope`, shared by manual approval and automatic landing) now works like this: if the path doesn't match but the ID still exists with the same code, it is still the same asset; if the ID is no longer in the library or now belongs to a different code, the row keeps the current value and isn't queued.
 
-**四、交人的只剩这些。** 本地 NFO 与链首来源说法不一（不论哪边是现值，核对 NFO 正是 ADR-0108 要做的事）；出演者有官方或链首来源异议；链首来源之间说法不一；厂牌、系列的官方异议；番号身份核不上；日期式番号的官方日期不是番号那天。
+**4. Only these still go to a person.** The local NFO and a chain-head source disagree (whichever side is the current value; checking the NFO is exactly what ADR-0108 sets out to do); an official or chain-head source objects to the cast; chain-head sources disagree with each other; official objections on makers and series; the code identity doesn't check out; for a date-style code, the official date isn't the date in the code.
 
-厂牌与系列在账本里是实体，换值连带改作品关联，撤回还不了原样；快照里这一类多是 maker 与 label 混写、系列命名不一、实体缺别名，确实要人判，不进覆盖。
+Makers and series are entities in the ledger: changing the value also changes the video's associations, and a revert can't restore them exactly. In the snapshot, this kind is mostly maker and label mixed up, inconsistent series naming, or entities missing aliases, which really do need a person, so they aren't overwritten.
 
-**五、存量由升级补修结算一次。** `upgrade_rules.VERIFICATION_SETTLEMENT` 记规则版本。服务起来后，升级补修的后台调度对候选件里带核查标记的行跑一遍自动落库，先备份账本，结果记进 `ledger_upgrade_repair` 的 `verification-settlement-<版本>`；判据再变时版本加一。几千行要跑一两分钟，不放在启动前的 `prepare` 里：那一步挡着 `/healthz`，重启脚本默认只等 60 秒。不推进 `CATALOG`：那会重跑全部收集项，又以核查模式带回一批新差异。
+**5. Existing items are settled once by upgrade repairs.** `upgrade_rules.VERIFICATION_SETTLEMENT` records the rule version. After the service starts, the background scheduler for upgrade repairs runs automatic landing once over candidate rows that carry the verification mark, backing up the ledger first, and records the result as `verification-settlement-<version>` in `ledger_upgrade_repair`; when the criteria change again, the version goes up by one. Thousands of rows take a minute or two, so this isn't in the pre-startup `prepare`: that step blocks `/healthz`, and the restart script waits only 60 seconds by default. `CATALOG` isn't advanced: that would rerun all collectors and, in verification mode, bring back a new batch of differences.
 
-## 理由
+## Rationale
 
-- 2591 条里需要人的判断只有几十条。其余要么什么都不用写，要么写的东西证据确定且能整批撤回，交给人只是让人重复代码已经得出的结论（ADR-0052）。
-- 「覆盖已有值必须复核」防的是外部来源在无人知情时改掉判断。零写入的那几类不改任何东西；覆盖只发生在现值不归人、官方来源一致、链上没有更靠前的写入者时，旧值留在决定里，一条命令还原。
-- NFO 是用户自己整理的资料，核查要回答的正是「它和发行方对不对得上」，所以 NFO 与链首来源的分歧仍然交人；社区来源对 NFO 的异议按 ADR-0033 不算。
-- 判据放在领域层、复核页与处理任务共用，复核页上看不见的行，处理任务也不会悄悄跳过不落。
+- Of the 2591 items, only a few dozen need human judgment. The rest either need nothing written, or write something with definite evidence that can be rolled back as a batch; handing them to a person only makes the person repeat a conclusion the code has already reached (ADR-0052).
+- "Overwriting existing values requires review" guards against external sources changing a judgment without anyone knowing. The zero-write kinds change nothing; overwrites only happen when the current value isn't owned by a person, official sources agree, and no earlier writer in the chain exists, and the old value stays in the decision and can be restored with one command.
+- The NFO is data the user organized themselves, and verification is meant to answer exactly "does it match the publisher?", so disagreements between the NFO and chain-head sources still go to a person; per ADR-0033, community source objections to the NFO don't count.
+- The criteria live in the domain layer and are shared by the review page and the processing task, so rows that don't show on the review page aren't quietly skipped and left unlanded by the processing task.
 
-## 被否决的方案
+## Rejected alternatives
 
-- **只在复核页过滤。** 处理任务仍对这些行跳过，标签与日期一直不落；真实用户那边照样攒着这批待办。
-- **厂牌、系列也按官方一致覆盖。** 写入要改作品与实体的关联，还可能新建实体；快照里的真实样例几乎都是 label 与 maker 的取舍或别名缺失，覆盖等于替人做身份判断。
-- **有码作品的核查标签按 ADR-0100 整套换成 JavDB 的。** 换掉的旧标签不在可撤回的范围里；并集只增不删，旧的宽泛标签仍可由人在详情页删。
-- **推进 `CATALOG` 让升级重跑处理任务。** 每部片会以核查模式再带回一批差异，正是这次要收的那种。
+- **Filtering only on the review page.** The processing task would still skip these rows, and tags and dates would never land; real users would keep accumulating this backlog.
+- **Also overwriting makers and series when official sources agree.** The write would change associations between videos and entities and might create new entities; real examples in the snapshot are almost all choices between label and maker or missing aliases, so overwriting would mean making identity judgments for a person.
+- **Replacing the verification tags of censored videos wholesale with JavDB's, per ADR-0100.** The replaced old tags aren't within the revertible scope; the union only adds and never removes, and old broad tags can still be removed by a person on the detail page.
+- **Advancing `CATALOG` so the upgrade reruns the processing task.** Every video would bring back a new batch of differences in verification mode, exactly the kind this change is meant to clear.
 
-## 后果
+## Consequences
 
-- 对 2026-11-04 快照重放：2775 条里保留现值 1449、标签并集 967、官方覆盖 100、交人 75；另有 184 条不是核查差异（候选变了的过期决定、等收录的生词、补空落不下的描述性称呼），不归本 ADR。
-- 在真实账本的拷贝上跑存量结算：标签并集 829 行、官方覆盖 100 行，撤回计划逐条认得回；复核页元数据队列从 2784 条降到 255 条，其中核查差异 75 条。并集判出而没写的 137 行，是同一条候选早先已落过、之后少掉的标签（多半是手删），不重补。
-- 复核页的元数据队列每次多做一轮核查判断；资产按番号一次查齐，取数耗时与此前同一量级。
-- 处理任务摘要多出 `kept`（核查差异保留现值的行数）。
-- 核查行里来源还不认的生词不再单独摆上复核页；词在补空的行上照常等人收录，收录后下一轮并集照样补。
+- Replaying the 2026-11-04 snapshot: of 2775 items, 1449 keep the current value, 967 are tag unions, 100 are official overwrites, and 75 go to a person; another 184 aren't verification differences (expired decisions whose candidates changed, new terms waiting to be added to the vocabulary, descriptive forms of address that can't land as fill-ins) and don't fall under this ADR.
+- Running the existing-item settlement on a copy of the real ledger: 829 tag union rows and 100 official overwrite rows, and the revert plan maps back item by item; the review page's metadata queue dropped from 2784 items to 255, 75 of which are verification differences. The 137 rows the union decided on but didn't write are tags that the same candidate had landed earlier and that later disappeared (most likely removed by hand), so they aren't re-added.
+- The review page's metadata queue does one extra round of verification judgment each time; assets are looked up by code in one pass, and fetch time stays in the same order of magnitude as before.
+- The processing task summary gains `kept` (the number of verification difference rows that kept the current value).
+- New terms in verification rows that the source doesn't recognize yet are no longer shown separately on the review page; the terms still wait to be added to the vocabulary on fill-in rows as usual, and once added, the next round's union fills them in.

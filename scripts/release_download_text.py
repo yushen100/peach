@@ -81,8 +81,8 @@ SECTION = {
     ),
 }
 
-#: 各语言文档在 `docs/` 下的子目录：中文是源文件，英文译本在 `docs/en/`。
-DOCS_SUBDIRECTORY = {"en": "/en", "zh-CN": ""}
+#: 各语言文档在 `docs/` 下的子目录：英文版在 `docs/` 原位，中文源在 `docs/zh-CN/`。
+DOCS_SUBDIRECTORY = {"en": "", "zh-CN": "/zh-CN"}
 
 #: macOS 安装说明的锚点，跟着各语言文档的标题走。
 MACOS_GUIDE_ANCHOR = {

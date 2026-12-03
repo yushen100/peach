@@ -27,9 +27,9 @@ def event(action="opened", body=JARGON_BODY, **issue):
 class IssueIntakeTests(unittest.TestCase):
     def test_templates_supply_issue_type_and_bilingual_section_names(self):
         templates = dict(issue_intake.load_templates())
-        self.assertIn(("问题描述", "what happened"), templates["Bug"])
-        self.assertIn(("使用场景", "use case"), templates["Feature"])
-        self.assertIn(("补充", "additional context"), templates["Feature"])
+        self.assertIn(("what happened", "问题描述"), templates["Bug"])
+        self.assertIn(("use case", "使用场景"), templates["Feature"])
+        self.assertIn(("additional context", "补充"), templates["Feature"])
 
     def test_command_line_issue_that_follows_a_template_gets_its_type(self):
         self.assertEqual(issue_intake.verdict(event(body=FEATURE_BODY + "\n不写入账本。\n")), "type Feature")
@@ -78,15 +78,17 @@ class IssueIntakeTests(unittest.TestCase):
             {"node_id": "other-bot", "user": {"login": "github-actions[bot]"}, "body": "已加入项目看板。"},
             {"node_id": "quote", "user": {"login": "reporter"}, "body": issue_intake.NOTICE},
             {"node_id": "deleted-user", "user": None, "body": None},
+            {"node_id": "earlier-notice", "user": {"login": "github-actions[bot]"},
+             "body": "这条 issue 没有按模板填写，已自动关闭。\n\nThis issue was closed automatically."},
         ]
-        self.assertEqual(issue_intake.notice_ids(comments), ["notice"])
+        self.assertEqual(issue_intake.notice_ids(comments), ["notice", "earlier-notice"])
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "comments.json"
             path.write_text(json.dumps(comments, ensure_ascii=False), encoding="utf-8")
             out = io.StringIO()
             with redirect_stdout(out):
                 self.assertEqual(issue_intake.main(["--notice-ids", str(path)]), 0)
-        self.assertEqual(out.getvalue().split(), ["notice"])
+        self.assertEqual(out.getvalue().split(), ["notice", "earlier-notice"])
 
     def test_cli_reads_the_event_file_and_prints_the_notice(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -100,7 +102,7 @@ class IssueIntakeTests(unittest.TestCase):
         with redirect_stdout(out):
             issue_intake.main(["--notice"])
         self.assertIn("issues/new/choose", out.getvalue())
-        self.assertIn("This issue was closed automatically", out.getvalue())
+        self.assertTrue(out.getvalue().startswith("This issue was closed automatically"))
 
 
 if __name__ == "__main__":

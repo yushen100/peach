@@ -1,61 +1,65 @@
-# ADR-0059：DMM 的 GraphQL 目录在有码链上给 r18.dev 兜底
+<!-- translated-from: docs/zh-CN/adr/0059-dmm-graphql-backs-up-r18dev-on-the-censored-chain.md sha256:d08240c777c3 -->
 
-- 状态：已采纳
-- 日期：2026-09-24
-- 修订：[ADR-0048](0048-each-site-has-one-owner-amane-makers-in-official-stage.md)（「被排除的站」里 dmm 那一行「排除的是 amane 的 HTML 爬虫，不是 DMM 这个来源」）
+# ADR-0059: DMM's GraphQL catalog backs up r18.dev on the censored chain
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0059-dmm-graphql-backs-up-r18dev-on-the-censored-chain.md)
 
-有码链的官方档是片商官网加 r18.dev。r18.dev 是 DMM 数字版目录的镜像，目录覆盖与更新时机可能不同；镜像未收录的条目需要直接查询发行方。
+- Status: Accepted
+- Date: 2026-09-24
+- Revises: [ADR-0048](0048-each-site-has-one-owner-amane-makers-in-official-stage.md) (the dmm row under "Excluded sites": "what's excluded is amane's HTML crawler, not DMM as a source")
 
-ADR-0048 把 dmm 排除在 amane 官方档之外，理由是那只爬虫走 `mono/dvd` 页面：答 BOD 版、发行日是
-配信开始日、一次 3～14 秒。那是页面爬虫的问题，不是 DMM 这个来源的问题。DMM 新版商品页
-（video.dmm.co.jp）背后是一个 GraphQL 接口 `https://api.video.dmm.co.jp/graphql`，OpenAver
-（`core/scrapers/dmm.py`）已经拿它做主来源。
+## Context
 
-用户的判据是「dmm 直连可以加，但先判断要不要日本出口，需要的话就做兜底」。
+The official tier of the censored chain is the studio official sites plus r18.dev. r18.dev is a mirror of DMM's digital edition catalog, and its catalog coverage and update timing may differ; entries the mirror doesn't list need to be queried directly from the publisher.
 
-## 实测
+ADR-0048 excluded dmm from amane's official tier because that crawler goes through `mono/dvd` pages: it answers with the BOD edition, the release date is the
+distribution start date, and each query takes 3–14 seconds. Those are problems of the page crawler, not of DMM as a source. DMM's new product pages
+(video.dmm.co.jp) are backed by a GraphQL interface, `https://api.video.dmm.co.jp/graphql`, which OpenAver
+(`core/scrapers/dmm.py`) already uses as its main source.
 
-| 项 | 结果 |
+The user's criterion was "a direct DMM connection can be added, but first determine whether it needs a Japanese exit; if it does, make it a fallback".
+
+## Measurements
+
+| Item | Result |
 | --- | --- |
-| 方法 | 只收 POST；GET 回 `transport not supported` |
-| 详情 | `ppvContent(id)`：title、description、makerContentId、makerReleasedAt、duration（秒）、maker／label／series、actresses、directors、genres、packageImage.largeUrl、sampleImages.imageUrl |
-| 搜索 | `legacySearchPPV(limit, sort: RELEASE_DATE, queryWord: "SSIS 057")`；结果只有 id，`makerContentId` 不在搜索类型上 |
-| 发售日 | `makerReleasedAt` 是发售日，以 UTC 写日本时间零点：SSIS-057 答 `2021-05-06T15:00:00Z`，r18.dev 为 2021-05-07 |
-| 厂牌 | 日文名（`エスワン ナンバーワンスタイル`），r18.dev 是品牌英文名（`S1 NO.1 STYLE`） |
-| 不收 | Prestige（搜 `ABW 032` 零结果，已从 FANZA 撤下）、MGS 素人号（`MIUM 1239`、`LUXU 1475` 零结果） |
+| Method | POST only; GET returns `transport not supported` |
+| Details | `ppvContent(id)`: title, description, makerContentId, makerReleasedAt, duration (seconds), maker / label / series, actresses, directors, genres, packageImage.largeUrl, sampleImages.imageUrl |
+| Search | `legacySearchPPV(limit, sort: RELEASE_DATE, queryWord: "SSIS 057")`; results contain only ids, and `makerContentId` isn't on the search type |
+| Release date | `makerReleasedAt` is the release date, written in UTC as midnight Japan time: SSIS-057 answers `2021-05-06T15:00:00Z`, while r18.dev has 2021-05-07 |
+| Label | Japanese name (`エスワン ナンバーワンスタイル`), while r18.dev has the brand's English name (`S1 NO.1 STYLE`) |
+| Not listed | Prestige (searching `ABW 032` gives zero results; it's been removed from FANZA), MGS amateur codes (`MIUM 1239` and `LUXU 1475` give zero results) |
 
-## 决策
+## Decision
 
-**一、自写解析器，套站点契约。** `sources/dmm.py`，来源名沿用 `dmm`（账本里 `javinizer:dmm:*` 的历史
-provenance 归同一个名字，`SOURCE_SPECS` 里它本来就是 `official`），解析器名 `dmm-graphql`。不经 amane 桥：
-ADR-0048 的判据是每个站只有一个归属，DMM 归 Peach。
+**1. A self-written parser fitted to the site contract.** `sources/dmm.py`, keeping the source name `dmm` (the historical `javinizer:dmm:*`
+provenance in the ledger belongs to the same name, and it was already `official` in `SOURCE_SPECS`), with the parser name `dmm-graphql`. It doesn't go through the amane bridge:
+ADR-0048's criterion is that each site has one owner, and DMM belongs to Peach.
 
-**二、只在有码链，排在 r18.dev 之后。** r18.dev 一次请求给英文加日文两份写法与罗马字演员名，DMM
-只有日文；r18.dev 答上就不问。素人链不加：目录上没有 MGS 素人号，多问只多两次白请求。
-`OFFICIAL_STAGE` 加一档 `dmm`；缺标签多问一家的例外（ADR-0048）不延伸到它：两家是同一份目录，
-r18.dev 答了标量没给标签，再问 DMM 拿回的还是那一套 genre。片商站没给标签而 r18.dev 落空时，
-链照常走到 DMM，标签由它补。
+**2. Only on the censored chain, after r18.dev.** One r18.dev request gives both English and Japanese spellings and romanized performer names, while DMM
+only has Japanese; if r18.dev answers, DMM isn't asked. It's not added to the amateur chain: the catalog doesn't have MGS amateur codes, so asking would only add two wasted requests.
+`OFFICIAL_STAGE` gains a `dmm` tier; the exception of asking one more source for missing tags (ADR-0048) doesn't extend to it: the two are the same catalog,
+so if r18.dev answered the scalars without tags, asking DMM would bring back the same set of genres. When a studio site gave no tags and r18.dev comes up empty,
+the chain proceeds to DMM as usual, and DMM fills in the tags.
 
-**三、cid 由番号推，身份两道核。** 先猜 `{字母}{五位补零数字}`，猜不中再搜「字母段 数字」，搜索结果
-只收字母段与数字都对得上的 cid（搜 `SSIS 057` 排前面的是 `ssis00570`，搜 `ERK 116` 会带出 `gerk116`），
-带厂牌数字前缀的 cid（`h_1721fkos00006`、`1fns00061`）只有搜索答得出；取到详情再用 `makerContentId`
-核一次。AI 重制版（`48midv00012ai`）排在原版之后，最多核两条。不引入 OpenAver 的 `dmm_prefix_table`：
-搜索可处理带厂牌数字前缀的 cid，避免另行维护前缀表。
+**3. The cid is derived from the code, and identity is checked twice.** First guess `{letters}{five-digit zero-padded number}`; if that misses, search for "letters number", and from the search results
+only accept cids whose letter segment and number both match (searching `SSIS 057` ranks `ssis00570` first, and searching `ERK 116` brings up `gerk116`);
+cids with a studio numeric prefix (`h_1721fkos00006`, `1fns00061`) can only be found by search; once the details are fetched, check once more with `makerContentId`.
+AI-remastered editions (`48midv00012ai`) rank after the original, and at most two are checked. OpenAver's `dmm_prefix_table` isn't brought in:
+search can handle cids with a studio numeric prefix, which avoids maintaining a separate prefix table.
 
-**四、`Session` 加 `post`。** 契约里的传输原来只有 `get`；`_fetch` 加 `method` 与 `body` 两个参数，
-重试、动作预算、404 与 403 分档同一条路。`HttpRequest` 本来就有这两个字段，两个传输层都透传。
+**4. `Session` gains `post`.** The contract's transport originally only had `get`; `_fetch` gains two parameters, `method` and `body`,
+and retries, the action budget, and the 404 and 403 levels follow the same path. `HttpRequest` already had these two fields, and both transport layers pass them through.
 
-**五、厂牌不翻。** DMM 给日文厂牌名，账本的厂牌实体靠 `entity_alias` 归一（ADR-0038）；结算顺序里
-dmm 本来就排在 r18.dev 之前（`FIELD_SOURCE_ORDER`），不为这次改动。两家同时答的情形只有「r18.dev 答了
-标量但没给标签」那一种，届时厂牌名分歧由结算与复核处理。
+**5. Labels aren't translated.** DMM gives Japanese label names, and the ledger's label entities are unified through `entity_alias` (ADR-0038); in the settlement order,
+dmm already came before r18.dev (`FIELD_SOURCE_ORDER`), not changed for this. The only case where both answer at once is "r18.dev answered
+the scalars but gave no tags", and then any disagreement in label names is handled by settlement and review.
 
-## 后果
+## Consequences
 
-- 有码链多一档，只在 r18.dev 落空时发请求，一部片一到三次。
-- 接口是非公开的，字段名会变：过期时接口回 `errors` 且没有 `data`，归 `parse_error`、措辞带上站方那句话，
-  不会被读成「没有」冻进七天记忆。
-- 地区限制下 `legacySearchPPV` 回 200 加空列表，与「没收」长得一样；部署出口受限时，
-  猜不中 cid 的番号可能被误报「没有」，判据写在 `sources/dmm.py` 的 `search`。
-- ADR-0048 那一行的排除仍成立，只是范围收窄到 amane 的 HTML 爬虫。
+- The censored chain gains a tier that only sends requests when r18.dev comes up empty, one to three per video.
+- The interface is non-public, and field names will change: when it's out of date, the interface returns `errors` without `data`, which is classified as `parse_error` with the site's message included in the wording,
+  and isn't read as "none" and frozen into the seven-day memory.
+- Under regional restrictions, `legacySearchPPV` returns 200 with an empty list, which looks the same as "not listed"; when the deployment's exit is restricted,
+  codes whose cid can't be guessed may be wrongly reported as "none"; the criterion is written in `search` in `sources/dmm.py`.
+- The exclusion in that row of ADR-0048 still holds, only narrowed to amane's HTML crawler.

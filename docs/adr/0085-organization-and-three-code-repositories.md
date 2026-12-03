@@ -1,28 +1,32 @@
-# ADR-0085：组织与三个代码仓库
+<!-- translated-from: docs/zh-CN/adr/0085-organization-and-three-code-repositories.md sha256:4bb2315608fd -->
 
-- 状态：已采纳
-- 日期：2026-09-30
+# ADR-0085: Organization and three code repositories
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0085-organization-and-three-code-repositories.md)
 
-Peach 应用、官网和演示站具有不同的运行入口、依赖和发布目标。用户决定将三个项目分别公开源码，统一托管于 GitHub 组织 `peach-mitao`。
+- Status: Accepted
+- Date: 2026-09-30
 
-## 决策
+## Context
 
-| 仓库 | 范围 | 入口 |
+The Peach app, the website, and the demo site have different runtime entry points, dependencies, and release targets. The user decided to publish the source of the three projects separately, all hosted under the GitHub organization `peach-mitao`.
+
+## Decision
+
+| Repository | Scope | Entry point |
 | --- | --- | --- |
-| `peach-mitao/peach` | 应用、前端源码、测试、发行与项目文档 | Peach 自托管服务 |
-| `peach-mitao/peach-site` | 官网页面、交互、文字编辑预览与部署配置 | `peach.video` |
-| `peach-mitao/peach-demo` | 演示 Worker、回放协议、演示交互与部署配置 | `demo.peach.video` |
+| `peach-mitao/peach` | The app, frontend source, tests, releases, and project documentation | The self-hosted Peach service |
+| `peach-mitao/peach-site` | Website pages, interactions, text editing preview, and deployment configuration | `peach.video` |
+| `peach-mitao/peach-demo` | The demo Worker, replay protocol, demo interactions, and deployment configuration | `demo.peach.video` |
 
-应用仓库通过 GitHub 转移功能保留提交、标签、发行与问题记录。应用主分支保持 `master`，站点主分支使用 `main`。本机目录和生产入口保持现有布局。
+The app repository keeps its commits, tags, releases, and issues through GitHub's transfer feature. The app's main branch stays `master`, and the sites' main branches use `main`. Local folders and production entry points keep their current layout.
 
-网站代码与素材分开管理。演示录制数据、媒体、凭据、数据库、本地证据、缓存和构建输出不进入公开 Git 仓库；部署所需的素材与录制包在本地发布目录中提供。官网媒体清单只记录公开资源地址与内容哈希。
+Website code and assets are managed separately. Demo recording data, media, credentials, databases, local evidence, caches, and build output don't go into the public Git repositories; the assets and recording bundles needed for deployment are provided in a local release folder. The website media manifest only records public resource addresses and content hashes.
 
-演示前端由应用仓库的 `web/` 构建产物同步；源码的真相仍在应用仓库。独立演示工程不复制整份应用源码。三个项目各自声明依赖、许可证范围、预览方式和发布验证入口。
+The demo frontend is synced from the build output of `web/` in the app repository; the source of truth stays in the app repository. The standalone demo project doesn't copy the entire app source. Each of the three projects declares its own dependencies, license scope, preview method, and release verification entry point.
 
-## 影响
+## Impact
 
-GitHub 仓库地址、下载入口、发行查询和发行脚本使用组织地址。GitHub 提供的旧地址重定向承接既有链接；历史 ADR 与尚未重新构建的客户端保留其原有引用。
+GitHub repository addresses, download entry points, release lookups, and release scripts use the organization's address. GitHub's redirects from old addresses carry existing links; historical ADRs and clients not yet rebuilt keep their original references.
 
-组织资料页列出三个项目和官网、演示站、下载与反馈入口。组织成员和账单、双因素认证及第三方凭据不由分仓操作调整。
+The organization's profile page lists the three projects and the entry points for the website, demo site, downloads, and feedback. Organization membership, billing, two-factor authentication, and third-party credentials aren't adjusted as part of splitting the repositories.

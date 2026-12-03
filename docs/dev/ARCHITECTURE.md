@@ -1,87 +1,91 @@
-# 总体架构
+<!-- translated-from: docs/zh-CN/dev/ARCHITECTURE.md sha256:f2642a99a6fb -->
 
-这份文档讲 Peach 由哪几块组成、各块管什么、数据怎么流动、运行数据怎么分层，以及哪些方向明确不做。读者是第一次改 Peach 代码的贡献者。每项取舍的理由在 [决策记录](../adr/README.md)；按能力找源码见 [代码导航](CODEBASE_MAP.md)；部署与配置见 [配置参考](../deploy/CONFIGURATION.md)。
+# Architecture
 
-## 产品形态
+**English** · [简体中文](../zh-CN/dev/ARCHITECTURE.md)
 
-Peach 是一个 FastAPI 模块化单体：逻辑上前后端分离，部署时仍是一个进程。默认单用户、本地自托管；在线追更、外部元数据和可插拔 AI 都是正式能力。
+This document covers the parts Peach is made of, what each part is responsible for, how data flows, how runtime data is layered, and which directions are explicitly out of scope. It's for contributors changing the Peach code for the first time. The reasoning behind each trade-off is in the [decision records](../adr/README.md). To find source code by capability, see the [Codebase map](CODEBASE_MAP.md). For deployment and configuration, see [Configuration reference](../deploy/CONFIGURATION.md).
 
-应用端口不直接暴露到公网。远程访问与认证边界见 [安全说明](../../SECURITY.zh-CN.md)，局域网、VPN 与 Cloudflare 入口见 [网络访问](../deploy/NETWORK_ACCESS.md)。
+## Product shape
 
-## 结构总览
+Peach is a FastAPI modular monolith: the frontend and backend are logically separate but deploy as a single process. It's single-user and locally self-hosted by default; online following, external metadata, and pluggable AI are all first-class capabilities.
 
-```text
-            浏览器（React 单页）              用户脚本
-                     │                           │
-                     ▼                           ▼
-  ┌────────────────────────── FastAPI 进程 ───────────────────┐
-  │ api.py 装配：认证 · 页面 · 配置 · 反馈 · 用户脚本 ·        │
-  │             媒体 · 字幕 · /api/{route} 分派               │
-  │                     │                                     │
-  │        web_router 处理器表 → web_* 域模块                 │
-  │          │              │               │                 │
-  │          ▼              ▼               ▼                 │
-  │    任务系统        Media Engine     来源与 HTTP 适配器     │
-  │   (jobs, task_runs)  (media)      (sources, follow, http) │
-  │          │              │               │                 │
-  └──────────┼──────────────┼───────────────┼─────────────────┘
-             ▼              ▼               ▼
-      Peach 数据库     平台层路径转换    在线来源 / AI 服务 /
-      (ledger.db)     (platform)        网盘与下载器
-                            │
-                            ▼
-                 本地硬盘 · 挂载的网盘 · SMB
-```
+The application port isn't exposed directly to the internet. For remote access and the authentication boundary, see the [Security policy](../../SECURITY.md). For LAN, VPN, and Cloudflare entry points, see [Network access](../deploy/NETWORK_ACCESS.md).
 
-数据流向：
+## Structure overview
 
 ```text
-本地/网盘/在线来源 ──扫描、探测──▶ ledger.db ──▶ FastAPI ──▶ 页面与播放器
-外部元数据、AI ──候选──▶ 复核或按规则落库 ──▶ ledger.db
+              Browser (React SPA)                 Userscript
+                       │                               │
+                       ▼                               ▼
+  ┌──────────────────────────── FastAPI process ─────────────────────────────┐
+  │ api.py assembles: auth · pages · config · feedback · userscript ·        │
+  │                   media · subtitles · /api/{route} dispatch              │
+  │                              │                                           │
+  │       web_router handler table → web_* domain modules                    │
+  │            │                 │                     │                     │
+  │            ▼                 ▼                     ▼                     │
+  │       Task system      Media Engine     Source & HTTP adapters           │
+  │    (jobs, task_runs)      (media)       (sources, follow, http)          │
+  │            │                 │                     │                     │
+  └────────────┼─────────────────┼─────────────────────┼─────────────────────┘
+               ▼                 ▼                     ▼
+        Peach database     Platform path       Online sources /
+          (ledger.db)   mapping (platform)     AI services /
+                                 │             cloud drives & downloaders
+                                 ▼
+             Local disks · mounted cloud drives · SMB
 ```
 
-外部资料和 AI 结果先成为带来源和置信度的[候选](GLOSSARY.md)，经人工复核或已登记的规则才写进数据库，规则见 [ADR-0052](../adr/0052-entity-results-land-when-evidence-is-sufficient.md)。
+Data flow:
 
-## 核心边界
+```text
+Local/cloud/online sources ──scan, probe──▶ ledger.db ──▶ FastAPI ──▶ pages and player
+External metadata, AI ──candidates──▶ review or rule-based landing ──▶ ledger.db
+```
 
-每一块只管一件事，跨块只走下面写明的接口。
+External metadata and AI results first become [candidates](GLOSSARY.md) with a source and confidence. They're written to the database only after human review or through a registered rule; for the rules, see [ADR-0052](../adr/0052-entity-results-land-when-evidence-is-sufficient.md).
 
-1. **Peach 数据库（[ledger](GLOSSARY.md)）**：以 SQLite 保存媒体记录、个人操作、资料来源和人物等档案。应用以这里保存的数据为准。同一份数据库可以在多台设备间复制，同一时间只有一台写入端；`src/peach/sync.py` 负责复制，双方都修改时转为只读并要求选择保留哪份，**不做多主合并**（[ADR-0017](../adr/0017-dual-host-local-runtime-and-sync-boundaries.md)）。
-2. **API / 应用层**：FastAPI 承载页面、JSON、媒体响应和写入边界。`src/peach/api.py` 只负责组装，按顺序 include 八个 APIRouter：`routes_auth`、`routes_pages`、`routes_configuration`、`routes_feedback`、`routes_jav_browser`、`routes_media`、`routes_subtitles`、`routes_api`。`routes_api` 末尾的 `/api/{route}` 必须最后注册，它把其余请求交给 `src/peach/web_router.py` 的处理器表，分派到 `web_catalog`、`web_entity`、`web_stats`、`web_batch`、`web_follow` 等域模块。请求约定见 [API 参考](API.md)。
-3. **平台层**：`src/peach/platform.py` 把数据库中的媒体路径转换为当前系统实际读取的文件路径。影片记录的 `asset.path` 在所有系统上都使用 Windows 格式；`asset.location` 表示媒体来源，例如 `local`、`115`。`[media.locations]` 保存数据库中的目录前缀，`[media.mounts]` 保存本机实际目录。例如数据库中的 `R:\media\a.mp4` 可对应容器中的 `/media/a.mp4`，Linux 无需存在 `R:` 盘。Docker、Linux、macOS 都使用这两项配置；Windows 直接使用数据库路径。缺少对应实际目录时，平台层拒绝读取，该来源显示离线，数据库中的媒体记录保留。CloudDrive 在 Windows 使用盘符，在 macOS 使用 macFUSE 挂载目录，系统差异由这一层处理。环境变量 `PEACH_MEDIA_MOUNTS` 可临时覆盖实际目录。配置写法见 [路径映射](../deploy/CONFIGURATION.md#路径映射)。
-4. **Media Engine**：FastAPI 只持有一个 `MediaEngine`（`src/peach/media.py`），本地文件与挂载网盘都是原生后端。远端 MP4 默认走标准 Range；`/api/stream-plan` 只在显式开启时给出按时间生成的 HLS 片段。HLS 是例外而不是默认，因为 HEVC-in-TS 会静默黑屏（[ADR-0016](../adr/0016-remote-mp4-default-range-hls-opt-in.md)）。
-5. **Web**：单页、移动端优先。主界面由 React 路由树渲染，应用域控制器、共享状态和控件位于 `frontend/src/`；使用 Tailwind v4 与 BoardUI 源码，构建产物提交进 `web/dist/`。前端边界见 [ADR-0031](../adr/0031-frontend-react-boardui-tailwind.md)，模块职责见 [前端](FRONTEND.md)，页面地址见 [页面地址](ROUTES.md)。
-6. **AI**：用户自己的 API Key、兼容协议的自定义服务或 ChatGPT 订阅授权，按任务选模型（`src/peach/ai_connections.py`、`src/peach/ai_inference.py`、`src/peach/ai_openai_oauth.py`）。AI 只产出带来源和证据的候选，用户采纳后沿用手动写入路径（[ADR-0003](../adr/0003-ai-provider-boundaries.md)、[ADR-0180](../adr/0180-ai-library-tasks-and-official-connections.md)）。
-7. **Profile**：默认单用户，数据模型预留 user/profile，不引入完整账号体系。
-8. **追更来源**：RSS/Atom 等协议返回的条目先转换为统一资料格式；原始资料、人工确认和数据库写入分别处理。「想要」清单 `want_item` 按番号登记库外作品，扫描登记影片时按番号自动匹配清单（[ADR-0090](../adr/0090-want-list.md)）。
-9. **任务系统**：来源成本、磁盘容量保护、进程归属、进度和来源证据由 Peach 自己定义（`src/peach/jobs.py`、`src/peach/task_runs.py`）；HTTP、调度、媒体探测、图片与协议解析用成熟组件。
-10. **下载**：Peach 把磁力交给网盘离线（115 经 CloudDrive2 gRPC，PikPak 直连）或本地 qBittorrent Web API；文件落地后仍由推送发现、下载对账与扫描登记入库（[ADR-0089](../adr/0089-cloud-offline-download.md)、[ADR-0174](../adr/0174-local-download-qbittorrent.md)）。
-11. **HTTP / 搜索**：网络适配器默认共用 `src/peach/http.py` 里长生命周期的 HTTPX transport。例外都有证据登记：容易被 TLS/HTTP2 指纹拦截的请求（FANBOX 公开 `post.info`、Iwara）改用同一模块里基于 `curl_cffi` 的浏览器指纹传输，不求解质询、不登录、不读付费内容；取对方页面给出的任意外链地址时走 `src/peach/public_http.py`，只连公网 HTTPS，连接固定到核验过的地址；Cloudflare 后面的来源经 `src/peach/browser_transport.py` 驱动本机浏览器取页（[ADR-0065](../adr/0065-cloudflare-sources-load-in-the-local-browser.md)）；115 云下载经 CloudDrive2 的 gRPC 接口提交（[ADR-0089](../adr/0089-cloud-offline-download.md)）。作品全文搜索用 SQLite FTS5 trigram，短查询回退 LIKE。
-12. **界面文字**：给人看的文字只放在 `resources/locales/` 的语言资源里，前端用 `t()` 取，后端只写 code 与参数，由 `src/peach/interface_text.py` 渲染（[界面文字与翻译](I18N.md)）。
+## Core boundaries
 
-## 明确不做
+Each part does one thing, and parts talk to each other only through the interfaces listed below.
 
-- 微服务、消息总线、PostgreSQL
-- 一次性整站重写前端；前端边界按 [ADR-0031](../adr/0031-frontend-react-boardui-tailwind.md)
-- 从 ChatGPT、Codex 或 Claude 的现有会话提取 OAuth 凭据。Peach 自己发起的 ChatGPT 订阅授权见 [ADR-0180](../adr/0180-ai-library-tasks-and-official-connections.md)。
-- 把 Stash 私有目录或 GPL 构建当作 Peach 的稳定打包依赖
+1. **Peach database ([ledger](GLOSSARY.md))**: Stores media records, personal actions, metadata sources, and profiles such as people in SQLite. The application treats the data stored here as authoritative. The same database can be copied between devices, with only one writer at a time. `src/peach/sync.py` handles copying; when both sides have changed, it switches to read-only and asks which copy to keep. **There is no multi-primary merge** ([ADR-0017](../adr/0017-dual-host-local-runtime-and-sync-boundaries.md)).
+2. **API / application layer**: FastAPI serves pages, JSON, media responses, and the write boundary. `src/peach/api.py` only assembles: it includes eight APIRouters in order: `routes_auth`, `routes_pages`, `routes_configuration`, `routes_feedback`, `routes_jav_browser`, `routes_media`, `routes_subtitles`, `routes_api`. The `/api/{route}` route at the end of `routes_api` must be registered last. It hands the remaining requests to the handler table in `src/peach/web_router.py`, which dispatches them to domain modules such as `web_catalog`, `web_entity`, `web_stats`, `web_batch`, and `web_follow`. For request conventions, see the [API reference](API.md).
+3. **Platform layer**: `src/peach/platform.py` converts media paths in the database to the file paths the current system actually reads. A video record's `asset.path` uses Windows format on every system; `asset.location` identifies the media source, for example `local` or `115`. `[media.locations]` holds the folder prefixes in the database, and `[media.mounts]` holds the actual local folders. For example, `R:\media\a.mp4` in the database can map to `/media/a.mp4` in a container, and Linux doesn't need an `R:` drive. Docker, Linux, and macOS all use these two settings; Windows uses the database paths directly. When the matching actual folder is missing, the platform layer refuses to read, the source shows as offline, and the media records in the database are kept. CloudDrive uses a drive letter on Windows and a macFUSE mount folder on macOS; this layer handles the system differences. The `PEACH_MEDIA_MOUNTS` environment variable can temporarily override the actual folders. For how to write the configuration, see [Path mapping](../deploy/CONFIGURATION.md#path-mapping).
+4. **Media Engine**: FastAPI holds a single `MediaEngine` (`src/peach/media.py`); local files and mounted cloud drives are both native backends. Remote MP4 uses standard Range requests by default; `/api/stream-plan` returns time-based HLS segments only when explicitly enabled. HLS is the exception rather than the default because HEVC-in-TS silently plays a black screen ([ADR-0016](../adr/0016-remote-mp4-default-range-hls-opt-in.md)).
+5. **Web**: A mobile-first single-page app. The main interface is rendered by a React route tree; application domain controllers, shared state, and controls live in `frontend/src/`. It uses Tailwind v4 and the BoardUI source, and the build output is committed to `web/dist/`. For the frontend boundary, see [ADR-0031](../adr/0031-frontend-react-boardui-tailwind.md); for module responsibilities, see [Frontend](FRONTEND.md); for page addresses, see [Page addresses](ROUTES.md).
+6. **AI**: The user's own API key, a custom service with a compatible protocol, or ChatGPT subscription authorization, with a model chosen per task (`src/peach/ai_connections.py`, `src/peach/ai_inference.py`, `src/peach/ai_openai_oauth.py`). AI only produces candidates with sources and evidence; once the user accepts them, they follow the manual write path ([ADR-0003](../adr/0003-ai-provider-boundaries.md), [ADR-0180](../adr/0180-ai-library-tasks-and-official-connections.md)).
+7. **Profile**: Single-user by default. The data model reserves user/profile but doesn't introduce a full account system.
+8. **Follow sources**: Entries returned by protocols such as RSS/Atom are first converted to a unified metadata format; raw metadata, human confirmation, and database writes are handled separately. The Wanted list `want_item` registers videos outside the collection by code (release ID), and scanning matches registered videos against the list by code automatically ([ADR-0090](../adr/0090-want-list.md)).
+9. **Task system**: Peach defines source costs, disk-space protection, process ownership, progress, and source evidence itself (`src/peach/jobs.py`, `src/peach/task_runs.py`); HTTP, scheduling, media probing, images, and protocol parsing use mature components.
+10. **Downloads**: Peach hands magnet links to cloud-drive offline download (115 through CloudDrive2 gRPC, PikPak directly) or to the local qBittorrent Web API. After the files land, push discovery, download reconciliation, and scan registration still bring them into the collection ([ADR-0089](../adr/0089-cloud-offline-download.md), [ADR-0174](../adr/0174-local-download-qbittorrent.md)).
+11. **HTTP / search**: Network adapters share the long-lived HTTPX transport in `src/peach/http.py` by default. Exceptions are all registered with evidence: requests that are easily blocked by TLS/HTTP2 fingerprinting (FANBOX's public `post.info`, Iwara) use the browser-fingerprint transport based on `curl_cffi` in the same module, which doesn't solve challenges, sign in, or read paid content. Fetching arbitrary external URLs given by another site's page goes through `src/peach/public_http.py`, which connects only to public HTTPS and pins the connection to the verified address. Sources behind Cloudflare load pages by driving the local browser through `src/peach/browser_transport.py` ([ADR-0065](../adr/0065-cloudflare-sources-load-in-the-local-browser.md)). 115 cloud downloads are submitted through CloudDrive2's gRPC interface ([ADR-0089](../adr/0089-cloud-offline-download.md)). Full-text search over videos uses SQLite FTS5 trigram, falling back to LIKE for short queries.
+12. **Interface text**: Text meant for people lives only in the language resources under `resources/locales/`. The frontend reads it with `t()`; the backend writes only codes and parameters, rendered by `src/peach/interface_text.py` ([Interface text and translation](I18N.md)).
 
-Stash 遗留的数据缺陷与许可证边界见 [Stash 遗留](STASH.md)；哪些能力必须复用、哪些自研，以及旧实现的继任关系见 [依赖政策](DEPENDENCY_POLICY.md)。
+## Explicitly out of scope
 
-## 运行数据目录
+- Microservices, a message bus, PostgreSQL
+- Rewriting the whole frontend in one go; the frontend boundary follows [ADR-0031](../adr/0031-frontend-react-boardui-tailwind.md)
+- Extracting OAuth credentials from existing ChatGPT, Codex, or Claude sessions. For the ChatGPT subscription authorization that Peach initiates itself, see [ADR-0180](../adr/0180-ai-library-tasks-and-official-connections.md).
+- Treating Stash's private folders or GPL builds as stable packaging dependencies of Peach
 
-Peach 的运行数据放在 Peach 数据目录（`peach-data`），与代码分开。从源码运行时默认是项目旁边的 `peach-data/`，安装版默认在用户目录下的 `Peach/peach-data`；`peach init --data-root` 可以另选位置，环境变量 `PEACH_DATA_ROOT` 覆盖它。设置文件是数据目录下的 `config.toml`。位置的查找顺序、迁移数据目录和各项设置见 [配置参考](../deploy/CONFIGURATION.md)。
+For the data defects and license boundary inherited from Stash, see [Stash legacy](STASH.md). For which capabilities must be reused and which are built in-house, and which current implementations replace old ones, see the [Dependency policy](DEPENDENCY_POLICY.md).
 
-目录分层如下。设置文件里可以把其中某项改到数据目录之外：
+## Runtime data directory
 
-- `database/`：SQLite 数据库；在设备间复制的状态记在同目录的 `ledger.db.sync.json`
-- `generated/`：快照、海报、头像和厂牌 Logo；`follow-assets/` 与 `link-marks/` 是关注头像、来源图标与外链圆标的可重建缓存
-- `sources/`：浏览器、追更、盘点和导出等原始输入，写入后不改
-- `state/`：任务检查点、本机运行状态和锁
-- `secrets/`：仅本机保存的凭据
-- `logs/`：当前运行日志
-- `review/`：复核产物
-- `tools/`：FFmpeg 等本机托管的运行时；二进制和许可证不进 Git
-- `archive/`：迁移证据和备份
+Peach keeps its runtime data in the Peach data directory (`peach-data`), separate from the code. When you run from source, it defaults to `peach-data/` next to the project folder; the installed version defaults to `Peach/peach-data` under your user folder. `peach init --data-root` can choose another location, and the `PEACH_DATA_ROOT` environment variable overrides it. The settings file is `config.toml` in the data directory. For the lookup order, moving the data directory, and each setting, see [Configuration reference](../deploy/CONFIGURATION.md).
 
-各类数据不整体同步：数据库只经 Peach 自己的复制，凭据、日志、锁与工具只属于本机，可重建的缓存不需要复制。分开的理由见 [ADR-0017](../adr/0017-dual-host-local-runtime-and-sync-boundaries.md)。
+The directory layers are listed below. The settings file can move any of them outside the data directory:
+
+- `database/`: The SQLite database; the state copied between devices is recorded in `ledger.db.sync.json` in the same folder
+- `generated/`: Snapshots, posters, avatars, and label logos; `follow-assets/` and `link-marks/` are rebuildable caches of follow avatars, source icons, and round external-link marks
+- `sources/`: Raw input such as browser data, follow feeds, inventories, and exports; not changed after being written
+- `state/`: Task checkpoints, local runtime state, and locks
+- `secrets/`: Credentials kept only on this computer
+- `logs/`: Current runtime logs
+- `review/`: Review artifacts
+- `tools/`: Locally managed runtimes such as FFmpeg; binaries and licenses aren't committed to Git
+- `archive/`: Migration evidence and backups
+
+The kinds of data aren't synced as a whole: the database is copied only through Peach's own replication; credentials, logs, locks, and tools belong only to this computer; and rebuildable caches don't need copying. For why they're separated, see [ADR-0017](../adr/0017-dual-host-local-runtime-and-sync-boundaries.md).

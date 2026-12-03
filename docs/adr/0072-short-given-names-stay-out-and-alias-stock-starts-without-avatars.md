@@ -1,32 +1,36 @@
-# ADR-0072：短单名不进名字链，补别名存量先排缺头像的女优
+<!-- translated-from: docs/zh-CN/adr/0072-short-given-names-stay-out-and-alias-stock-starts-without-avatars.md sha256:1493c4e40d92 -->
 
-- 状态：已采纳
-- 日期：2026-09-25
-- 修订：[ADR-0055](0055-performer-aliases-land-from-two-name-sites.md)（第一条存量的先后、第五条不收的写法）
+# ADR-0072: Short given names stay out of the name chain, and the alias backlog starts with actresses missing avatars
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0072-short-given-names-stay-out-and-alias-stock-starts-without-avatars.md)
 
-ADR-0055 不收三个字以内的纯假名，汉字写的短单名却照收。短单名可能被多人共用；图库只命中一张时，补头像不比脸就装，会把同名者的头像装到另一人名下。
+- Status: Accepted
+- Date: 2026-09-25
+- Revises: [ADR-0055](0055-performer-aliases-land-from-two-name-sites.md) (the backlog order in point 1, and the spellings not taken in point 5)
 
-补别名存量按作品数从多到少排。作品多的女优多半已经有头像，别名真正派得上用场的是还缺头像
-的那些：多一个写法，图库里就可能多出一批图。
+## Context
 
-## 决策
+ADR-0055 didn't take pure kana names of three characters or fewer, but did take short single names written in kanji. A short single name may be shared by several people; when the gallery has only one hit, the avatar follow-up installs it without comparing faces, which can put a namesake's avatar under another person.
 
-**一、短单名的判据**（`entities.is_short_single_name`）：去掉空白后两个字以内，或三个字以内的纯假名。
-`月島舞香`、`伊吹彩` 不算。
+The alias backlog was ordered by video count, from most to fewest. Actresses with many videos mostly already have avatars; the ones for whom aliases actually help are those still missing
+avatars: one more spelling may turn up a whole batch of images in the gallery.
 
-**二、补别名不收**。判词写「短单名，会命中别人」，也不拿去检索。
+## Decision
 
-**三、查图库不用**（`avatar_picker.name_chain`）。规范名本身照查；短别名只在字形折叠后等于规范名
-时照查（`美优` 的 `美優`），两者在图库里是同一个人的两个键。账本里已有的短别名保留，
-它们仍参与搜索与合并的名字比对，只是不再拿去图库找图。
+**1. Criterion for a short single name** (`entities.is_short_single_name`): two characters or fewer after removing whitespace, or pure kana of three characters or fewer.
+`月島舞香` and `伊吹彩` don't count.
 
-**四、存量先排缺头像的**。补别名存量先取盘上没有头像的女优，各自内部仍按作品数从多到少，
-其余照原顺序接在后面。缺不缺头像与补头像后继用同一个判据（`avatar_followup.needs_avatar`）。
+**2. The alias follow-up doesn't take them.** The verdict reads "Short single name; would match others", and they aren't used for lookups either.
 
-## 后果
+**3. Gallery lookups don't use them** (`avatar_picker.name_chain`). The canonical name itself is still looked up; a short alias is looked up only when it equals the canonical name after glyph folding
+(`美優` for `美优`), since the two are two keys for the same person in the gallery. Short aliases already in the ledger are kept;
+they still take part in name comparisons for search and merging, they just aren't used to find images in the gallery anymore.
 
-- 处理任务先为缺头像的女优补别名；补到的新写法再经补头像后继去图库找图。
-- `舞香` 这类别名在头像选择页上不再列为「按这个名字找到的」来源。
-- 已经按短别名装上的头像不会自动撤掉，发现装错要在头像选择页上换。
+**4. The backlog starts with those missing avatars.** The alias backlog first takes actresses with no avatar on disk, each group still ordered by video count from most to fewest,
+with the rest following in the original order. Whether an avatar is missing uses the same criterion as the avatar follow-up (`avatar_followup.needs_avatar`).
+
+## Consequences
+
+- Processing tasks fill in aliases for actresses missing avatars first; new spellings found are then used by the avatar follow-up to find images in the gallery.
+- Aliases like `舞香` are no longer listed as a "found by this name" source on the avatar picker page.
+- Avatars already installed through short aliases aren't removed automatically; if one is wrong, change it on the avatar picker page.

@@ -1,66 +1,46 @@
-# ADR-0016：远端 MP4 默认标准 Range，HLS 改为按需模式
+<!-- translated-from: docs/zh-CN/adr/0016-remote-mp4-default-range-hls-opt-in.md sha256:319a27044e81 -->
 
-- 状态：已采纳
-- 日期：2026-08-18
-- 修订：[ADR-0014](0014-standard-range-and-videojs.md)（撤销已知时长的 115/PikPak 原生 MP4 默认走 HLS VOD：远端 MP4 默认恢复标准 Range，HLS 改为按需）
-- 被修订：[ADR-0163](0163-browser-reports-decoding-capability.md)（第三、四条「不做服务端编码探测、不为 HEVC 转码」被取代；HLS 按需模式仍然有效）
+# ADR-0016: Remote MP4 defaults to standard Range, and HLS becomes opt-in
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0016-remote-mp4-default-range-hls-opt-in.md)
 
-- 2026-08-18 实测 asset 22716（115 的 HEVC 重制 MP4）在 `/item/22716` 黑屏：HLS 分片全部 200
-  返回、111 MB 进入缓冲、时间轴推进，但 `videoWidth=0`、解码帧数为 0、无任何 error 事件。
-  ffprobe 确认源与分片都是 `hevc`；同浏览器实测
-  `MediaSource.isTypeSupported('video/mp2t; codecs="hvc1…"')` 为 `false`：Chromium 的 MSE
-  管线不支持 MPEG-TS 里的 HEVC，`-c copy` 分片把 HEVC 原样装进 TS，数据能进缓冲却一帧都解
-  不出来，因此是静默黑屏而不是报错。文件名含 `HEVC` 的 115 视频有 248 条（PikPak 2 条），
-  全部受同一缺陷影响。
-- 速度实测：挂载文件 16 MB 头部读取 0.02 秒、中段 8 MB 0.01 秒、单个缓存热分片生成 0.12 秒；
-  同浏览器直接 Range 播放该 HEVC 文件可正常出帧（113 帧、1920×1080、无错误）。用户确认
-  CloudDrive 与资源管理器里的本地播放器加载明显快于 Peach。HLS 路径的固定开销是每次进入
-  新区域都要起一个 FFmpeg 进程做 seek/remux，再经 VHS transmux 解码；Range 路径浏览器直接
-  读挂载文件，行为等同本地播放器。
-- ADR-0014 引入 HLS 的动机是「大跨度 seek 只读取目标片段附近」，但每个分片仍会触发
-  CloudDrive 约 100 MiB 固定块预取，HLS 并不能消除来源层成本，只限制响应字节；在默认场景下
-  它换来的是首帧更慢和上述 HEVC 黑屏，不再划算。
+- Status: Accepted
+- Date: 2026-08-18
+- Revises: [ADR-0014](0014-standard-range-and-videojs.md) (withdraws HLS VOD as the default for native 115/PikPak MP4 with a known duration: remote MP4 returns to standard Range by default, and HLS becomes on-demand)
+- Revised by: [ADR-0163](0163-browser-reports-decoding-capability.md) (items three and four, "no server-side codec probing, no transcoding for HEVC", are superseded; the on-demand HLS mode still applies)
 
-## 决策
+## Context
 
-- 远端（115/PikPak）的 `.mp4`/`.m4v` 默认返回标准 Range 计划（`protocol=range`），浏览器直接
-  通过 `/stream` 播放挂载文件，与本地播放器同路径；不再默认走 6 秒 HLS。
-- HLS 保留为按需模式：`/api/stream-plan?mode=hls` 且片源时长已知时才返回 HLS 计划，供流量
-  优先场景（PikPak 计费、代理预算紧张）显式启用。播放列表、TS 分片、关键帧对齐、`-copyts`
-  和分片缓存端点与实现全部保留，不改写。
-- 不引入服务端编解码探测：`stream-plan` 不逐文件 ffprobe（每次约 25 MB 来源读取，且服务端
-  知道编码也推不出客户端的解码能力）。Range + MP4 是浏览器标准行为，能解码的容器自然可播；
-  不支持 HEVC 的浏览器会得到明确的媒体错误，而不是静默黑屏。
-- 不为 HEVC 引入代码级转码回退。后续确有客户端无法解码 HEVC 时，再按代码级（H.264）转码
-  单独决策，本 ADR 不做。
+- On 2026-08-18, asset 22716 (a re-encoded HEVC MP4 on 115) was tested and showed a black screen at `/item/22716`: all HLS segments returned 200, 111 MB entered the buffer, and the timeline advanced, but `videoWidth=0`, the decoded frame count was 0, and no error event fired. ffprobe confirmed that both the source and the segments were `hevc`; in the same browser, `MediaSource.isTypeSupported('video/mp2t; codecs="hvc1…"')` tested `false`: Chromium's MSE pipeline doesn't support HEVC inside MPEG-TS, and `-c copy` segmentation packed the HEVC into TS unchanged, so the data could enter the buffer but not a single frame could be decoded, which is why it was a silent black screen rather than an error. There are 248 115 videos whose file names contain `HEVC` (2 on PikPak), all affected by the same defect.
+- Speed measurements: reading a 16 MB header from the mounted file took 0.02 seconds, 8 MB from the middle took 0.01 seconds, and generating a single cache-warm segment took 0.12 seconds; in the same browser, playing that HEVC file directly over Range produced frames normally (113 frames, 1920×1080, no errors). The user confirmed that the local players in CloudDrive and File Explorer load noticeably faster than Peach. The fixed overhead of the HLS path is that every time playback enters a new region, an FFmpeg process has to start to seek/remux, followed by VHS transmux and decoding; on the Range path, the browser reads the mounted file directly, which behaves the same as a local player.
+- ADR-0014's motivation for introducing HLS was "large seeks only read near the target segment", but each segment still triggers CloudDrive's prefetch of fixed blocks of about 100 MiB, so HLS can't remove the source-layer cost and only limits the response bytes; in the default scenario, what it buys is a slower first frame and the HEVC black screen described above, which is no longer worth it.
 
-## 放弃方案
+## Decision
 
-- 继续默认 HLS：HEVC 黑屏没有修复路径，且每次进入新区块都有 FFmpeg 启动与 remux 开销。
-- 服务端 ffprobe 选路：把「能不能播」的判定放错层级；浏览器的能力才是判决，探测既慢又不可靠。
-- 让 HLS 分片转码成 H.264：每段都要完整解码再编码，CPU 成本与分片粒度冲突，暂不需要。
+- Remote (115/PikPak) `.mp4`/`.m4v` files return a standard Range plan (`protocol=range`) by default, and the browser plays the mounted file directly through `/stream`, the same path as a local player; 6-second HLS is no longer the default.
+- HLS is kept as an on-demand mode: an HLS plan is returned only for `/api/stream-plan?mode=hls` when the source duration is known, so it can be enabled explicitly for traffic-first scenarios (PikPak billing, tight proxy budgets). The playlist, TS segments, keyframe alignment, `-copyts`, and the segment cache endpoints and implementation are all kept and not rewritten.
+- No server-side codec probing is introduced: `stream-plan` doesn't run ffprobe file by file (each run reads about 25 MB from the source, and even if the server knows the encoding, it can't infer the client's decoding ability). Range + MP4 is standard browser behavior, so containers that can be decoded simply play; a browser that doesn't support HEVC gets a clear media error instead of a silent black screen.
+- No codec-level transcoding fallback is introduced for HEVC. If a client really can't decode HEVC later, codec-level (H.264) transcoding will be decided separately; this ADR doesn't do it.
 
-## 后果
+## Abandoned options
 
-- 首帧路径缩短为一次标准 Range 请求；CloudDrive 的块预取仍在来源层，本 ADR 不宣称消除它。
-- `stream-plan` 的默认返回值改变，前端已有「非 HLS 计划直接走 `/stream`」的回退路径，无需改动。
-- HLS 相关端点、缓存与测试全部保留，改为显式 `mode=hls` 后继续生效；默认计划、按需计划和
-  播放列表三级都有测试。生产重启后需用真实 HEVC 资产验证出帧，不能用静态测试代替。
+- Keeping HLS as the default: there's no path to fixing the HEVC black screen, and every time playback enters a new block there's FFmpeg startup and remux overhead.
+- Choosing the route with server-side ffprobe: puts the "can it play" decision at the wrong layer; the browser's capability is the verdict, and probing is both slow and unreliable.
+- Transcoding HLS segments to H.264: every segment has to be fully decoded and re-encoded, the CPU cost conflicts with segment granularity, and it isn't needed for now.
 
-## 落地与验证（2026-08-18）
+## Consequences
 
-`MediaEngine.stream_plan` 新增 `mode` 参数，默认 `auto` 返回 Range，只有 `mode="hls"` 才走
-分片；`/api/stream-plan` 透传该参数，`_hls_plan` 显式以 `mode="hls"` 取计划，所以播放列表和
-分片端点不受默认值影响。
+- The first-frame path shortens to a single standard Range request; CloudDrive's block prefetching is still at the source layer, and this ADR doesn't claim to remove it.
+- The default return value of `stream-plan` changes; the frontend already has a fallback path of "go straight to `/stream` for non-HLS plans", so it needs no changes.
+- The HLS-related endpoints, cache, and tests are all kept and continue to work under the explicit `mode=hls`; the default plan, the on-demand plan, and the playlist all have tests at three levels. After a production restart, frame output must be verified with a real HEVC asset; static tests can't replace that.
 
-生产重启后用 asset 22716（`hevc`、`hev1` tag、1920×1080、746.965 秒）复验：
+## Implementation and verification (2026-08-18)
 
-- 默认计划返回 `protocol=range`、`src=/stream?id=22716`；`mode=hls` 仍返回 76 个分片的 HLS
-  计划；`/stream/hls/22716/index.m3u8` 返回 200。三级契约都成立。
-- 详情页取到的是 `/stream?id=22716`，`readyState=4`、`videoWidth=1920`、`videoHeight=1080`。
-- 把当前帧画到 canvas 实测：平均亮度 147.1、非黑像素 99.3%、峰值 253.4，不是黑屏。
-- 同一浏览器独立复核了本 ADR 的前提：`MediaSource.isTypeSupported('video/mp2t; codecs="hvc1…"')`
-  为 `false`，而 `video/mp4; codecs="hvc1…"` 为 `true`；直接 Range 播放该文件解码 997 帧、
-  丢 8 帧、无 error，拖动到 30 秒后继续正常出帧。前提与结论都成立。
+`MediaEngine.stream_plan` gets a new `mode` parameter. The default `auto` returns Range, and only `mode="hls"` uses segments; `/api/stream-plan` passes the parameter through, and `_hls_plan` explicitly gets its plan with `mode="hls"`, so the playlist and segment endpoints aren't affected by the default value.
+
+After the production restart, the change was re-verified with asset 22716 (`hevc`, `hev1` tag, 1920×1080, 746.965 seconds):
+
+- The default plan returns `protocol=range` and `src=/stream?id=22716`; `mode=hls` still returns an HLS plan with 76 segments; `/stream/hls/22716/index.m3u8` returns 200. All three levels of the contract hold.
+- The detail page gets `/stream?id=22716`, with `readyState=4`, `videoWidth=1920`, and `videoHeight=1080`.
+- Drawing the current frame onto a canvas measured an average brightness of 147.1, 99.3% non-black pixels, and a peak of 253.4, so it isn't a black screen.
+- The same browser independently re-checked this ADR's premise: `MediaSource.isTypeSupported('video/mp2t; codecs="hvc1…"')` is `false`, while `video/mp4; codecs="hvc1…"` is `true`; playing the file directly over Range decoded 997 frames and dropped 8, with no error, and after seeking to 30 seconds it kept producing frames normally. Both the premise and the conclusion hold.

@@ -1,74 +1,78 @@
-# ADR-0089：云下载把磁力交给 115 与 PikPak，入库仍走推送发现
+<!-- translated-from: docs/zh-CN/adr/0089-cloud-offline-download.md sha256:a16b3bd68ac6 -->
 
-- 状态：已采纳
-- 日期：2026-10-01
-- 相关：ADR-0052、ADR-0080、ADR-0087
+# ADR-0089: Cloud download hands magnet links to 115 and PikPak, and import still goes through push discovery
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0089-cloud-offline-download.md)
 
-Peach 要做成一站式馆藏，下载是必要能力。下载分两条：交给网盘离线（不占本机流量与磁盘），和交给
-用户本机的 BT 客户端。网盘这条的成本不在本机，而在 115 的离线配额与失败率：每个任务扣一条，年费
-会员每月 1500 条、月费 200 条，「重新下载」再扣一条，违规内容离线时被拦截（`50038`）。用户
-2026-10-01 接受这两项成本，并同意把 CloudDrive2 令牌与 PikPak 的 token 存在本机。
+- Status: Accepted
+- Date: 2026-10-01
+- Related: ADR-0052, ADR-0080, ADR-0087
 
-CloudDrive2 的 gRPC 接口提供离线下载，但只支持 115，PikPak 离线在 CloudDrive2 v0.7.13 被移除；
-PikPak 只有非官方 API。
+## Context
 
-## 决策
+Peach aims to be a one-stop collection, and downloading is a necessary capability. Downloading takes two paths: handing off to a cloud drive's offline download (using no local bandwidth or disk), and handing off to
+the user's local BT client. The cost of the cloud drive path isn't on the local computer, but in 115's offline quota and failure rate: each task uses one, annual
+members get 1500 per month and monthly members 200, "Redownload" uses another, and prohibited content is blocked during offline download (`50038`). On
+2026-10-01 the user accepted these two costs and agreed to store the CloudDrive2 token and the PikPak token on this computer.
 
-**一、115 经 CloudDrive2 gRPC，PikPak 直连非官方 API。** 115 复用 CloudDrive2 已有的 115open 授权，
-用 `GetApiTokenInfo`、`FindFileByPath`、`GetOfflineQuotaInfo`、`AddOfflineFiles`、
-`ListOfflineFilesByPath`、`RemoveOfflineFiles`；依赖 `grpcio`、`protobuf` 精确钉版本，proto 只取用到的
-子集。PikPak 客户端自写：PyPI `PikPakAPI` 为 GPL-3.0-only，只参照协议。人机验证交给用户在浏览器里完成，
-Peach 不自动过验证；接口失效时报错并退回「复制磁力」。PikPak 的主登录方式是用浏览器登录，取网页端会话交给
-Peach 续期，见 ADR-0093；账号密码登录保留为第二选择。
+CloudDrive2's gRPC interface provides offline download, but only supports 115; PikPak offline download was removed in CloudDrive2 v0.7.13;
+PikPak only has an unofficial API.
 
-**二、凭据存本机 `CredentialStore`。** CloudDrive2 令牌与 PikPak refresh token 不列为可同步字段，不进
-URL、日志与 ledger；PikPak 密码是否一并保存由用户选。CloudDrive2 地址留空时，「检查」依次探测本机
-`127.0.0.1:19798` 与 `127.0.0.1:29798`，探到的地址填回表单，保存配置才落盘。
+## Decision
 
-**三、任务表是运行状态，infohash 是幂等键**（迁移 0043）。`download_task` 一个 infohash 一行，同一
-infohash 已有任务就接管、不重复提交、不再扣配额；`download_submission` 每次提交追加一行、不改不删，
-配额花在哪查得到。状态：候选 → 已选定 → 已提交 → 远端进行中 → 远端完成 → 已落地 → 已入库，旁支失败、
-已取消、停滞。失败九类，只有瞬时网络自动重试；`50038` 违规拦截不重试、infohash 拉黑。等待上限默认
-168 小时、可配。本地 BT（待办第 42 条）复用同一张表、同一套状态与失败分类。
+**1. 115 goes through CloudDrive2 gRPC, and PikPak connects directly to the unofficial API.** 115 reuses CloudDrive2's existing 115open authorization,
+using `GetApiTokenInfo`, `FindFileByPath`, `GetOfflineQuotaInfo`, `AddOfflineFiles`,
+`ListOfflineFilesByPath`, and `RemoveOfflineFiles`; the dependencies `grpcio` and `protobuf` are pinned to exact versions, and only the subset of the proto that's used
+is taken. The PikPak client is hand-written: PyPI `PikPakAPI` is GPL-3.0-only, so it's only used as a reference for the protocol. Human verification is left to the user to complete in the browser;
+Peach doesn't pass verification automatically; when the API stops working, it reports an error and falls back to "Copy magnet link". PikPak's main sign-in method is signing in through the browser, taking the web session and handing it to
+Peach to renew, see ADR-0093; account and password sign-in is kept as the second choice.
 
-**四、入库走推送发现，轮询只兜底。** 文件落在已挂载的网盘目录，由 CloudDrive2 文件变更通知 →
-`scan.ingest_path` 登记；对账线程按退避间隔（10 秒起，至多 15 分钟）查远端，任务列表找不到时看目标
-目录里有没有文件。入库后「想要」清单的对账（ADR-0090）照常生效。
+**2. Credentials are stored in the local `CredentialStore`.** The CloudDrive2 token and the PikPak refresh token aren't listed as syncable fields, and don't go into
+URLs, logs, or the ledger; whether to also save the PikPak password is the user's choice. When the CloudDrive2 address is left empty, "Check" probes the local
+`127.0.0.1:19798` and `127.0.0.1:29798` in turn, fills the found address back into the form, and only writes to disk on "Save settings".
 
-**五、入口不进地址栏。** 活动页的「云下载」段可粘贴磁力；作品详情、关注条目与「想要」清单的「云下载」
-键把番号、标题和来处（`asset:<id>`、`follow:<id>`、`wishlist:<id>`）交给这一次挂载，不写进浏览历史。
+**3. The task table is runtime state, and the infohash is the idempotency key** (migration 0043). `download_task` has one row per infohash; if a task already exists for the same
+infohash, it's taken over, not submitted again, and doesn't use quota again; `download_submission` appends a row for each submission and is never changed or deleted,
+so you can see where quota went. States: candidate → selected → submitted → remote running → remote done → landed → imported, with the side branches failed,
+canceled, and stalled. There are nine failure categories, and only transient network failures retry automatically; a `50038` prohibited-content block isn't retried and the infohash is blacklisted. The wait limit defaults to
+168 hours and is configurable. Local BT (item 42 on the to-do list) reuses the same table, the same states, and the same failure categories.
 
-## 理由
+**4. Import goes through push discovery, with polling only as a fallback.** Files land in a mounted cloud drive folder, and CloudDrive2's file change notification →
+`scan.ingest_path` registers them; the reconciliation thread checks the remote end at backoff intervals (starting at 10 seconds, up to 15 minutes), and when the task list can't find a task, it looks for files in the target
+folder. After import, reconciliation against the "Wanted" list (ADR-0090) takes effect as usual.
 
-- 115 走 CloudDrive2 就不必另申请 115 应用：一个应用最多授权两次，第三次会顶掉第一次。
-- 提交记录只追加，配额与失败率才可核对；任务表可清理，账不丢。
+**5. Entry points don't go into the address bar.** The "Cloud downloads" section on the activity page accepts a pasted magnet link; the "Cloud download" button on video details, follow entries, and the "Wanted" list
+hands the code, title, and origin (`asset:<id>`, `follow:<id>`, `wishlist:<id>`) to this one mount, without writing them into browsing history.
 
-## 被否决的方案
+## Rationale
 
-- **复用仓库里的 `p115client` 直连 115。** 要另走一套 115 授权，和 CloudDrive2 挂载争授权名额。
-- **PikPak 暂不做。** 用户要求做。
-- **任务列表单开一页。** 要改侧栏、路由与遗留外壳；离线任务挂在活动页末尾一段就够。
+- Going through CloudDrive2 for 115 avoids applying for a separate 115 app: an app can be authorized at most twice, and a third authorization kicks out the first.
+- Submission records are append-only, so quota and failure rates can be checked; the task table can be cleaned up without losing the account.
 
-## 后果
+## Rejected alternatives
 
-- `create_app` 组装云下载服务时就导入 `grpc`，主检出的 `.venv` 要先 `uv sync` 装上 `grpcio`、`protobuf`，
-  服务才起得来。
-- 115 剩余配额、令牌离线权限与 PikPak 人机验证后的登录，要用户填入真实令牌与账号后才能验证。
-- README 常见问题写明 PikPak 账号的 token 存在本机。
+- **Reuse the repository's `p115client` to connect to 115 directly.** This would need a separate 115 authorization, competing with the CloudDrive2 mount for authorization slots.
+- **Leave PikPak out for now.** The user asked for it.
+- **Give the task list its own page.** That would mean changing the sidebar, routes, and the legacy shell; a section at the end of the activity page is enough for offline tasks.
 
-## 修订：提交改在原页的弹层里（2026-10-08）
+## Consequences
 
-活动页的「云下载」段只列任务，不再有提交表单。JAV 入库页与高清版目标卡在原页打开同一个云下载弹层
-（`frontend/src/react/activity/cloud-download-dialog.tsx`），番号、标题与来处直接交给弹层，不经壳转交、
-也不换页；第五条「入口不进地址栏」照旧成立。关注详情与作品详情不设这颗键：关注条目是创作者帖子，没有
-番号可搜，上线以来也没有一条从那里提交的任务。
+- `create_app` imports `grpc` when assembling the cloud download service, so the main checkout's `.venv` needs `uv sync` first to install `grpcio` and `protobuf`
+  before the service can start.
+- 115's remaining quota, the token's offline permission, and PikPak sign-in after human verification can only be verified once the user enters a real token and account.
+- The README FAQ states that the PikPak account's token is stored on this computer.
 
-## 修订：提交时的瞬时网络失败也自动重试（2026-11-04）
+## Revision: submission moves to a dialog on the original page (2026-10-08)
 
-第三条的自动重试原先只覆盖对账，提交那一刻的网络失败直接记为失败。账本里 103 次提交失败全是同一句：
-提交前查 115 离线列表时 CloudDrive2 超过 30 秒没应答，磁力还没交出去。现在这类失败进入「等待自动重新提交」
-（`submit_pending`）：对账线程按同一张退避表再交，收下后从那一刻起按新提交对账；从第一次提交起 1 小时还没
-交上才记为失败。再交前后都核对任务仍在等待，期间被取消的不再交。提交记录多一种结果 `deferred`，再交成功时
-另记一行 `submitted`。
+The "Cloud downloads" section on the activity page only lists tasks and no longer has a submission form. The JAV import page and the HD version goal card open the same cloud download dialog on the original page
+(`frontend/src/react/activity/cloud-download-dialog.tsx`), and the code, title, and origin are handed directly to the dialog, without going through the shell
+or changing pages; point 5, "entry points don't go into the address bar", still holds. Follow details and video details don't have this button: follow entries are creator posts with no
+code to search, and since launch not a single task has been submitted from there.
+
+## Revision: transient network failures at submission also retry automatically (2026-11-04)
+
+The automatic retry in point 3 originally covered only reconciliation, and a network failure at the moment of submission was recorded directly as failed. All 103 submission failures in the ledger were the same line:
+when checking 115's offline list before submitting, CloudDrive2 didn't respond for more than 30 seconds, so the magnet link was never handed over. Now this kind of failure goes into "Waiting to resubmit"
+(`submit_pending`): the reconciliation thread resubmits on the same backoff table, and once accepted, reconciles as a new submission from that moment; only if it hasn't been
+handed over within 1 hour of the first submission is it recorded as failed. Before and after resubmitting, it checks that the task is still waiting, and tasks canceled in the meantime aren't resubmitted. Submission records gain a result `deferred`, and a successful resubmission
+records an additional `submitted` row.

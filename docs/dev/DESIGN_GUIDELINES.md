@@ -1,130 +1,134 @@
-# Peach 设计准则
+<!-- translated-from: docs/zh-CN/dev/DESIGN_GUIDELINES.md sha256:84b7956f2fa0 -->
 
-本文件讲界面为什么这样设计、怎样算好：原则、坏例与好例、验收时要回答的问题，读者是设计和审阅页面、控件、媒体查看器与任务反馈的贡献者和维护者。用哪个组件、哪个 token、什么状态怎么表现只在 [界面组件契约](UI_COMPONENT_CONTRACTS.md) 写；Peach 控件与 BoardUI 条目的对照见 [BoardUI 对照](BOARD_UI.md)；起预览见 [界面验收预览](UI_PREVIEW.md)；智能体的执行与验收流程见 [Web UI 技能](../../.claude/skills/peach-web-ui/SKILL.md)。这些准则指导后续实现，不表示所有页面已逐项验收。
+# Peach design guidelines
 
-Open Claude UI 提供本文件的补充参考。采用范围与源码缺口见 [阅读与取舍](../reference-snapshots/open-claude-ui.md)；它对 Claude 官方实现的描述属于第三方自述，Peach 只采用可以解释自身需求的原则。实际参数服从项目已有 token、组件契约与本机验收。
+**English** · [简体中文](../zh-CN/dev/DESIGN_GUIDELINES.md)
 
-## 1. 用内容建立层级
+This document explains why the interface is designed the way it is and what counts as good: principles, bad and good examples, and the questions you must answer during acceptance. It is for contributors and maintainers who design and review pages, controls, media viewers, and task feedback. Which component or token to use and how each state looks are written only in [Interface component contracts](UI_COMPONENT_CONTRACTS.md); the mapping between Peach controls and BoardUI entries is in [BoardUI mapping](BOARD_UI.md); for starting a preview, see [Interface acceptance preview](UI_PREVIEW.md); for the agent's execution and acceptance workflow, see the [Web UI skill](../../.claude/skills/peach-web-ui/SKILL.md). These guidelines direct future implementation; they don't mean every page has already been checked item by item.
 
-- 先用留白、标题、对齐和已有表面色区分区域。闭合边框用于独立对象、输入控件或浮层的边界；一个容器里的正文、工具栏和次级分组通常用留白或单向分隔线。
-- 「单一外框」是减少重复装饰的默认判断。独立可编辑字段、可访问焦点环和数据表格的必要边界仍按组件契约保留。
-- 保留独立任务、创作者与指标卡已有的对象边界。采用参考原则前先指出具体阅读或操作问题，并用同一数据比较；减少卡片数量本身不构成改进依据。
-- 直接摆在页面上的卡靠填充底和页面区分，不另加描边；描边只留给底色与所在表面分不开的卡（灰卡里的白卡、卡内代码块）。
-- 卡内分隔线按用途分两种：切开正文、清单、页脚等区域的线两端顶到卡边；同一列表的行间线左端与行内文字对齐、右端顶到卡边。
-- 常态、悬停、选中、焦点与忙态保持控件几何稳定。边框参与布局时预留相同宽度；焦点使用已有 outline／ring，不靠增加边框厚度改变尺寸。
-- 浅色与暗色分别检查正文、次级文字、分隔线和浮层。表面微对比必须保留可辨识的控件与焦点；颜色、字重、圆角和阴影均复用 Peach 的语义 token。
+Open Claude UI provides supplementary reference for this document. For the scope of adoption and gaps in the source, see [Reading and trade-offs](../reference-snapshots/open-claude-ui.md). Its descriptions of Claude's official implementation are third-party claims, and Peach adopts only principles that can be explained by its own needs. Actual parameters follow the project's existing tokens, component contracts, and local acceptance.
 
-坏例：作品详情的外壳、简介、操作条与每段说明各套一个闭合卡片。好例：详情保留外壳，简介自然排版，操作条用留白或一条分隔线，独立字段保留自己的输入边界。
+## 1. Build hierarchy with content
 
-## 2. 让排版适应内容
+- First distinguish areas with whitespace, headings, alignment, and existing surface colors. Closed borders mark the boundaries of standalone objects, input controls, or overlays; body text, toolbars, and secondary groups within one container usually use whitespace or a one-sided divider.
+- "A single outer frame" is the default judgment for reducing repeated decoration. Standalone editable fields, accessible focus rings, and the necessary boundaries of data tables are still kept according to the component contracts.
+- Keep the existing object boundaries of standalone task, creator, and metric cards. Before adopting a reference principle, point out a specific reading or operating problem and compare using the same data; reducing the number of cards is not in itself grounds for an improvement.
+- Cards placed directly on the page are distinguished from the page by their fill, with no added outline; outlines are reserved for cards whose fill can't be told apart from the surface they sit on (a white card inside a gray card, a code block inside a card).
+- Dividers inside a card come in two kinds by purpose: lines that separate areas such as body, lists, and footer reach both card edges; row dividers within one list align their left end with the text in the row and reach the card edge on the right.
+- Keep control geometry stable across normal, hover, selected, focus, and busy states. When a border takes part in layout, reserve the same width; focus uses the existing outline/ring and doesn't change size by thickening the border.
+- Check body text, secondary text, dividers, and overlays separately in light and dark themes. Subtle surface contrast must still leave controls and focus recognizable; colors, font weights, corner radii, and shadows all reuse Peach's semantic tokens.
 
-- 时间、数量、进度等持续变化的读数使用等宽数字，单位与精度稳定；标签、姓名与正文继续使用对应文本样式。
-- 按内容选择换行和截断：标题与说明保留语义阅读，路径、文件名、URL 等资源标识使用已有中间省略；需要复核的完整值有明确查看或复制入口。
-- 长字符串在真正承载它的内容区安全换行，flex／grid 子项允许收缩。按钮、徽标和短标签不能因容器挤压变成单字竖排。
-- 与文字同行的图标（带文字按钮的前置图标、署名、标签、导航、站标）用 `--icon-inline`（`1.2em`），跟所在文字字号缩放。依据是实测：14px 正文里汉字墨迹约 13px，雪碧图笔画约占 24 画框的 75%，`1.2em` 的画框让两者等高。`cap` 只量拉丁大写（14px 时约 10px），中文界面不用它定图标尺寸。
-- 单独的图标（纯图标按钮、封面上的播放与快进、状态圆点、头像、色球）不跟文字走，按所在控件的尺寸档取固定值。侧栏导航收起成图标列时仍用 `--icon-inline`，展开与收起之间图标大小不变。
-- 指向站外的链接（来源页、官网、资料站、说明文档、另一台 Peach 的写入端）一律新标签页打开，`rel="noopener noreferrer"`，用 `<a>` 或链接按钮，不用按钮加 `window.open`，保证能中键打开和复制地址。带文字的外链在文字后跟外链字形（React 侧 `RiExternalLinkLine`，HTML 字符串用 `icon('external-link', 'ui-externalmark')`，尺寸都是 `--icon-inline`），设置页现成的写法是 `ExternalLink`；只有站标或品牌图标的链接不加。Peach 换端口、完成首次设置后回到自身入口仍在当前页跳转，外部播放器协议链接也不开新页。外链字形只表示「离开 Peach」，站内跳转不用它。
-- 图标与文字按当前字体的实际基线核验；数字缩放、固定负偏移与可变字体轴只在取得实际字体和像素证据时调整。保持项目已有中文字体回退与手机输入字号判据。
+Bad example: the video details shell, synopsis, action bar, and each block of explanation are each wrapped in their own closed card. Good example: the details keep the shell, the synopsis is laid out naturally, the action bar uses whitespace or one divider, and standalone fields keep their own input boundaries.
 
-## 3. 按组件可用宽度适配
+## 2. Let typography fit the content
 
-- 页面布局由视口决定；可嵌入侧栏、详情或弹层的复用组件由自身容器宽度决定。断点取内容放得下的边界，不照抄外部产品的屏幕宽度。
-- 工具栏收紧时，依次减少辅助信息、缩短可理解的标签、把次要动作收入现有菜单；主动作、当前选择和恢复入口保持可达。
-- 只在图标含义清楚且有可访问名称时隐藏文字。互斥选项保留当前项的可见名称；无法清楚压缩的一排使用局部横滚或换行。
-- 验收同一组件在宽页面中的窄容器，以及桌面、手机、长中文、长资源名和放大文字。分栏装不下各栏必要内容时转为单栏或现有覆盖层。
+- Continuously changing readings such as time, counts, and progress use tabular figures, with stable units and precision; labels, names, and body text keep their corresponding text styles.
+- Choose wrapping and truncation by content: titles and descriptions keep semantic reading, while resource identifiers such as paths, file names, and URLs use the existing middle ellipsis; full values that need review have an explicit way to view or copy them.
+- Long strings wrap safely in the content area that actually holds them, and flex/grid children are allowed to shrink. Buttons, badges, and short labels must not be squeezed into a vertical column of single characters.
+- Icons on the same line as text (leading icons on buttons with text, bylines, tags, navigation, site logos) use `--icon-inline` (`1.2em`) and scale with the font size of their text. This is based on measurement: in 14px body text, the ink of a Chinese character is about 13px, and sprite strokes take up about 75% of a 24-unit frame, so a `1.2em` frame makes the two the same height. `cap` measures only Latin capitals (about 10px at 14px), so the Chinese interface doesn't use it to size icons.
+- Standalone icons (icon-only buttons, play and fast-forward on covers, status dots, avatars, color swatches) don't follow the text; they take a fixed value from the size tier of their control. When the sidebar navigation collapses into an icon column, it still uses `--icon-inline`, so icon size doesn't change between expanded and collapsed.
+- Links that point outside the site (source pages, official sites, reference sites, documentation, another Peach's write endpoint) always open in a new tab with `rel="noopener noreferrer"`, using `<a>` or a link button rather than a button plus `window.open`, so they can be middle-clicked and their address copied. External links with text have an external-link glyph after the text (`RiExternalLinkLine` on the React side, `icon('external-link', 'ui-externalmark')` in HTML strings, both sized `--icon-inline`); the ready-made form on the settings page is `ExternalLink`. Links that show only a site logo or brand icon don't get it. When Peach changes port or returns to its own entry after first-time setup, it still navigates in the current page, and external player protocol links don't open a new page either. The external-link glyph only means "leaving Peach"; in-app navigation doesn't use it.
+- Verify icons and text against the actual baseline of the current font; adjust number scaling, fixed negative offsets, and variable font axes only when you have the actual font and pixel evidence. Keep the project's existing Chinese font fallback and the criteria for input font size on phones.
 
-## 4. 输入与焦点优先
+## 3. Adapt to the component's available width
 
-- 输入法合成期间，Enter、方向键和 Escape 优先服务候选词；搜索、提交与建议菜单不得误接管。使用合成事件与原生 `isComposing`；确有兼容需求时补 `keyCode === 229` 检查，并用中文、日文输入验证。
-- Escape 按当前交互层处理：先退出输入候选、建议菜单或拖动，再处理外层弹窗。拦截外层关闭不能妨碍输入法完成自身操作。
-- 一组互斥选项使用对应的 Tabs／radio 契约；方向键导航后选项在自身滚动区可见，Tab 能离开组。菜单跳过不可用项，空列表与动态删项有明确焦点去向。
-- 模态层复用原生 dialog 或 React Aria 的焦点管理；进入给出有意义的焦点，关闭归还仍存在的触发器。触发器消失时归还到当前区域的合理入口。
-- 悬停出现的次要动作在键盘聚焦和触屏下也能访问；隐藏或折叠的内容不残留 Tab 停靠点。
+- Page layout is decided by the viewport; reusable components that can be embedded in the sidebar, details, or overlays are decided by their own container width. Breakpoints go where the content still fits, not copied from an external product's screen widths.
+- When a toolbar tightens, first reduce auxiliary information, then shorten labels that stay understandable, then move secondary actions into an existing menu; the primary action, the current selection, and recovery entries stay reachable.
+- Hide text only when the icon's meaning is clear and it has an accessible name. Mutually exclusive options keep the visible name of the current option; a row that can't be compressed clearly uses local horizontal scrolling or wrapping.
+- In acceptance, check the same component in a narrow container on a wide page, as well as on desktop, on a phone, with long Chinese text, long resource names, and enlarged text. When columns can't fit their necessary content, switch to a single column or an existing overlay.
 
-## 5. 保持用户的阅读位置
+## 4. Input and focus come first
 
-- 内容追加、后台刷新和局部状态变化不抢夺滚动位置。只在用户已跟随最新内容时继续跟随；主动滚轮、触摸或键盘浏览立即解除跟随。
-- 需要自动跟随的任务日志提供「跳至最新」入口。冷却时间与底部容差用于过滤程序滚动，不能在计时结束后强制把正在阅读的人拉回底部。
-- 边缘渐隐只提示该方向仍有内容；没有溢出或已滚到边缘时撤去对应渐隐。保留首尾文字、焦点环和操作的可见空间，内容或容器尺寸变化时重算。
-- 多段透明度曲线是渐隐的可选视觉方案，强度和距离须在 Peach 的主题与媒体背景上核验；滚动状态和卸载清理继续由现有 Scroller／覆盖式滚动条承担。
+- During input method composition, Enter, arrow keys, and Escape serve the candidate list first; search, submission, and suggestion menus must not take them over by mistake. Use composition events and the native `isComposing`; when compatibility really requires it, add a `keyCode === 229` check, and verify with Chinese and Japanese input.
+- Handle Escape by the current interaction layer: first exit input candidates, a suggestion menu, or a drag, then handle the outer dialog. Intercepting the outer close must not prevent the input method from finishing its own operation.
+- A group of mutually exclusive options uses the corresponding Tabs/radio contract; after arrow-key navigation, the option is visible within its own scroll area, and Tab can leave the group. Menus skip unavailable items, and empty lists and dynamically removed items have a clear destination for focus.
+- Modal layers reuse the focus management of native dialog or React Aria; on entry, give meaningful focus, and on close, return focus to the trigger if it still exists. If the trigger is gone, return focus to a reasonable entry in the current area.
+- Secondary actions that appear on hover are also reachable by keyboard focus and on touch screens; hidden or collapsed content leaves no Tab stops behind.
 
-## 6. 手势可中断，也可恢复
+## 5. Keep the user's reading position
 
-- 点击与拖动使用明确位移阈值区分。开始拖动后显示被拖对象和真实落点；完成拖动时不再触发该对象的点击动作。
-- 指针捕获、`pointercancel`、失去捕获、Escape 和卸载都有清理路径。取消回到开始状态；重排同时提供键盘或触屏可用的替代入口。
-- 拖动中的几何直接跟随指针，松手后的吸附才使用已有动效。中断动效从当前可见状态接续，避免重启整段位移。
-- 可调整分栏的最小尺寸、折叠和展开入口由真实内容决定。跨 iframe 拖动要验证事件连续性；透明但不接收事件的覆盖层不能作为事件屏蔽证据。
-- 乐观显示只用于可以准确恢复的偏好或顺序；持久化失败时恢复一致状态并保留原因。账本写入与不可逆动作的结果由服务端决定。
+- Appended content, background refreshes, and local state changes don't steal the scroll position. Keep following only when the user is already following the latest content; active wheel, touch, or keyboard browsing stops following immediately.
+- Task logs that auto-follow provide a "Jump to latest" entry. Cooldown time and bottom tolerance are for filtering programmatic scrolling and must not force someone who is reading back to the bottom when the timer ends.
+- Edge fades only hint that there is more content in that direction; remove the fade on a side with no overflow or once scrolled to that edge. Keep visible space for the first and last text, focus rings, and actions, and recompute when content or container size changes.
+- Multi-stop opacity curves are an optional visual approach for fades; their strength and distance must be verified on Peach's themes and media backgrounds. Scroll state and unmount cleanup continue to be handled by the existing Scroller/overlay scrollbar.
 
-## 7. 媒体查看保持空间与成本连续
+## 6. Gestures can be interrupted and recovered
 
-- 放大以鼠标所指位置或手势中心为锚点，让正在查看的细节保持在附近。缩放上限、原大小和适应窗口的定义继续使用现有灯箱契约。
-- 坐标计算使用一致的图像与视口空间，区分原始适应尺寸和变换后的显示尺寸；拖动以起始位置加位移计算，避免累计同一位移。
-- 缩略图到大图的共享元素过渡仅在来源、目标和媒体身份明确时使用，计算实际图像显示范围、裁切和圆角。来源已卸载、API 不可用或减少动态效果时直接打开、关闭，并恢复焦点。
-- 灯箱、轮播与播放复用 Swiper、MediaCarousel、舞台与共用播放器。预载范围按来源成本和本机缓存决定，隐藏媒体不因预载而播放，关闭和切换按现有生命周期停止媒体。
+- Click and drag are distinguished by an explicit movement threshold. Once a drag starts, show the dragged object and the real drop position; when the drag finishes, don't also trigger the object's click action.
+- Pointer capture, `pointercancel`, lost capture, Escape, and unmount all have cleanup paths. Canceling returns to the starting state; reordering also provides an alternative entry usable by keyboard or touch.
+- Geometry during a drag follows the pointer directly; only snapping after release uses existing motion. Interrupted motion continues from the currently visible state instead of restarting the whole movement.
+- The minimum size of resizable panes and the collapse and expand entries are decided by real content. Dragging across iframes must be verified for event continuity; a transparent overlay that doesn't receive events can't be taken as evidence of event blocking.
+- Optimistic display is used only for preferences or ordering that can be restored exactly; when persistence fails, restore a consistent state and keep the reason. The results of ledger writes and irreversible actions are decided by the server.
 
-## 8. 反馈来自真实状态
+## 7. Media viewing keeps space and cost continuous
 
-- 操作区域先显示对象、范围和当前状态，细节按需展开。待执行、运行、等待来源、成功、失败、取消和部分完成保持各自语义；授权提示只在真实权限边界需要时出现。
-- 等待态、回执与持久错误按 [组件契约「等待与回执」](UI_COMPONENT_CONTRACTS.md#等待与回执) 选择。原则是读数来自真实状态：已知总量显示真实读数，估算明确标明；动画计时与模拟响应不能产生成功结论。
-- 失败保留输入、对象和原因，并给出当前可行的恢复动作。自动重试只用于已有策略允许的操作，界面显示服务端实际等待状态；刷新或打开面板不额外启动重试。
-- 折叠详情不改变任务的运行状态。流式输出可以保持区域结构稳定，用户仍能收起不必持续阅读的日志；不因为任务运行就强制展开所有内容。
-- 增量内容只更新受影响区域，异步结果绑定当前请求与对象，保留阅读位置和选择；不为每个新增片段重建整个内容区。
+- Zoom anchors on the mouse position or the gesture center, so the detail being viewed stays nearby. Zoom limits, actual size, and fit-to-window definitions continue to use the existing lightbox contract.
+- Coordinate calculations use consistent image and viewport spaces, distinguishing the original fitted size from the transformed display size; drags compute from the start position plus displacement, to avoid accumulating the same displacement.
+- Shared-element transitions from thumbnail to large image are used only when the source, target, and media identity are clear, and they compute the actual image display area, cropping, and corner radius. When the source has unmounted, the API isn't available, or reduced motion is on, open and close directly and restore focus.
+- Lightbox, carousel, and playback reuse Swiper, MediaCarousel, the stage, and the shared player. The preload range is decided by source cost and the local cache; hidden media doesn't play because of preloading, and closing and switching stop media according to the existing lifecycle.
 
-## 9. 动效服务于操作
+## 8. Feedback comes from real state
 
-- 用动效解释位置、选中关系和层级变化；高频控件尽快反馈。复用已有 Motion 与 CSS token，参数通过真实距离、反向操作和连续输入核验。
-- 减少动态效果同时覆盖 CSS 与 JavaScript 动画（含伪元素上的骨架微光），持续的等待动画停在静帧；持续脉冲、Canvas 和逐字模糊不承担唯一状态信息。一屏多处同时等待时只让正在推进的那几处动。隐藏和卸载停止本区域动画，失败或缺少转场 API 时仍能完成操作。
-- 文本与表格以清楚阅读为先。环境光、成功弹跳、提示音等只有明确产品用途和用户设置时才采用；媒体音量与提示音分别管理。
+- An operating area first shows the object, scope, and current state, and expands details on demand. Pending, running, waiting for source, succeeded, failed, canceled, and partially completed each keep their own meaning; authorization prompts appear only when a real permission boundary requires them.
+- Choose waiting states, receipts, and persistent errors according to the [component contracts "Waiting and receipts"](UI_COMPONENT_CONTRACTS.md#waiting-and-receipts). The principle is that readings come from real state: when the total is known, show the real reading, and clearly mark estimates; animation timing and simulated responses must not produce a success conclusion.
+- Failures keep the input, the object, and the reason, and offer a recovery action that is currently possible. Automatic retry is used only for operations an existing policy allows, and the interface shows the server's actual waiting state; refreshing or opening a panel doesn't start extra retries.
+- Collapsing details doesn't change a task's running state. Streaming output can keep the area's structure stable, and the user can still collapse logs they don't need to keep reading; don't force everything open just because a task is running.
+- Incremental content updates only the affected area, and asynchronous results are bound to the current request and object, keeping the reading position and selection; don't rebuild the whole content area for each new fragment.
 
-## 10. 控件写明在选什么
+## 9. Motion serves the operation
 
-- 看值就知道在选什么的控件不写名字：图标键、名称框、每一项都自带说明的下拉（「每页 20 部」「最近 30 天」）。排序下拉的「时长」「评分」单看说不清，按下一条加前缀。
-- 单独一个表单字段：名字放在控件上方（`FolderField`、`SettingsRow`、`FieldLabel`）。
-- 工具栏或重复块里一行并排、单看值说不清的下拉：名字写进触发键，作为值前的浅色前缀（`frontend/src/react/components/select.tsx` 的 `Select` 的 `prefix`，自制触发键同样用 `text-text-tertiary` 前缀）。这样重复的块不必每块多一行标签。
-- 弹层顶部的标题只给格子型选择器（图标、色球）：格子里没有文字，需要标题说明在选什么。列表下拉外面已经写了名字，弹层里不再写一遍。
+- Use motion to explain position, selection relationships, and layer changes; high-frequency controls give feedback as fast as possible. Reuse existing Motion and CSS tokens, and verify parameters with real distances, reversed operations, and continuous input.
+- Reduced motion covers both CSS and JavaScript animation (including skeleton shimmer on pseudo-elements), and continuous waiting animations stop on a still frame; continuous pulses, Canvas, and per-character blur must not carry the only state information. When several places on one screen are waiting at once, only the ones actually progressing move. Hiding and unmounting stop the animations in that area, and the operation can still complete when transitions fail or the transition API is missing.
+- Text and tables put clear reading first. Ambient light, success bounces, notification sounds, and the like are adopted only with a clear product purpose and a user setting; media volume and notification sounds are managed separately.
 
-坏例：媒体库标题行的下拉只显示「自动补全」，点开才看到「选择处理方式」；「移到媒体库」上方有标签，弹层又写「移到哪个媒体库」。好例：`处理方式 自动补全 ▾`、`来源色 ● 翠绿`，「移到媒体库」只保留上方标签。
+## 10. Controls state what they select
 
-## 11. 控件高度分四档
+- Controls whose value alone tells you what is being selected don't need a name: icon buttons, name fields, and dropdowns whose every option is self-explanatory ("20 videos per page", "Last 30 days"). In a sort dropdown, "Duration" or "Rating" alone isn't clear, so add a prefix as in the next item.
+- A single form field: put the name above the control (`FolderField`, `SettingsRow`, `FieldLabel`).
+- Dropdowns placed side by side in a toolbar or a repeated block, whose value alone isn't clear: write the name into the trigger as a light prefix before the value (the `prefix` of `Select` in `frontend/src/react/components/select.tsx`; hand-made triggers also use a `text-text-tertiary` prefix). This way, repeated blocks don't each need an extra row for a label.
+- A title at the top of the popover is given only to grid-style pickers (icons, color swatches): the cells have no text, so a title is needed to say what is being selected. List dropdowns already have a name outside, so the popover doesn't repeat it.
 
-不是全站一种高度，而是同类、挨在一起的控件同一档。四档在 `:root` 定义，BoardUI 尺寸与之对应：
+Bad example: the dropdown in the library title row shows only "Auto fill-in", and you only see "Choose processing" after opening it; "Move to library" has a label above it, and the popover also says "Which library to move to". Good example: `Processing Auto fill-in ▾`, `Color ● Emerald`, and "Move to library" keeps only the label above.
 
-| token | 高度 | BoardUI | 用在哪里 |
+## 11. Control heights come in four tiers
+
+The whole site doesn't use one height; controls of the same kind that sit next to each other use the same tier. The four tiers are defined on `:root`, and BoardUI sizes correspond to them:
+
+| token | Height | BoardUI | Where it's used |
 | --- | --- | --- | --- |
-| `--control-h-inline` | 28px | Chip、分段器与页签的内芯 | 正文和卡片里的标签、标签删除、标题旁的小工具、评分点击区；不单独成一行工具栏 |
-| `--control-h-compact` | 32px | `size="small"`、Select `sm` | 表格行操作、分页、卡片悬浮动作、卡内次级操作、筛选条 |
-| `--control-h` | 36px | 默认尺寸、Select `md` | 表单字段和同组按钮、保存配置、页面与分区操作、表格工具栏、分段器与页签外框、侧栏和设置导航 |
-| `--control-h-large` | 40px | 顶栏 `.ib` | 顶栏搜索与图标键、播放器控制条、首页厂牌胶囊 |
+| `--control-h-inline` | 28px | Chip, inner part of segmented controls and tabs | Tags in body text and cards, tag removal, small tools next to headings, rating hit areas; never a toolbar row of its own |
+| `--control-h-compact` | 32px | `size="small"`, Select `sm` | Table row actions, pagination, card hover actions, secondary actions in cards, filter bars |
+| `--control-h` | 36px | Default size, Select `md` | Form fields and buttons in the same group, "Save settings", page and section actions, table toolbars, outer frame of segmented controls and tabs, sidebar and settings navigation |
+| `--control-h-large` | 40px | Top bar `.ib` | Top bar search and icon buttons, player control bar, studio pills on the home page |
 
-同一行混用时：
+When tiers mix in one row:
 
-- 有输入框或下拉的行，按钮和图标键跟它们同档；表单行默认 36px。图标键与同行的文字按钮同档。
-- 分段器、按钮组、页签组按外框对齐：外框取这一行的档，内芯取下一档（36 配 28）。
-- 同一个动作在同一页只用一档；卡内的次级操作和行操作取紧凑档。
-- 标签、角标、评分、头像不参与这一行的对齐；行内档不和紧凑及以上的档放在同一条工具栏里。拿不准时向上取一档。
+- In a row with inputs or dropdowns, buttons and icon buttons use the same tier; form rows default to 36px. Icon buttons use the same tier as text buttons in the same row.
+- Segmented controls, button groups, and tab groups align by their outer frame: the frame takes the row's tier, and the inner part takes the next tier down (36 with 28).
+- The same action uses only one tier on one page; secondary actions in cards and row actions use the compact tier.
+- Tags, corner badges, ratings, and avatars don't take part in the row's alignment; the inline tier is not placed on the same toolbar as the compact tier or above. When unsure, go up one tier.
 
-坏例：媒体库卡里一排 36px 的下拉下面跟着 32px 的「添加文件夹」；设置页凭据卡的「保存配置」是 32px，别处都是 36px。验收时在浏览器里按行收集可见控件的高度，同一行出现两档以上的同类控件就是问题。
+Bad example: in the library card, a row of 36px dropdowns is followed by a 32px "Add directory"; on the settings page, "Save settings" on the credentials card is 32px while it's 36px everywhere else. In acceptance, collect the heights of visible controls row by row in the browser; two or more tiers among controls of the same kind in one row is a problem.
 
-## 12. 字阶与动效分层
+## 12. Layer type scale and motion
 
-- 字阶是字号、行高、字重一组，按层级整档取用：正文、次要文字、说明、分区标题、页面标题各有一档，不拼混合档，也不能只核字号。具体档位见 [组件契约「字阶与间距」](UI_COMPONENT_CONTRACTS.md#字阶与间距)。
-- 手机上可编辑的输入保持 16px 字号，避免浏览器缩放；焦点环占用的外侧空间算进周围留白，不让焦点环被裁掉。
-- 动效按交互频率分层：侧栏展开、设置面板这类改变布局层级的过渡用较长时长和带减速的曲线，菜单、提示这类高频浮层用短时长，状态位移跟随真实位置与尺寸。具体参数见 [组件契约「动效」](UI_COMPONENT_CONTRACTS.md#动效)。
-- 分组内的行保留分隔，不给每张统计卡套线；滚动后才出现的边界（如标题下方的渐隐）随滚动显示、回到边缘收起。
-- 播放器拖拽、时间进度、沉浸切片等没有 Board 等价物的交互维持媒体语义，不为统一外观改掉。系统减少动态效果时关闭装饰动画。
+- A type step is a set of font size, line height, and font weight, taken as a whole step by level: body text, secondary text, captions, section headings, and page titles each have their own step. Don't assemble mixed steps, and don't check only the font size. For the specific steps, see [component contracts "Type scale and spacing"](UI_COMPONENT_CONTRACTS.md#type-scale-and-spacing).
+- Editable inputs on phones keep a 16px font size to avoid browser zoom; the outer space taken by focus rings counts toward the surrounding whitespace, so focus rings aren't clipped.
+- Layer motion by interaction frequency: transitions that change layout layers, such as expanding the sidebar or the settings panel, use longer durations and decelerating curves; high-frequency overlays such as menus and tooltips use short durations; state movement follows real position and size. For the specific parameters, see [component contracts "Motion"](UI_COMPONENT_CONTRACTS.md#motion).
+- Rows within a group keep their dividers, and individual stat cards aren't outlined; boundaries that appear only after scrolling (such as the fade below a heading) show with scrolling and disappear when back at the edge.
+- Interactions with no Board equivalent, such as player dragging, time progress, and immersive slicing, keep their media semantics and aren't changed for a uniform look. When the system has reduced motion on, decorative animation is turned off.
 
-坏例：表格正文用 13px 字号配 20px 行高，拼出一个既不是正文也不是紧凑档的混合档。好例：表格默认整档用正文，只有明确选择紧凑档时才整档换成紧凑字阶。
+Bad example: table body text uses a 13px font size with a 20px line height, assembling a mixed step that is neither body nor compact. Good example: tables use the body step as a whole by default, and switch to the compact type step as a whole only when it's explicitly chosen.
 
-## 验收问题
+## Acceptance questions
 
-| 检查位置 | 必须能回答的问题 |
+| Where to check | Questions you must be able to answer |
 | --- | --- |
-| 区域与控件 | 边界是否表达独立语义？状态切换是否改变尺寸？焦点与暗色文字是否可辨？不点开能否看出每个下拉在选什么？同一行的同类控件是否同一档高度？字阶是否整档取用？ |
-| 容器与文本 | 宽页面中的窄面板能否使用？长中文、长路径和放大文字是否仍可阅读？ |
-| 输入与键盘 | 输入法确认会不会提交或关窗？Tab 能否进出？关闭后焦点去了哪里？ |
-| 滚动与手势 | 新内容是否抢走阅读位置？拖动取消能否恢复？隐藏控件是否仍可聚焦？ |
-| 媒体 | 放大是否保留细节位置？缺图与转场失败是否可恢复？预载是否触发额外播放或无界回源？ |
-| 状态与动效 | 终态来自哪份结果？失败保留什么？快速反向操作、减少动态效果与卸载是否完整？ |
+| Areas and controls | Do boundaries express standalone meaning? Does switching state change size? Are focus and dark-theme text distinguishable? Can you tell what each dropdown selects without opening it? Are controls of the same kind in one row the same height tier? Are type steps used as whole steps? |
+| Containers and text | Is a narrow panel on a wide page usable? Are long Chinese text, long paths, and enlarged text still readable? |
+| Input and keyboard | Does confirming in the input method submit or close the window? Can Tab move in and out? Where does focus go after closing? |
+| Scrolling and gestures | Does new content steal the reading position? Can canceling a drag restore the state? Are hidden controls still focusable? |
+| Media | Does zoom keep the position of the detail? Can missing images and failed transitions be recovered? Does preloading trigger extra playback or unbounded source requests? |
+| State and motion | Which result does the terminal state come from? What does a failure keep? Are fast reversed operations, reduced motion, and unmounting handled completely? |
 
-按实际改动从表中选取行为或布局验收，使用项目统一测试入口。只修改本准则时检查文档、来源锁与上下文门槛；页面采用某条原则时再验证对应的真实行为与视觉。
+Pick behavior or layout acceptance rows from the table according to the actual change, and use the project's unified test entry point. When you only change these guidelines, check the docs, source locks, and context gates; when a page adopts a principle, then verify the corresponding real behavior and visuals.

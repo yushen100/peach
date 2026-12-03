@@ -1,29 +1,30 @@
-# ADR-0001：FastAPI 化的模块化单体
+<!-- translated-from: docs/zh-CN/adr/0001-fastapi-modular-monolith.md sha256:b6626d49cdce -->
 
-- 状态：已采纳
-- 日期：2026-08-14
+# ADR-0001: FastAPI-based modular monolith
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0001-fastapi-modular-monolith.md)
 
-Peach 已有可运行的旧 Web 服务，数据查询和写入函数大体独立于 HTTP Handler，但媒体 Range、缩略图、Cookie 与错误响应仍耦合在 `BaseHTTPRequestHandler`。直接重写会让现有播放流程失去回退路径。
+- Status: Accepted
+- Date: 2026-08-14
 
-## 决策
+## Context
 
-- 后端渐进迁移到 FastAPI；前端与后端在代码职责上拆分，但继续单进程、单体部署。
-- 第一阶段先提供 `/healthz` 与现有 `/api/*` JSON 入口；第二阶段已补齐首页、标准媒体响应、
-  缩略图和 preview/logo 路由。生产切换完成后，查询/写入 contract 已抽到
-  `src/peach/web_contract.py`，旧 `BaseHTTPRequestHandler` 服务与动态加载器均已删除。
-- 不引入微服务、PostgreSQL、React 重写或完整账号系统。
-- Uvicorn 只允许单 worker，直到进程内缓存、写锁和后台任务状态移出全局变量。
-- schema 升级必须由显式迁移器完成；应用导入和健康检查不得自动改真实数据库。
+Peach already has a working legacy web service. Its data query and write functions are largely independent of the HTTP handler, but media Range, thumbnails, cookies, and error responses are still coupled to `BaseHTTPRequestHandler`. A direct rewrite would leave the existing playback flow without a fallback path.
 
-## 被否决的方案
+## Decision
 
-- 一次性把首页、JSON API、媒体串流和生成任务全部重写。
-- 为了「前后端分离」拆成独立部署服务。
-- 先换前端框架，再恢复现有功能。
+- The backend moves to FastAPI step by step. The frontend and backend are split by code responsibility, but deployment stays a single-process monolith.
+- Phase one first provides `/healthz` and the existing `/api/*` JSON entry points; phase two has added the home page, standard media responses, thumbnails, and the preview/logo routes. After the production switchover, the query/write contract has been extracted into `src/peach/web_contract.py`, and the legacy `BaseHTTPRequestHandler` service and the dynamic loader have both been deleted.
+- No microservices, PostgreSQL, React rewrite, or full account system.
+- Uvicorn runs with a single worker only, until the in-process caches, write locks, and background task state move out of global variables.
+- Schema upgrades must be done by an explicit migrator; importing the application and health checks must not change the real database automatically.
 
-## 后果
+## Rejected alternatives
 
-FastAPI 现在是唯一 Web 入口；JSON contract、媒体 Range、页面和双视口保持兼容。进程内缓存与
-写锁仍要求单 worker，后续可继续把 contract 拆为显式 repository/application 对象。
+- Rewriting the home page, JSON API, media streaming, and generation tasks all at once.
+- Splitting into separately deployed services for the sake of "frontend–backend separation".
+- Switching the frontend framework first and restoring existing features afterwards.
+
+## Consequences
+
+FastAPI is now the only web entry point; the JSON contract, media Range, pages, and the two viewports stay compatible. The in-process caches and write locks still require a single worker; later, the contract can be further split into explicit repository/application objects.

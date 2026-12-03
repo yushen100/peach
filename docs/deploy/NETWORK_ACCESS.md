@@ -1,85 +1,89 @@
-# 网络访问
+<!-- translated-from: docs/zh-CN/deploy/NETWORK_ACCESS.md sha256:fa40882d7ded -->
 
-本文写给要从手机、平板或其他电脑打开 Peach 的使用者和部署者，讲访问地址、IPv6、访问密码与访问口令的操作入口、让其他设备信任 HTTPS 证书，以及 Cloudflare 公网入口。访问密码与访问口令的规则、安全边界以 [安全说明](../../SECURITY.zh-CN.md) 为准，本文只写操作步骤。打不开页面时的排查见 [故障排查](../guide/TROUBLESHOOTING.md)，端口与环境变量见 [配置参考](CONFIGURATION.md)。
+# Network access
 
-## 从哪个地址打开
+**English** · [简体中文](../zh-CN/deploy/NETWORK_ACCESS.md)
 
-- **Windows、macOS 安装包**：首次设置选「只有这台电脑」时，只能在本机打开 `http://127.0.0.1:<端口>`；选「同一局域网的设备」时，其他设备打开 `http://<mdns_name>.local:<端口>`。安装包在局域网里用 HTTP，传输不加密。
-- **源码部署**：浏览器打开 `https://<mdns_name>.local`。HTTP 地址会自动跳到 HTTPS。端口见 [从源码运行](INSTALL_SOURCE.md#访问地址与-https)。
-- **Docker**：按 Compose 映射的端口打开，见 [Docker 部署](DOCKER.md#飞牛其他-nas-与局域网访问)。
+This page is for users and deployers who want to open Peach from a phone, tablet, or another computer. It covers access addresses, IPv6, where to manage the access password and access token, trusting the HTTPS certificate on other devices, and Cloudflare remote access. The rules and security boundaries for the access password and access token are defined in [Security](../../SECURITY.md); this page covers only the steps. If the page doesn't open, see [Troubleshooting](../guide/TROUBLESHOOTING.md). For ports and environment variables, see [Configuration reference](CONFIGURATION.md).
 
-`<mdns_name>` 是设置文件 `[server].mdns_name` 的值，默认 `peach`，Peach 会在局域网里广播这个名字。局域网 IPv4 地址默认自动选择，也可以用启动参数或 `PEACH_LAN_ADDRESS` 指定。
+## Which address to open
 
-配置页「网络与访问」显示本机地址、手机连接地址和可用的备用 IP 地址。安装包可以在这里切换「只有这台电脑」与「同一局域网的设备」，并修改局域网名称。
+- **Windows and macOS installers**: if you chose **Only the computer running Peach** during first-time setup, you can open `http://127.0.0.1:<port>` only on this computer. If you chose **Devices on the same LAN**, other devices open `http://<mdns_name>.local:<port>`. The installers use HTTP on the LAN, so traffic isn't encrypted.
+- **Source deployment**: open `https://<mdns_name>.local` in your browser. HTTP addresses redirect to HTTPS automatically. For ports, see [Run from source](INSTALL_SOURCE.md#access-address-and-https).
+- **Docker**: open the port that Compose maps; see [Docker deployment](DOCKER.md#fnos-other-nas-systems-and-lan-access).
 
-Android 浏览器常常打不开 `.local` 地址，这时改用局域网 IP 打开。
+`<mdns_name>` is the value of `[server].mdns_name` in the settings file, `peach` by default. Peach announces this name on the LAN. The LAN IPv4 address is chosen automatically by default; you can also set it with a startup option or `PEACH_LAN_ADDRESS`.
+
+**Network** in Settings shows the local address, the address for connecting from a phone, and available fallback IP addresses. With the installers, you can switch between **Only the computer running Peach** and **Devices on the same LAN** here and change the LAN name.
+
+Android browsers often can't open `.local` addresses. In that case, use the LAN IP instead.
 
 ## IPv6
 
-`[server].host` 为 `0.0.0.0` 或 `::` 时，Peach 在同一个端口上同时接收 IPv4 和 IPv6 连接；系统没有 IPv6 时只监听 IPv4。`peach serve --ipv4-only` 只监听 IPv4。
+When `[server].host` is `0.0.0.0` or `::`, Peach accepts both IPv4 and IPv6 connections on the same port. If the system has no IPv6, it listens only on IPv4. `peach serve --ipv4-only` listens only on IPv4.
 
-- 服务确实接收 IPv6 时，`<mdns_name>.local` 同时发布 IPv4 和 IPv6 地址。IPv6 地址取与发布的 IPv4 同一块网卡上的公网地址和 ULA 地址，不含 link-local 地址；运营商更换前缀后，约 20 秒内重新发布。
-- IPv6 地址可以从公网直接访问，所以 Peach 只接受回环、link-local、ULA（`fc00::/7`）以及与本机网卡同一 /64 前缀的 IPv6 连接，其他 IPv6 来源收到 403。Docker 开了 IPv6 时，用 `PEACH_LAN_IPV6_PREFIXES` 写明宿主机局域网的前缀。
-- macOS 源码部署只监听 IPv4，不发布 IPv6 地址。
-- 证书只签发局域网 IPv4 地址。用 `https://[<IPv6 地址>]` 直接访问会报证书不匹配，用 `https://<mdns_name>.local` 访问不受影响。
+- When the service actually accepts IPv6, `<mdns_name>.local` announces both IPv4 and IPv6 addresses. The IPv6 addresses are the public and ULA addresses on the same network interface as the announced IPv4 address, excluding link-local addresses. After your ISP changes the prefix, the new addresses are announced within about 20 seconds.
+- IPv6 addresses can be reached directly from the internet, so Peach accepts IPv6 connections only from loopback, link-local, ULA (`fc00::/7`), and the same /64 prefix as a local network interface. Other IPv6 sources get 403. If IPv6 is enabled in Docker, list the host's LAN prefixes in `PEACH_LAN_IPV6_PREFIXES`.
+- A macOS source deployment listens only on IPv4 and doesn't announce IPv6 addresses.
+- The certificate covers only the LAN IPv4 address. Opening `https://[<IPv6 address>]` directly reports a certificate mismatch; opening `https://<mdns_name>.local` isn't affected.
 
-## 访问密码与访问口令
+## Access password and access token
 
-浏览器用访问密码登录，脚本和 API 调用用访问口令。两者的规则（有效期、尝试次数限制、保存位置、失效范围）见 [安全说明](../../SECURITY.zh-CN.md)。
+Browsers sign in with the access password; scripts and API calls use the access token. For the rules for both (validity period, sign-in attempt limits, where they're stored, and what they invalidate), see [Security](../../SECURITY.md).
 
-设置访问密码：
+To set the access password:
 
-1. 在首次设置页填写，或之后在配置页「网络与访问 → 访问密码」里修改。留空时，能连到 Peach 的设备不用登录就能进入；局域网里有其他人时请务必设置。
-2. 修改密码要输入当前密码；关闭密码时勾选确认访问范围，新密码与确认输入框随之收起，保存时仍验证当前密码。
+1. Enter it on the first-time setup page, or change it later under **Network > Access password** in Settings. If you leave it empty, any device that can reach Peach gets in without signing in. If other people use your LAN, be sure to set one.
+2. Changing the password requires the current password. To turn off the password, select the checkbox that confirms the access scope; the new password and confirmation fields collapse, and saving still verifies the current password.
 
-管理已登录的设备：配置页「网络与访问 → 已登录的设备」列出每个登录过的浏览器，包括浏览器与系统、来源网段和最近活动，当前浏览器标为「本机」。在运行 Peach 的电脑上可以撤销其中一台，或撤销本机以外的全部；修改或关闭密码仍会让其他设备全部退出。还在有效期内、但列表里没有的浏览器，下一次访问时补进列表，此后同样可以撤销。
+To manage signed-in devices: **Network > Signed-in devices** in Settings lists every browser that has signed in, including the browser and system, source network range, and last activity. The current browser is marked **This device**. On the computer running Peach, you can revoke one of them or revoke all except this one. Changing or turning off the password still signs out all other devices. A browser whose sign-in is still valid but isn't in the list is added the next time it connects, and can then be revoked the same way.
 
-更换访问口令：在运行 Peach 的电脑上打开配置页「网络与访问 → 访问口令」，点「更换口令」，新口令立即生效，只在页面上显示这一次，之后用 `peach token` 查看。也可以在终端运行 `peach token --rotate`，但要重启服务才生效。口令由 `--token` 或 `PEACH_TOKEN` 指定时，配置页不能更换。开启了[两台电脑之间的复制](CONFIGURATION.md#两台电脑之间的复制)时，换完口令要把口令文件复制到另一台。
+To rotate the access token: on the computer running Peach, open **Network > Access token** in Settings and click **Rotate token**. The new token takes effect immediately and is shown on the page only this once; after that, view it with `peach token`. You can also run `peach token --rotate` in a terminal, but the service must be restarted for it to take effect. If the token is set with `--token` or `PEACH_TOKEN`, it can't be rotated in Settings. If [replication between two computers](CONFIGURATION.md#replication-between-two-computers) is on, copy the token file to the other computer after rotating.
 
-## 让其他设备信任 HTTPS 证书
+## Trust the HTTPS certificate on other devices
 
-本节适用于源码部署。源码部署用本机自签的 CA 签发 HTTPS 证书，证书和私钥都在本机 `<Peach 数据目录>/secrets/tls/`。安装包在局域网里用 HTTP，不需要这一步。
+This section applies to source deployments. A source deployment issues HTTPS certificates from a self-signed local CA; the certificate and private key are both in `<Peach data directory>/secrets/tls/` on the local computer. The installers use HTTP on the LAN and don't need this step.
 
-在运行 Peach 的电脑上打开配置页「网络与访问 → 其他设备信任 HTTPS 证书」，那里有 CA 证书的 SHA-256 指纹、到期日、下载按钮和手机扫码用的二维码。下载的只有 `peach-local-ca.crt` 的公开部分，不含任何私钥。
+On the computer running Peach, open **Network > Trust the HTTPS certificate on other devices** in Settings. It shows the CA certificate's SHA-256 fingerprint, its expiry date, a download button, and a QR code for phones. The download is only the public part of `peach-local-ca.crt` and contains no private key.
 
-1. 取得证书：
-   - 手机、平板：用相机扫二维码直接下载，不用先登录。二维码 10 分钟内有效，页面开着时自动更新；Peach 重启后旧二维码作废。
-   - 电脑：点「下载证书」，或复制 `peach-local-ca.crt` 这一个文件。
-2. 在设备上安装并信任它：
-   - iPhone／iPad：用 Safari 打开，允许下载描述文件，到「设置 → 通用 → VPN 与设备管理」安装，再到「设置 → 通用 → 关于本机 → 证书信任设置」打开完全信任。
-   - Android：到「设置 → 安全 → 加密与凭据 → 安装证书 → CA 证书」选择下载的文件，菜单名称因厂商而异。
-   - Windows：双击文件，安装到「受信任的根证书颁发机构」。
-   - macOS：在「钥匙串访问」里设为「始终信任」。
-3. 在设备的证书详情里核对 SHA-256 指纹，要与配置页显示的一致。在电脑上也可以用 `openssl x509 -noout -fingerprint -sha256 -in peach-local-ca.crt` 核对。
+1. Get the certificate:
+   - Phone or tablet: scan the QR code with the camera to download it directly, without signing in first. The QR code is valid for 10 minutes and refreshes automatically while the page is open. Old QR codes stop working when Peach restarts.
+   - Computer: click **Download certificate**, or copy the single file `peach-local-ca.crt`.
+2. Install and trust it on the device:
+   - iPhone/iPad: open it in Safari and allow the profile download. Install it under **Settings > General > VPN & Device Management**, then turn on full trust under **Settings > General > About > Certificate Trust Settings**.
+   - Android: go to **Settings > Security > Encryption & credentials > Install a certificate > CA certificate** and choose the downloaded file. Menu names vary by manufacturer.
+   - Windows: double-click the file and install it into **Trusted Root Certification Authorities**.
+   - macOS: set it to **Always Trust** in **Keychain Access**.
+3. In the certificate details on the device, check that the SHA-256 fingerprint matches the one shown in Settings. On a computer, you can also check it with `openssl x509 -noout -fingerprint -sha256 -in peach-local-ca.crt`.
 
-Android 打不开 `.local` 地址时，在运行 Peach 的电脑上改用局域网 IP 打开配置页，二维码会换成 IP 地址。
+If Android can't open the `.local` address, open Settings on the computer running Peach through its LAN IP instead; the QR code then switches to the IP address.
 
-每台运行 Peach 的电脑有自己独立的 CA。换了一台电脑提供服务，设备上要装那台电脑的 `peach-local-ca.crt`。
+Each computer that runs Peach has its own separate CA. If a different computer serves Peach, devices need to install that computer's `peach-local-ca.crt`.
 
-托盘启动或本机地址变化时，Peach 检查服务器证书的覆盖范围和到期时间，需要时用同一个 CA 重新签发。已经信任过这个 CA 的设备不用重装。
+When the tray starts or the local address changes, Peach checks the server certificate's coverage and expiry and reissues it from the same CA when needed. Devices that already trust this CA don't need to reinstall it.
 
-## Cloudflare 公网入口
+## Cloudflare remote access
 
-配置页「网络与访问」里的「Cloudflare 公网入口」默认关闭。**必须先设置访问密码才能启动**；没有密码时它会被停掉并保持关闭。它只适合临时预览，长期从外网访问请用 VPN 一类的私有通道，见 [安全说明](../../SECURITY.zh-CN.md#网络暴露)。
+**Cloudflare remote access** under **Network** in Settings is off by default. **You must set an access password before you can start it**; without a password it is stopped and stays off. It is meant only for temporary previews. For long-term access from the internet, use a private channel such as a VPN; see [Security](../../SECURITY.md#network-exposure).
 
-### 临时链接
+### Quick tunnel
 
-1. 设好访问密码后，点「启动公网入口」。
-2. 页面显示 cloudflared 生成的随机地址 `https://<id>.trycloudflare.com`，用它访问。`https://try.cloudflare.com/` 只是介绍页。
-3. 点「停止公网入口」或退出 Peach 后，这个地址失效；下次启动会换一个新地址。
+1. After setting an access password, click **Start remote access**.
+2. The page shows a random address generated by cloudflared, `https://<id>.trycloudflare.com`. Use it to access Peach. `https://try.cloudflare.com/` is only an introduction page.
+3. After you click **Stop remote access** or quit Peach, the address stops working. The next start uses a new address.
 
-注意：
+Notes:
 
-- 这不是稳定域名，也没有团队账号或 Cloudflare Access 这一层。
-- 随机地址只保存在数据目录的状态文件里。不要把它存进书签、文档或公开配置。
-- cloudflared 需要能出站访问 TCP／UDP `7844` 端口。被防火墙或代理挡住时页面显示失败；页面已经显示随机地址，不代表连接已经成功。
-- Windows、macOS 安装包及标准 Docker 镜像自带经过 SHA-256 校验的 cloudflared。源码运行需要自己安装官方 cloudflared，查找顺序见 [工具查找顺序](CONFIGURATION.md#工具查找顺序)。
-- 安装包和标准 Docker 镜像的公网入口连各自回环的 HTTP 监听端口；源码部署连本机实际的 HTTPS 服务，并用项目 CA 和 mDNS 名字校验。
+- This isn't a stable domain, and there is no team account or Cloudflare Access layer.
+- The random address is stored only in a state file in the data directory. Don't save it in bookmarks, documents, or public configuration.
+- cloudflared needs outbound access to TCP/UDP port `7844`. If a firewall or proxy blocks it, the page shows a failure. A random address appearing on the page doesn't mean the connection succeeded.
+- The Windows and macOS installers and the standard Docker image include cloudflared verified with SHA-256. When you run from source, install the official cloudflared yourself; for the lookup order, see [Tool lookup order](CONFIGURATION.md#tool-lookup-order).
+- With the installers and the standard Docker image, remote access connects to the HTTP port on the local loopback interface. A source deployment connects to the actual local HTTPS service and verifies it with the project CA and the mDNS name.
 
-### 命名隧道
+### Named tunnel
 
-源码和 Docker 部署支持地址固定、重启后不变的命名隧道。源码部署使用本机 HTTPS 服务，容器部署使用容器内 HTTP 回环服务。分别见[从源码运行](INSTALL_SOURCE.md#命名隧道)与 [Docker 部署](DOCKER.md#cloudflare-公网入口)。
+A named tunnel provides a fixed address across restarts in source and Docker deployments. Source deployments use the local HTTPS service. Containers use their internal HTTP loopback service. See [Run from source](INSTALL_SOURCE.md#named-tunnel) and [Docker deployment](DOCKER.md#cloudflare-remote-access).
 
-### 搜索引擎
+### Search engines
 
-整个站点都拒绝搜索引擎收录：每个响应都带 `X-Robots-Tag: noindex, nofollow, noarchive`，`/robots.txt` 不用登录也能读到 `Disallow: /`，主页面和登录页另有 `<meta name="robots">`。这一项不能关闭。
+The whole site refuses search engine indexing: every response carries `X-Robots-Tag: noindex, nofollow, noarchive`, `/robots.txt` returns `Disallow: /` without sign-in, and the main page and sign-in page also have `<meta name="robots">`. This can't be turned off.

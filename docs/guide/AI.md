@@ -1,303 +1,307 @@
-# AI 功能：连接服务与使用 AI 助手
+<!-- translated-from: docs/zh-CN/guide/AI.md sha256:aaca7b3c715f -->
 
-本文写给想在 Peach 里使用 AI 的使用者：怎么连接自己的 AI 服务，能用它做什么，以及每类操作会把什么内容发给 AI 服务。在 Docker 或 NAS 终端输入密钥的完整命令见 [Docker 部署](../deploy/DOCKER.md#在-nas-终端配置-ai-接入)，访问密码的设置见 [网络访问](../deploy/NETWORK_ACCESS.md#访问密码与访问口令)。
+# AI features: connect a service and use the AI Assistant
 
-Peach 自己不提供模型。所有 AI 请求都由你连接的服务处理，费用记在你在该服务商的账户上；使用 ChatGPT 订阅时，消耗的是订阅额度。
+**English** · [简体中文](../zh-CN/guide/AI.md)
 
-## 开始之前：从哪里能用
+This document is for people who want to use AI in Peach: how to connect your own AI service, what you can do with it, and what each kind of action sends to the AI service. For the full commands to enter a key from a Docker or NAS terminal, see [Docker deployment](../deploy/DOCKER.md#configure-ai-connections-from-the-nas-terminal). To set an access password, see [Network access](../deploy/NETWORK_ACCESS.md#access-password-and-access-token).
 
-Peach 只允许在自己的电脑或局域网里直接访问时使用保存的 AI 服务。能做什么取决于打开 Peach 的方式：
+Peach doesn't provide any models itself. The service you connect handles every AI request, and charges go to your account with that provider. With a ChatGPT plan, requests use your plan's allowance.
 
-| 打开 Peach 的方式 | 使用 AI 功能 | 修改 AI 接入、任务与提示词 | 使用 ChatGPT 订阅 |
+## Before you start: where AI works
+
+Peach lets you use saved AI services only when you open it directly on its own computer or on your local network. What you can do depends on how you open Peach:
+
+| How you open Peach | Use AI features | Change AI connections, tasks, and prompts | Use a ChatGPT plan |
 | --- | --- | --- | --- |
-| 在运行 Peach 的电脑上打开（本机地址、这台电脑的局域网地址或 `.local` 名称） | 可以，不需要访问密码 | 可以 | 可以 |
-| 从同一局域网的其他设备直接访问私网地址或 `.local` 名称 | 登录后可使用保存的 AI 服务；免登录设备只能使用管理员已共享的 ChatGPT 订阅 | 桌面版由运行 Peach 的电脑管理；Docker 等无桌面部署登录后可以配置 | 用访问密码登录后可使用已连接的订阅；免登录设备需要管理员开启额度共享 |
-| 经公网域名、Cloudflare 公网入口或反向代理访问 | 不可以 | 不可以 | 不可以 |
+| On the computer running Peach (a loopback address, that computer's LAN address, or its `.local` name) | Yes, no access password needed | Yes | Yes |
+| From another device on the same LAN, directly through a private address or the `.local` name | Sign in to use saved AI services. Devices without sign-in can use only a ChatGPT plan shared by the administrator | Manage desktop settings on the computer running Peach. Docker and other headless deployments allow configuration after sign-in | Sign in with the access password to use a connected plan, or use the allowance shared by the administrator in no-sign-in mode |
+| Through a public domain, Cloudflare remote access, or a reverse proxy | No | No | No |
 
-免登录的订阅访客只能看到订阅卡。NAS 管理员可单独批准一个浏览器临时管理订阅，这项授权只适用于该订阅。
+Subscription guests without sign-in see only the subscription card. A NAS administrator can separately approve one browser to manage the subscription temporarily. That approval applies only to the subscription.
 
-在网页里提交 API Key 时，还需要通过 HTTPS 或本机回环地址（如 `http://127.0.0.1`）打开 Peach。局域网里用 HTTP 管理的 NAS，改用[终端命令](#没有桌面的主机)输入密钥。
+To submit an API key in the web app, you also need to open Peach over HTTPS or a local loopback address (such as `http://127.0.0.1`). For a NAS you manage over HTTP on your LAN, enter the key with the [terminal command](#hosts-without-a-desktop) instead.
 
-## 连接 AI 服务
+## Connect an AI service
 
-打开「Peach 配置 → AI 接入」。页面分三块：「服务连接」「任务与提示词」「AI 用量」。
+Open "Settings → AI connections". The page has three parts: "Connections", "Tasks and prompts", and "AI usage".
 
-| 服务 | 连接方式 |
+| Service | How it connects |
 | --- | --- |
-| Claude | API Key |
-| OpenAI | API Key 或 ChatGPT 订阅，在同一张卡片里切换 |
-| DeepSeek | API Key |
-| OpenCode | API Key |
-| 自定义服务商 | API Key，加上兼容 OpenAI Chat Completions 或 Anthropic Messages 协议的接口地址 |
+| Claude | API key |
+| OpenAI | API key or ChatGPT plan, switched on the same card |
+| DeepSeek | API key |
+| OpenCode | API key |
+| Custom provider | API key, plus an endpoint compatible with the OpenAI Chat Completions or Anthropic Messages protocol |
 
-可以同时连接多个服务。每个任务用哪个服务、哪个模型，在[任务与提示词](#为任务选择模型和提示词)里分别设置，服务之间不会自动切换。
+You can connect several services at once. Set which service and model each task uses in [Tasks and prompts](#choose-models-and-prompts-for-tasks). Peach doesn't switch between services automatically.
 
-### 用 API Key 连接
+### Connect with an API key
 
-1. 在服务卡片上点「获取 API Key」，到服务商后台创建密钥。
-2. 把密钥填进「API Key」。使用官方地址时，Peach 随即读取该服务的模型目录；在「模型」里选一个模型作为这条连接的默认模型。
-3. 可以先点「验证连接」。验证只查询模型目录，确认所选模型在目录里，不发送推理请求。通过后显示「验证通过，模型目录已返回……」。
-4. 点「保存配置」。卡片显示「已保存 API Key」，页面不再显示密钥本身。
+1. On the service card, click "Get an API key" and create a key in the provider's console.
+2. Enter the key in "API Key". With the official endpoint, Peach loads the service's model catalog right away. In "Model", choose the default model for this connection.
+3. Optionally, click "Verify connection" first. Verification only queries the model catalog to confirm the chosen model is listed, and sends no inference request. On success, Peach shows "Verified. The model catalog returned …".
+4. Click "Save settings". The card shows "API key saved", and the page no longer displays the key itself.
 
-之后要换密钥，直接填新密钥再保存；输入框留空表示不改。点「移除 API Key」删除这条连接保存的密钥。
+To change the key later, enter the new key and save. Leaving the field empty keeps the saved key. Click "Remove API key" to delete the key saved for this connection.
 
-「API 接入点」默认是「官方地址」。服务商提供兼容地址时，改选「自定义地址」，填写「API 基础地址」，需要时另填「端口」（单独填写的端口优先）。地址有这些要求：
+"API endpoint" defaults to "Official endpoint". If the provider offers a compatible endpoint, choose "Custom endpoint", enter the "API base URL", and fill in "Port" if needed (the port field overrides the URL port). The address must meet these requirements:
 
-- 远程地址必须用 HTTPS；只有本机回环地址可以用 HTTP。
-- 填域名时，它必须解析到公网地址；局域网里的服务直接填私网 IP。
-- Peach 不跟随重定向，请填写服务实际的接口地址。
-- 改了地址后要重新填写这个地址对应的 API Key，再点「读取模型」。
+- Remote addresses must use HTTPS. Only loopback addresses can use HTTP.
+- A domain name must resolve to public addresses. For a service on your LAN, enter its private IP address directly.
+- Peach doesn't follow redirects, so enter the service's actual API address.
+- After you change the address, enter the API key for that address again, then click "Load models".
 
-OpenAI 的「API 接入点」另有「Magpie」一项。[Magpie](https://github.com/yetone/magpie) 是一个开源的本机 AI 网关，把你已有的各家订阅和 API Key 汇成一个 OpenAI 兼容接口。它和 Peach 装在同一台电脑上时选这一项，Peach 会填好它的默认本机地址和端口，端口改过的话照实填写。密钥填 `magpie-peach`，Magpie 的用量页就把这些请求记在 Peach 名下。
+OpenAI's "API endpoint" also has a "Magpie" option. [Magpie](https://github.com/yetone/magpie) is an open-source AI gateway that runs on your own machine and serves the plans and API keys you already have through one OpenAI-compatible endpoint. Choose this option when it runs on the same computer as Peach: Peach fills in its default local address and port, and you change the port if you changed it in Magpie. Enter `magpie-peach` as the key, and Magpie's Usage page counts these requests under Peach.
 
-### 添加自定义服务商
+### Add a custom provider
 
-服务不在上表里，但提供 OpenAI 或 Anthropic 兼容接口时：
+If a service isn't in the table above but offers an OpenAI- or Anthropic-compatible API:
 
-1. 在「服务连接」点「添加服务商」。
-2. 填「服务商名称」，在「API 协议」里选「OpenAI Chat Completions」或「Anthropic Messages」。
-3. 填「API 基础地址」「端口」和 API Key，点「读取模型」后从「模型」里选择。服务商不提供模型目录时，点「手动填写模型 ID」，填写服务商给出的完整模型 ID。
-4. 点「验证连接」，再点「保存配置」。
+1. Under "Connections", click "Add provider".
+2. Enter a "Provider name", and in "API protocol" choose "OpenAI Chat Completions" or "Anthropic Messages".
+3. Enter the "API base URL", "Port", and API key, click "Load models", then choose from "Model". If the provider doesn't offer a model catalog, click "Enter model ID manually" and enter the full model ID the provider gives you.
+4. Click "Verify connection", then "Save settings".
 
-自定义服务商可以添加多条，每条独立保存地址和密钥。更改地址或协议后要重新填写这条连接的 API Key。不再使用时点「移除服务商」。
+You can add several custom providers. Each one keeps its own address and key. After you change the address or protocol, enter the API key for that connection again. To stop using one, click "Remove provider".
 
-### 连接 ChatGPT 订阅
+### Connect a ChatGPT plan
 
-OpenAI 卡片上方可以在「API Key」和「ChatGPT 订阅」之间切换。下面的步骤用于连接桌面 Peach 自己的订阅。Docker 部署请从 Windows 或 Mac 电脑发起 [NAS 专用授权](../deploy/DOCKER.md#使用-chatgpt-订阅)。
+At the top of the OpenAI card, you can switch between “API Key” and “ChatGPT plan”. Use the steps below to connect a plan for desktop Peach. For a Docker deployment, start a [dedicated NAS authorization](../deploy/DOCKER.md#use-a-chatgpt-subscription) from a Windows or Mac computer.
 
-1. 在运行 Peach 的电脑上打开「Peach 配置 → AI 接入」，切到「ChatGPT 订阅」。
-2. 点「连接 ChatGPT 订阅」，再点「前往 ChatGPT 授权」，在打开的 ChatGPT 页面登录，并允许 Peach 使用订阅额度。
-3. 授权完成后回到 Peach，状态变为「已连接」。在「模型」里选择模型，点「保存配置」。
+1. On the computer running Peach, open "Settings → AI connections" and switch to "ChatGPT plan".
+2. Click "Connect a ChatGPT plan", then "Continue to ChatGPT". Sign in on the ChatGPT page that opens, and allow Peach to use your plan.
+3. When authorization finishes, return to Peach. The status changes to "Connected". Choose a model in "Model" and click "Save settings".
 
-状态停在「等待授权」时，点「继续授权」接着完成。点「断开连接」会移除本机保存的授权；如果提示「本机连接已移除，未确认 ChatGPT 端是否已撤销授权」，说明 Peach 这边已经不再保存它，ChatGPT 那边的状态没有确认。
+If the status stays at "Waiting for authorization", click "Resume authorization" to finish. Clicking "Disconnect" removes the authorization saved on this computer. If Peach shows "The local connection was removed. ChatGPT revocation could not be confirmed.", Peach no longer keeps the authorization, but the state on the ChatGPT side wasn't confirmed.
 
-在免登录部署上，可在连接前选择是否共享订阅额度。直连同一局域网的设备可使用已共享的额度，其他 API Key 和通用设置不会随之开放。采用访问密码时，设备用访问密码登录后即可使用订阅。Peach 单独取得授权，本机 Codex 等程序的 ChatGPT 登录互不影响。
+If Peach allows access without sign-in, you can choose whether to share your plan allowance before connecting. Devices on the same LAN can use the shared allowance. Other API keys and general settings keep their own access controls. In password mode, sign in with the access password to use the plan. Peach obtains its own authorization independently of the ChatGPT sign-in used by Codex or other programs on the same computer.
 
-### 没有桌面的主机
+### Hosts without a desktop
 
-Docker 或 NAS 上的 Peach 没有本机浏览器，局域网里又多半用 HTTP 访问，可以在终端里输入密钥。命令会隐藏输入，保存后在网页的「AI 接入」里就能看到这条连接，不用重启：
+Peach on Docker or a NAS has no local browser, and you usually reach it over HTTP on your LAN, so you can enter the key in a terminal instead. The command hides what you type. After it saves, the connection appears under "AI connections" in the web app without a restart:
 
 ```sh
-peach ai-configure <服务商> <模型 ID>
+peach ai-configure <provider> <model-id>
 ```
 
-`<服务商>` 填 `anthropic`、`openai`、`deepseek`、`opencode`，或者 `custom`（新建自定义服务商，需同时给出 `--label`、`--protocol` 和 `--base-url`）。在容器外执行时的完整写法和示例见 [Docker 部署](../deploy/DOCKER.md#在-nas-终端配置-ai-接入)。
+For `<provider>`, use `anthropic`, `openai`, `deepseek`, `opencode`, or `custom` (a new custom provider, which also needs `--label`, `--protocol`, and `--base-url`). For the full form when you run it from outside the container, with examples, see [Docker deployment](../deploy/DOCKER.md#configure-ai-connections-from-the-nas-terminal).
 
-### 密钥保存在哪里
+### Where keys are stored
 
-API Key 和 ChatGPT 授权由 Peach 服务端保管，保存在 `<Peach 数据目录>/secrets/ai/`：
+The Peach server keeps your API keys and ChatGPT authorization in `<Peach data directory>/secrets/ai/`:
 
-- Windows 上用当前 Windows 账户加密保存。
-- 其他系统保存为只有运行 Peach 的账户能读的文件。
-- 页面和接口只返回「已保存」之类的状态，不会把密钥发回浏览器。
+- On Windows, they are encrypted with the current Windows account.
+- On other systems, they are saved as files that only the account running Peach can read.
+- Pages and APIs return only a status such as "saved", and never send the key back to the browser.
 
-以同一个系统账户运行的其他程序，仍能读取或解密这些文件。
+Other programs running as the same system account can still read or decrypt these files.
 
-## 为任务选择模型和提示词
+## Choose models and prompts for tasks
 
-在「任务与提示词」里，先从「任务」下拉选一项，再设置它用哪个服务、哪个模型和多高的「思考强度」，最后点「保存配置」。
+In "Tasks and prompts", first choose an entry from "Task", then set which service, which model, and how much "Reasoning effort" it uses, and click "Save settings".
 
-| 任务 | 用途 |
+| Task | What it's for |
 | --- | --- |
-| 全局提示词 | 所有任务共用的偏好，例如用词、语气、证据不足时怎么表达 |
-| 搜索与任务识别 | 把 AI 助手里的请求转成搜索条件或馆藏操作 |
-| 标题和简介翻译 | 作品标题和简介的译文 |
-| 文本标签 | 根据标题、简介和来源标签建议标签 |
-| 封面与单帧标签 | 根据一张封面或预览帧建议画面标签 |
-| 时间轴预览标签 | 根据按时间选出的多张缩略图建议画面标签 |
-| 官方样张标签 | 根据发行方样张建议画面标签 |
-| 元数据修改计划 | 把你要求的修改整理成可编辑的元数据草稿 |
-| 馆藏整理计划 | 识别重复文件、不同版本和资料缺项等整理需求 |
+| Global prompt | Preferences shared by all tasks, such as wording, tone, and how to phrase uncertain answers |
+| Search and task planning | Turning requests in the AI Assistant into search filters or library actions |
+| Title and summary translation | Translating work titles and synopses |
+| Text tags | Suggesting tags from the title, synopsis, and source tags |
+| Cover and single-frame tags | Suggesting visual tags from one cover or preview frame |
+| Timeline preview tags | Suggesting visual tags from several thumbnails picked across the timeline |
+| Promotional still tags | Suggesting visual tags from the publisher's promotional stills |
+| Metadata edit planning | Turning the changes you ask for into an editable metadata draft |
+| Library organization planning | Spotting organization needs such as duplicate files, different versions, and missing details |
 
-几点规则：
+A few rules:
 
-- 「时间轴预览标签」「官方样张标签」与「封面与单帧标签」共用模型和思考强度；「元数据修改计划」「馆藏整理计划」与「搜索与任务识别」共用。页面会提示与哪个任务共用，提示词各自独立。
-- 画面类任务的模型列表只列出支持图片输入的模型。
-- 「本任务推荐」给出 Peach 对这项任务建议的模型，点「使用推荐」采用；「当前模型推荐档位」给出所选模型在这项任务上的建议强度，点「使用推荐档位」采用。服务商没有公布某个模型的档位时，可以沿用「模型默认」。
-- 没有为任务单独保存设置时，Peach 优先使用未改接入点的官方服务连接及其默认模型。点「恢复默认模型设置」回到这种状态。
+- "Timeline preview tags" and "Promotional still tags" share the model and reasoning effort of "Cover and single-frame tags". "Metadata edit planning" and "Library organization planning" share those of "Search and task planning". The page shows which task a setting is shared with. Each task keeps its own prompt.
+- For visual tasks, the model list shows only models that accept images.
+- "Recommended for this task" shows the model Peach suggests for the task; click "Use recommendation" to apply it. "Recommended effort for this model" shows the suggested effort for the chosen model on this task; click "Use recommended effort" to apply it. If the provider doesn't publish effort levels for a model, you can keep "Model default".
+- If you haven't saved settings for a task, Peach prefers an official service connection whose endpoint you haven't changed, with that connection's default model. Click "Restore default model settings" to return to this behavior.
 
-提示词框里显示当前生效的提示词，默认内容随界面语言变化。改写后点「保存配置」生效，点「恢复默认提示词」还原。提示词只能调整措辞、搜索偏好和证据取舍；输出格式，以及写入前要你确认这一步，由 Peach 控制，提示词改不掉。
+The prompt box shows the prompt currently in effect. The default text follows the interface language. After editing, click "Save settings" to apply it, or "Restore default prompt" to revert. Prompts can only guide wording, search preferences, and evidence selection. Peach controls the output format and the step where you confirm changes before they're saved, and prompts can't change those.
 
-### 自定义任务
+### Custom tasks
 
-经常要让 AI 做的一件事，可以存成自定义任务，例如「把这段文字改写成简短的作品介绍」：
+If you often ask the AI to do the same thing, save it as a custom task, for example "Rewrite this text as a short work description":
 
-1. 在「任务与提示词」点「添加自定义任务」。
-2. 填「任务名称」和「任务提示词」。
-3. 在「AI 服务」里选「自动选择（优先官方服务）」，或指定服务、模型和思考强度。
-4. 点「保存配置」。
+1. In "Tasks and prompts", click "Add custom task".
+2. Enter a "Task name" and "Task prompt".
+3. In "AI service", choose "Automatic (official services first)", or pick a service, model, and reasoning effort.
+4. Click "Save settings".
 
-运行时，在 AI 助手输入框下方打开「馆藏工具」，在「自定义任务」一组里选它，可以在输入框里补充要处理的文字或添加附件，然后发送。回答显示在当前对话里。
+To run it, open "Library tools" below the AI Assistant's input box and choose it from the "Custom tasks" group. You can add text to process in the input box or attach a file, then send. The answer appears in the current chat.
 
-自定义任务只处理你提供的提示词、文字和附件，读不到馆藏数据，也不能上网或修改任何内容。要删除，选中任务后点「删除任务」，再点「确认删除」。
+A custom task works only with its prompt, the text you add, and attachments. It can't read your library data, go online, or change anything. To delete one, select the task, click "Delete task", then "Confirm deletion".
 
-### 调整助手的模型菜单
+### Adjust the assistant's model menu
 
-已连接的服务卡片上有「管理可见模型」。在这里添加、隐藏或拖动模型，调整 AI 助手里模型菜单的内容和顺序。这项设置只对当前浏览器有效，不影响各任务已保存的模型。
+Each connected service card has "Manage visible models". There you can add, hide, or drag models to set what appears in the AI Assistant's model menu and in what order. This setting applies only to the current browser and doesn't affect the models saved for each task.
 
-## 使用 AI 助手
+## Use the AI Assistant
 
-打开 AI 助手的入口：
+You can open the AI Assistant from:
 
-- 左侧导航的「AI 助手」。
-- 搜索框旁的「AI 助手」按钮，会把已经输入的文字带过去。
-- 作品详情标题旁的 AI 助手按钮，只处理这一部作品，见[在作品详情里翻译和建议标签](#在作品详情里翻译和建议标签)。
+- "AI Assistant" in the left navigation.
+- The "AI Assistant" button next to the search box, which carries over the text you've typed.
+- The AI assistant button next to the title in work details, which handles only that work. See [Translate and suggest tags from work details](#translate-and-suggest-tags-from-work-details).
 
-还没有连接 AI 服务时，也可以点「显示演示案例」看内置演示（标有「演示 · 不消耗额度」），或者查使用说明、在「馆藏收藏」范围按关键词搜索。
+Before you connect an AI service, you can click "Show demo examples" to watch the built-in demos (marked "Demo · No usage"), look up help, or search the "Library Collection" scope by keyword.
 
-输入框下方会提示这次发送会把什么交给 AI 服务；详细说明见[会发给 AI 服务的内容](#会发给-ai-服务的内容)。不要在对话里输入密码、令牌或私有网址。
+Below the input box, Peach shows what this message will send to the AI service. For details, see [What is sent to the AI service](#what-is-sent-to-the-ai-service). Don't enter passwords, tokens, or private URLs in the chat.
 
-### 问使用问题
+### Ask how to use Peach
 
-直接输入 Peach 的使用问题，或者在欢迎页切到「使用说明」点一个常见问题。Peach 先查与当前版本对应的公开资料：版本文档、源码、相关的 GitHub Issue 与 Discussion，必要时再查 peach.video 的使用帮助。
+Type a question about using Peach, or switch to "Help" on the welcome screen and click a common question. Peach first checks public sources for your version: the versioned manual, source code, and related GitHub issues and discussions. When needed, it also checks the help pages on peach.video.
 
-- 连接了 AI 服务时，模型根据找到的资料回答，必要时给出几条「推荐回复」供你点选。
-- 点「查看来源」展开资料列表，每条都能打开原文的对应位置（「查看版本文档」「查看源码」等）。
-- AI 没能生成回答时，界面直接显示找到的资料。
-- 没有连接 AI 服务时，显示 Peach 自带说明的摘录，注明「摘自 Peach 自带的官方说明。」。
+- With an AI service connected, the model answers from the sources it found and, when useful, offers a few "Suggested replies" to click.
+- Click "View sources" to expand the source list. Each entry opens the relevant part of the original ("Open versioned manual", "Open source code", and so on).
+- If the AI service can't generate an answer, the sources it found are shown directly.
+- Without an AI service, Peach shows an excerpt from its built-in guide, marked "From the official guide included with Peach.".
 
-想看完整帮助，点「打开使用帮助」进入 peach.video。也可以把设置页或报错的截图作为[附件](#附件)发送，让模型先认出是哪项设置或哪类错误。
+For the full help, click "Open help guide" to go to peach.video. You can also send a screenshot of a settings page or an error as an [attachment](#attachments), so the model first identifies the setting or kind of error.
 
-### 搜索作品
+### Search for works
 
-用自然语言描述想找的作品，例如「最近入库、还没看过的作品」或「缺少简体中文译文的作品，按发行日期从新到旧」。AI 把请求转成查询条件，Peach 用这些条件立即搜索。
+Describe the works you want in plain language, for example "works added recently that I haven't watched" or "works without a Simplified Chinese translation, newest release first". The AI turns your request into search filters, and Peach searches with them right away.
 
-在「查询条件」里选择「搜索范围」：
+Choose a "Search scope" in "Search filters":
 
-| 范围 | 查哪里 |
+| Scope | What it searches |
 | --- | --- |
-| 馆藏收藏 | 本机馆藏，可用关键词或番号、艺人、厂牌、标签、发行年份或日期范围、观看状态、排序、「缺少译文的语言」 |
-| 库外探索 | 用关键词或番号查询 JavDB，结果排除已入库的作品 |
-| 全部 | 同时查两边 |
+| Library Collection | Your local library, by keyword or code (release ID), performer, studio, tag, release year or date range, watch state, sort order, and "Missing translation language" |
+| Discover Outside the Library | JavDB, by keyword or code, excluding works already in your library |
+| All | Both |
 
-- 接着补充一句话，AI 会在上一轮条件的基础上调整；开始一个新话题时，条件重新拟定。
-- 在「查询条件」里可以直接修改条件，点「搜索作品」重新搜索，点「保存为预设」存到当前浏览器的「查询预设」，点「在馆藏中打开」用同样的条件打开馆藏页面。
-- 搜索只读取，不修改馆藏。结果只显示来源实际返回的作品。
+- Follow up with another sentence, and the AI adjusts the previous filters. When you start a new topic, it drafts the filters again.
+- In "Search filters" you can edit the filters directly, click "Search" to run them again, click "Save preset" to keep them in this browser's "Search presets", or click "Open in Library" to open the library page with the same filters.
+- Searching only reads data and doesn't change your library. Results show only works the source actually returned.
 
-### 处理馆藏
+### Work with your library
 
-对 AI 助手说要做什么，或者打开输入框下方的「馆藏工具」直接选一项：
+Tell the AI Assistant what you want to do, or open "Library tools" below the input box and pick an item:
 
-| 工具 | 做什么 | 结果怎么生效 |
+| Tool | What it does | How the result takes effect |
 | --- | --- | --- |
-| 帮我翻译一部作品 | 生成标题和简介的译文 | 你核对、可修改，点「保存译文」后才保存 |
-| 根据作品资料推荐标签 | 从标题、简介和来源标签建议标签 | 你勾选后点「采纳所选」才添加 |
-| 根据预览画面推荐标签 | 从封面、预览帧或样张建议画面标签 | 你勾选后点「采纳所选」才添加 |
-| 帮我编辑作品元数据 | 把你明确给出的标题、原始标题、厂牌或发行日期填进编辑草稿 | 打开「编辑元数据」对话框，你确认并保存后才写入 |
-| 看看馆藏里有哪些需要整理 | 列出待核对的重复文件组 | 只提供「核对重复文件」「打开文件整理」「打开人工复核」入口，不自动处理 |
+| Help me translate a work | Generates translations of the title and synopsis | You review and can edit them; they're saved only when you click "Save translation" |
+| Suggest tags from a work’s details | Suggests tags from the title, synopsis, and source tags | Tags are added only after you check them and click "Accept selection" |
+| Suggest tags from preview images | Suggests visual tags from the cover, preview frames, or stills | Tags are added only after you check them and click "Accept selection" |
+| Help me edit a work’s metadata | Fills the title, original title, studio, or release date you explicitly gave into an edit draft | Opens the "Edit metadata" dialog; nothing is written until you confirm and save |
+| Show what needs organizing in my library | Lists duplicate file groups to review | Only offers "Review duplicate files", "Open file organization", and "Open the review queue"; nothing is processed automatically |
 
-前四项先在「选择要处理的作品」里搜索作品，再点结果里作品旁的按钮。翻译和文本标签会直接开始生成；画面标签要先选好图片，再点「生成候选」。翻译、标签的核对方式与作品详情里相同，见下一节。
+For the first four, search for the work in "Choose a work", then click the button next to the work in the results. Translation and text tags start generating right away. For visual tags, choose the images first, then click "Generate suggestions". You review translations and tags the same way as in work details, described in the next section.
 
-元数据草稿只包含你在请求里明确给出的新值，AI 不会自己补其他字段。
+A metadata draft contains only the new values you explicitly gave in your request. The AI doesn't fill in other fields.
 
-### 附件
+### Attachments
 
-点「添加附件」可以给一条消息附一个文件：
+Click "Add attachment" to attach one file to a message:
 
-| 类型 | 要求 |
+| Type | Requirements |
 | --- | --- |
-| 图片 | PNG、JPEG 或 WebP，不超过 4 MB；所选模型要支持图片输入 |
-| 文本或日志 | 可读的 UTF-8 文本，不超过 64 KB；超出时请自己挑出要分享的部分 |
-| 视频 | MP4、MOV、MPEG 或 WebM，不超过 50 MB；只能用支持视频输入的 OpenAI 兼容自定义服务商和模型，并且要写明想让模型分析什么 |
+| Image | PNG, JPEG, or WebP, up to 4 MB; the selected model must accept images |
+| Text or log | Readable UTF-8 text, up to 64 KB; if it's larger, pick the part you want to share yourself |
+| Video | MP4, MOV, MPEG, or WebM, up to 50 MB; works only with a custom OpenAI-compatible provider and a model that accepts video, and you must say what you want the model to analyze |
 
-附件会连同问题一起发给所选 AI 服务。发送前请移除其中的密码、令牌和私有网址。
+The attachment goes to the selected AI service along with your question. Remove passwords, tokens, and private URLs from it before sending.
 
-### 对话记录与模型选择
+### Chat history and model choice
 
-- 对话保存在当前浏览器，在「对话记录」里查看或移除，点「新对话」重新开始。保存的条数受个人设置里的「搜索记录数量」限制，关闭这项设置后不再保存。
-- 输入框旁的「模型」可以为这次对话换一个模型，默认「沿用搜索默认配置」。
-- 等待时间过长可以点「停止等待」。
-- 「助手设置」里可以改助手的名称、头像、回复语言，以及回复就绪时是否提示。
+- Chats are saved in the current browser. View or remove them in "Chat history", and click "New chat" to start over. The number of saved chats follows the "Search history limit" personal setting. If you turn that setting off, chats aren't saved.
+- "Model" next to the input box switches the model for this chat. The default is "Use search defaults".
+- If a reply takes too long, click "Stop waiting".
+- In "Assistant settings", you can change the assistant's name, avatar, reply language, and whether you're notified when a reply is ready.
 
-## 在作品详情里翻译和建议标签
+## Translate and suggest tags from work details
 
-作品详情页标题旁的 AI 助手按钮打开一个窗口，在「任务」里选：「翻译标题和简介」「建议文本标签」或「建议画面标签」。窗口会显示这项任务所用的模型和思考强度。还没连接服务时，能修改配置的设备上会出现「配置 AI 服务」入口。
+The AI assistant button next to the title on a work's details page opens a window. In "Task", choose "Translate title and synopsis", "Suggest tags from text", or "Suggest visual tags". The window shows the model and reasoning effort for that task. If no service is connected, devices that can change settings show a "Configure AI services" link.
 
-所有结果都要你确认后才保存，点「放弃候选」直接丢弃。生成之后作品资料又有变化，或者过了较长时间，确认时会提示资料已变化或已过期，重新生成即可。
+Every result is saved only after you confirm it. Click "Discard suggestions" to drop it. If the work's details change after generation, or a long time passes, confirming reports that the details changed or the result expired. Generate it again.
 
-### 翻译标题和简介
+### Translate the title and synopsis
 
-1. 在「译文语言」选繁体中文（台湾）、简体中文或英语。默认是繁体中文（台湾），英文界面默认英语。
-2. 点「开始翻译」，得到译文标题和译文简介。
-3. 核对并按需修改，点「保存译文」。
+1. In "Translation language", choose Traditional Chinese (Taiwan), Simplified Chinese, or English. The default is Traditional Chinese (Taiwan), or English when the interface is in English.
+2. Click "Translate" to get a translated title and synopsis.
+3. Review and edit them if needed, then click "Save translation".
 
-每部作品每种语言保存一份译文，显示为「机翻」，改过再保存的显示为「人工校订」，并注明语言和模型。这种语言已有译文时，按钮不可用，并提示「已保存此语言的译文。」。作品的原标题或简介之后发生变化，旧译文不再对应，可以重新翻译。
+Each work keeps one translation per language. It's labeled "Machine translation", or "Edited translation" if you changed it before saving, along with the language and model. If a translation already exists in that language, the button is unavailable and the window shows "A translation is already saved in this language.". If the work's original title or synopsis changes later, the old translation no longer matches, and you can translate it again.
 
-要找出还没有某种语言译文的作品，在 AI 助手的「查询条件」里用「缺少译文的语言」。
+To find works that don't have a translation in a given language yet, use "Missing translation language" in the AI Assistant's "Search filters".
 
-### 建议文本标签
+### Suggest tags from text
 
-点「生成候选」。AI 根据标题、简介和来源里尚未对应到 Peach 词表的标签，从词表里挑出有依据的标签，每条附一段摘自原文的依据。作品已有或已隐藏的标签不会再被建议；找不到有依据的新标签时提示「没有找到有依据的新标签。」。
+Click "Generate suggestions". From the title, the synopsis, and source tags that don't yet map to Peach's vocabulary, the AI picks supported tags from the vocabulary, each with a supporting excerpt quoted from the source text. Tags the work already has, or has hidden, aren't suggested again. If nothing is supported, Peach shows "No new tags with supporting evidence.".
 
-勾选要用的标签，点「采纳所选」。标签按手动添加的方式写入，同时记下所用模型和依据。
+Check the tags you want and click "Accept selection". The tags are added the same way as manual tags, and Peach records the model and the evidence.
 
-### 建议画面标签
+### Suggest visual tags
 
-先在「发送的图片」里选画面来源，再点「生成候选」：
+Choose the image source in "Image to send", then click "Generate suggestions":
 
-| 选项 | 发送什么 |
+| Option | What is sent |
 | --- | --- |
-| 自动选择关键帧 | 从已有的时间轴缩略图里按时间段和画面变化选帧，必要时补充相邻帧；没有时间轴时用已有的九宫格 |
-| 官方样张 | 发行方的宣传样张，作品有样张时才出现 |
-| 作品封面 | 这部作品的封面 |
-| 预览帧 1 至预览帧 9 | 所选的一张预览帧 |
+| Auto-select key frames | Frames picked from existing timeline thumbnails by time range and visual change, with neighboring frames added when needed; without a timeline, the existing contact sheet |
+| Official stills | The publisher's promotional stills; shown only if the work has them |
+| Cover | This work's cover |
+| Preview frame 1 to Preview frame 9 | The one preview frame you choose |
 
-画面标签只从 Peach 词表中能直接看出来的外观、体位和场景类标签里选。结果会显示实际分析了多少张图，每条建议标出依据的帧：来自时间轴的可以点时间点跳到播放器对应位置（要先打开视频播放器），来自样张的可以按编号打开样张。「姿势与镜头观察」只作参考，不会写成标签。
+Visual tags come only from appearance, position, and scene tags in Peach's vocabulary that can be seen directly. The result shows how many images were actually analyzed, and each suggestion marks the frames it's based on. For timeline frames, click a timestamp to jump to that point in the player (open the video player first). For stills, open a still by its number. "Posture and camera observations" is for reference only and is never written as tags.
 
-勾选后点「采纳所选」，写入方式与文本标签相同。
+Check the tags and click "Accept selection". They're added the same way as text tags.
 
-## 会发给 AI 服务的内容
+## What is sent to the AI service
 
-每次请求都会带上该任务的提示词和全局提示词。除此之外：
+Every request includes the task's prompt and the global prompt. In addition:
 
-| 操作 | 发给所选 AI 服务 | 发给其他地方 |
+| Action | Sent to the selected AI service | Sent elsewhere |
 | --- | --- | --- |
-| 问使用问题 | 问题、上一条帮助问答、找到的公开资料；有附件时连同附件 | 需要查 peach.video 时只发送公开的帮助主题；Peach 从 GitHub 读取对应版本的公开文档、源码和讨论 |
-| 搜索作品或识别馆藏操作 | 请求文字、上一轮查询条件、上一条帮助问答、标签词表 | 库外探索时，查询词发给 JavDB |
-| 翻译标题和简介 | 作品的原标题和简介 | 无 |
-| 建议文本标签 | 标题、简介、未对应到词表的来源标签、可选的标签词表 | 无 |
-| 建议画面标签：封面或单帧 | 所选的一张图片，发送前缩小 | 无 |
-| 建议画面标签：自动选择关键帧 | 选出的缩略图，最多 24 张 | 无 |
-| 建议画面标签：官方样张 | 样张，最多 12 张 | 无 |
-| 自定义任务 | 任务提示词、你补充的文字、附件 | 无 |
+| Ask how to use Peach | Your question, the previous help exchange, the public sources found, and any attachment | When Peach needs peach.video, it sends only the public help topic; Peach reads the public manual, source code, and discussions for your version from GitHub |
+| Search for works or plan library actions | Your request, the previous search filters, the previous help exchange, and the tag vocabulary | For Discover Outside the Library, search terms go to JavDB |
+| Translate title and synopsis | The work's original title and synopsis | Nothing |
+| Suggest tags from text | Title, synopsis, source tags not mapped to the vocabulary, and the tags available to choose from | Nothing |
+| Suggest visual tags: cover or single frame | The one image you chose, downscaled before sending | Nothing |
+| Suggest visual tags: auto-select key frames | The selected thumbnails, up to 24 | Nothing |
+| Suggest visual tags: official stills | The stills, up to 12 | Nothing |
+| Custom task | The task prompt, the text you add, and attachments | Nothing |
 
-搜索作品时，AI 只负责把请求转成条件，馆藏数据不会发给 AI 服务，查询由 Peach 自己执行。
+When you search for works, the AI only turns your request into filters. Your library data isn't sent to the AI service, and Peach runs the search itself.
 
-发送前，界面会在操作附近说明接收方，例如作品详情窗口里的「生成时将作品标题及已有相关文字发送给……」，以及 AI 助手输入框下方的说明。使用自定义地址时，说明里会同时写出服务名称和地址。
+Before sending, the page names the recipient next to the action, for example "Generating suggestions sends the work’s title and available related text to …" in the work details window, and the note below the AI Assistant's input box. With a custom endpoint, the note shows both the service name and its address.
 
-## 查看用量
+## Check usage
 
-「Peach 配置 → AI 接入 → AI 用量」显示由 Peach 发起的请求：
+"Settings → AI connections → AI usage" shows the requests Peach made:
 
-- 「Peach 历史用量」按天显示 token 数或请求数（在「用量指标」里切换），可以在「日期范围」选最近 7、30 或 90 天，在「用量服务」里筛选服务；图表下方按任务和模型列出各自的用量。已经返回用量的失败请求也计入。部分服务不报告 token 数，显示为「未报告 Token 用量」。
-- 「账户与 Peach 用量」把 Peach 的记录和服务商账户放在一起对照：
-  - DeepSeek 显示当前账户余额。
-  - Claude 和 OpenAI 的组织用量需要在运行 Peach 的环境里设置 `ANTHROPIC_ADMIN_KEY` 或 `OPENAI_ADMIN_KEY`，没有设置时界面会提示。
-  - ChatGPT 订阅点「查看 ChatGPT 订阅额度」到 ChatGPT 查看。
-  - 自定义服务商和改了接入点的连接，只显示 Peach 发起的请求，账户总用量请到服务商处查看。
-  - 「查看平台账户用量」打开服务商的用量页面。
+- "Peach usage history" shows tokens or requests per day (switch in "Usage metric"). Choose the last 7, 30, or 90 days in "Date range", and filter by service in "Usage service". Below the chart, usage is listed by task and model. Failed requests that still returned usage are counted. Some services don't report token counts, which shows as "Tokens unavailable".
+- "Account and Peach usage" compares Peach's records with your provider account:
+  - DeepSeek shows the current account balance.
+  - For Claude and OpenAI organization usage, set `ANTHROPIC_ADMIN_KEY` or `OPENAI_ADMIN_KEY` in the environment where Peach runs. If it isn't set, the page tells you.
+  - For a ChatGPT plan, click "View ChatGPT plan usage" to check on ChatGPT.
+  - Custom providers and connections with a changed endpoint show only the requests Peach made. Check total account usage with the provider.
+  - "Open provider usage" opens the provider's usage page.
 
-AI 助手输入框下方的「AI 用量」显示当前对话的请求数和 token 数。
+"AI usage" below the AI Assistant's input box shows the requests and tokens for the current chat.
 
-## 常见问题
+## Troubleshooting
 
-| 现象或提示 | 处理 |
+| Symptom or message | What to do |
 | --- | --- |
-| 「请在运行 Peach 的电脑上打开「AI 接入」来管理 AI 服务、任务和提示词。」 | 到运行 Peach 的电脑上修改；Docker 或 NAS 用[终端命令](#没有桌面的主机)输入密钥 |
-| 「通过公网或代理访问时，无法使用 Peach 保存的 AI 服务。」 | 改为在局域网里直接访问，或在运行 Peach 的电脑上打开 |
-| 「要在这台设备上使用 AI，请先在那台电脑的「网络与访问」中设置访问密码……」 | 按[网络访问](../deploy/NETWORK_ACCESS.md#访问密码与访问口令)设置访问密码，再在这台设备上登录 |
-| 「请通过本机回环地址或 HTTPS 提交 API Key。」 | 在运行 Peach 的电脑上用本机地址打开，或用 HTTPS 打开，或改用终端命令 |
-| 「AI 服务拒绝了凭据，请检查 API Key 和访问权限。」 | 到服务商后台核对密钥是否有效、是否有模型访问权限，重新填写后保存 |
-| 「请检查 API 接入点、DNS 和端口。」 | 核对地址与端口；远程地址要用 HTTPS，域名要解析到公网地址，地址不能跳转 |
-| 「接入点已更改，请填写新地址对应的 API Key。」 | 改了地址或协议后重新填写密钥 |
-| 模型列表为空，或提示「此连接未返回可用模型。」 | 点「重新读取模型」；自定义服务商不提供模型目录时，点「手动填写模型 ID」 |
-| 「模型目录中没有这个模型 ID……」 | 点「读取模型」后重新选择，或核对手动填写的模型 ID |
-| AI 助手提示「部分供应商的模型列表加载失败。」 | 在模型菜单里点「重新读取模型」 |
-| ChatGPT 订阅显示「未授权订阅用量」或「连接失败」 | 重新连接，并在 ChatGPT 授权页允许使用订阅额度；提示授权超时时重新连接 |
-| 「Peach 无法连接 ChatGPT。」 | 检查运行 Peach 的电脑能否访问 ChatGPT，再重新连接 |
-| 「此任务配置的服务未连接。」 | 重新连接那个服务，或在「任务与提示词」里改选服务，或点「恢复默认模型设置」 |
-| 「服务接入点已更改，请重新保存任务的服务设置」 | 打开对应的自定义任务，重新选择服务和模型后保存 |
-| 「AI 服务额度不足，请检查用量和账单。」或「AI 服务请求过多，请过一会儿再试。」 | 到服务商处检查额度和账单，或稍后再试 |
-| 「模型没有返回可用结果，请更换模型或重试。」或「模型拒绝处理这份输入。」 | 重试，或在「任务与提示词」里换一个模型 |
-| 「AI 服务未能处理图片。」 | 换成支持图片输入的模型 |
-| 「作品资料或配置已变化，请刷新后重试。」或「连接或候选已过期……」 | 刷新页面后重新生成 |
+| "Open AI Connections on the device running Peach to manage services, tasks, and prompts." | Make the change on the computer running Peach. On Docker or a NAS, enter the key with the [terminal command](#hosts-without-a-desktop) |
+| "Saved AI services are unavailable over public or proxied connections." | Open Peach directly on your LAN, or on the computer running Peach |
+| "To use AI on this device, set an access password under Network and access on that computer…" | Set an access password as described in [Network access](../deploy/NETWORK_ACCESS.md#access-password-and-access-token), then sign in on this device |
+| "Submit API keys over HTTPS or through the local loopback address." | Open Peach through a loopback address on the computer running it, or over HTTPS, or use the terminal command |
+| "The AI service rejected the credentials. Check the API key and access permissions." | In the provider's console, check that the key is valid and has model access, then enter it again and save |
+| "Check the API base URL, DNS, and port." | Check the address and port. Remote addresses must use HTTPS, domain names must resolve to public addresses, and the address must not redirect |
+| "The endpoint changed. Enter the API key for the new endpoint." | Enter the key again after changing the address or protocol |
+| The model list is empty, or "This connection returned no models." appears | Click "Reload models". If a custom provider has no model catalog, click "Enter model ID manually" |
+| "This model ID is missing from the catalog…" | Click "Load models" and choose again, or check the model ID you entered manually |
+| The AI Assistant shows "Some providers’ model lists couldn’t be loaded." | Click "Reload models" in the model menu |
+| A ChatGPT plan shows "Plan usage not authorized" or "Connection failed" | Connect again and allow plan usage on the ChatGPT authorization page. If authorization timed out, connect again |
+| "Peach could not reach ChatGPT." | Check that the computer running Peach can reach ChatGPT, then connect again |
+| "The service set for this task is disconnected." | Reconnect that service, choose another service in "Tasks and prompts", or click "Restore default model settings" |
+| "The service endpoint changed. Save the task connection settings again" | Open the custom task, choose the service and model again, and save |
+| "The AI service is out of quota. Check your usage and billing." or "The AI service is receiving too many requests. Try again shortly." | Check your quota and billing with the provider, or try again later |
+| "The model returned no usable result. Try again or choose another model." or "The model declined to process this input." | Try again, or choose another model in "Tasks and prompts" |
+| "The AI service couldn't process the image." | Switch to a model that accepts images |
+| "The work’s metadata or settings changed. Refresh and try again." or "The connection or candidate expired…" | Refresh the page and generate again |

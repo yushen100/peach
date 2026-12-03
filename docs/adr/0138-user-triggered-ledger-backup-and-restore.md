@@ -1,31 +1,35 @@
-# ADR-0138：用户可触发的账本备份与恢复
+<!-- translated-from: docs/zh-CN/adr/0138-user-triggered-ledger-backup-and-restore.md sha256:d188f0dc9d25 -->
 
-- 状态：已采纳
-- 日期：2026-11-04
-- 修订记录：2026-11-07，暂存升级后及写回后增加逻辑外键检查。
-- 相关：ADR-0040、ADR-0052、ADR-0091
+# ADR-0138: User-triggered ledger backup and restore
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0138-user-triggered-ledger-backup-and-restore.md)
 
-账本是唯一真相源。此前只有写入前的自动备份（`ledger.pre-<用途>-<时间>.db`）与清退规则，设置页只能清理旧备份。想回到某一份备份，只能停服务、手工换文件，还要自己处理 `-wal`／`-shm`、结构版本和任务记录。
+- Status: Accepted
+- Date: 2026-11-04
+- Revision history: 2026-11-07, added logical foreign key checks after the staged upgrade and after writing back.
+- Related: ADR-0040, ADR-0052, ADR-0091
 
-恢复是第一个由用户在界面上触发、整份替换账本的动作，需要定下替换方式、前置条件和中断后的处理。参考了 javm（MIT）`docs/decisions/0026-library-recovery.md` 的行为：Backup API 分页复制、通过检查才转为正式备份、恢复前另存当前库、恢复中断留标记。
+## Context
 
-## 决策
+The ledger is the single source of truth. Until now there were only automatic backups before writes (`ledger.pre-<purpose>-<time>.db`) and their retention rules, and the settings page could only clean up old backups. To go back to a backup, you had to stop the service, swap the file by hand, and deal with `-wal`/`-shm`, the schema version, and task records yourself.
 
-1. **立即备份**：后台任务（`ledger-backup`，进任务中心）用 SQLite Backup API 分页复制到 `ledger.pre-manual-<时间>.db.part`，`integrity_check` 为 `ok` 才改成正式文件名，没通过就删掉。命名与保留沿用自动备份：同在账本目录，按 `peach.ledger_backups` 的「最近 5 份、24 小时内、比账本新」三条规则清退。
-2. **恢复的前置条件**：只在写入端执行；数据目录里没有别的任务在跑（`update_tasks.running`，与安装更新同一判据）；恢复期间用安装预约挡住新任务。备份先过完整性检查，复制到暂存后按当前程序的迁移目录检查结构：来自更新版本的备份拒收，较旧的备份在暂存里迁到当前结构，再查一次完整性。这些检查都在动账本之前完成。
-3. **先另存再替换**：当前账本另存为 `ledger.pre-restore-<时间>.db`，同一套保留规则。
-4. **替换方式**：不换文件，而是经 Backup API 把暂存整库写进在用的账本。服务的连接都是按请求开关的；写入期间账本上是一个写事务，别的连接照常读旧内容，进程中途退出时事务回滚，账本仍是原来那份。Windows 上换文件会撞上打开的句柄，WAL 模式下还会丢掉 `-wal` 里已提交的内容。当前账本已经坏到 SQLite 打不开时才退回整份换文件。
-5. **运行记录不随备份回退**：替换后用另存的那份覆盖 `task_run`（任务历史和这次恢复自己那一行），`ledger_revision` 取两边较大值再加一，聚合缓存不会撞上旧版本号；随后清掉服务的读缓存。
-6. **中断标记**：写进账本之前在账本目录留下 `ledger.restore.json`，写完才删。服务启动与 `peach migrate upgrade` 在打开账本前先处理它：当前账本完整就保留；不完整或不在了，用暂存里迁好的备份补完；暂存也不能用，就退回另存的那份。账本不在时绝不交给后面的步骤，否则会被当成新装建出空账本。结果写进 `ledger.restore-result.json`，设置页显示。
-7. **坏账本也能进入恢复**：账本读不出来时任务中心那张表也读不出来，恢复改用一个不进任务中心的后台任务，查忙只看登记文件与锁。
+Restore is the first action the user triggers in the interface that replaces the whole ledger, so the replacement method, preconditions, and handling after an interruption need to be decided. The behavior of javm (MIT) `docs/decisions/0026-library-recovery.md` served as a reference: page-by-page copying with the Backup API, becoming an official backup only after passing checks, saving a copy of the current database before restoring, and leaving a marker when a restore is interrupted.
 
-## 代价
+## Decision
 
-恢复验收同时检查物理完整性和逻辑引用。旧备份先在暂存中完成当前迁移，再执行 `foreign_key_check`；未通过时保留当前账本。写回后的检查仍处于恢复标记保护下，失败沿用既有回退机制。
+1. **Back up now**: a background task (`ledger-backup`, shown in the task center) copies page by page with the SQLite Backup API to `ledger.pre-manual-<time>.db.part`, renames it to the official file name only if `integrity_check` is `ok`, and deletes it otherwise. Naming and retention follow the automatic backups: they sit in the ledger directory and are cleaned up by the three rules in `peach.ledger_backups`: "the latest 5, within 24 hours, newer than the ledger".
+2. **Preconditions for restore**: it only runs on the primary computer; no other task is running in the data directory (`update_tasks.running`, the same criterion as installing updates); during the restore, an install reservation blocks new tasks. The backup first passes an integrity check, and after it's copied to staging, its schema is checked against the current program's migration directory: backups from a newer version are rejected, and older backups are migrated to the current schema in staging and then integrity-checked again. All of these checks finish before the ledger is touched.
+3. **Save a copy first, then replace**: the current ledger is saved as `ledger.pre-restore-<time>.db`, under the same retention rules.
+4. **Replacement method**: instead of swapping files, the staged database is written in full into the ledger in use through the Backup API. The service's connections are opened and closed per request; during the write, the ledger holds one write transaction while other connections keep reading the old content, and if the process exits midway, the transaction rolls back and the ledger stays as it was. On Windows, swapping the file collides with open handles, and in WAL mode it also loses committed content in `-wal`. The whole-file swap is used only as a fallback when the current ledger is so damaged that SQLite can't open it.
+5. **Run records don't roll back with the backup**: after replacement, `task_run` (the task history plus this restore's own row) is overwritten from the saved copy, and `ledger_revision` takes the larger of the two values plus one, so the aggregate cache doesn't run into an old revision number; then the service's read cache is cleared.
+6. **Interruption marker**: before writing into the ledger, `ledger.restore.json` is left in the ledger directory, and deleted only after the write completes. Service startup and `peach migrate upgrade` handle it before opening the ledger: if the current ledger is intact, it is kept; if it's incomplete or missing, the migrated backup in staging completes it; if staging can't be used either, the saved copy is restored. A missing ledger is never handed to later steps, or it would be treated as a fresh install and an empty ledger would be created. The result is written to `ledger.restore-result.json` and shown on the settings page.
+7. **A damaged ledger can still enter restore**: when the ledger can't be read, the task center's table can't be read either, so restore uses a background task that isn't in the task center, and checks for busy state only through the registration file and lock.
 
-- 恢复期间进来的写请求会等写锁，拿到后写进恢复后的账本；定时任务撞上预约会排队，文案沿用「等待安装完成后继续」。
-- 恢复后，依赖账本的确定性补修（升级补修）在下次启动时才按版本补上。
-- 页面大小与当前账本不同的备份不能在服务运行时恢复，会直接拒收。
-- 双机复制时，恢复后的账本照常由写入端发布，读取端随下一次同步拿到；读取端不能恢复。
+## Costs
+
+Restore acceptance checks both physical integrity and logical references. An old backup first completes the current migrations in staging, and then `foreign_key_check` runs; if it fails, the current ledger is kept. The check after writing back is still protected by the restore marker, and failures use the existing fallback mechanism.
+
+- Write requests that arrive during a restore wait for the write lock, and once they get it, they write into the restored ledger; scheduled tasks that hit the reservation queue up, reusing the text "Continues after the update is installed".
+- After a restore, deterministic repairs that depend on the ledger (upgrade repairs) are only applied by version at the next startup.
+- Backups whose page size differs from the current ledger can't be restored while the service is running and are rejected outright.
+- With two-computer replication, the restored ledger is published by the primary computer as usual, and the read-only computer gets it with the next sync; the read-only computer can't restore.

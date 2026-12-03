@@ -791,7 +791,7 @@ jobs:
             row docker-publish 'Docker Hub / GHCR' '版本号、edge、latest 的架构与摘要已回读'
             row r2-mirror 'R2 备用下载' '制品与公开索引已回读'
             row sparkle-appcast 'macOS 更新源' '两个架构的公开 appcast 已回读'
-            row gitgud-backup '[GitGud 备份](https://github.com/peach-mitao/peach/actions/workflows/gitgud-mirror.yml)' '已触发，备份结果见独立工作流'
+            row gitgud-backup '[GitGud backup](https://github.com/peach-mitao/peach/actions/workflows/gitgud-mirror.yml)' '已触发，备份结果见独立工作流'
             row project-board '[项目看板](https://github.com/peach-mitao/peach/actions/workflows/project-board.yml)' '已触发，同步结果见独立工作流'
             if demo_source="$(curl --fail --silent --show-error --max-time 15 \
               'https://demo.peach.video/_demo/frontend-source.json')" &&

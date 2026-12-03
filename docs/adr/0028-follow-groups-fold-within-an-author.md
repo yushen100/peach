@@ -1,63 +1,54 @@
-# ADR-0028：关注分组在同一作者名下按相似标题归组，列表按组分页
+<!-- translated-from: docs/zh-CN/adr/0028-follow-groups-fold-within-an-author.md sha256:b837bdc604bb -->
 
-- 状态：已采纳
-- 日期：2026-09-14
+# ADR-0028: Follow groups fold similar titles under the same author, and the list paginates by group
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0028-follow-groups-fold-within-an-author.md)
 
-ADR-0019 只在归一化标题完全相同时把两条判为同一作品，并把「靠标题相似度做跨站合并」列为
-拒绝方案，理由是两个作品并成一张卡片比多出一张卡片糟糕得多。这条判据在关注页上留下三类
-重复卡片：
+- Status: Accepted
+- Date: 2026-09-14
 
-1. 创作者按清晰度分帖。Pantsushi 的 `2B Love at Sunset - 720p`、`- 1080p`、
-   `- 4K Ultra HD Unwatermarked` 三帖，最后一帖尾巴上的词不在变体词表里，键对不上。
-2. 同一作品在别的站上传时标题夹着作者名。rule34video 的 `2B Love at Sunset [pantsushi] 4K`
-   所在来源没绑实体，入库时没有别名可剥。
-3. 列表按条目分页后再分组。同一作品的几份之间夹着别的条目时，落在相邻两页，页面上是两张卡。
+## Context
 
-目标是尽量减少页面上的重复，不限于某一家。
+ADR-0019 only judges two entries to be the same work when their normalized titles are exactly the same, and lists "fuzzy matching on title similarity for cross-site merging" as a rejected option, on the grounds that two works merged into one card is much worse than one extra card. This criterion leaves three kinds of duplicate cards on the follow page:
 
-## 决策
+1. Creators split posts by resolution. Pantsushi's three posts `2B Love at Sunset - 720p`, `- 1080p`, and `- 4K Ultra HD Unwatermarked`: the trailing words of the last post aren't in the variant word list, so the keys don't match.
+2. When the same work is uploaded on another site, the title includes the author's name. The source of rule34video's `2B Love at Sunset [pantsushi] 4K` isn't bound to an entity, so there's no alias to strip when it's stored.
+3. The list paginates by entry before grouping. When other entries come between several copies of the same work, they fall on two adjacent pages and show up as two cards.
 
-**一、分组前按作者剥名。** `FollowStore.group` 接收每条来源的作者键（与 `author_key` 同一
-口径）以及这位作者在全部来源上的名字写法。`release_key` 里相邻几个词拼起来等于名字的剥掉，
-但剥完的键必须满足两条：至少两个词；在这位作者别的条目里对得上（相同，或是它们的开头）。
-剥名只把同一作者的几份归到一起，不借它去撞别的作者的键。
+The goal is to reduce duplicates on the page as much as possible, not just for one particular site.
 
-**二、相似标题归组的范围是同一作者的全部来源。** 一条的键等于另一条的键再接一段尾巴，
-就归到那一条下，四个条件同时成立才算：接尾巴的那条自带变体标记；被接的键至少两个词；
-尾巴至多 4 个词，不含数字和 `part`、`episode` 这类续作词；两条发布相隔不超过 7 天。
+## Decision
 
-**三、不同作者之间仍只认完全相同的键和 `group_hint`。**
+**1. Strip the author's name before grouping.** `FollowStore.group` receives each source's author key (computed the same way as `author_key`) and the ways this author's name is written across all sources. Adjacent words in `release_key` that together equal a name are stripped, but the stripped key must satisfy two conditions: at least two words remain, and it matches this author's other entries (identical, or their beginning). Name stripping only groups copies by the same author together; it isn't used to collide with other authors' keys.
 
-**四、列表先整批分组、排序，再分页。** `limit`、`offset` 数的是组；直达详情取该条所在的整组。
+**2. Similar-title grouping covers all sources of the same author.** When one entry's key equals another entry's key plus a trailing segment, it's grouped under that entry, but only when four conditions all hold: the entry with the trailing segment carries its own variant marker; the key being extended has at least two words; the trailing segment has at most 4 words and contains no numbers or sequel words such as `part` and `episode`; and the two were published no more than 7 days apart.
 
-全部在读时计算，不改写 ledger。
+**3. Across different authors, only identical keys and `group_hint` count.**
 
-## 依据
+**4. The list groups and sorts the whole batch first, then paginates.** `limit` and `offset` count groups; going straight to a detail view fetches the whole group that the entry belongs to.
 
-2026-09-14 在真实 ledger 上只读试算，14030 条可见条目：
+All of this is computed at read time and doesn't rewrite the ledger.
 
-| 方案 | 分组数 | 抽查结论 |
+## Basis
+
+On 2026-09-14, a read-only trial calculation on the real ledger, with 14030 visible entries:
+
+| Option | Groups | Spot-check conclusion |
 | --- | --- | --- |
-| ADR-0019 判据 | 10654 | — |
-| 仅剥作者名 | 少 10 组 | 基本正确 |
-| 剥名 + 同作者、7 天窗口 | 再少 15 组 | 1 组错：`Tifa [Miwo3x]` 并进 `Tifa Lifeguard`，由「被接的键至少两个词」挡住 |
-| 剥名 + 同作者、30 天窗口 | 再少 71 组 | `Panam Car Stuff` 与 `Panam Drink` 这类同一作者的不同 WIP 被并，不采用 |
-| 本决策 | 10627 | 20 组成员变化，抽查未见两部作品并成一张；跨作者的组数不变 |
+| ADR-0019 criterion | 10654 | — |
+| Strip author names only | 10 fewer groups | Basically correct |
+| Name stripping + same author, 7-day window | 15 fewer groups again | 1 wrong group: `Tifa [Miwo3x]` merged into `Tifa Lifeguard`, blocked by "the key being extended has at least two words" |
+| Name stripping + same author, 30-day window | 71 fewer groups again | Different WIPs by the same author, such as `Panam Car Stuff` and `Panam Drink`, were merged; not adopted |
+| This decision | 10627 | 20 groups changed membership; spot checks found no two works merged into one; the number of cross-author groups is unchanged |
 
-按 60 条一页切，427 组的成员跨了页。整批分组 14030 条耗时 0.08 秒。
+Cut into pages of 60, 427 groups had members spanning pages. Grouping all 14030 entries at once takes 0.08 seconds.
 
-## 拒绝方案
+## Rejected alternatives
 
-- 跨作者按相似标题合并。不同作者常画同一角色，`Kyrie Canaan`、`Tifa x Aerith` 在两位
-  作者名下各有一部，标题接近不说明是同一作品。
-- 把时间窗放宽到 30 天以上。同一作者连续几周的 WIP 标题相近，窗口一宽就并。
-- 为跨站副本维护关键词表。各家写法不同（`[NO WM] [Miwo] [4K] [60FPS]`、
-  `- 4K Ultra HD Unwatermarked`），词表追不上；关键词只作「接尾巴那条自带变体标记」的佐证。
+- Merging similar titles across authors. Different authors often draw the same character; `Kyrie Canaan` and `Tifa x Aerith` each have one work under two different authors, and similar titles don't mean the same work.
+- Widening the time window to more than 30 days. One author's WIPs over consecutive weeks have similar titles, and a wider window merges them.
+- Maintaining a keyword list for cross-site copies. Every site writes things differently (`[NO WM] [Miwo] [4K] [60FPS]`, `- 4K Ultra HD Unwatermarked`), so a word list can't keep up; keywords only serve as supporting evidence for "the entry with the trailing segment carries its own variant marker".
 
-## 后果
+## Consequences
 
-同一作品的分帖版本与同一作者在别站的上传合成一张卡。误并的代价是一张卡里混进同一作者
-另一部作品的版本，由上面的条件收住；发现误并时加条件，不回到按条目分页。一页的条目数随
-组的大小浮动，前端「加载更多」按组续取。
+Posts split by version of the same work and the same author's uploads on other sites merge into one card. The cost of a wrong merge is that a card mixes in versions of another work by the same author, which the conditions above keep in check; when a wrong merge is found, add conditions rather than going back to paginating by entry. The number of entries on a page varies with group size, and the frontend's "Load more" continues fetching by group.

@@ -1,82 +1,86 @@
-# ADR-0068：女优页照片档按番号摆官方样张
+<!-- translated-from: docs/zh-CN/adr/0068-code-sample-images-group-the-photo-tab.md sha256:baaceb060d70 -->
 
-- 状态：已采纳
-- 日期：2026-09-25
-- 被修订：[ADR-0084](0084-followups-continue-in-place-until-the-stock-is-done.md)（第三条「抓取挂成后继」）
-- 被修订：[ADR-0168](0168-no-single-source-for-outside-works.md)（在线补取的来源顺序：有码作品 DMM 之后再问 r18.dev）
-- 依据：ADR-0040「任务后继」、ADR-0052「证据充分即落库」
+# ADR-0068: The actress page photo tab lays out official sample images by code
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0068-code-sample-images-group-the-photo-tab.md)
 
-女优资料页的「视频／照片」切换只数本地图片，大多数女优名下一张都没有，照片档不出现。
-片商给每部片配了官方样张（DMM 的 `jp-N`、MGS 的 `cap_e`），处理链问 DMM 时已经顺手带回了
-地址，只是没有落进账本。用户的原话是「这些都是番号预览图，我接受，你也可以看看有没有更好的写真大图来源」。
+- Status: Accepted
+- Date: 2026-09-25
+- Revised by: [ADR-0084](0084-followups-continue-in-place-until-the-stock-is-done.md) (point 3, "fetching runs as a follow-up")
+- Revised by: [ADR-0168](0168-no-single-source-for-outside-works.md) (the source order for fetching on demand: for censored videos, r18.dev is asked after DMM)
+- Basis: ADR-0040 "task follow-ups", ADR-0052 "land when evidence is sufficient"
 
-交互参考 beeg 的 `?media=photos`：一组一张集卡，卡上是集封面和张数，点开进灯箱翻页。已登记的证据是
-`beeg-profile-layout`（有 `tg_photo_sets` 才出图片键）；集卡的具体版式未取得，不臆造，沿用 Peach 已有的卡。
+## Context
 
-## 决策
+The "Videos / Photos" switch on an actress profile page only counted local images. Most actresses have none at all, so the photo tab didn't appear.
+Studios provide official sample images for every video (DMM's `jp-N`, MGS's `cap_e`), and the processing chain already brought back
+the addresses when it asked DMM; they just weren't landed in the ledger. In the user's words: "these are all code preview images, I accept that; you can also see if there's a better source of large gravure photos".
 
-**一、账本存地址，不存图。** 新表 `code_sample_image(code, position, url, site, width, height,
-source, fetched_at)`，键是归一番号加序号（迁移 0037）。地址由代码判定，直接落：
-`source` 记 `auto:sample-images@<任务行 id>`，只填空，已有样张的番号整组跳过；
-`scripts/revert_auto_landing.py --source auto:sample-images` 按来源或批次整批撤回。
-地址的主机必须属于 `scraping_access.SOURCES` 登记过的采集来源，其余一律不收。
+The interaction reference is beeg's `?media=photos`: one set card per group, showing the set cover and image count, opening into a lightbox to page through. The registered evidence is
+`beeg-profile-layout` (the image key appears only when there are `tg_photo_sets`); the exact layout of the set card was not obtained, so it isn't made up, and Peach's existing card is used.
 
-**二、来源优先级。** 先读本机来源快照 `sources/library-metadata/<番号>-<站>.json`，零网络；
-快照里没有，再按番号分档问一站：
+## Decision
 
-| 顺序 | 来源 | 覆盖档 | 字段 | 说明 |
+**1. The ledger stores addresses, not images.** The new table `code_sample_image(code, position, url, site, width, height,
+source, fetched_at)` is keyed by normalized code plus sequence number (migration 0037). Addresses are determined by code and land directly:
+`source` records `auto:sample-images@<task row id>`, only empty slots are filled, and codes that already have sample images are skipped as a whole group;
+`scripts/revert_auto_landing.py --source auto:sample-images` withdraws whole batches by source or batch.
+The address's host must belong to a fetching source registered in `scraping_access.SOURCES`; anything else is rejected.
+
+**2. Source priority.** First read the local source snapshot `sources/library-metadata/<code>-<site>.json`, with zero network use;
+if the snapshot doesn't have it, ask one site chosen by the code's category:
+
+| Order | Source | Category covered | Field | Notes |
 | --- | --- | --- | --- | --- |
-| 1 | DMM / FANZA | 有码 | `sample_images` | GraphQL 给 120×90 小图，同目录 `<cid>jp-N.jpg` 是 800×534 原图，改写后存 |
-| 2 | MGS 动画 | 素人 | 商品页 `a.sample_image` | `cap_e_N` 840×472；年龄确认只带公开的 `adc=1` |
-| 3 | 片商官网（amane 桥） | 有码 | `screenshot_urls` | 只读快照，不单独联网 |
+| 1 | DMM / FANZA | Censored | `sample_images` | GraphQL gives 120×90 thumbnails; `<cid>jp-N.jpg` in the same directory is the 800×534 original, stored after rewriting |
+| 2 | MGS video | Amateur | Product page `a.sample_image` | `cap_e_N` 840×472; the age confirmation only carries the public `adc=1` |
+| 3 | Studio official site (amane bridge) | Censored | `screenshot_urls` | Snapshot only, no separate network access |
 
-javdb、JavBus、AVBase 与 FC2 存档站转载的图不算官方判据，不自动落。FC2 与无码档没有核实过的
-官方样张面，不问。
+Images reposted by javdb, JavBus, AVBase, and FC2 archive sites don't count as an official criterion and don't land automatically. FC2 and uncensored categories have no verified
+official sample surface, so they aren't asked.
 
-**三、抓取挂成后继。** 处理链结算时 `sample_followup.plan` 判一次，还有「有封面、没样张、问得着」
-的番号就声明一条 `code-samples:stock` 后继，排在同轮后继最前面，避免被 64 条上限截掉。一条最多问 30 部、
-联网 150 秒，走 `SourceTransport` 的冷却与预算，外面再套一层 2 秒的主机间隔。不插进逐行循环：
-循环会跳过「番号、字段、封面都齐」的行，而存量里最该补样张的正是这些行。
-站点说没有记 7 天；冷却和预算用完不记，那是这一趟没轮到。
+**3. Fetching runs as a follow-up.** When the processing chain settles, `sample_followup.plan` checks once; if there are still codes that "have a cover, have no samples, and can be asked",
+it declares one `code-samples:stock` follow-up, placed first among the round's follow-ups so it isn't cut off by the limit of 64. One follow-up asks about at most 30 videos
+with 150 seconds of network time, going through `SourceTransport`'s cooldowns and budget, wrapped in an additional 2-second per-host interval. It isn't inserted into the per-row loop:
+the loop skips rows where "code, fields, and cover are all present", and those are exactly the rows in the backlog that most need sample images.
+When a site says it has none, that's recorded for 7 days; cooldowns and exhausted budgets aren't recorded, since that just means this run didn't get to it.
 
-**四、图第一次看才下载。** `/sample-thumb?code=&n=` 与 `/sample-image?code=&n=` 只收番号和序号，
-地址由服务端从账本查。没缓存时按这一站的连接方式下载一次，存到 `generated/sample-cache/<番号>/<n>.jpg`，
-同时缩一份宽 640 的 `<n>.thumb.jpg`；取不到回 404，记一个 `<n>.miss`，一天内不再试。
-DMM 图片主机在部分国内出口不可达，所以页面从不直连上游。
+**4. Images are downloaded the first time they're viewed.** `/sample-thumb?code=&n=` and `/sample-image?code=&n=` only accept a code and sequence number;
+the server looks up the address in the ledger. Without a cache, it downloads once using that site's connection method, stores it at `generated/sample-cache/<code>/<n>.jpg`,
+and also makes a 640-wide `<n>.thumb.jpg`; if it can't be fetched, it returns 404 and records an `<n>.miss`, not trying again within a day.
+DMM's image hosts are unreachable from some exits in mainland China, so the page never connects to the upstream directly.
 
-**五、界面。** `/api/photos` 的 `sets` 前面是番号集（`kind: code`，id 是 `code:<番号>`，封面就是作品封面，
-张数是样张数，标题是番号加标题），后面是目录图集（`kind: dir`）；`sample_total` 数样张，`total` 只数本地图片。
-照片档在「有本地图片或有番号样张」时出现。样张按作品分段、不另开一层：各部作品按发行日从新到旧一部一段，
-段头一行写「番号 标题 · 来源 样张 · 发行日 · 张数」，下面是这部的样张；各段之后是本地图片（有样张时带「本地图片」段头）。
-整页共用一个 Swiper 灯箱、跨段连续翻，翻页只数本地图片。`?media=photos&set=<id>` 只认目录图集的整数 id，
-带番号集 id 的地址落在照片档全部内容上。
+**5. Interface.** In `/api/photos`, `sets` puts code sets first (`kind: code`, id `code:<code>`, the cover is the video cover,
+the count is the number of sample images, and the title is the code plus the video title), followed by directory albums (`kind: dir`); `sample_total` counts sample images, and `total` counts only local images.
+The photo tab appears when there are "local images or code sample images". Sample images are grouped into sections by video without an extra layer: one section per video, from newest to oldest release date,
+with a header line reading "code title · source samples · release date · count", followed by that video's sample images; after the sections come local images (with a "Local images" section header when there are sample images).
+The whole page shares one Swiper lightbox that pages continuously across sections, and page counts only count local images. `?media=photos&set=<id>` only accepts the integer id of a directory album;
+an address with a code set id lands on the photo tab's full content.
 
-**修订（2026-09-27）。** 用户对照三种预览后选定打开照片档就铺剧照，不用番号集卡多点一层；随后指出通铺的墙上
-只有每部第一张带番号、其余看不出归属，逐张标又太吵，于是按作品分段，一部只标一次。
-`sets` 里的番号集仍按作品给出，前端据此分段、排序和算读数。
+**Revision (2026-09-27).** After comparing three previews, the user chose to lay out the stills as soon as the photo tab opens, rather than adding a layer of code set cards; they then pointed out that on a continuous wall
+only the first image of each video carried the code and the rest gave no clue where they belonged, while labeling every image would be too noisy, so images are grouped into sections by video, labeled once per video.
+Code sets in `sets` are still given per video, and the frontend uses them for sections, ordering, and counts.
 
-## 写真大图来源的核实结果
+## Verification of large gravure photo sources
 
-2026-09-25 实测，每站最多 3 次请求、间隔 3 秒以上，走 `scraping_access` 的传输与冷却；样本 SSIS-057。
+Measured 2026-09-25, at most 3 requests per site with at least 3 seconds between them, going through `scraping_access`'s transport and cooldowns; sample SSIS-057.
 
-| 来源 | 尺寸 | 能否外链 | 覆盖档 | 限制与结论 |
+| Source | Size | Hotlinkable | Category covered | Limits and conclusion |
 | --- | --- | --- | --- | --- |
-| DMM / FANZA `jp-N` | 800×534，约 83 KB | 能，无签名 | 有码 | 图片主机在部分国内出口不可达，经服务端缓存；GraphQL 实时样张列这次连接未取得，以本机快照与测试夹具核实地址形态。采用 |
-| MGS `cap_e_N` | 840×472 | 能 | 素人 | 第一次请求连接未取得，重试取到。采用 |
-| avwikidb | 同 FANZA `jp-N` | 能 | 有码 | 图就是 FANZA 那一张；增量只有 `sampleImageActors`（逐张标注女优），另列样片视频几档地址，SSIS-057 的 2160p 回 404、可用最高 576p。样张不接，标注留待办 |
-| javdb | 与 DMM 原图字节相同 | 未核实 | 有码 | 转载，不作官方判据 |
-| JavBus | 链接直接指向 DMM `jp-N` | 能 | 有码 | 转载，不作官方判据 |
-| R18.dev | 未取得 | — | 有码 | 详情 JSON 没有 gallery 字段 |
-| FC2 商品页 | 未取得 | — | FC2 | 页面上没有样张区 |
-| Gfriends | 缓存图中位 500×600，最大 5374×8057 | 能（GitHub raw） | 按人 | 头像与资料照，每人中位 1 张，不按作品分组，不是写真集。可复用 `gfriends.py` 的索引做成一组「资料照」，这次不做 |
+| DMM / FANZA `jp-N` | 800×534, about 83 KB | Yes, unsigned | Censored | The image host is unreachable from some exits in mainland China, so it goes through the server cache; the live GraphQL sample list was not obtained on this connection, and the address shape was verified with the local snapshot and test fixtures. Adopted |
+| MGS `cap_e_N` | 840×472 | Yes | Amateur | Connection not obtained on the first request; obtained on retry. Adopted |
+| avwikidb | Same as FANZA `jp-N` | Yes | Censored | The images are the same as FANZA's; the only addition is `sampleImageActors` (actress labels per image), plus several sample video addresses; for SSIS-057, 2160p returns 404 and the highest available is 576p. Sample images aren't integrated; the labels are left as a to-do |
+| javdb | Same bytes as the DMM original | Not verified | Censored | Reposted, not an official criterion |
+| JavBus | Links point directly to DMM `jp-N` | Yes | Censored | Reposted, not an official criterion |
+| R18.dev | Not obtained | — | Censored | The detail JSON has no gallery field |
+| FC2 product page | Not obtained | — | FC2 | The page has no sample image section |
+| Gfriends | Cached images median 500×600, largest 5374×8057 | Yes (GitHub raw) | Per person | Avatars and profile photos, median 1 per person, not grouped by video, not photo sets. The `gfriends.py` index could be reused to make a set of "profile photos"; not done this time |
 
-结论：没有找到比官方样张更大、又按作品分组的写真来源；样张就是这一档能拿到的最好的图。
+Conclusion: no photo source larger than official sample images and grouped by video was found; sample images are the best images available at this level.
 
-## 后果
+## Consequences
 
-- 照片档对有码和素人女优普遍出现，墙上摆的是她名下每部片的官方样张。
-- 账本多一张表。存量不再按每轮 30 部等几十次处理：一轮推进了又没补完就原地接一条，快照里现成的不占联网名额（ADR-0084）。
-- 缓存按需增长，一张约 80～150 KB 原图加一份缩略图。
-- 撤回只删账本行，缓存目录里的图留着，下一次看到的番号没有样张就不会再被请求。
+- The photo tab now appears for most censored and amateur actresses, with the official sample images of every video under her name laid out on the wall.
+- The ledger gains a table. The backlog no longer waits through dozens of runs at 30 videos per round: when a round makes progress without finishing, another follow-up continues in place, and items already in snapshots don't use network quota (ADR-0084).
+- The cache grows on demand, about 80–150 KB per original image plus one thumbnail.
+- Withdrawal only deletes ledger rows; images in the cache directory stay, and a code that no longer has sample images won't be requested again the next time it's viewed.

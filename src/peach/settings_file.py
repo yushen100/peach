@@ -17,7 +17,7 @@ Peach 数据目录的发现刻意**不**依赖设置文件内容——设置文�
 
 读用标准库 `tomllib`（Python 3.11+ 只读），写用本模块自带的最小序列化器。设置文件里
 出现的值只有字符串、布尔、整数和字符串表这四种，为这点需求引入 `tomli-w`／`tomlkit`
-不值得——依赖策略要求每个外部模块都精确固定版本并有归属（`docs/dev/DEPENDENCY_POLICY.md`）。
+不值得——依赖策略要求每个外部模块都精确固定版本并有归属（`docs/zh-CN/dev/DEPENDENCY_POLICY.md`）。
 """
 from __future__ import annotations
 

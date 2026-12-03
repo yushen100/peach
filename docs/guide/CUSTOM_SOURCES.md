@@ -1,45 +1,49 @@
-# 自定义元数据来源
+<!-- translated-from: docs/zh-CN/guide/CUSTOM_SOURCES.md sha256:eea23808bfff -->
 
-这份文档写给想让 Peach 多问一个公开 JSON 接口的使用者：在哪里添加、每个字段怎么填、结果怎么用。Peach 内置支持的站点见[支持的来源](SOURCES.md)；需要 Cookie、登录或浏览器验证的站点不能用这里的方式接入。
+# Custom metadata sources
 
-## 添加来源
+**English** · [简体中文](../zh-CN/guide/CUSTOM_SOURCES.md)
 
-在「来源和凭证」页（从「Peach 配置 → 来源与订阅 → 来源凭据」的「采集来源与登录状态」进入）找到「自定义元数据来源」。每个来源保存名称、固定的 HTTPS 接口地址、番号格式、字段路径、适用内容类型和连接方式。保存后可以编辑、试查、启用、停用或删除。
+This document is for people who want Peach to also query a public JSON API: where to add it, how to fill in each field, and how the results are used. For the sites Peach supports out of the box, see [Supported sources](SOURCES.md). Sites that need a cookie, a sign-in, or a browser check can't be connected this way.
 
-- **接口地址**：必须包含一个 `{code}`，查询时替换成番号。
-- **番号格式**：原样、小写、去掉连字符或转为下划线。
-- **字段路径**：用点连接对象键或数组下标，例如 `data.title`、`items.0.title`。番号字段必填；标题、厂牌、系列、发行日期是文本，演员和标签是文本数组。
-- **适用内容类型**：由你选择。发行体系不同但番号长得一样时，只选确实收录目标作品的那一类。
-- **试查**：在试查框输入番号后按回车，结果显示在当前表单。
+## Add a source
 
-这套配置只适用于一次 GET 就返回 JSON 的接口：不解析 HTML、CSS 选择器、JSON-LD 或 YAML 规则，不执行脚本，不支持多次查询。
+On the "Sources" page (open it from "Sources and sign-in" in "Settings → Feeds → Credentials"), find "Custom metadata sources". Each source stores a name, a fixed HTTPS API URL, a code format, field paths, the content types it applies to, and a connection mode. After you save a source, you can edit, test, enable, disable, or delete it.
 
-## 接口示例
+- **API URL**: must contain one `{code}`, which is replaced with the code (release ID) at query time.
+- **Code format**: as is, lowercase, remove hyphens, or hyphens to underscores.
+- **Field paths**: join object keys or array indexes with dots, for example `data.title` or `items.0.title`. The code field is required. Title, studio (label), series, and release date are text; performers and tags are text arrays.
+- **Content types**: you choose them. When codes look the same across different release systems, select only the type that actually covers the videos you're targeting.
+- **Test**: enter a code in the test box and press Enter. The result appears in the current form.
 
-一本道公开接口的配置：
+This setup only works with APIs that return JSON from a single GET request. It doesn't parse HTML, CSS selectors, JSON-LD, or YAML rules, doesn't run scripts, and doesn't support multiple requests.
 
-| 字段 | 值 |
+## API example
+
+Configuration for the public 一本道 (1pondo) API:
+
+| Field | Value |
 | --- | --- |
-| 接口地址 | `https://www.1pondo.tv/dyn/phpauto/movie_details/movie_id/{code}.json` |
-| 番号格式 | 连字符转下划线 |
-| 番号字段 | `MovieID` |
-| 标题字段 | `Title` |
-| 演员字段 | `ActressesJa` |
-| 适用类型 | 无码 |
+| API URL | `https://www.1pondo.tv/dyn/phpauto/movie_details/movie_id/{code}.json` |
+| Code format | Hyphens to underscores |
+| Code field | `MovieID` |
+| Title field | `Title` |
+| Performers field | `ActressesJa` |
+| Content type | Uncensored |
 
-Peach 已经内置一本道，这个例子只用来说明怎么填，不需要重复添加。
+Peach already includes 一本道, so this example only shows how to fill in the form. You don't need to add it again.
 
-## 结果怎么用
+## How results are used
 
-- 启用的来源排在该内容类型内置来源的最后；前面的来源已经给出足够资料时，不再往下问。
-- 返回的番号字段必须与查询的番号一致才算数，查询地址本身不能证明是同一部作品。
-- 自定义来源的结果只作为待确认的资料，置信度记为 0.5，不会自动写入，需要在「人工复核」里确认。
-- 改了接口地址、字段映射、番号格式或连接方式，之后的结果按新规则单独记录；只启停或改名称不影响已有记录。
-- 删除来源不会删除已经取回的资料和复核记录。
+- Enabled sources come after the built-in sources for that content type. When earlier sources already provide enough metadata, Peach doesn't ask further.
+- A result counts only if the returned code field matches the code that was queried; the query URL alone doesn't prove it's the same video.
+- Results from custom sources are only metadata awaiting confirmation. They're recorded with a confidence of 0.5, aren't written automatically, and must be confirmed in "Review".
+- If you change the API URL, field mapping, code format, or connection mode, later results are recorded separately under the new rules. Enabling, disabling, or renaming a source doesn't affect existing records.
+- Deleting a source doesn't delete metadata already fetched or review records.
 
-## 网络与安全限制
+## Network and security limits
 
-- 只允许公网 HTTPS 域名的默认 443 端口；地址里不能带用户名、密码或片段，不跟随重定向，域名解析到私有网络地址的会被拒绝。
-- 每次查询最多约 15 秒，响应最多 1 MiB。域名解析慢时，实际等待可能超过 15 秒。
-- 连接方式可选直连或 Peach 代理；Peach 代理沿用已保存的连接设置，不另存凭据。TLS 证书照常严格校验。
-- 配置保存在本机凭据目录的 `secrets/custom-metadata.json`，不写入馆藏数据库。
+- Only the default port 443 on public HTTPS domains is allowed. The URL can't contain a username, password, or fragment, redirects aren't followed, and domains that resolve to private network addresses are rejected.
+- Each query has at most about 15 seconds and a response of at most 1 MiB. When DNS resolution is slow, the actual wait can exceed 15 seconds.
+- The connection mode can be direct or the Peach proxy. The Peach proxy reuses the saved connection settings and doesn't store separate credentials. TLS certificates are strictly verified as usual.
+- The configuration is stored in `secrets/custom-metadata.json` in the credentials directory on this computer, not in the library database.

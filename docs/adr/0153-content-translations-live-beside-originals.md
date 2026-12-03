@@ -1,149 +1,153 @@
-# ADR-0153：内容译文与原文并存，界面翻译不改内容
+<!-- translated-from: docs/zh-CN/adr/0153-content-translations-live-beside-originals.md sha256:fa5730f00bf1 -->
 
-- 状态：已采纳
-- 日期：2026-11-08
-- 备注：待实施
-- 关系：配合界面 i18n 方案（zh-CN 源文、稳定语义 ID、i18next、Hosted Weblate，另立 ADR）；沿用 ADR-0018、ADR-0025、ADR-0052 的归属、落库与撤回契约，ADR-0091 的托盘迁移；ADR-0073、ADR-0117 的种子包留作以后的译文分发渠道。
+# ADR-0153: Content translations live beside the originals, and interface translation doesn't change content
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0153-content-translations-live-beside-originals.md)
 
-界面翻译只翻 Peach 自己写的文案，作品标题、人名、厂牌名、标签值和路径都不碰。这些内容要怎么按语言显示，单独由本 ADR 决定。四类内容现在的状态如下：
+- Status: Accepted
+- Date: 2026-11-08
+- Notes: Not yet implemented
+- Relations: Works with the interface i18n plan (zh-CN source text, stable semantic IDs, i18next, Hosted Weblate; a separate ADR); keeps the ownership, landing, and rollback contracts of ADR-0018, ADR-0025, and ADR-0052, and the tray migration of ADR-0091; the seed packages of ADR-0073 and ADR-0117 are reserved as a future distribution channel for translations.
 
-- **标题**：`asset` 有 `catalog_title` 和 `original_title` 两列，都是真相字段，只经 `field_owners.write_owned_fields` 写。`catalog_title` 实际存的是发行地的原题，JAV 多为日文，欧美与部分素人作品是英文。`original_title` 只在来源同时给出译题与原题时才有值，例如 NFO 的 `<originaltitle>`，几乎都是空的。前端 `javPreferredTitle` 在两列里取含日文的那一条。两列都没有语言维度。
-- **r18.dev 英文标题**：`dvd_id` 那一页的标题和系列多是机翻（`title_en_is_machine_translation`）。`sources/r18dev.py` 与 `metadata.original_wording` 只取 combined 页的日文，英文写法留在快照里，不进账本。ABW-358 的系列实体曾因英文页落库而以英文为规范名，所以这条边界要继续守住。
-- **标签**：中文规范名同时是 `asset_tag.tag`、`genre_decision.peach_tag`、`entity(kind='tag').canonical_name` 和 `catalog_rules` 八组词表的身份。词表随代码发版，`genre_taxonomy` 把来源 genre（包括 r18 的英文分类名）投影成中文规范名。账本里还有词表外的自由标签，来自文件夹、创作者署名和平台名，占用量的一成左右。
-- **系列**：`entity(kind='series')` 的规范名取来源原文，是开放集合，每个部署各不相同。
-- **人名**：`performerNameLanguage` 在 `zh-CN` 与 `ja` 之间切换，由 `performer_name_display` 只读投影，不改规范名与作品署名。
+## Context
 
-PR #443 把 `catalog_rules` 与 `genre_taxonomy` 里的中文规范名就地换成英文。这样会改掉身份键：账本存量、`genre_decision` 与新词表对不上，再加一门语言又要改一遍代码。本 ADR 不采用这种做法，只参考它的英文措辞。
+Interface translation only translates copy that Peach writes itself; video titles, person names, maker names, tag values, and paths are left alone. How this content is displayed by language is decided separately by this ADR. The current state of the four kinds of content:
 
-## 决策
+- **Titles**: `asset` has two columns, `catalog_title` and `original_title`, both source-of-truth fields written only through `field_owners.write_owned_fields`. `catalog_title` actually stores the original title in the region of release, mostly Japanese for JAV and English for Western and some amateur videos. `original_title` only has a value when a source gives both a translated title and the original title, such as `<originaltitle>` in an NFO, and is almost always empty. The frontend's `javPreferredTitle` picks whichever of the two columns contains Japanese. Neither column has a language dimension.
+- **r18.dev English titles**: titles and series on the `dvd_id` page are mostly machine-translated (`title_en_is_machine_translation`). `sources/r18dev.py` and `metadata.original_wording` only take the Japanese from the combined page, and the English wording stays in the snapshot and doesn't enter the ledger. The series entity for ABW-358 once had English as its canonical name because the English page was landed, so this boundary needs to keep holding.
+- **Tags**: the Chinese canonical name is at the same time the identity in `asset_tag.tag`, `genre_decision.peach_tag`, `entity(kind='tag').canonical_name`, and the eight groups of vocabularies in `catalog_rules`. The vocabularies ship with the code, and `genre_taxonomy` projects source genres (including r18's English category names) onto Chinese canonical names. The ledger also has free-form tags outside the vocabularies, from folders, creator credits, and platform names, about a tenth of usage.
+- **Series**: the canonical name of `entity(kind='series')` takes the source's original text; it's an open set that differs for every deployment.
+- **Person names**: `performerNameLanguage` switches between `zh-CN` and `ja`, a read-only projection by `performer_name_display` that changes neither canonical names nor video credits.
 
-### 一、三个显示开关，各管一层
+PR #443 replaced the Chinese canonical names in `catalog_rules` and `genre_taxonomy` with English in place. That changes the identity keys: existing ledger data and `genre_decision` no longer match the new vocabularies, and adding another language would mean changing the code again. This ADR doesn't take that approach and only uses its English wording as a reference.
 
-| 开关 | 管什么 | 取值与默认 | 存放 |
+## Decision
+
+### 1. Three display switches, each covering one layer
+
+| Switch | What it covers | Values and default | Stored in |
 | --- | --- | --- | --- |
-| 界面语言 | 界面文案、标签词表译名 | 由界面 i18n ADR 决定，默认 `zh-CN` | 界面 i18n ADR 决定 |
-| 标题语言 `contentTitleLanguage` | 作品标题、系列名 | `original`（默认）、`interface`、`interface-machine` | `profile.settings_json` |
-| 名称语言 `performerNameLanguage` | 女优与创作者名 | `zh-CN`（默认）、`ja` | `profile.settings_json`，不变 |
+| Interface language | Interface copy, translated names in the tag vocabulary | Decided by the interface i18n ADR, default `zh-CN` | Decided by the interface i18n ADR |
+| Title language `contentTitleLanguage` | Video titles, series names | `original` (default), `interface`, `interface-machine` | `profile.settings_json` |
+| Name language `performerNameLanguage` | Actress and creator names | `zh-CN` (default), `ja` | `profile.settings_json`, unchanged |
 
-标题语言默认 `original`，升级后现有用户看到的标题不变。`interface` 表示按界面语言挑选人工或来源译文；`interface-machine` 在此基础上允许显示机翻并标注。三者互不推导：切到英文界面不会自动改标题语言或名称语言。
+The title language defaults to `original`, so existing users see the same titles after upgrading. `interface` means picking a human or source translation by the interface language; `interface-machine` additionally allows machine translations to be shown, with a label. None of the three is derived from another: switching to the English interface doesn't automatically change the title language or name language.
 
-### 二、`catalog_title` 是原题，译文另存一张表
+### 2. `catalog_title` is the original title, and translations go in a separate table
 
-`catalog_title` 定义为作品在发行地的原题，语言不限，不改名、不迁移。整理、改名、NFO 导出、番号匹配与去重只读它。
+`catalog_title` is defined as the video's original title in the region of release, in any language; it isn't renamed or migrated. Organizing, renaming, NFO export, code matching, and deduplication only read it.
 
-译文存入新表 `asset_title_translation`：
+Translations go into a new table, `asset_title_translation`:
 
-| 列 | 含义 |
+| Column | Meaning |
 | --- | --- |
-| `asset_id` | 外键，随作品级联删除 |
-| `language` | BCP 47 语言代码，如 `en`、`zh-CN`、`zh-Hant` |
-| `title` | 译题 |
-| `quality` | `human`（用户填写或确认）、`source`（来源声明语言的非机翻译名）、`machine`（来源标明机翻，或由 MT、LLM 生成） |
-| `owner`、`batch` | 与 `field_owners` 同一套归属串和批次，供 `revert_auto_landing.py` 整批撤回 |
-| `evidence`、`updated_at` | 来源快照或地址、写入时间 |
+| `asset_id` | Foreign key, cascades on video deletion |
+| `language` | BCP 47 language code, such as `en`, `zh-CN`, `zh-Hant` |
+| `title` | Translated title |
+| `quality` | `human` (filled in or confirmed by the user), `source` (a non-machine translation in a language the source declares), `machine` (marked as machine translation by the source, or generated by MT or an LLM) |
+| `owner`, `batch` | The same ownership strings and batches as `field_owners`, so `revert_auto_landing.py` can roll back whole batches |
+| `evidence`, `updated_at` | Source snapshot or address, write time |
 
-主键是 `(asset_id, language)`，每种语言只存一条胜出的译文，其余写法留在快照与复核记录里。
+The primary key is `(asset_id, language)`, storing only one winning translation per language; other wordings stay in snapshots and review records.
 
-- 写入只有一个入口 `peach.content_translations.write_title()`。它不经 `write_owned_fields`，也不加 `mutation_revision`，因为译文不是真相字段；保护判定复用 `field_owners.is_protected`：`user:manual` 不被自动写入覆盖，自动写入只填空或替换同来源、不高于自身档位的旧值。
-- 来源声明了语言和机翻标记时，译文直接落库，不进复核：r18.dev 英文页标题按 `en`、`auto:r18dev` 写入，档位读来源自己的 `title_en_is_machine_translation`：为真记 `machine`，为假记 `source`。它只影响显示，可整批撤回，满足 ADR-0052 的落库条件。
-- MT 与 LLM 的产出只能写 `machine`，升到 `human` 必须经用户确认，与「LLM 输出只产生候选」一致。
-- `original_title` 退出：迁移把非空行处理成「原题 + 译文」。`original_title` 与 `catalog_title` 不同且含假名时，前者成为 `catalog_title`，后者按下一条的判据写入译文表；判据给不出语言的，整行留作复核候选。随后删掉该列并移出 `FIELD_SOURCE_ORDER`，NFO 的 `<originaltitle>` 改映射到 `catalog_title`，`<title>` 与之不同时进译文表。
-- 语言判据只在来源没有声明语言时使用：含假名为 `ja`；纯 ASCII 为 `en`；不含假名、含汉字且与原题不同为中文，`simplify_kanji` 不改变字形记作 `zh-CN`，否则记作 `zh-Hant`。
+- Writes have a single entry point, `peach.content_translations.write_title()`. It doesn't go through `write_owned_fields` or bump `mutation_revision`, because translations aren't source-of-truth fields; the protection check reuses `field_owners.is_protected`: `user:manual` isn't overwritten by automatic writes, and automatic writes only fill empty values or replace old values from the same source at a tier no higher than their own.
+- When the source declares the language and a machine translation flag, the translation lands directly without review: r18.dev English page titles are written as `en` with `auto:r18dev`, and the tier reads the source's own `title_en_is_machine_translation`: `machine` if true, `source` if false. It only affects display and can be rolled back as a batch, meeting the landing conditions of ADR-0052.
+- MT and LLM output can only be written as `machine`; promotion to `human` requires the user's confirmation, consistent with "LLM output only produces candidates".
+- `original_title` is retired: the migration turns non-empty rows into "original title + translation". When `original_title` differs from `catalog_title` and contains kana, the former becomes `catalog_title`, and the latter is written to the translation table by the criteria in the next item; rows where the criteria can't determine a language are kept as review candidates. The column is then dropped and removed from `FIELD_SOURCE_ORDER`, and NFO `<originaltitle>` is remapped to `catalog_title`, with `<title>` going into the translation table when it differs.
+- The language criteria are only used when the source doesn't declare a language: containing kana means `ja`; pure ASCII means `en`; no kana, containing kanji, and different from the original title means Chinese, recorded as `zh-CN` if `simplify_kanji` doesn't change the glyphs, and as `zh-Hant` otherwise.
 
-### 三、显示时按语言挑选，缺译回退原题
+### 3. Display picks by language and falls back to the original title when a translation is missing
 
-挑选在服务端 `content_translations.pick()` 一处完成，列表、详情、搜索结果和用户脚本接口共用。请求带上界面语言 L，接口返回选中的标题、语言和档位，前端 `javTitleParts` 只接收结果。
+Picking is done in one place on the server, `content_translations.pick()`, shared by lists, details, search results, and the userscript API. The request carries the interface language L, the API returns the selected title, its language, and its tier, and the frontend's `javTitleParts` only receives the result.
 
-| 标题语言 | 依次尝试 |
+| Title language | Tried in order |
 | --- | --- |
-| `original` | `catalog_title` → 清洗后的文件名 |
-| `interface` | L 的 `human` → L 的 `source` → `catalog_title` → 清洗后的文件名 |
-| `interface-machine` | L 的 `human` → L 的 `source` → L 的 `machine` → `catalog_title` → 清洗后的文件名 |
+| `original` | `catalog_title` → cleaned file name |
+| `interface` | `human` for L → `source` for L → `catalog_title` → cleaned file name |
+| `interface-machine` | `human` for L → `source` for L → `machine` for L → `catalog_title` → cleaned file name |
 
-- 语言匹配先精确比较，再比较主语言子标签，例如 `zh-CN` 可以用 `zh-Hant`。原题本身就是 L 时直接显示原题。
-- 显示译文时，详情页在标题下保留原题；机翻带 Board UI 徽章「机翻」。卡片只显示选中的一条。
-- `asset_search_source` 视图并入全部语言的译题，搜索不受标题语言设置影响。按标题排序仍按原题，作为已知限制。
+- Language matching compares exactly first, then by primary language subtag, so for example `zh-CN` can use `zh-Hant`. When the original title is already in L, the original title is shown directly.
+- When a translation is shown, the detail page keeps the original title under the title; machine translations carry a Board UI badge, "Machine translation". Cards only show the selected one.
+- The `asset_search_source` view includes translated titles in all languages, so search isn't affected by the title language setting. Sorting by title still uses the original title, as a known limitation.
 
-### 四、系列名用同一机制，不进翻译平台
+### 4. Series names use the same mechanism and don't go to a translation platform
 
-系列译名存入 `entity_name_translation(entity_id, language, name, quality, owner, batch, evidence, updated_at)`，结构与写入规则同第二条，首批只写 `kind='series'`。显示跟随标题语言。
+Series translations are stored in `entity_name_translation(entity_id, language, name, quality, owner, batch, evidence, updated_at)`, with the same structure and write rules as point 2; the first batch only writes `kind='series'`. Display follows the title language.
 
-- `entity.canonical_name` 不被译名替换。
-- 不进翻译平台，也不进仓库：系列是开放集合，每个部署不同；把它推到公开平台等于公开用户的馆藏，译者也跟不上新增。
-- 来源：r18.dev 英文页的系列名和用户编辑。档位读 `series_name_en_is_machine_translation`，规则同标题。公开作品的人工译名以后可以随种子包分发，本 ADR 不设计。
-- 厂牌与 label 用品牌名，不翻译；`tag` 实体走第五条；女优与创作者走名称语言。
-- `merge_entity` 迁移译名行，冲突时保留档位高的一条；外键关闭时子表行显式删除。
+- `entity.canonical_name` isn't replaced by the translation.
+- Not on a translation platform and not in the repository: series are an open set that differs for every deployment; pushing them to a public platform would publish the user's library, and translators couldn't keep up with additions anyway.
+- Sources: series names from the r18.dev English page and user edits. The tier reads `series_name_en_is_machine_translation`, with the same rules as titles. Human translations for public videos may later be distributed with seed packages, which this ADR doesn't design.
+- Makers and labels use brand names and aren't translated; `tag` entities follow point 5; actresses and creators follow the name language.
+- `merge_entity` migrates translation rows, keeping the higher-tier one on conflict; when foreign keys are off, child table rows are deleted explicitly.
 
-### 五、标签词表作为独立翻译组件，在仓库内经 PR 翻译
+### 5. The tag vocabulary is a separate translation component, translated in the repository through PRs
 
-标签身份不变，仍是中文规范名。译名只用于显示，不参与 `canonical_tag_name`、`resolve_genre` 或 `genre_decision` 的匹配：英文译名一旦与某个英文来源 genre 同形，就会悄悄改变投影结果。
+Tag identity doesn't change: it's still the Chinese canonical name. Translated names are only for display and don't take part in matching in `canonical_tag_name`, `resolve_genre`, or `genre_decision`: once an English translation has the same form as some English source genre, it would silently change the projection result.
 
-- **导出**：`scripts/export_tag_vocabulary.py` 从 `catalog_rules` 的分组词表生成 `frontend/src/locales/zh-CN/tags.json`，每条带分组和代码注释作为译者上下文。测试核对生成文件与导出结果一致，词表改了但没重新导出时拒绝通过。
-- **键**：直接用中文规范名，不另造语义 ID。规范名已经是账本里的身份，另造 ID 要多维护一张映射。改名经 `RETIRED_TAGS` 登记时，导出脚本在同一提交里把各语言的旧键译文移到新键（新键已有译文时不覆盖）。规范名可能含 `.` 或 `:`，`tagLabel()` 调用 `t()` 时传 `keySeparator: false` 与 `nsSeparator: false`，不按分隔符拆键。
-- **托管**：不放 Hosted Weblate。其服务条款（2024-11-01 生效）的禁止行为包括传播色情、淫秽或粗俗内容，服务方还可以不说明理由终止协议；免费开源方案又要人工审批。标签词表的主体就是性行为与成人题材用语，属于这一条的直接对象。Crowdin 的条款同样禁止上传粗俗、淫秽内容。
-- **回流**：译者直接修改 `frontend/src/locales/<lang>/tags.json` 并提 PR，按正常审查合入，随前端构建发布，不写账本。文件保持 i18next 单语 JSON，以后改用自托管 Weblate 或其他平台时不需要转换格式。同类先例是 EhTagTranslation：E-Hentai 标签的中文译名库就是一个 GitHub 仓库，社区经网页编辑器以各自的 GitHub 身份提交。词表规模变大、直接改 JSON 门槛过高时，可以照此加编辑器，后端仍写 GitHub。
-- **显示**：`tagLabel(name)` 查 `tags` 命名空间，查不到显示原值。词表外的自由标签和 `genre_decision` 里词表外的 `peach_tag` 原样显示。复核页的「收录为」选择器显示译名，提交仍是规范名。
-- **英文初稿**：导出脚本另出一份建议文件，来自 `genre_taxonomy` 反查的英文来源 genre（r18 的 DMM 分类译名）和 PR #443 的英文措辞。它只是首个英文 PR 的起点，逐条人工改定后才合入，来源译名不直接当作译文。
-- **术语**：`AGENTS.md` 列出的剧情设定类标签，英文同样写成设定或角色说法。拼写与大小写沿用界面术语表。
-- **不在本 ADR 范围**：英文输入搜索标签、NFO 导出写译名。NFO 照旧写规范名。
+- **Export**: `scripts/export_tag_vocabulary.py` generates `frontend/src/locales/zh-CN/tags.json` from the grouped vocabularies in `catalog_rules`, each entry carrying its group and code comments as translator context. A test checks that the generated file matches the export result, and fails when the vocabulary changed without re-exporting.
+- **Keys**: the Chinese canonical name is used directly, with no separate semantic ID. The canonical name is already the identity in the ledger, and a separate ID would mean maintaining another mapping. When a rename is registered through `RETIRED_TAGS`, the export script moves the old key's translations in every language to the new key in the same commit (without overwriting translations the new key already has). Canonical names may contain `.` or `:`, so `tagLabel()` passes `keySeparator: false` and `nsSeparator: false` when calling `t()`, so keys aren't split on separators.
+- **Hosting**: not on Hosted Weblate. Its terms of service (effective 2024-11-01) prohibit distributing pornographic, obscene, or vulgar content, the provider can terminate the agreement without giving a reason, and the free open-source plan requires manual approval. The tag vocabulary consists mainly of terms for sexual acts and adult themes, which are a direct target of that clause. Crowdin's terms likewise prohibit uploading vulgar or obscene content.
+- **Contribution**: translators edit `frontend/src/locales/<lang>/tags.json` directly and open a PR, which is merged after normal review and shipped with the frontend build, without writing the ledger. The file stays as i18next monolingual JSON, so moving to self-hosted Weblate or another platform later needs no format conversion. A similar precedent is EhTagTranslation: the Chinese translation database for E-Hentai tags is a GitHub repository, and the community submits through a web editor under their own GitHub identities. When the vocabulary grows large and editing JSON directly becomes too high a bar, an editor can be added the same way, with the backend still writing to GitHub.
+- **Display**: `tagLabel(name)` looks up the `tags` namespace and shows the original value when nothing is found. Free-form tags outside the vocabulary and `peach_tag` values in `genre_decision` outside the vocabulary are shown as is. The "Map to" selector on the review page shows translated names, but still submits canonical names.
+- **English first draft**: the export script also produces a suggestion file, drawn from English source genres reverse-looked-up through `genre_taxonomy` (r18's translated DMM category names) and the English wording of PR #443. It's only a starting point for the first English PR, merged only after each entry is revised by a person; source translations aren't used directly as translations.
+- **Terminology**: the plot-setting tags listed in `AGENTS.md` are also written in English as settings or roles. Spelling and capitalization follow the interface glossary.
+- **Out of scope for this ADR**: searching tags with English input, and writing translated names in NFO export. NFO keeps writing canonical names.
 
-### 六、人名只划边界
+### 6. Person names: only the boundary is drawn
 
-名称语言保留 `zh-CN` 与 `ja` 两档，独立于界面语言和标题语言，人名不进译文表。英文界面要显示罗马字时，扩展名称语言的取值并复用 r18.dev 的 `name_romaji`，另行决定。
+The name language keeps two values, `zh-CN` and `ja`, independent of the interface language and title language, and person names don't go into the translation tables. Showing romaji in the English interface would mean extending the name language values and reusing r18.dev's `name_romaji`, which will be decided separately.
 
-### 七、与界面翻译的分工
+### 7. Division of labor with interface translation
 
-| 层 | 源 | 存放 | 翻译渠道 | 进入方式 |
+| Layer | Source | Stored in | Translation channel | How it gets in |
 | --- | --- | --- | --- | --- |
-| 界面文案 | 代码里的 zh-CN 源文 | `locales/<lang>/<命名空间>.json` | Weblate 界面组件 | PR |
-| 标签词表 | `catalog_rules` 导出 | `locales/<lang>/tags.json` | 仓库内直接编辑 | PR |
-| 标题、系列 | 来源与用户 | 账本两张译文表 | 刮削、用户编辑，以后加种子包 | 自动落库或用户编辑 |
-| 人名 | 资料页原文 | 只读投影 | 名称语言设置 | 无 |
+| Interface copy | zh-CN source text in code | `locales/<lang>/<namespace>.json` | Weblate interface component | PR |
+| Tag vocabulary | Exported from `catalog_rules` | `locales/<lang>/tags.json` | Direct editing in the repository | PR |
+| Titles, series | Sources and the user | Two translation tables in the ledger | Scraping, user edits, seed packages later | Automatic landing or user edits |
+| Person names | Original text on profile pages | Read-only projection | Name language setting | None |
 
-界面命名空间不收内容值；`tags` 命名空间不收界面文案。Hosted Weblate 只承载界面组件；受控内容词表（现在只有标签）一律在 GitHub 上经 PR 翻译，不进任何托管翻译平台。
+Interface namespaces don't hold content values; the `tags` namespace doesn't hold interface copy. Hosted Weblate only hosts interface components; controlled content vocabularies (currently only tags) are always translated on GitHub through PRs and never go to any hosted translation platform.
 
-界面组件的平台选择（2026-11-08 核对）：
+Platform choice for interface components (checked 2026-11-08):
 
-- 首选 Hosted Weblate 免费开源方案。LANraragi 的界面翻译在这里，说明成人相关项目的界面能通过审批。
-- 审批被拒或被终止时，先退到 POEditor 的开源免费方案：它面向 OSI 认可许可证的项目，条款没有成人内容限制。再退到自托管 Weblate，不受托管条款约束，代价是自己运维一台公开服务。几家都支持 i18next JSON，切换不转换格式。
-- 不用 Codeberg Translate：它的条款禁止分享主要由生成式 AI 写代码的项目，Peach 的提交记录正好命中。
+- First choice: the Hosted Weblate free open-source plan. LANraragi's interface translation is there, which shows that the interface of an adult-related project can pass approval.
+- If approval is refused or terminated, first fall back to POEditor's free open-source plan: it's for projects under OSI-approved licenses, and its terms have no adult content restriction. Then fall back to self-hosted Weblate, which isn't bound by hosted terms, at the cost of running a public service ourselves. All of them support i18next JSON, so switching needs no format conversion.
+- Not Codeberg Translate: its terms prohibit sharing projects whose code is mainly written by generative AI, which Peach's commit history matches exactly.
 
-### 八、账本影响与迁移
+### 8. Ledger impact and migration
 
-- 一个新迁移：建两张译文表与索引；重建 `asset_search_source` 视图及触发器，并在译文表上加刷新 FTS 的触发器；按第二条处理 `original_title` 后删列。`catalog_title`、`asset_tag`、`genre_decision` 与实体规范名都不改写。
-- 托盘按 ADR-0091 在启动时迁移并先备份。
-- 升级补修从磁盘上已有的 r18.dev 快照回填英文标题与系列名，档位复用 `r18_legacy_repair._english_machine_translation` 读出的机翻标记，归属 `auto:r18dev`、批次 `content-translation-backfill-<日期>`，可用 `revert_auto_landing.py` 撤回。没有快照的作品等下次刮削。默认标题语言是 `original`，回填不改变任何人当前看到的内容。
-- `asset_title_translation` 加入 `ASSET_REFERENCE_TABLES`，`purge_assets` 一并清理。
+- One new migration: create the two translation tables and their indexes; rebuild the `asset_search_source` view and its triggers, and add FTS refresh triggers on the translation tables; process `original_title` per point 2, then drop the column. `catalog_title`, `asset_tag`, `genre_decision`, and entity canonical names aren't rewritten.
+- The tray migrates at startup per ADR-0091, backing up first.
+- Upgrade repairs backfill English titles and series names from r18.dev snapshots already on disk, with the tier reusing the machine translation flag read by `r18_legacy_repair._english_machine_translation`, owned by `auto:r18dev`, in batch `content-translation-backfill-<date>`, revertible with `revert_auto_landing.py`. Videos without snapshots wait for the next scrape. The default title language is `original`, so the backfill doesn't change what anyone currently sees.
+- `asset_title_translation` is added to `ASSET_REFERENCE_TABLES`, and `purge_assets` cleans it up along with the rest.
 
-## 不采用
+## Not adopted
 
-- **就地替换规范名**（PR #443 的做法）：改身份键，账本与复核决定全部失配。
-- **每种语言加一列**（`title_en`、`title_zh`）：每加一门语言都要迁移，也没地方记档位与归属。
-- **`asset` 上加 JSON 列**：FTS 视图、逐条归属与整批撤回都要解析 JSON。
-- **系列进翻译平台**：理由见第四条。
-- **标签组件放 Hosted Weblate 或 Crowdin**：两家条款都禁止淫秽、粗俗内容，理由见第五条。
-- **英文界面默认显示机翻**：机翻只在用户选 `interface-machine` 后出现。
-- **按语言探测决定一切**：来源声明优先，探测只用于没有声明的 NFO 与旧数据。
+- **Replacing canonical names in place** (the approach of PR #443): it changes identity keys, so the ledger and review decisions all stop matching.
+- **One column per language** (`title_en`, `title_zh`): every new language needs a migration, and there's nowhere to record tier and ownership.
+- **A JSON column on `asset`**: the FTS view, per-item ownership, and batch rollback would all have to parse JSON.
+- **Series on a translation platform**: see point 4 for the reasons.
+- **Putting the tag component on Hosted Weblate or Crowdin**: both terms prohibit obscene and vulgar content; see point 5 for the reasons.
+- **Showing machine translations by default in the English interface**: machine translations appear only after the user chooses `interface-machine`.
+- **Letting language detection decide everything**: source declarations take priority, and detection is only used for NFOs and old data without a declaration.
 
-## 评审结论
+## Review conclusions
 
-用户 2026-11-08 确认：
+Confirmed by the user on 2026-11-08:
 
-1. 标签组件的键用中文规范名，不另造语义 ID。
-2. 机翻默认不显示，只在标题语言选 `interface-machine` 后出现。
-3. `original_title` 迁入译文表后删列，不保留为 NFO 专用列。
-4. Hosted Weblate 条款已于 2026-11-08 核对：禁止色情、淫秽或粗俗内容，标签组件因此改为仓库内经 PR 翻译（第五条），本 ADR 其余决定不受影响。
-5. Hosted Weblate 只做界面多语言；标签等内容词表单独在 GitHub 上翻译。
-6. 界面平台的备选顺序为 Hosted Weblate、POEditor 开源方案、自托管 Weblate，不用 Codeberg Translate（第七条）。
+1. The tag component's keys use the Chinese canonical names, with no separate semantic IDs.
+2. Machine translations aren't shown by default and appear only after the title language is set to `interface-machine`.
+3. `original_title` is dropped after being migrated into the translation table, and isn't kept as an NFO-only column.
+4. The Hosted Weblate terms were checked on 2026-11-08: they prohibit pornographic, obscene, or vulgar content, so the tag component is translated in the repository through PRs instead (point 5), and the other decisions in this ADR aren't affected.
+5. Hosted Weblate only handles interface localization; content vocabularies such as tags are translated separately on GitHub.
+6. The fallback order for the interface platform is Hosted Weblate, the POEditor open-source plan, then self-hosted Weblate; Codeberg Translate isn't used (point 7).
 
-## 验证
+## Verification
 
-实施时只用临时数据库与临时媒体：
+Implementation uses only temporary databases and temporary media:
 
-- 迁移前后 `catalog_title`、`asset_tag`、`genre_decision`、实体规范名逐行不变；`original_title` 的三类旧样本（含假名的原题、中文译题、判据给不出语言）分别落到原题、译文表和复核候选。
-- 回填行可按批次整批撤回；`user:manual` 译文不被自动写入覆盖。
-- 挑选覆盖三种标题语言、缺译、主语言子标签匹配和原题即为 L 的情况。
-- 导出文件过期时测试拒绝通过；改名后旧键译文随之迁移；词表外标签原样显示；英文译名不影响 `resolve_genre`。
-- 实体合并后译名行迁移，`PRAGMA foreign_key_check` 为 0；删除作品后无孤儿译文行。
+- Before and after migration, `catalog_title`, `asset_tag`, `genre_decision`, and entity canonical names are unchanged row by row; the three kinds of old `original_title` samples (original titles containing kana, Chinese translated titles, and cases where the criteria can't determine a language) land in the original title, the translation table, and review candidates respectively.
+- Backfilled rows can be rolled back as a whole batch; `user:manual` translations aren't overwritten by automatic writes.
+- Picking covers the three title languages, missing translations, primary language subtag matching, and the case where the original title is already in L.
+- The test fails when the exported file is out of date; after a rename, the old key's translations move with it; tags outside the vocabulary are shown as is; English translations don't affect `resolve_genre`.
+- After entity merges, translation rows are migrated and `PRAGMA foreign_key_check` returns 0; after a video is deleted, no orphan translation rows remain.

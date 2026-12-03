@@ -1,4 +1,4 @@
-name: Windows 覆盖升级验收
+name: Windows in-place upgrade check
 
 on:
   workflow_dispatch:

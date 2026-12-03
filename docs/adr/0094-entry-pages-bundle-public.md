@@ -1,47 +1,51 @@
-# ADR-0094：登录页与错误页由页面包画，页面包免登录可取
+<!-- translated-from: docs/zh-CN/adr/0094-entry-pages-bundle-public.md sha256:71140919faf9 -->
 
-- 状态：已采纳
-- 日期：2026-10-04
-- 相关：ADR-0004、ADR-0031、ADR-0050
+# ADR-0094: Sign-in and error pages are drawn by the page bundle, which is available without sign-in
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0094-entry-pages-bundle-public.md)
 
-登录页、错误页和首次运行页原来由服务端拼字符串，样式来自 `web_entry.entry_page_style()`：它在运行时从
-`web/css/` 与 `web/board-entry.css` 里用正则抽出一套手写色板和控件样式，内联进每一页。主界面早已换成
-BoardUI，这三页的输入框、勾选框和配色仍是另一套，两边改一处就要对另一处。
+- Status: Accepted
+- Date: 2026-10-04
+- Related: ADR-0004, ADR-0031, ADR-0050
 
-ADR-0031 定下首次运行页由独立页面包 `peach-pages.js` / `peach-pages.css` 画，用户在 2026-10-04 定了入口页
-全用 BoardUI 控件、三页都加载 Inter、主题认手动档。剩下登录页和错误页。登录页要在拿到会话之前出图，
-而 `/dist/*` 一律经 `require_asset_auth`，设了访问密码的服务器上无会话取不到任何产物。
+## Context
 
-## 决策
+The sign-in page, error pages, and first-run page were originally built by the server from strings, with styles from `web_entry.entry_page_style()`: at runtime it used regular expressions to extract a hand-written palette and control styles from
+`web/css/` and `web/board-entry.css`, inlined into every page. The main interface had long since switched to
+BoardUI, but the inputs, checkboxes, and colors on these three pages were still a separate set, so changing one side meant matching it on the other.
 
-**一、三页共用一张薄壳。** 服务端只吐 `<!doctype html>`、主题预读脚本、Inter、页面包的样式与脚本，以及一个
-`#peach-page` 挂载点；哪一页、要画的数据写在挂载点的 `data-*` 上。拼壳的函数住在 `web_entry.py`，
-`routes_auth` 与 `routes_pages` 都调它，`routes_*` 之间不互相依赖。骨架文案（标题、按钮、说明）归页面包，
-服务端只给变量：登录页给净化过的 `next`、是否口令错误、限流或参数错误的文案；错误页给状态码与经
-`_DEFAULT_DETAILS` 换成中文后的说明。
+ADR-0031 decided that the first-run page is drawn by the standalone page bundle `peach-pages.js` / `peach-pages.css`, and on 2026-10-04 the user decided that entry pages
+use BoardUI controls throughout, all three pages load Inter, and the theme respects the manual setting. That left the sign-in page and error pages. The sign-in page has to render before a session exists,
+but `/dist/*` always goes through `require_asset_auth`, so on a server with an access password, no build output can be fetched without a session.
 
-**二、登录仍是原生表单提交。** 页面包用 BoardUI 控件画 `<form method="post" action="/login">`，提交的字段名与
-取值（`token`、`next`、`days`）不变，会话 cookie 仍由 `POST /login` 的 303 设下，登录不经脚本发请求。
+## Decision
 
-**三、免登录只放两个文件。** `GET|HEAD /dist/peach-pages.js` 与 `/dist/peach-pages.css` 各注册一条字面量路由，
-排在 `/dist/{name}` 之前，不挂 `require_asset_auth`，仍经 `asset_response` 给 ETag 与 `no-cache`；两条登记进
-`test_fastapi_api.PUBLIC_ROUTES`。放行它们是安全的：它们是提交进 Git、随仓库分发的静态产物，仓库本身公开，
-不读账本、不含配置与凭据，内容不随登录与否变化。页面包不 import 任何别的产物，图标只引用早已公开的
-`/peach-logo.png`，Inter 来自无鉴权挂载的 `/vendor/`。其余 `/dist/*`（`peach-ui.js`、`peach-react.js`、
-`peach-entry.js` 等）、`/js/*`、`/app.css`、`/board.css` 仍要会话；`peach-entry.js` 外置的 `/js/core.js`、
-`/js/ui-sounds.js` 不放行，错误页也不再加载它们。
+**1. All three pages share one thin shell.** The server only emits `<!doctype html>`, the theme preload script, Inter, the page bundle's styles and script, and a
+`#peach-page` mount point; which page it is and the data to draw are written in `data-*` on the mount point. The function that builds the shell lives in `web_entry.py`,
+and both `routes_auth` and `routes_pages` call it, so `routes_*` modules don't depend on each other. Skeleton copy (titles, buttons, descriptions) belongs to the page bundle,
+and the server only provides variables: the sign-in page gets a sanitized `next`, whether the passcode was wrong, and the copy for rate limiting or parameter errors; error pages get the status code and the description
+translated into Chinese through `_DEFAULT_DETAILS`.
 
-**四、`web_entry` 的色板退场。** `entry_page_style()`、`board_entry_style()`、`check_html`、`CHECK_SVG` 与
-`web/board-entry.css` 删除；`web_entry.py` 保留运行信息（`runtime_fact_entries`，配置页 JSON 在读）和拼壳函数。
+**2. Sign-in is still a native form submission.** The page bundle draws `<form method="post" action="/login">` with BoardUI controls; the submitted field names and
+values (`token`, `next`, `days`) don't change, the session cookie is still set by the 303 from `POST /login`, and sign-in doesn't send requests through scripts.
 
-## 后果
+**3. Only two files are available without sign-in.** `GET|HEAD /dist/peach-pages.js` and `/dist/peach-pages.css` each register a literal route,
+ahead of `/dist/{name}`, without `require_asset_auth`, still going through `asset_response` for ETag and `no-cache`; both are registered in
+`test_fastapi_api.PUBLIC_ROUTES`. Letting them through is safe: they're static build outputs committed to Git and distributed with the repository, the repository itself is public,
+they don't read the ledger, contain no configuration or credentials, and their content doesn't change with sign-in state. The page bundle doesn't import any other build output; its icon only references the long-public
+`/peach-logo.png`, and Inter comes from `/vendor/`, which is mounted without authentication. The rest of `/dist/*` (`peach-ui.js`, `peach-react.js`,
+`peach-entry.js`, and so on), `/js/*`, `/app.css`, and `/board.css` still require a session; `/js/core.js` and
+`/js/ui-sounds.js`, which `peach-entry.js` loads externally, aren't let through, and error pages no longer load them.
 
-- 三处可见变化：登录页与错误页换成 BoardUI 控件与 Inter 字形，像素随之变；登录页离开脚本就画不出来，和首次运行
-  页一样，用户对首次运行页接受了这一点，登录页是「全用 BoardUI 控件」的推论（主界面本来就离不开脚本）；
-  浏览器表单提交撞上限流（429）或保持登录天数不合法（400）时回登录页并在原位报错，不再吐一行 JSON，
-  状态码不变，非 HTML 请求仍回 JSON。
-- 错误页不再挂主界面的叠加滚动条，三页都用浏览器原生滚动条；它们都是一张卡片，只有窗口很矮时才出现滚动条。
-- 登录页首帧多两次资源往返（样式与脚本），`no-cache` 下靠 ETag 复验，未改动时是 304。
-- 往页面包里加东西就是往免登录面上加东西：它不得 import 需要会话的产物，不得内嵌账本、配置或凭据派生的数据。
+**4. `web_entry`'s palette retires.** `entry_page_style()`, `board_entry_style()`, `check_html`, `CHECK_SVG`, and
+`web/board-entry.css` are deleted; `web_entry.py` keeps the runtime information (`runtime_fact_entries`, read by the configuration page JSON) and the shell-building function.
+
+## Consequences
+
+- Three visible changes: the sign-in page and error pages switch to BoardUI controls and Inter glyphs, and the pixels change accordingly; the sign-in page can't render without scripts, the same as the first-run
+  page — the user accepted this for the first-run page, and for the sign-in page it follows from "use BoardUI controls throughout" (the main interface already can't do without scripts);
+  when a browser form submission hits rate limiting (429) or an invalid number of days to stay signed in (400), it returns to the sign-in page and reports the error in place instead of emitting a line of JSON,
+  the status code doesn't change, and non-HTML requests still get JSON.
+- Error pages no longer carry the main interface's overlay scrollbar; all three pages use the browser's native scrollbar. They're each a single card, and a scrollbar only appears when the window is very short.
+- The first frame of the sign-in page costs two more resource round trips (styles and script); under `no-cache` they're revalidated by ETag, returning 304 when unchanged.
+- Adding anything to the page bundle means adding it to the surface available without sign-in: it must not import build output that requires a session, and must not embed data derived from the ledger, configuration, or credentials.

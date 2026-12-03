@@ -26,10 +26,6 @@ path = "**/CHANGELOG.md"
 kind = "changelog"
 
 [[kinds]]
-path = "docs/adr/**"
-kind = "adr"
-
-[[kinds]]
 path = "CONTRIBUTING*.md"
 kind = "howto"
 
@@ -49,8 +45,13 @@ kind = "reference"
 path = ".claude/skills/**/SKILL.md"
 kind = "howto"
 
+# `docs/` 原位是英文版，`docs/zh-CN/` 是中文源，两边职责相同。
 [[kinds]]
 path = "docs/*.md"
+kind = "reference"
+
+[[kinds]]
+path = "docs/zh-CN/*.md"
 kind = "reference"
 
 [[kinds]]
@@ -58,7 +59,15 @@ path = "docs/README.md"
 kind = "readme"
 
 [[kinds]]
+path = "docs/zh-CN/README.md"
+kind = "readme"
+
+[[kinds]]
 path = "docs/{guide,deploy,maintain}/**"
+kind = "howto"
+
+[[kinds]]
+path = "docs/zh-CN/{guide,deploy,maintain}/**"
 kind = "howto"
 
 [[kinds]]
@@ -66,29 +75,24 @@ path = "docs/dev/**"
 kind = "reference"
 
 [[kinds]]
+path = "docs/zh-CN/dev/**"
+kind = "reference"
+
+[[kinds]]
 path = "docs/dev/{FRONTEND,TESTING}.md"
 kind = "howto"
 
-# 英文译本沿用源文件的职责。
 [[kinds]]
-path = "docs/en/**"
-kind = "reference"
-
-[[kinds]]
-path = "docs/en/README.md"
-kind = "readme"
-
-[[kinds]]
-path = "docs/en/{guide,deploy}/**"
+path = "docs/zh-CN/dev/{FRONTEND,TESTING}.md"
 kind = "howto"
 
 [[kinds]]
-path = "docs/en/dev/{FRONTEND,TESTING}.md"
-kind = "howto"
+path = "docs/adr/**"
+kind = "adr"
 
 [[kinds]]
-path = "docs/en/adr/**"
-kind = "reference"
+path = "docs/zh-CN/adr/**"
+kind = "adr"
 
 [[kinds]]
 path = "docs/reference-snapshots/*.md"

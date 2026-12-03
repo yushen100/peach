@@ -1,40 +1,44 @@
-# ADR-0049：label 归属片商，但不当片商处理
+<!-- translated-from: docs/zh-CN/adr/0049-labels-belong-to-a-maker-without-becoming-one.md sha256:e882a5567ded -->
 
-- 状态：已采纳
-- 日期：2026-09-23
-- 被修订：[ADR-0051](0051-labels-can-sit-under-a-label.md)（「只有一层」：label 可以挂在另一个 label 下面，其余各条不变）
+# ADR-0049: A label belongs to a studio but isn't treated as one
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0049-labels-belong-to-a-maker-without-becoming-one.md)
 
-账本里的厂牌只有一层 `kind='studio'`。同一家母公司旗下的 label 在账本里有三种记法：
+- Status: Accepted
+- Date: 2026-09-23
+- Revised by: [ADR-0051](0051-labels-can-sit-under-a-label.md) ("only one level": a label can sit under another label; the other points are unchanged)
 
-- 各自独立成一条厂牌，彼此没有关联（`BAZOOKA` 与 `K M Produce`）；
-- 通过别名并进母公司（`PRESTIGE PREMIUM` 挂在 `Prestige` 名下）；
-- 把「label/母公司」写成一个名字（`ABC/妄想族`）。
+## Context
 
-这样一来，按母公司查看全部作品做不到。合并脚本还会把 label 当成母公司的另一种写法吞掉，而合并不可逆。
+Labels in the ledger have only one level, `kind='studio'`. Labels under the same parent company are recorded in three ways in the ledger:
 
-用户 2026-09-23 的要求是「加一层 label 在详情里展示，但是不作为厂商处理」。
+- each as an independent label, with no link between them (`BAZOOKA` and `K M Produce`);
+- merged into the parent company through an alias (`PRESTIGE PREMIUM` under `Prestige`);
+- "label/parent company" written as a single name (`ABC/妄想族`).
 
-## 决策
+As a result, viewing all of a parent company's videos isn't possible. The merge script also swallows a label as another spelling of the parent company, and merging is irreversible.
 
-新增表 `label_maker(label_id, maker_id, source, confidence, checked_at)`，迁移为 `0035`。
+The user's request on 2026-09-23 was "add a label level shown in the details, but don't treat it as a studio".
 
-- **label 仍是厂牌**：作品照旧挂在 label 自己身上，不改名，不合并，也不改写作品上的厂牌字段。这张表只多记一件事：label 归哪家片商。
-- **只有一层**：label 不能再挂 label，片商自己也不能是别家的 label。装入脚本遇到这两种情况会拒收。
-- **主键在 label 一侧**：一个 label 只有一家现役片商。label 转手时覆盖原来那一行，不新增一行；做法与 `entity_membership` 相同。
-- **片商可以没有作品**：`妄想族` 的作品全挂在旗下 label 上，它自己是一条没有作品的 `studio` 实体，由装入脚本加 `--create-makers` 新建。
-- **合并时关系跟着走**：`merge_entity` 两个方向都迁移。label 并入自己的片商时，那一行会变成自己指向自己，直接删掉。
-- **页面上只是链接**：
-  - 作品详情里，厂牌一组旁边多一组「片商」；
-  - label 的资料页，在归属那一格链到片商；
-  - 片商的资料页，另起一行「旗下」列出 label。
+## Decision
 
-  作品数各算各的，片商页不把 label 的作品算进来。
+Add a table `label_maker(label_id, maker_id, source, confidence, checked_at)`, with migration `0035`.
 
-数据来源是各家母公司的官方名录：KMP 的 `km-produce.com/label`、Prestige 的 `prestige-av.com`、妄想族的 `mousouzoku-av.com`。复核 CSV 的列为 `label,maker,evidence`，由 `scripts/install_label_makers.py` 装入。脚本默认 dry-run，`--apply` 必须同时给 `--backup`。
+- **A label is still a label**: videos stay attached to the label itself, with no renaming, no merging, and no rewriting of the label field on videos. The table records only one more thing: which studio the label belongs to.
+- **Only one level**: a label can't sit under another label, and a studio itself can't be another company's label. The install script refuses both cases.
+- **The primary key is on the label side**: a label has only one current studio. When a label changes hands, the existing row is overwritten rather than a new row added; the approach is the same as `entity_membership`.
+- **A studio can have no videos**: all of `妄想族`'s videos are attached to its labels, and it is itself a `studio` entity with no videos, created by the install script with `--create-makers`.
+- **Relationships follow merges**: `merge_entity` migrates them in both directions. When a label merges into its own studio, that row would point to itself, so it's deleted.
+- **On pages it's only links**:
+  - in video details, a "Studio" group appears next to the label group;
+  - on a label's profile page, the ownership cell links to the studio;
+  - on a studio's profile page, a separate "Labels" row lists its labels.
 
-## 不做的事
+  Video counts are computed separately; the studio page doesn't include the labels' videos.
 
-- 不按片商聚合筛选作品。需要时另开一条查询，把 label 并起来，不去改动归属本身。
-- 不把已经作为别名并进母公司的 label（如 `PRESTIGE PREMIUM`）拆出来。拆分需要逐部作品判断归属，属于另一项任务。
+The data comes from each parent company's official directory: KMP's `km-produce.com/label`, Prestige's `prestige-av.com`, and 妄想族's `mousouzoku-av.com`. The review CSV's columns are `label,maker,evidence`, installed by `scripts/install_label_makers.py`. The script defaults to dry-run, and `--apply` must be given together with `--backup`.
+
+## Out of scope
+
+- Filtering videos aggregated by studio. When needed, write a separate query that combines the labels, without changing the ownership itself.
+- Splitting out labels already merged into the parent company as aliases (such as `PRESTIGE PREMIUM`). Splitting requires judging ownership video by video, which is a separate task.

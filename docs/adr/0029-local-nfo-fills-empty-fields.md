@@ -1,60 +1,50 @@
-# ADR-0029：本地 NFO 给出的字段免复核补空
+<!-- translated-from: docs/zh-CN/adr/0029-local-nfo-fills-empty-fields.md sha256:4dfc8bfecf1a -->
 
-- 状态：已采纳
-- 日期：2026-09-14
-- 备注：补空的边界由 ADR-0033 推广到账本已有值的字段；NFO 在线核查与覆盖复核见 ADR-0108
+# ADR-0029: Fields from local NFO fill empty fields without review
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0029-local-nfo-fills-empty-fields.md)
 
-既有库采集先读视频旁的 NFO，再向 r18.dev 补缺。NFO 多由 JavBoss、Javinizer 等刮削器写下，
-用户自己跑过一遍，写法是日文原题与日文艺名。
+- Status: Accepted
+- Date: 2026-09-14
+- Notes: The fill-empty boundary is extended by ADR-0033 to fields that already have a value in the ledger; for online checks and overwrite review of NFO, see ADR-0108
 
-独立包读桌面 JAV 文件夹实测（`ABW-358`）：
+## Context
 
-- r18.dev 的 `dvd_id` 入口只给英文，标题是机翻（`title_en_is_machine_translation` 为真），
-  演员只有罗马字；
-- 采集照样向 r18.dev 要全部字段，于是标题、系列同时出现 NFO 与 r18dev 两条候选，取值
-  一日一英，被 ADR-0025 判成分歧，进人工复核；
-- `local_nfo` 不在 `REGISTERED_SOURCES`，自动落库先把它剔除，只剩 r18dev 一条，结果英文
-  机翻值被自动写进账本，NFO 的日文值反而要人去复核里点。
+Collection for an existing library first reads the NFO next to the video, then asks r18.dev for what's missing. NFOs are mostly written by scrapers such as JavBoss and Javinizer, which the user has already run once, and they use the original Japanese titles and Japanese stage names.
 
-决定：元数据优先日文，准确的 NFO 不必再审。
+Testing the standalone package reading a JAV folder on the desktop (`ABW-358`):
 
-## 决策
+- r18.dev's `dvd_id` entry point only gives English: the title is machine-translated (`title_en_is_machine_translation` is true), and actresses only have romanized names;
+- Collection still asked r18.dev for all fields, so the title and series each had two candidates, from NFO and from r18dev, one Japanese and one English, which ADR-0025 judged as a disagreement and sent to manual review;
+- `local_nfo` isn't in `REGISTERED_SOURCES`, so automatic landing removed it first, leaving only the r18dev candidate; as a result, the English machine-translated value was written into the ledger automatically, while the Japanese value from the NFO needed someone to click it through in review.
 
-**一、NFO 已给出的字段只收 NFO 这一条候选。** 在线来源只补 NFO 没有的字段；重跑时 NFO
-那一条会清掉同字段的其他来源候选。
+Decision: metadata prefers Japanese, and accurate NFOs don't need to be reviewed again.
 
-**二、`local_nfo` 构成补空证据。** `metadata_auto_apply_candidate` 放行 `local_nfo`
-候选，其余条件不变：字段为空、取值去重后唯一、番号在该番号每条资产的文件名里、字段归属
-不是用户判断。`note.rule` 记 `adr-0029-empty-field-local-nfo`。
+## Decision
 
-**三、r18.dev 补日文写法。** 取到 `content_id` 后再请求 `combined=<content_id>` 页，把
-`title_ja`、`series_name_ja`、`label_name_ja` 与首位导演 `name_kanji` 组成 `ja` 翻译，
-演员改用 `name_kanji`。厂牌仍用英文品牌名：账本厂牌实体是 `Prestige`、`MOODYZ`，写
-`プレステージ` 会另起实体。combined 页取不到时退回英文。
+**1. Fields the NFO already provides only take the NFO as their candidate.** Online sources only fill fields the NFO doesn't have; on a rerun, the NFO candidate clears candidates from other sources for the same field.
 
-NFO 的身份门槛沿用采集时已有的一条：NFO 自报番号与文件名番号不一致，整条停下交人工。
+**2. `local_nfo` counts as fill-in evidence.** `metadata_auto_apply_candidate` lets `local_nfo` candidates through, with the other conditions unchanged: the field is empty, there's a single value after deduplication, the code appears in the file name of every asset under that code, and the field's owner isn't a user decision. `note.rule` records `adr-0029-empty-field-local-nfo`.
 
-## 理由
+**3. r18.dev fills in the Japanese spellings.** After getting the `content_id`, request the `combined=<content_id>` page as well, and assemble `title_ja`, `series_name_ja`, `label_name_ja`, and the first director's `name_kanji` into a `ja` translation; actresses switch to `name_kanji`. Labels still use the English brand name: the label entities in the ledger are `Prestige` and `MOODYZ`, and writing `プレステージ` would create a separate entity. When the combined page can't be fetched, fall back to English.
 
-- NFO 与文件是同一个人放在一起的，番号又对过文件名，它对「这个值属不属于这部片」的证据
-  不弱于任何在线来源。
-- 英文机翻与日文原题的差异是写法，不是事实分歧；把它交给人判断只是在消耗复核。
-- 补空不覆盖任何东西，ADR-0018 要防的风险面没有被触碰。
+The NFO identity gate keeps the one collection already had: when the code the NFO reports doesn't match the code in the file name, the whole entry stops and goes to manual review.
 
-## 被否决的方案
+## Rationale
 
-- **设置里加「优先采用本地 NFO」开关。** 两种取值下都要维护一套行为，而关掉它的唯一
-  结果是回到上面那种一日一英的复核题，没有用户需要这个状态。
-- **拿 NFO 的时长、发行日期和在线来源比对后才放行。** 在线来源对素人、下架片常常没有数据，
-  那样 NFO 越有用的地方越被扣住；时长还受切片、合并文件影响，误判面大于收益。
-- **厂牌也取日文。** 与现有厂牌实体的规范名冲突，需要实体层先有别名合并。
+- The NFO and the file were put together by the same person, and the code has been checked against the file name, so its evidence for "does this value belong to this video" is no weaker than any online source's.
+- The difference between an English machine translation and the original Japanese title is one of spelling, not a factual disagreement; handing it to a person to judge only uses up review.
+- Filling empty fields doesn't overwrite anything, so the risk surface ADR-0018 guards against isn't touched.
 
-## 后果
+## Rejected alternatives
 
-- NFO 覆盖的字段不再进人工复核；NFO 没给的字段仍按 ADR-0018/0025 处理。
-- `review_decision` 中出现 `rule` 为 `adr-0029-empty-field-local-nfo` 的行，字段归属记
-  `auto:local_nfo`。
-- 已被在线来源写入的值不会被 NFO 覆盖；要换成 NFO 值须在详情页或复核里手动改。
-- 采集每部片对 r18.dev 多一次请求。
+- **Adding a "prefer local NFO" switch in settings.** Both values would need their own behavior maintained, and the only result of turning it off would be going back to the Japanese-vs-English review questions above; no user needs that state.
+- **Letting NFO values through only after comparing the NFO's duration and release date with online sources.** Online sources often have no data for amateur or delisted videos, so the more useful the NFO, the more it would be held back; duration is also affected by split and merged files, so the misjudgment surface outweighs the benefit.
+- **Taking labels in Japanese too.** It conflicts with the canonical names of existing label entities and would first need alias merging at the entity layer.
+
+## Consequences
+
+- Fields covered by the NFO no longer go to manual review; fields the NFO doesn't provide are still handled under ADR-0018/0025.
+- `review_decision` contains rows whose `rule` is `adr-0029-empty-field-local-nfo`, and the field owner is recorded as `auto:local_nfo`.
+- Values already written by online sources aren't overwritten by the NFO; switching to the NFO value requires a manual change on the detail page or in review.
+- Collection makes one more request to r18.dev per video.

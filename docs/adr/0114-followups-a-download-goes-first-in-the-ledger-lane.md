@@ -1,26 +1,25 @@
-# ADR-0114：云下载后处理在账本通道里先领
+<!-- translated-from: docs/zh-CN/adr/0114-followups-a-download-goes-first-in-the-ledger-lane.md sha256:6cf012734204 -->
 
-- 状态：已采纳
-- 日期：2026-10-22
-- 修订：[ADR-0040](0040-tasks-declare-followups-at-the-end.md)（「未决」里的后继优先级：云下载后处理在账本通道里先领）
+# ADR-0114: Cloud download post-processing goes first in the ledger lane
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0114-followups-a-download-goes-first-in-the-ledger-lane.md)
 
-写账本的后继共用一条 `ledger` 通道，一次只跑一条（ADR-0040 第二条），按排队先后领取。
-这条通道上有九种后继，其中取新作资料（ADR-0042 第六条）一批 24 部，来源连不上时每部要等满资料预算，
-排着几批时要跑一到几个小时。云下载后处理排在它们后面，下好的文件要等这些后台批次跑完才认正片、
-写番号、整理入库，而这正是用户刚做完、在等结果的那件事。
+- Status: Accepted
+- Date: 2026-10-22
+- Revises: [ADR-0040](0040-tasks-declare-followups-at-the-end.md) (follow-up priority under "Unresolved": cloud download post-processing goes first in the ledger lane)
 
-## 决策
+## Context
 
-**一、后继类型可以声明 `jumps_queue`。** 带这一项的后继在自己的通道里先于别的种类领取，
-同一档里仍按 id 先排先跑。在途那一条不打断，插队只决定下一条领谁。
+Follow-ups that write to the ledger share one `ledger` lane, which runs one at a time (ADR-0040 point 2) and picks them up in queue order. There are nine kinds of follow-ups in this lane. Fetching new release metadata (ADR-0042 point 6) runs in batches of 24 videos; when a source can't be reached, each video waits out its full metadata budget, and with several batches queued, it takes one to several hours. Cloud download post-processing was queued behind them, so a finished download had to wait for these background batches before the full video was identified, the code written, and the files organized into the library, and that is exactly what the user just did and is waiting on.
 
-**二、目前只有云下载后处理插队。** 判据是「人刚做完一件事、在等它收尾」；补资料、补头像、
-补样张这类后台存量不插队。新增插队的种类要能说出用户在等什么。
+## Decision
 
-## 后果
+**1. Follow-up types can declare `jumps_queue`.** Follow-ups with this flag are picked up before other kinds in their own lane, and within the same tier they still run in id order. The one in flight isn't interrupted; jumping the queue only decides which one is picked up next.
 
-- 下载后处理最多等通道上在途的那一条跑完，不再等整队后台批次。
-- 云下载连续涌入时，后台批次会被推后；下载是用户一部部发起的，量有上限，不会把后台批次饿死。
-- 通道仍是串行，账本写锁的约束不变。
+**2. For now, only cloud download post-processing jumps the queue.** The criterion is "a person just did something and is waiting for it to finish"; background backlogs such as filling metadata, avatars, and sample images don't jump the queue. Any new kind that jumps the queue must be able to say what the user is waiting for.
+
+## Consequences
+
+- Download post-processing waits at most for the one follow-up in flight on the lane to finish, not for a whole queue of background batches.
+- When cloud downloads keep coming in, background batches get pushed back; downloads are started by the user one video at a time, so the volume is bounded and background batches won't starve.
+- The lane is still serial, and the ledger write lock constraints don't change.

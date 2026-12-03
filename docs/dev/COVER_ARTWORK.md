@@ -1,134 +1,138 @@
-# 封面取景与官方封面
+<!-- translated-from: docs/zh-CN/dev/COVER_ARTWORK.md sha256:196a570b57e2 -->
 
-这份文档写给改封面相关代码的贡献者：封面从哪些来源择优、装好后怎么判断类别并定正封切点、页面怎么按取景结果显示，以及关注页题材圆标怎么选图。获取、重探与比较封面来源的操作流程见 [JAV 封面技能](../../.claude/skills/peach-jav-cover-workflow/SKILL.md)；使用者看到的「为什么没有封面」见[支持的来源](../guide/SOURCES.md)。
+# Cover framing and official covers
 
-判据、阈值和算法版本以 `peach.jav_poster_crop`、`peach.spine_label`、`peach.body_parts`、`peach.face_detect` 的源码常量为准，本文不复述取值。各条规则的代表样本写在这些模块的注释和对应测试里。
+**English** · [简体中文](../zh-CN/dev/COVER_ARTWORK.md)
 
-文中的「边车」指与图片并排保存的 JSON 记录（人脸坐标、正封框、来源证据），「ledger」见[术语表](GLOSSARY.md)。
+This document is for contributors who change cover-related code. It covers which sources covers are picked from, how an installed cover is classified and its front cover cut point decided, how pages display covers from the framing result, and how images are chosen for the genre round marks on the follow page. For the workflow to fetch, re-probe, and compare cover sources, see the [JAV cover skill](../../.claude/skills/peach-jav-cover-workflow/SKILL.md). For "why there's no cover" as users see it, see [Supported sources](../guide/SOURCES.md).
 
-## 产物与入口
+The criteria, thresholds, and algorithm versions are defined by the source constants in `peach.jav_poster_crop`, `peach.spine_label`, `peach.body_parts`, and `peach.face_detect`; this document doesn't repeat the values. Representative samples for each rule are in the comments of these modules and their tests.
 
-| 产物 | 生成入口 | 消费与保护 |
+In this document, a "sidecar" is a JSON record saved next to an image (face coordinates, front cover box, source evidence). For "ledger", see the [Glossary](GLOSSARY.md).
+
+## Outputs and entry points
+
+| Output | Produced by | Consumption and protection |
 | --- | --- | --- |
-| 人脸坐标 | `scripts/detect_cover_faces.py` | 保留归一化 `cx`、`cy` 和图像尺寸；裁切轴由容器比例决定，无脸时居中 |
-| 正封边车 | `scripts/poster_crop_boxes.py`、`peach.jav_poster_crop` | 保存原图坐标和算法版本，原图保持完整；手工框不被自动重算覆盖 |
-| 竖版正封 | `cover_artwork.install_cover`、`scripts/judge_cover_portraits.py` | DMM 竖版图与横图比对的结论记在正封边车的 `portrait`；独立海报不比横图矮时装到 `covers/front/`，边车记 `front` 尺寸，`/cover?front=1` 供卡片大图位 |
-| 页面取景 | `frontend/src/card-art/framing.ts`、`frontend/src/jav-artwork.ts` | 复用边车和共享版式，不在页面抄写检测算法 |
+| Face coordinates | `scripts/detect_cover_faces.py` | Keeps normalized `cx`, `cy` and the image dimensions; the crop axis is decided by the container's aspect ratio, centered when there's no face |
+| Front cover sidecar | `scripts/poster_crop_boxes.py`, `peach.jav_poster_crop` | Saves original image coordinates and the algorithm version, keeping the original image intact; manual boxes aren't overwritten by automatic recalculation |
+| Portrait front cover | `cover_artwork.install_cover`, `scripts/judge_cover_portraits.py` | The verdict of comparing the DMM portrait image with the landscape image is recorded in `portrait` of the front cover sidecar. A standalone poster no shorter than the landscape image is installed to `covers/front/`, the sidecar records the `front` dimensions, and `/cover?front=1` serves the card's large image slot |
+| Page framing | `frontend/src/card-art/framing.ts`, `frontend/src/jav-artwork.ts` | Reuses sidecars and the shared layout; the detection algorithm isn't copied into the page |
 
-规则：
+Rules:
 
-- 默认只重算缺失、版本过期、尺寸不符或不是按当前切点规则（`CROP_RULES`）算出的产物；`--redo` 表示明确全算。
-- 人脸缓存带版本号并校验源图尺寸，`detect_cover_faces.py` 自动重算过期记录；逐图核查时，`scripts/audit_cover_artwork.py --refresh-faces` 先重算整图主脸再判断版式。
-- 算法改变时，同步升版本号、生产者与消费者，并验证旧边车能被读取和重算。运行中的服务需要切换时使用项目入口。
-- 封面与边车都可以重建，取图、取景和审计都不写 ledger。
+- By default, only outputs that are missing, have an outdated version, have mismatched dimensions, or weren't computed under the current cut point rules (`CROP_RULES`) are recomputed. `--redo` explicitly means recompute everything.
+- The face cache carries a version number and validates the source image dimensions, and `detect_cover_faces.py` recomputes stale records automatically. For image-by-image checks, `scripts/audit_cover_artwork.py --refresh-faces` first recomputes the main face of the whole image before judging the layout.
+- When the algorithm changes, bump the version number and update producers and consumers together, and verify that old sidecars can be read and recomputed. When a running service needs to switch over, use the project's entry point.
+- Covers and sidecars can both be rebuilt. Fetching images, framing, and auditing never write to the ledger.
 
-## 封面从哪来
+## Where covers come from
 
-馆藏、库外新作与手动重探共用 `jav_cover_fetch.best_cover` 和 `cover_artwork.metadata_snapshots`，由 `cover_artwork.install_cover` 原子安装本地封面、正封框、人脸坐标与来源证据。
+The collection, new releases outside the library, and manual re-probes share `jav_cover_fetch.best_cover` and `cover_artwork.metadata_snapshots`, and `cover_artwork.install_cover` atomically installs the local cover, front cover box, face coordinates, and source evidence.
 
-- **官方候选一起比尺寸**：片商官网、发行方、R18 与 DMM 的官方候选都参与比较。正式封面和商品图按像素面积择优，同尺寸时商品图优先，剧照预览排在最后；图片角色不能让低清商品图盖过更大的官方封面。
-- **专属目录先问**：MGS 专属发行先查 MGS 自营商品目录；Prestige 番号经 `metadata_routes.maker_sites` 汇总集团官网与 MGS 图片。专属目录没给出候选时才查综合目录，避免无关目录的故障耗光整项预算。
-- **DMM 目录不被别的证据代替**：没有快照的有码作品经 `DmmSource` 的 GraphQL 查询并核对身份，成功快照直接展开 DMM 图片候选；r18.dev 与 DMM 用同一份目录证据。只有厂牌图片的快照仍要补查 DMM 目录；按厂牌编号拼出的 CDN 地址、r18.dev 的缺失记录都不能代替 DMM 查询。
-- **FC2、无码与素人**：官方渠道只剩一家或一家都没有，另带上 `LibraryMetadataProvider._official_candidates` 的发行方与存档站图；FC2 来源快照经 `storage_original` 取发行方存储的原图，排除社区图床。官方仍落空时，用 `community_catalog.verified_cover` 取社区来源中两个图源对得上的那张（[ADR-0168](../adr/0168-no-single-source-for-outside-works.md)）。
-- **JavDB 图片只作复核证据**：不进入安装、封面索引、详情封面或缺图时的后备（[ADR-0107](../adr/0107-cover-quality-and-javdb-evidence.md)）；`scripts/quarantine_javdb_covers.py` 把有来源证据的历史图片及边车移入可恢复的归档。
-- **高清重探**：网络封面长边不到 1600 px 视为可升级，来自 JavDB、JavBus 的社区转存图总是可以被官方封面替换，同类官方图按像素面积升级；FC2 与没有来源记录的封面只按较低的尺寸下限判断。用户在编辑资料里换上的封面一律算定稿，后台不再替它找更好的（[ADR-0165](../adr/0165-item-edits-are-user-owned.md)）。`scripts/audit_cover_artwork.py` 逐张核对尺寸、来源、版次与取景框，输出 CSV；`scripts/upgrade_audited_covers.py` 按已有官方快照逐番号重探，`--live` 经同一条官方来源链在线补查，保存原图备份与进度检查点。
+- **Official candidates are compared by size together**: official candidates from studio websites, publishers, R18, and DMM all take part. Official covers and product images are ranked by pixel area, with product images preferred at equal size and preview stills ranked last. The image's role must not let a low-resolution product image override a larger official cover.
+- **Exclusive catalogs are asked first**: for MGS exclusive releases, the MGS in-house product catalog is checked first. For Prestige codes, `metadata_routes.maker_sites` collects images from the group's official websites and MGS. The general catalog is checked only when the exclusive catalog gives no candidate, so failures of unrelated catalogs don't use up the whole budget.
+- **The DMM catalog isn't replaced by other evidence**: censored works without a snapshot are queried through `DmmSource` GraphQL with an identity check, and a successful snapshot directly expands into DMM image candidates. r18.dev and DMM use the same catalog evidence. Snapshots that have only label images still need a DMM catalog query; neither CDN addresses built from label numbers nor r18.dev's missing records can replace the DMM query.
+- **FC2, uncensored, and amateur**: when only one official channel or none remains, the publisher and archive site images from `LibraryMetadataProvider._official_candidates` are added. FC2 source snapshots get the original image stored by the publisher through `storage_original`, excluding community image hosts. When official sources still come up empty, `community_catalog.verified_cover` takes the image on which two image origins among the community sources agree ([ADR-0168](../adr/0168-no-single-source-for-outside-works.md)).
+- **JavDB images serve only as review evidence**: they don't enter installation, the cover index, detail covers, or the fallback when an image is missing ([ADR-0107](../adr/0107-cover-quality-and-javdb-evidence.md)). `scripts/quarantine_javdb_covers.py` moves historical images with source evidence, and their sidecars, into a recoverable archive.
+- **HD re-probe**: a network cover with a long side under 1600 px is considered upgradable. Community reposts from JavDB and JavBus can always be replaced by an official cover, and official images of the same kind are upgraded by pixel area. FC2 covers and covers without a source record are judged only by a lower minimum size. A cover the user swapped in through **Edit details** always counts as final, and the background never looks for a better one ([ADR-0165](../adr/0165-item-edits-are-user-owned.md)). `scripts/audit_cover_artwork.py` checks dimensions, source, edition, and framing box image by image and outputs a CSV. `scripts/upgrade_audited_covers.py` re-probes code by code from existing official snapshots; `--live` looks things up online through the same official source chain, saving original image backups and progress checkpoints.
 
-失败的处理：
+Failure handling:
 
-- 官方目录的连接与超时异常按 HTTPX 的 `TransportError` 隔离，不另加重试层。目录没答复时仍比较其他候选；没有可用图片时保留可重试状态，只有各来源都给出确定答复才记为无图。动作预算用尽与程序错误照常向调用方抛出。
-- 综合目录的「无图」记忆按 `upgrade_rules.OFFICIAL_COVER_CATALOG_MISSES` 管版本：版本不符的非 FC2 记录在下次查询时重新核验；FC2 商品图记录、逐站无图记忆、有效图片与资料快照保留。
-- 批量封面 CSV 用 `outcome` 区分 `not_found` 与 `unavailable`，`catalog_rules` 记无图规则的版本。续跑只跳过当前规则确认的无图记录；`unavailable` 总是可以重探。
-- 未取得合格来源时显示未取得状态，不拿低质量图凑数。
+- Connection and timeout exceptions from official catalogs are isolated as HTTPX `TransportError`, with no extra retry layer. When a catalog doesn't answer, the other candidates are still compared. When there's no usable image, a retryable state is kept; only when every source has given a definite answer is it recorded as no image. Exhausted action budgets and program errors are raised to the caller as usual.
+- The general catalog's "no image" memory is versioned by `upgrade_rules.OFFICIAL_COVER_CATALOG_MISSES`. Non-FC2 records with a mismatched version are re-verified at the next query; FC2 product image records, per-site no-image memories, valid images, and metadata snapshots are kept.
+- Bulk cover CSVs use `outcome` to distinguish `not_found` from `unavailable`, and `catalog_rules` records the version of the no-image rule. Resumed runs skip only no-image records confirmed by the current rule; `unavailable` can always be re-probed.
+- When no qualifying source is obtained, the not obtained state is shown; a low-quality image isn't used to fill the gap.
 
-库外新作的封面由新作封面采集批次（`feed-cover`）单独处理：只取图、不写 ledger；排在队里或正在跑的番号不进下一批，重试按最早尝试时间轮转，逐番号结果保存在 `feed-cover-attempts/`。
+Covers for new releases outside the library are handled separately by the new release cover fetch batch (`feed-cover`): it only fetches images and doesn't write to the ledger. Codes queued or running aren't put in the next batch, retries rotate by earliest attempt time, and per-code results are saved in `feed-cover-attempts/`.
 
-## 先分类再取景
+## Classify first, then frame
 
-DMM 的横图 `pl.jpg` 旁有竖版图 `ps.jpg`，即 FANZA 页面上的正封，固定从右缘按高度的固定比例裁出。装 DMM 封面时一起取它，在横图里做模板匹配，先定这张封面属于哪一类：
+Next to DMM's landscape image `pl.jpg` is the portrait image `ps.jpg`, which is the front cover on the FANZA page, always cut from the right edge at a fixed proportion of the height. When a DMM cover is installed, the portrait image is fetched along with it and template-matched within the landscape image to decide first which class this cover belongs to:
 
-| 类别 | 怎么认 | 怎么取景 |
+| Class | How to recognize it | How to frame it |
 | --- | --- | --- |
-| 封套 | 竖版图在横图右缘逐像素对上 | 在 DMM 左缘到它右边一个书脊宽内找折痕；找不到照 DMM 的切法（`match`） |
-| 独立海报 | 竖版图对不上：VR、配信限定合集、SOD 双栏等另画的竖版图 | 横图整幅显示（`layout: still`）；竖版图不比横图矮时装成竖版正封，卡片大图位用它 |
-| 整张照片 | 竖版图就是同比例的横图（素人系） | 横图整幅显示 |
-| 没有竖版图 | 非 DMM 来源或取不到 | 走下面的折痕判据 |
+| Jacket | The portrait image matches the right edge of the landscape image pixel by pixel | Look for the fold within one spine width to the right of DMM's left edge; if none is found, follow DMM's cut (`match`) |
+| Standalone poster | The portrait image doesn't match: separately drawn portrait images for VR, distribution-only compilations, SOD two-column layouts, and so on | Show the landscape image whole (`layout: still`); when the portrait image is no shorter than the landscape image, install it as the portrait front cover for the card's large image slot |
+| Whole photo | The portrait image is the landscape image at the same proportions (amateur releases) | Show the landscape image whole |
+| No portrait image | Non-DMM source or not obtainable | Use the fold criteria below |
 
-分好类后，切点按下面的顺序定，前一条成立就不看后一条：
+After classification, the cut point is decided in the following order; if an earlier rule holds, later ones aren't consulted:
 
-1. **书脊番号**（`peach.spine_label`）：在标准正封位置附近的竖带里认番号，认出的那处就在书脊上，书脊右缘是它右侧第一道满高边。几何分不清书脊与正封里长得像书脊的竖排标题栏、闪粉框，书脊上印的番号分得清。认出并定下切点的番号框记进边车的 `spine`。框右缘往左的容差内只认明显的边（`LABEL_SLACK_COVERAGE`），书脊里照片的右缘常落在那里。测不出书脊右缘时（书脊与正封同色），折痕判据与同前缀样本推出的切点吻合就用它，否则退回标准位置，记 `spine_edge: false`，不拿来学模板。
-2. **同模板封套**（`learn_templates`）：番号前缀与宽高比相同、已按书脊番号定了切点的封套至少两张且彼此一致，就按它们的正封宽高比切。小图上的字认不出时，同一家大图学到的书脊宽度照样适用。
-3. **后备判据**：上表的 DMM 切法，或下面的折痕判据。
+1. **Spine code** (`peach.spine_label`): read the code in a vertical band near the standard front cover position. Where it's recognized is on the spine, and the spine's right edge is the first full-height edge to its right. Geometry can't tell the spine apart from vertical title bars and glitter frames inside the front cover that look like spines, but the code printed on the spine can. The code box that was recognized and set the cut point is recorded in the sidecar's `spine`. Within the tolerance to the left of the box's right edge, only obvious edges are accepted (`LABEL_SLACK_COVERAGE`), because the right edge of a photo inside the spine often falls there. When the spine's right edge can't be measured (spine and front cover in the same color), the fold criteria are used if they agree with the cut point inferred from samples with the same prefix; otherwise it falls back to the standard position, records `spine_edge: false`, and isn't used to learn templates.
+2. **Same-template jackets** (`learn_templates`): if at least two jackets with the same code prefix and aspect ratio have had their cut point set by the spine code and agree with each other, cut by their front cover aspect ratio. When text on a small image can't be read, the spine width learned from large images of the same label still applies.
+3. **Fallback criteria**: DMM's cut from the table above, or the fold criteria below.
 
-切点定下后再检查一次：没认出书脊番号、切线上却有至少两处横排大字横跨（`spine_label.count_across`），说明那里没有书脊，整幅显示。这拦住标准封套比例的整幅宣传图，几何和比例拦不住它们，标题和宣传语拦得住。竖排字框不算：书脊上的竖排字常和正封竖排标题连成一个框。
+After the cut point is set, check once more: if no spine code was recognized but at least two large horizontal text runs span the cut line (`spine_label.count_across`), there's no spine there, and the image is shown whole. This stops full-frame promo images with standard jacket proportions, which geometry and proportions can't stop but titles and taglines can. Vertical text boxes don't count: vertical text on the spine often joins with a vertical title on the front cover into one box.
 
-更多规则：
+More rules:
 
-- 文字识别复用人脸水印那份 PP-OCRv3 检测模型，加同一来源 opencv_zoo 的 CRNN 英文识别模型，都走 OpenCV 自带的 dnn。模型与人脸模型一样随安装包与 Docker 镜像分发（`tools/face-models`，`scripts/fetch_face_models.py`）；源码运行没有随包模型时，装封面不自己下载，由补修与脚本开跑前取；没有模型时跳过书脊番号这一步。
-- VR 等整幅画面即使对上竖版图也不按封套切。VR 标记、数字发行拼图（如 IENEE、IENFE、SDHS），以及可信主脸跨过 DVD 正封先验边界的大封保留整幅，经 `cover_frame.layout=still` 传给卡片。
-- Blu-ray 来源标题、明确的版次标签与图片比例共同决定较窄的正封比例，标题随正封框保留，重算人脸与正封框读取同一版次。
-- SOD 系的配信版横图是另画的双栏宣传图，统一优先 DMM 的 DVD 封套，只有封套面积明显更小（更糊）时才用配信图（`jav_cover_fetch.PACKAGE_PREFERENCE`）。比对阈值在 `peach.jav_poster_crop.portrait_match`。
-- 手工框优先于竖版正封。
-- 已装封面用 `judge_cover_portraits.py` 补判并按同一规则补换封套，默认只挑比例不标准、没找到折痕或判成整幅的，先在 `--covers` 指向的副本上试。
+- Text recognition reuses the PP-OCRv3 detection model used for face watermarks, plus the CRNN English recognition model from the same opencv_zoo source, both running on OpenCV's built-in dnn. Like the face models, the models ship with the installer and the Docker image (`tools/face-models`, `scripts/fetch_face_models.py`). When a source run has no bundled models, cover installation doesn't download them itself; repairs and scripts fetch them before they start. Without the models, the spine code step is skipped.
+- Full-frame images such as VR aren't cut as jackets even when they match the portrait image. VR markers, digital release collages (such as IENEE, IENFE, SDHS), and large covers whose trusted main face crosses the DVD front cover's prior boundary stay full-frame, passed to the card through `cover_frame.layout=still`.
+- Blu-ray source titles, explicit edition tags, and image proportions together decide a narrower front cover ratio. The title is kept with the front cover box, and recomputing faces and front cover boxes reads the same edition.
+- Distribution landscape images from SOD-family labels are separately drawn two-column promo images, so DMM's DVD jacket is preferred across the board; the distribution image is used only when the jacket is clearly smaller (blurrier) (`jav_cover_fetch.PACKAGE_PREFERENCE`). The matching threshold is in `peach.jav_poster_crop.portrait_match`.
+- Manual boxes take precedence over the portrait front cover.
+- For installed covers, use `judge_cover_portraits.py` to judge them retroactively and replace jackets by the same rule. By default it only picks covers with nonstandard proportions, no fold found, or judged full-frame. Try it first on the copy that `--covers` points to.
 
-## 折痕判据
+## Fold criteria
 
-Sobel 列梯度寻找的是能切出合理正封形状的折痕，不按全宽固定百分比选最强边。窗口、突出度和形状阈值读源码常量。
+Sobel column gradients look for a fold that can cut out a reasonable front cover shape, rather than choosing the strongest edge at a fixed percentage of the full width. Windows, prominence, and shape thresholds come from the source constants.
 
-- 厚书脊存在竞争峰时按正封形状选，不按谁更强。
-- 梯度斜坡的峰与终点分别处理；切点不满高时核对右侧满高接缝，避免把书脊文字的边当折痕。JPEG 软边的书脊识别结合突出度、左忙右静的方向与正封侧基线。
-- 没有满高缝时结合孤立尖峰、左右纹理方向和局部基线，避免切掉正封内容。
-- 只有两侧接缝与纹理共同证明居中正封时才裁中间；数字发行拼图、明确整幅的图像与不满足条件的输入沿用当前版式判断。
-- 宽封套结合来源、版次与图片比例判断，不只凭接近 16:9 的外形。
-- 找不到折痕时，只有标准 DVD 封套比例按正封先验切；其余比例多是没有书脊的整幅图，整幅显示。比例不标准时，找到的折痕还必须满高（`RATIO_FOLD_COVERAGE`），4:3 与 SOD 比例的整幅宣传图里，人物轮廓和大字也会被当成折痕。无可信书脊的 4:3、√2:1 画布，或左侧主脸明显占优的大封，按整幅取景。
+- When a thick spine has competing peaks, choose by front cover shape, not by which is stronger.
+- The peak and the end of a gradient slope are handled separately. When the cut point isn't full height, check for a full-height seam to the right, so the edge of spine text isn't taken as the fold. Spine recognition on soft JPEG edges combines prominence, the busy-left, quiet-right direction, and the front cover side baseline.
+- When there's no full-height seam, combine isolated spikes, left and right texture direction, and local baselines, so front cover content isn't cut off.
+- Crop the middle only when seams on both sides and texture together prove a centered front cover. Digital release collages, explicitly full-frame images, and inputs that don't meet the conditions keep the current layout decision.
+- Wide jackets are judged by source, edition, and image proportions together, not just by a shape close to 16:9.
+- When no fold is found, only standard DVD jacket proportions are cut by the front cover prior; other proportions are mostly full-frame images without a spine and are shown whole. With nonstandard proportions, a fold found must also be full height (`RATIO_FOLD_COVERAGE`): in 4:3 and SOD-proportion full-frame promo images, figure outlines and large text are also taken as folds. 4:3 and √2:1 canvases without a trustworthy spine, and large covers where a main face on the left clearly dominates, are framed full-frame.
 
-## 整幅大封的主体
+## The subject of full-frame large covers
 
-正封取景判成整幅时，人脸在整张图里找，不只看右侧正封（`cover_artwork.needs_whole_face`）。
+When front cover framing is judged full-frame, faces are searched for in the whole image, not only the right-hand front cover (`cover_artwork.needs_whole_face`).
 
-- 脸很小时，比主脸还大的身体部位记成人脸边车的 `subject`，卡片按它横向取景（`peach.body_parts`，NudeNet 部位检测）。主打身体部位的封面因此取到主体，不是角落里一张小脸。
-- `face` 本身不变，换头像仍按脸截图。
-- 部位模型和书脊识别模型一样随安装包分发。
+- When the face is small, a body part larger than the main face is recorded as `subject` in the face sidecar, and the card frames horizontally by it (`peach.body_parts`, NudeNet part detection). Covers that feature body parts therefore get their subject framed, not a small face in a corner.
+- `face` itself doesn't change; avatar changes still crop by the face.
+- The part model ships with the installer, like the spine recognition models.
 
-## 页面怎么显示
+## How pages display covers
 
-框只表达正封本身，页面容器负责最终比例和摆放，后端不先裁成页面形状。
+The box expresses only the front cover itself. The page container is responsible for the final proportions and placement; the backend doesn't pre-crop to the page's shape.
 
-- 传统正封完整居中，比例留白用同一张图派生档的模糊补底；新作与视频流卡片用同一套取景规则。
-- 整幅大封用卡片纯色底：竖版按主脸（或 `subject`）填满，横版完整放进容器，都不用模糊补边。切换图片时清掉残留的背景属性。
-- 手工框与明确整幅的版式保留用户取景。
-- JAV 默认封面（官方封面／预览图）与视频默认大小（大图／小图）分别保存在 localStorage。`frontend/src/jav-artwork.ts` 管作品身份、偏好恢复与缺图回退，首页、接着看、人物作品、详情推荐、Mix 静止与翻图、播放队列共用这一套封面选择。小图显示完整封套，竖版正封完整放入大图卡片；新作封面完成取景后才显示，缓存图插入时重新取景。
-- 图片尺寸档：卡片封面按屏幕像素密度从 `/cover?thumb=2` 或 `thumb=1` 起步，`framing.upgradeCover` 量过显示尺寸后再逐档换到原图；两档缩略图按需生成。人物图默认取 `/entity-image?thumb=1`，只有资料页的大图位取原图。
-- 详情里的人物头像用 `card-art.entityFaceImg` 与 `avatarFrame`，图片直接挂在有尺寸的 `[data-id-face]` 圆框里。取景读的是图片父框的几何，`display:contents` 的包装层没有尺寸，不能当父框。
+- Traditional front covers are shown whole and centered, and the proportional margins use a blurred fill from a derived size of the same image. New releases and video stream cards use the same framing rules.
+- Full-frame large covers use the card's solid background: portrait cards fill by the main face (or `subject`), and landscape cards fit the whole image in the container; neither uses blurred edges. When switching images, leftover background properties are cleared.
+- Manual boxes and explicitly full-frame layouts keep the user's framing.
+- The JAV default cover (official cover / preview image) and the default video size (large / small) are saved separately in localStorage. `frontend/src/jav-artwork.ts` handles work identity, preference restoration, and missing image fallback, and Home, Up next, person works, detail recommendations, Mix stills and image flipping, and the play queue all share this cover selection. Small images show the whole jacket, and the portrait front cover fits whole in large image cards. New release covers are shown only after framing completes, and cached images are reframed when inserted.
+- Image size tiers: card covers start from `/cover?thumb=2` or `thumb=1` according to screen pixel density, and `framing.upgradeCover` measures the display size and then steps up tier by tier to the original. Both thumbnail tiers are generated on demand. Person images default to `/entity-image?thumb=1`; only the large image slot on the profile page takes the original.
+- Person avatars in details use `card-art.entityFaceImg` and `avatarFrame`, with the image placed directly in the sized `[data-id-face]` round frame. Framing reads the geometry of the image's parent box, and a `display:contents` wrapper has no size, so it can't serve as the parent box.
 
-## 已装封面的补修
+## Repairing installed covers
 
-老用户升级后，存量封面由「修复与迁移」里的「已装封面的版式」一项自动补修（`peach.cover_repair`，与三个取景脚本共用同一份逻辑）。它只改程序算出的值，所以按自动修复处理：服务启动几分钟后估算，有待处理的就在后台做，按任务中心的速度档逐张处理，中途停下的下次启动接着做。
+After an existing user upgrades, existing covers are repaired automatically by the **Layout of installed covers** item in **Repairs** (`peach.cover_repair`, which shares the same logic with the three framing scripts). It only changes values the program computed, so it's handled as an automatic repair: a few minutes after the service starts it estimates the work, and if anything is pending it processes it in the background, cover by cover at the task center's speed level, resuming at the next start if it stopped midway.
 
-- 可能判错的番号封面补判竖版图；配信宣传图换成尺寸相近的 DVD 封套。没有来源记录的封面按番号查 DMM。
-- 边车没记当前 `CROP_RULES` 的，重算切点。
-- 取景判成整幅的，在整张图里重找主脸和主体部位。
+- Code covers that may have been misjudged get their portrait image judged retroactively, and distribution promo images are replaced by a DVD jacket of similar size. Covers without a source record look up DMM by code.
+- Sidecars that don't record the current `CROP_RULES` get their cut point recomputed.
+- Covers whose framing was judged full-frame get their main face and main body part searched again in the whole image.
 
-手工框与用户换的封面不动，改动前整组备份到升级修复目录。查过 DMM 却没有竖版图的（素人系）记下图片尺寸，不再算待处理。补修规则见 [ADR-0126](../adr/0126-upgrade-effective-repairs.md)。
+Manual boxes and covers the user swapped aren't touched, and before any change the whole group is backed up to the upgrade repair directory. Covers that DMM was checked for but that have no portrait image (amateur releases) have their image dimensions recorded and are no longer counted as pending. For the repair rules, see [ADR-0126](../adr/0126-upgrade-effective-repairs.md).
 
-## 关注页题材圆标
+## Genre round marks on the follow page
 
-关注页题材行的 28 px 圆标经 `/work-icon?work=` 选图，实现在 `peach.routes_media`、`peach.follow_assets` 与 `frontend/src/card-art/face-frame.ts`。
+The 28 px round marks on the follow page's genre rows choose images through `/work-icon?work=`, implemented in `peach.routes_media`, `peach.follow_assets`, and `frontend/src/card-art/face-frame.ts`.
 
-选图：
+Choosing the image:
 
-- 服务端先在本库里按「带 `3d`、评分高」排出几个候选，取站点的高清图检脸，顺着取第一张脸够大的。缩略图里一张脸只剩十几像素，检不出来。
-- 「脸够大」要同时过两条线（`_usable_face`）：脸框占画面长边的比例（`_WORK_ICON_FACE_SHARE`）保证圆里落下的确实是脸，远景误检的小框过不了；脸框像素（`FACE_PX_IN_STORE`）保证放大时不需要上采样。只过一条的看下一张。
-- 本库都不够时，再去站点按 `sort:score` 要最热的几张接在后面（`web_follow.work_icon_search_urls`），先只要带 `3d` 的，这个标签下一张都没有再问不限形式的。标签写法取已有 rule34xxx 来源条目里最常用的原词，规范化后的题材名不一定能在站点检索。
-- 出网是惰性的：本库挑得出脸就不访问站点。取不到凭据、站点报错或网络不通都当作没有候选，圆标退回首字母，不返回 500。
-- 全都不够格时按「没有头」处理：用第一张取得到的图，不写人脸记录，页面按样式表的默认取景显示整张图。这类题材多半给不出正脸，摆一张全身至少认得出是哪部作品。
+- The server first ranks a few candidates from this library by "tagged `3d`, high score", fetches the site's high-resolution image to detect faces, and takes the first one whose face is large enough. In a thumbnail a face is only a dozen or so pixels, too small to detect.
+- "Face large enough" must pass two lines at once (`_usable_face`): the face box's share of the image's long side (`_WORK_ICON_FACE_SHARE`) ensures what lands in the circle is really a face, so small boxes from distant false detections fail; the face box's pixel size (`FACE_PX_IN_STORE`) ensures zooming needs no upsampling. A candidate that passes only one line moves on to the next.
+- When nothing in this library is good enough, the site is asked for its hottest few images by `sort:score` and these are appended (`web_follow.work_icon_search_urls`). It first asks only for images tagged `3d`, and if that tag has none at all, asks without a form restriction. The tag spelling is the original wording used most often in existing rule34xxx source entries; the normalized genre name may not be searchable on the site.
+- Going online is lazy: if a face can be picked from this library, the site isn't visited. Missing credentials, site errors, or an unreachable network all count as no candidates; the round mark falls back to initials and doesn't return 500.
+- When nothing qualifies, it's handled as "no head": use the first image that can be fetched, write no face record, and the page shows the whole image with the stylesheet's default framing. Genres like this mostly can't provide a frontal face, and a full-body image at least lets you recognize which work it is.
 
-存图与取景：
+Storing and framing:
 
-- 核对图床主机后，先用 `trim_letterbox` 裁掉源图自带的黑边，再检脸，坐标才落在这张图自己的坐标系里。判断某一行是黑边要求平均亮度和最亮像素都低；裁完剩不到四成就视为认错，不裁。
-- 存图边长按「页面放大到头要多少像素」逐张计算（`follow_assets.icon_side`）：脸在画面里占得越小，存得越大，下限 `ICON_SIDE`，上限 `MAX_ICON_SIDE`。图存在本机，页面递不进地址。
-- 取景写在图旁的 `.face.json`，经 facet 行带回页面，走头像那套 `facePos` 落成 `object-position`，再由 `face-frame.ts` 按脸框放大。
-- 小圆上按比例只能给出几个像素的脸，这时由像素下限 `MIN_FACE_PX` 接管；48 px 的作者头像上比例算出的值更大，仍按比例。脸心离画面边缘近时，摆到框心会露白，被夹回边上，所以「摆正」本身也算放大的理由（`centred`），再由 `FACE_CEILING` 限住上限。检不出脸的用样式表里的默认位置。
+- After the image host is verified, `trim_letterbox` first trims the black bars built into the source image, then faces are detected, so coordinates fall in this image's own coordinate system. A row counts as a black bar only when both its average brightness and its brightest pixel are low. If less than 40% would remain after trimming, it's treated as a misdetection and not trimmed.
+- The stored edge length is computed per image as "how many pixels the page needs when fully zoomed" (`follow_assets.icon_side`): the smaller the face is in the image, the larger it's stored, with a floor of `ICON_SIDE` and a ceiling of `MAX_ICON_SIDE`. Images are stored locally, and the page can't pass in an address.
+- Framing is written to `.face.json` next to the image, returned to the page with the facet row, turned into `object-position` through the avatar's `facePos`, and then zoomed by the face box in `face-frame.ts`.
+- On a small circle, proportion alone can only give a face of a few pixels, so the pixel floor `MIN_FACE_PX` takes over; on a 48 px author avatar, the proportion gives a larger value, so proportion still applies. When the face center is near the image edge, placing it at the frame center would show blank space, so it's clamped back to the edge; "centering" therefore also counts as a reason to zoom (`centred`), and `FACE_CEILING` caps it. Images with no detected face use the default position from the stylesheet.
 
-## 验证
+## Verification
 
-验证算法与前端显示时，同时检查人脸轴、图像尺寸、版本、正封边界和实际容器裁切。行为回归以 `tests/test_jav_poster_crop.py`、`tests/test_spine_label.py`、`tests/test_body_parts.py`、`tests/test_cover_repair.py` 与前端卡片取景用例为准；坐标算术不能代替浏览器里的实际像素证据。
+When verifying the algorithm and frontend display, check the face axis, image dimensions, version, front cover boundary, and actual container cropping together. Behavioral regressions are defined by `tests/test_jav_poster_crop.py`, `tests/test_spine_label.py`, `tests/test_body_parts.py`, `tests/test_cover_repair.py`, and the frontend card framing cases; coordinate arithmetic can't replace actual pixel evidence in the browser.

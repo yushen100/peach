@@ -1,63 +1,67 @@
-# ADR-0075：种子包在扫描结算后自动导入，只换自己写过的行，冲突与重复身份交人
+<!-- translated-from: docs/zh-CN/adr/0075-seed-pack-refreshes-its-own-rows-and-lands-after-scans.md sha256:e82de57adb8c -->
 
-- 状态：已采纳
-- 日期：2026-09-25
-- 备注：分发位置见 [ADR-0117](0117-public-entity-seed-distribution.md)
-- 修订：[ADR-0073](0073-entity-facts-ship-as-a-seed-pack.md)（第三条「只填空」、第四条「撤回覆盖的表」与「触发时机」未决项）
-- 被修订：[ADR-0106](0106-seed-correction-history-and-explicit-withdrawals.md)（集合纠错与版本判据）
-- 被修订：[ADR-0122](0122-seed-performer-names-and-gallery-preparation.md)（种子消费范围）
-- 被修订：[ADR-0111](0111-private-context-and-seed-exports-stay-outside-git.md)（种子分发位置）
-- 关系：ADR-0040 的后继形态；ADR-0049／0051 的 `label_maker`；ADR-0052 的归属与撤回契约
+# ADR-0075: The seed pack imports automatically after scans settle, replaces only the rows it wrote, and hands conflicts and duplicate identities to a person
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0075-seed-pack-refreshes-its-own-rows-and-lands-after-scans.md)
 
-ADR-0073 把实体的公开事实做成随仓库走的种子包，导入只填空、只有命令行。用户 2026-09-25 问：
-「后续种子是如何更新的，我们做出修改会自动更新吗，女优移籍、退役、厂牌合并等等如何更新」。
-按 v1 的口径三种变化都传不过去：所属事务所一人一行，对方机器已有归属就不动；退役写在资料表的
-`active_until`，对方已有资料行就整行不动；label 归哪家片商根本不在包里，厂牌合并更不在。
+- Status: Accepted
+- Date: 2026-09-25
+- Notes: for the distribution location, see [ADR-0117](0117-public-entity-seed-distribution.md)
+- Revises: [ADR-0073](0073-entity-facts-ship-as-a-seed-pack.md) (point 3, "only fill gaps", point 4, "tables covered by withdrawal", and the open question "when to trigger")
+- Revised by: [ADR-0106](0106-seed-correction-history-and-explicit-withdrawals.md) (set corrections and the version criterion)
+- Revised by: [ADR-0122](0122-seed-performer-names-and-gallery-preparation.md) (the scope of seed consumption)
+- Revised by: [ADR-0111](0111-private-context-and-seed-exports-stay-outside-git.md) (seed distribution location)
+- Relations: the follow-up form of ADR-0040; `label_maker` from ADR-0049 / 0051; the attribution and withdrawal contract of ADR-0052
 
-另一件事同一天核出来：`Prestige` 与 `PRESTIGE PREMIUM` 共用写法 `プレステージプレミアム`，种子把两位
-都认出来就整条跳过并计进「对不上」。跳过是对的（ADR-0073 第三条），但只给一个数，人不知道该去看谁。
-账本里其实早有 `label_maker` 记着 PRESTIGE PREMIUM 归 Prestige，问题只是片商名下多挂了一条 label 的
-别名；这类「两位实体是不是一位」的判断合并不可逆，必须交人。
+## Context
 
-## 决策
+ADR-0073 made public entity facts into a seed pack that ships with the repository; import only fills gaps and is command-line only. On 2026-09-25 the user asked:
+"How does the seed get updated later? Will changes we make update automatically? How do things like an actress changing agencies, retiring, or labels merging get updated?"
+Under v1, none of the three changes would carry over: agency membership is one row per person, so if the other machine already has a membership it isn't touched; retirement is written in the profile table's
+`active_until`, so if the other machine already has a profile row, the whole row isn't touched; which studio a label belongs to isn't in the pack at all, let alone label mergers.
 
-**一、种子自己写过的行允许被新版种子换掉。** 所属事务所、label 的片商、资料表这三处是会随时间变的
-事实。导入时本机那一行的 `source` 是 `auto:seed@<任何版本>`，包里指向不同就整行改成新批次；资料表
-另加一道：包里的 `fetched_at` 要比本机那行的晚。来源是 `user:manual`、`review:*`、本机后继的 `auto:*`
-一律不碰。这是 ADR-0052 已有的口径：自动写入者只能覆盖自己写的，不能改人的判断。别名、编号、链接是
-集合，照旧只增不减，包里没有而本机有的不动——缺席不是事实。
+Something else was found the same day: `Prestige` and `PRESTIGE PREMIUM` share the spelling `プレステージプレミアム`, so the seed recognized both
+and skipped the whole record, counting it as "no match". Skipping is right (point 3 of ADR-0073), but it only gave a number, so a person wouldn't know whom to look at.
+The ledger actually already had `label_maker` recording that PRESTIGE PREMIUM belongs to Prestige; the problem was just that the studio had an extra label alias
+attached. Judgments of the kind "are these two entities one" lead to irreversible merges and must be handed to a person.
 
-**二、与人的判断不一致的记进 `conflicts`，不覆盖也不静默。** 本机那一行不是种子写的、包里说的又不一样，
-导入报告里多一条 `{entity, field, ours, source, theirs}`。后继把它写成 `candidate_root/seed-landing.csv`，
-活动页摘要只给条数。复核产物每次整份重写：种子导入是全量的，上一轮的项这一轮要么还在、要么已解决。
+## Decision
 
-**三、一条包项对上两位本机实体的记进 `duplicates`，由人合并。** 报告里带两位的规范名；包里带着旧名当
-别名已经足够匹配，实体合并不由种子做。`matches` 返回集合，`match_entity` 只在恰一位时给 id。
+**1. Rows the seed itself wrote may be replaced by a newer version of the seed.** Agency membership, a label's studio, and the profile table are facts that
+change over time. On import, if the local row's `source` is `auto:seed@<any version>` and the pack points somewhere different, the whole row changes to the new batch; the profile table
+has one more condition: the pack's `fetched_at` must be later than the local row's. Rows whose source is `user:manual`, `review:*`, or a local follow-up's `auto:*`
+are never touched. This is the existing rule of ADR-0052: automatic writers can only overwrite what they wrote themselves, and can't change a person's judgment. Aliases, ids, and links are
+sets and, as before, are only added to, never removed; things the local computer has that the pack doesn't aren't touched — absence isn't a fact.
 
-**四、`label_maker` 进包，与所属事务所共用一段导入逻辑。** 两张表都是「主键在自己一侧、转手是覆盖」
-（ADR-0049）。导入前两端都要唯一命中，label 可以再挂 label（ADR-0051），沿上级走会绕回自己的不写。
-`scripts/revert_auto_landing.py --source auto:seed` 六张表一起撤。
+**2. Disagreements with a person's judgment are recorded in `conflicts`, neither overwritten nor silent.** When the local row wasn't written by the seed and the pack says something different,
+the import report gains an entry `{entity, field, ours, source, theirs}`. The follow-up writes these to `candidate_root/seed-landing.csv`,
+and the activity page summary gives only the count. The review artifact is rewritten whole each time: seed import is a full import, so last round's items are either still there or already resolved.
 
-**五、触发点是扫描与采集的结算，不是启动。** ADR-0040 第一条只许任务结果声明后继，`_entity_followups`
-最先声明一条 `seed-import:<版本>`，排在 64 条名额之前。派的条件两个之一：这一轮登记了包里那三类的新
-实体，或这个版本还没有一条成功的任务记录。新机器空库导入什么都不发生（ADR-0024 第五条），扫完库、实体
-建出来，下一次结算就补上；同一版本因此会跑多次，`land` 幂等。
+**3. A pack record that matches two local entities is recorded in `duplicates`, for a person to merge.** The report carries both canonical names; the pack carrying the old name as
+an alias is already enough to match, and entity merges aren't done by the seed. `matches` returns a set, and `match_entity` gives an id only when there's exactly one.
 
-**六、导出仍是显式的一次命令与一个数据提交。** 维护者账本的改动不自动变成种子；发版前手动导出，
-内容没变就不改文件。包的更新走版本，不走时间戳：内容变了就必须换更新的版本串，`export` 遇到内容不同而
-版本串不比现有文件新（相同，或缺省的当天日期退回到已发过的 `.1` 之前）时拒绝写入，因为第五条的幂等键就是
-版本串，导过旧内容的机器会把同版本的新包当作已导过。
+**4. `label_maker` goes into the pack, sharing one piece of import logic with agency membership.** Both tables are "the primary key is on its own side, and a transfer is an overwrite"
+(ADR-0049). Before import, both ends must match uniquely; a label can sit under another label (ADR-0051), and anything that would loop back to itself when following the parent chain isn't written.
+`scripts/revert_auto_landing.py --source auto:seed` withdraws across six tables together.
 
-## 不做什么
+**5. The trigger is the settlement of scans and fetches, not startup.** Point 1 of ADR-0040 only lets task results declare follow-ups; `_entity_followups`
+declares a `seed-import:<version>` first, ahead of the 64 slots. It's dispatched when either of two conditions holds: this round registered new
+entities of the three kinds in the pack, or this version doesn't yet have a successful task record. On a new machine with an empty library, import does nothing (point 5 of ADR-0024); after the library is scanned and entities
+are created, the next settlement fills them in; so the same version runs multiple times, and `land` is idempotent.
 
-- 不做「点一下就解决」的冲突界面。复核产物是 CSV，与别名、资料两条后继同一形态。
-- 不在导入时合并实体、改规范名、删任何行。
+**6. Export is still an explicit command and a data commit.** Changes to the maintainer's ledger don't automatically become seed data; it's exported manually before a release,
+and the file isn't changed if the content hasn't changed. Pack updates go by version, not timestamp: when content changes, a newer version string is required. `export` refuses to write when the content differs but
+the version string isn't newer than the existing file's (the same, or the default current date falling before an already released `.1`), because the idempotency key in point 5 is
+the version string, and machines that imported the old content would treat a new pack with the same version as already imported.
 
-## 后果
+## What isn't done
 
-- 移籍与退役：维护者账本改了、重新导出并发版，对方机器上由种子补的归属与资料跟着变；由人或本机后继写的
-  不变，包里的新说法出现在复核产物里。
-- 厂牌合并：不传。合并后旧名进包当别名，对方机器上两条实体都对上时列进重复身份明细，由人决定。
-- 用户升级 Peach 后不必跑命令行；活动页多一条「导入实体种子」，摘要里是补了多少、换了多少、有几条不一致。
+- No "one click resolves it" conflict interface. The review artifact is a CSV, the same form as the alias and profile follow-ups.
+- No merging entities, changing canonical names, or deleting any rows during import.
+
+## Consequences
+
+- Agency changes and retirement: once the maintainer's ledger changes, is re-exported, and released, memberships and profiles filled by the seed on the other machine change accordingly; those written by a person or a local follow-up
+  don't change, and the pack's new claim appears in the review artifact.
+- Label mergers: not carried over. After a merge, the old name goes into the pack as an alias; when both entities match on the other machine, they're listed in the duplicate identity details for a person to decide.
+- After upgrading Peach, the user doesn't need to run the command line; the activity page gains an "Import entity seed" entry, whose summary shows how many were filled, how many replaced, and how many disagree.

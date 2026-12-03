@@ -1,23 +1,27 @@
-# ADR-0150：FC2 优先匿名 JavDB，按演员身份补查专站
+<!-- translated-from: docs/zh-CN/adr/0150-fc2-javdb-first-with-confirmed-cast.md sha256:a64e684a6195 -->
 
-- 状态：已采纳
-- 日期：2026-11-07
-- 关系：修订 FC2 的查询顺序；沿用 ADR-0038 的字段归属、ADR-0061 的专站演员优先级和 ADR-0144 的匿名 JavDB 协议。
+# ADR-0150: FC2 asks anonymous JavDB first and checks dedicated sites by confirmed cast identity
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0150-fc2-javdb-first-with-confirmed-cast.md)
 
-匿名 JavDB 已能按番号取得标题、演员、日期、标签和封面地址，但 FC2 把它放在五个专站之后，可能尚未轮到就耗尽预算。已有不含演员的缓存还会使 FC2 来源循环在演员站之前退出。网页登录墙不代表匿名目录没有作品资料。
+- Status: Accepted
+- Date: 2026-11-07
+- Relations: Revises the FC2 lookup order; keeps the field ownership of ADR-0038, the dedicated-site cast priority of ADR-0061, and the anonymous JavDB protocol of ADR-0144.
 
-JavDB 的演员栏也可能是片中称呼或未确认名义。只看演员列表非空就停，会把这类称呼直接当作规范演员；只靠名字长短同样无法区分化名和正式艺名。
+## Context
 
-## 决策
+Anonymous JavDB can already get the title, cast, date, tags, and cover address by code, but FC2 put it after five dedicated sites, so the budget could run out before it was reached. An existing cache without a cast could also make the FC2 source loop exit before the cast sites. The web sign-in wall doesn't mean the anonymous catalog lacks the video's data.
 
-1. FC2 元数据按 `javdb → fc2 → fc2cmadb → fc2ppvdb → javten → javarchive` 查询。用户整条覆盖的来源链仍优先。其他内容类型不受影响。
-2. 有足够标量字段才停。FC2 的卖家保留为卖家，不冒充厂牌；空厂牌不作为 FC2 单独继续联网的理由。封面继续使用既有图源、解码与质量验证。
-3. JavDB 演员须能解析到本机规范实体，且该实体有既有 R18、r18.dev、minnano-av 人名目录依据，或受信的 `identity=person` 断言。已确认别名复用规范实体；单有 JavDB 编号、仅存在一条演员实体或名字形态像人名，都不等于身份已确认。
-4. 缺演员、企划名义和未确认名字继续专站。JavDB 的未确认演员留待既有候选机制处理，不自动建规范关联；标题、日期、标签等可用字段照常处理。专站优先级及人工字段保护沿用现有规则。
-5. 已有不含演员的缓存只跳过不提供所需字段的来源，不截断后面的演员站。升级后的定向重采须能重读旧完成回执中缺演员的 FC2 行；保留正常证据、现有演员与预览结果。
+JavDB's cast field may also hold the name used in the video or an unconfirmed name. Stopping as soon as the cast list is non-empty would take such names directly as canonical cast; name length alone can't tell an alias from an official stage name either.
 
-## 验证
+## Decision
 
-用匿名完整资料、无演员、短名义、敬称及已确认别名分别验证停手与补问；验证未确认演员仍为候选。目录落地使用临时数据库与伪远端验证刷新后同轮入库，协议流式错误保留为可重试故障。
+1. FC2 metadata is looked up in the order `javdb → fc2 → fc2cmadb → fc2ppvdb → javten → javarchive`. A source chain the user has overridden in full still takes precedence. Other content types aren't affected.
+2. It stops only when there are enough scalar fields. The FC2 seller stays as the seller and doesn't pose as the maker; an empty maker isn't a reason for FC2 to keep going online on its own. Covers keep using the existing image sources, decoding, and quality checks.
+3. A JavDB cast member must resolve to a local canonical entity, and that entity must have existing grounding in the R18, r18.dev, or minnano-av name directories, or a trusted `identity=person` assertion. Confirmed aliases reuse the canonical entity; having only a JavDB ID, being the only cast entity, or a name that looks like a person's name doesn't mean the identity is confirmed.
+4. Missing cast, production names, and unconfirmed names continue on to the dedicated sites. Unconfirmed JavDB cast members are left to the existing candidate mechanism, with no canonical association created automatically; usable fields such as title, date, and tags are processed as usual. Dedicated-site priority and protection of human-owned fields follow the existing rules.
+5. An existing cache without a cast only skips sources that don't provide the needed fields, and doesn't cut off the cast sites after them. Targeted re-scraping after an upgrade must be able to reread FC2 rows missing a cast from old completion receipts; normal evidence, existing cast, and preview results are kept.
+
+## Verification
+
+Stopping and asking further were verified separately with complete anonymous data, no cast, short names, honorifics, and confirmed aliases; unconfirmed cast members were verified to remain candidates. Catalog landing was verified with a temporary database and a fake remote to land in the same round after refresh, and protocol streaming errors were kept as retryable failures.

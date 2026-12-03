@@ -1,34 +1,38 @@
-# ADR-0118：主包按低频页面拆出带哈希的 chunk
+<!-- translated-from: docs/zh-CN/adr/0118-main-bundle-route-chunks.md sha256:d161d262390b -->
 
-- 状态：已采纳
-- 日期：2026-10-23
-- 修订：[ADR-0022](0022-frontend-vite-preact-strangler.md)（「文件名固定不带哈希」：低频页面拆出带哈希的 chunk）
-- 修订：[ADR-0031](0031-frontend-react-boardui-tailwind.md)（「主界面模块不外置、不分割」：低频页面拆出带哈希的 chunk）
-- 修订：[ADR-0076](0076-evilcharts-recharts-charts.md)（「多出来的体积每个页面都要付」随低频页面拆包不再成立）
+# ADR-0118: The main bundle splits out hashed chunks for low-frequency pages
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0118-main-bundle-route-chunks.md)
 
-主界面 `web/dist/peach-app.js` 是一份 3.8 MB（gzip 约 1 MB）的单文件，统计与口味页的图表引擎、配置页、数据管理、复核、关注管理等低频页面都在首屏解析执行。首页冷加载的第一个长任务 0.75–1.31 s，其中相当一部分是这些用不上的代码。
+- Status: Accepted
+- Date: 2026-10-23
+- Revises: [ADR-0022](0022-frontend-vite-preact-strangler.md) ("fixed file names without hashes": low-frequency pages are split into hashed chunks)
+- Revises: [ADR-0031](0031-frontend-react-boardui-tailwind.md) ("main interface modules aren't externalized or split": low-frequency pages are split into hashed chunks)
+- Revises: [ADR-0076](0076-evilcharts-recharts-charts.md) ("every page pays for the extra size" no longer holds once low-frequency pages are split out)
 
-固定文件名不带哈希的理由出自 ADR-0022：引用产物的 `web/app.js` 不经过构建，改不了那里的路径。主界面已经由 React Application 启动，`web/index.html` 只引用入口 `peach-app.js` 一个文件，这条理由只约束入口，不约束入口自己动态导入的文件。产物进 Git、运行时不需要 Node、`/dist/` 要会话三条照旧成立。
+## Context
 
-## 决策
+The main interface `web/dist/peach-app.js` is a single 3.8 MB file (about 1 MB gzipped). The chart engine for the stats and taste pages, and low-frequency pages such as configuration, library management, review, and follow management, are all parsed and executed on the first screen. The first long task on a cold home page load takes 0.75–1.31 s, and a good part of it is this unused code.
 
-**一、入口固定名，低频页拆成带内容哈希的 chunk。** 入口仍是 `peach-app.js`，服务端 ETag 复验。路由表里的低频页面（JAV、统计、口味、复核、数据管理、重复文件、高清版、采集来源、配置与诊断、任务、关注管理、播放列表）由 `frontend/src/react/router/route-chunk.ts` 的 `routeChunk(() => import(...))` 动态导入，产物名 `peach-app.<名字>-<哈希>.js`，平铺在 `web/dist/`。首页目录、资料页、索引页、详情舞台、侧栏与设置面板等首屏和常驻部分留在入口。
+The reason for fixed file names without hashes comes from ADR-0022: `web/app.js`, which references the bundle, doesn't go through the build, so the path there can't change. The main interface is now started by the React Application, and `web/index.html` only references the single entry file `peach-app.js`, so that reason only constrains the entry, not the files the entry imports dynamically. The other three points still hold: build outputs go into Git, the runtime doesn't need Node, and `/dist/` requires a session.
 
-**二、首屏用得到的模块留在入口。** 库模式默认 `preserveEntrySignatures: 'strict'`，入口不许多出导出，入口与 chunk 共用的模块会被拆成几十份公共 chunk，首屏变成一串瀑布请求。构建放开为 `allow-extension`，并用 `codeSplitting.groups` 把 `$initial`（入口静态可达）的模块收回入口：入口没有任何静态导入，chunk 从 `./peach-app.js` 导入共用模块，React、Query、历史与控件各只有一份实例。入口给 chunk 的导出保留源码名（`minifyInternalExports: false`，入口多 6.9 KB）：压成单字母时入口任何改动都会让导出名整体错位，全部 chunk 跟着换哈希。
+## Decision
 
-**三、页面的代码与首屏数据并行取，取齐后同步画。** 路由的 `prefetch` 同时等 chunk 与接口，两样都落地才进入 `openManagedRoute` 的同步画页；不用 `React.lazy`，它第一次渲染总要挂起一次，等于多画一帧空白。首屏稳定后浏览器空闲时逐个预热全部 chunk，第一次进入低频页不再等代码。
+**1. The entry keeps a fixed name, and low-frequency pages are split into chunks with content hashes.** The entry is still `peach-app.js`, revalidated by the server through ETag. Low-frequency pages in the route table (JAV, stats, taste, review, library management, duplicate files, HD versions, collection sources, configuration and diagnostics, tasks, follow management, and playlists) are imported dynamically through `routeChunk(() => import(...))` in `frontend/src/react/router/route-chunk.ts`, with output names `peach-app.<name>-<hash>.js`, laid flat in `web/dist/`. First-screen and resident parts such as the home directory, profile pages, index pages, the detail stage, the sidebar, and the settings panel stay in the entry.
 
-**四、服务端放行形态，不放行名单。** `/dist/{name}` 在四个固定名之外只认 `peach-app\.[A-Za-z0-9_-]+\.js`（`diagnostic_browser.BUNDLE_CHUNK_NAME`），文件不在就 404；chunk 回 `Cache-Control: private, max-age=31536000, immutable`。它们要会话才能取，所以只许浏览器自己缓存。页面包 `peach-pages.js` 免登录，仍是单文件。
+**2. Modules the first screen uses stay in the entry.** Library mode defaults to `preserveEntrySignatures: 'strict'`, which doesn't allow extra exports from the entry, so modules shared between the entry and chunks get split into dozens of common chunks, and the first screen becomes a waterfall of requests. The build relaxes this to `allow-extension` and uses `codeSplitting.groups` to pull `$initial` modules (statically reachable from the entry) back into the entry: the entry has no static imports, chunks import shared modules from `./peach-app.js`, and React, Query, history, and controls each have a single instance. Exports the entry provides to chunks keep their source names (`minifyInternalExports: false`, which adds 6.9 KB to the entry): when they're minified to single letters, any change to the entry shifts all export names, and every chunk's hash changes with it.
 
-**五、旧入口指着已删除的 chunk 时重载一次。** 生产站实时读主检出的 `web/`，合入新构建后旧 chunk 就不在了。打开页面时 chunk 取不到、而 `/healthz` 可达，整页重载一次拿新入口；同一会话 30 秒内只重载一次，空闲预热失败不重载。
+**3. A page's code and first-screen data are fetched in parallel, and the page is drawn synchronously once both arrive.** A route's `prefetch` waits for both the chunk and the API, and only when both have landed does it enter the synchronous page draw of `openManagedRoute`. `React.lazy` isn't used, because it always suspends once on the first render, which means drawing an extra blank frame. After the first screen settles, all chunks are warmed one by one while the browser is idle, so the first visit to a low-frequency page no longer waits for code.
 
-**六、构建与发布链路按目录处理。** 发布插件逐个核对入口与 chunk 的 Debug ID，先删 `web/dist/` 里上一次的 chunk 再复制；source map 上传、错误上报的文件名白名单、源码改字的产物发布都按同一形态认 chunk。样式仍是一份 `peach-app.css`（`cssCodeSplit: false`），低频页模块带的样式排在首屏样式之后，层叠顺序只在两者选择器互不相交时与单文件时一致。
+**4. The server allows a name pattern, not a list.** Apart from four fixed names, `/dist/{name}` only accepts `peach-app\.[A-Za-z0-9_-]+\.js` (`diagnostic_browser.BUNDLE_CHUNK_NAME`), returning 404 when the file isn't there; chunks return `Cache-Control: private, max-age=31536000, immutable`. They need a session to fetch, so only the browser itself may cache them. The page bundle `peach-pages.js` doesn't require sign-in and is still a single file.
 
-## 后果
+**5. When an old entry points to a deleted chunk, reload once.** The production site reads the main checkout's `web/` live, so old chunks disappear once a new build is merged. When a chunk can't be fetched while a page is open but `/healthz` is reachable, the whole page reloads once to get the new entry; it reloads at most once within 30 seconds in the same session, and idle warm-up failures don't trigger a reload.
 
-- 入口 3.80 MB → 2.62 MB（gzip 996 KB → 719 KB），首屏请求数不变：入口之外的 28 个 chunk（共 1.23 MB）一律按需或在空闲时取。真实小样本上交替各测 5 轮的中位数：首页冷加载第一个长任务 772 → 690 ms，load 1010 → 876 ms；预热后进入低频页与改前持平，没预热就进入多 10–45 ms。
-- 每次构建只有内容变了的 chunk 换名；`web/dist/` 的提交里会出现 chunk 的增删，提交时连同删除一起暂存。`tests/test_frontend_build.py` 核对 `web/dist/` 的 chunk 与产物引用一一对应。
-- 低频页模块里的样式不能靠排在首屏样式前面取胜；需要覆盖首屏样式时提高选择器特异性。
-- 视频墙（`catalog-grid-page.tsx` 静态引用）与设置面板（常驻组件，`configureSettingsPanel` 与组件同模块）仍在入口。
+**6. The build and release chain handles the directory.** The release plugin checks the Debug ID of the entry and each chunk, deletes the previous chunks in `web/dist/` before copying, and source map uploads, the file name allowlist for error reports, and bundle releases from source text edits all recognize chunks by the same pattern. Styles are still a single `peach-app.css` (`cssCodeSplit: false`). Styles carried by low-frequency page modules come after first-screen styles, and the cascade order matches the single-file case only when the two sets of selectors don't overlap.
+
+## Consequences
+
+- Entry 3.80 MB → 2.62 MB (gzip 996 KB → 719 KB), with the same number of first-screen requests: the 28 chunks outside the entry (1.23 MB in total) are all fetched on demand or when idle. Medians of 5 alternating runs each on a real small sample: the first long task on a cold home page load went from 772 to 690 ms, and load from 1010 to 876 ms; entering a low-frequency page after warm-up matches the old timing, and without warm-up it takes 10–45 ms longer.
+- Each build only renames chunks whose content changed; commits to `web/dist/` will include chunk additions and deletions, and the deletions must be staged along with them when committing. `tests/test_frontend_build.py` checks that chunks in `web/dist/` and bundle references match one to one.
+- Styles in low-frequency page modules can't win by coming before first-screen styles; when they need to override first-screen styles, increase selector specificity.
+- The video wall (statically referenced by `catalog-grid-page.tsx`) and the settings panel (a resident component, with `configureSettingsPanel` in the same module as the component) are still in the entry.

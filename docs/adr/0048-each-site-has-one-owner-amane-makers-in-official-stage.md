@@ -1,104 +1,108 @@
-# ADR-0048：每个站只有一个归属：amane 片商级解析器进官方档
+<!-- translated-from: docs/zh-CN/adr/0048-each-site-has-one-owner-amane-makers-in-official-stage.md sha256:5348dd1c07e9 -->
 
-- 状态：已采纳
-- 日期：2026-09-23
-- 修订：[ADR-0044](0044-scraping-stack-converges-to-two.md)（归属判据：已有自写解析器的站只问自写那一份，没有的站可以经 amane 桥，不论官方站还是社区站）
-- 被修订：[ADR-0059](0059-dmm-graphql-backs-up-r18dev-on-the-censored-chain.md)（「被排除的站」里 dmm 那一行「排除的是 amane 的 HTML 爬虫，不是 DMM 这个来源」）
+# ADR-0048: Each site has one owner: amane studio-level parsers join the official tier
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0048-each-site-has-one-owner-amane-makers-in-official-stage.md)
 
-ADR-0044 按站的性质分归属：官方与半官方站由 Peach 自写，社区站经 amane 桥。照这条判据，amane 里现成的
-片商官网解析器（按系列前缀路由到二十九家片商的 `official` 模块，以及 Prestige、FALENO、DAHLIA、MGStage
-各自的解析器）只能等 Peach 逐家重写；在那之前，有码与素人链的官方档只有 r18.dev 一家，它是 DMM 数字版
-目录的镜像，给的发行日是配信开始日口径，演员与标签也只是 DMM 那一份。
+- Status: Accepted
+- Date: 2026-09-23
+- Revises: [ADR-0044](0044-scraping-stack-converges-to-two.md) (ownership criterion: sites that already have a self-written parser are only queried through it, and sites without one can go through the amane bridge, whether official or community)
+- Revised by: [ADR-0059](0059-dmm-graphql-backs-up-r18dev-on-the-censored-chain.md) (the dmm row under "Excluded sites": "what's excluded is amane's HTML crawler, not DMM as a source")
 
-用户 2026-09-23 决定把 amane 的片商级解析器开进官方档，并把归属判据改为「每个站只有一个归属」。
+## Context
 
-## 决策
+ADR-0044 assigns ownership by the nature of a site: official and semi-official sites are written by Peach itself, and community sites go through the amane bridge. Under that criterion, the
+studio official site parsers already in amane (the `official` module that routes by series prefix to twenty-nine studios, plus separate parsers for Prestige, FALENO, DAHLIA, and MGStage)
+could only wait for Peach to rewrite them one studio at a time; until then, the official tier of the censored and amateur chains has only r18.dev, which is a mirror of DMM's digital edition
+catalog: the release date it gives follows the distribution-start convention, and its performers and tags are only DMM's.
 
-### 归属判据
+On 2026-09-23 the user decided to open amane's studio-level parsers into the official tier and change the ownership criterion to "each site has one owner".
 
-一个站只由一条路径问：Peach 已有自写解析器的站只问自写那一份，没有的站可以经 amane 桥，不论它是官方站还是
-社区站。自写与 amane 重叠的四站（r18dev、fc2、javbus、javdb）继续只问自写解析器，不经桥重复问；两条路径答
-同一站，分歧没人会去看。来源分级仍按站的性质登记在 `metadata_policy.SOURCE_SPECS`：经桥的片商官网是
-`official`，经桥的转载站是 `community`，分级决定结算层级，与取数路径无关。
+## Decision
 
-### 进链的站
+### Ownership criterion
 
-| 站名（Peach 来源名） | amane 模块 | 分级 | 作用 |
+Each site is queried through only one path: sites for which Peach already has a self-written parser are only queried through it, and sites without one can go through the amane bridge, whether they're official or
+community sites. The four sites where self-written parsers and amane overlap (r18dev, fc2, javbus, javdb) continue to be queried only through the self-written parsers, without duplicate queries through the bridge; with two paths answering for
+the same site, nobody would look at their disagreements. Source levels are still registered by the nature of the site in `metadata_policy.SOURCE_SPECS`: studio official sites through the bridge are
+`official`, reposting sites through the bridge are `community`, and the level decides the settlement tier, independent of the fetching path.
+
+### Sites added to the chain
+
+| Site name (Peach source name) | amane module | Level | Role |
 | --- | --- | --- | --- |
-| `makers` | `official` | official | 按系列前缀路由到二十九家片商官网的作品页；前缀不在它的表里不发请求 |
-| `prestige` | `prestige` | official | Prestige 的作品 API |
-| `faleno` | `faleno` | official | FALENO 的站方 REST 接口 |
-| `dahlia` | `dahlia` | official | DAHLIA 的站方 REST 接口 |
-| `mgstage` | `mgstage` | official | MGS 素人系的发行渠道 |
+| `makers` | `official` | official | Routes by series prefix to video pages on twenty-nine studio official sites; sends no request when the prefix isn't in its table |
+| `prestige` | `prestige` | official | Prestige's video API |
+| `faleno` | `faleno` | official | FALENO's own REST interface |
+| `dahlia` | `dahlia` | official | DAHLIA's own REST interface |
+| `mgstage` | `mgstage` | official | The release channel for MGS amateur titles |
 
-amane 的 `official` 模块在 Peach 里叫 `makers`：`official` 已是来源分级的名字，一个词不同时当站名。
-选站理由是「片商官网 > 官方镜像」：片商自己那一页是发行方口径，r18.dev 转的是 DMM 数字版目录。
-2026-09-23 实测（`build/agent-verification/amane-official-stage.md`）五站都经代理取到了自家番号，
-S1、MOODYZ、IDEA POCKET 官网与 FALENO、DAHLIA 给的发行日和 r18.dev 当前快照一致。
+amane's `official` module is called `makers` in Peach: `official` is already the name of a source level, and one word isn't also used as a site name.
+The reason for choosing these sites is "studio official site > official mirror": the studio's own page is the publisher's version, while r18.dev relays DMM's digital edition catalog.
+A test on 2026-09-23 (`build/agent-verification/amane-official-stage.md`) got each of the five sites' own codes through a proxy, and
+the release dates given by the S1, MOODYZ, and IDEA POCKET official sites and by FALENO and DAHLIA matched the current r18.dev snapshots.
 
-### 各链官方档顺序
+### Official tier order per chain
 
-- 有码：`prestige`、`faleno`、`dahlia`、`makers`、`r18dev`，再到 AVBase、JavBus、javdb。
-- 素人：`mgstage`、`r18dev`，再到三家综合索引。mgstage 不进有码链：它对有码号是转售店，标题缀着店铺特典。
-- 无码与 FC2 不变。
+- Censored: `prestige`, `faleno`, `dahlia`, `makers`, `r18dev`, then AVBase, JavBus, javdb.
+- Amateur: `mgstage`, `r18dev`, then the three aggregate indexes. mgstage isn't in the censored chain: for censored codes it's a reseller, and its titles carry store bonus suffixes.
+- Uncensored and FC2 are unchanged.
 
-经桥的官方站在采集任务里合成一档 `amane_official`，一次子进程并发问完。Prestige、FALENO、DAHLIA 对任何番号
-都发请求，由 `metadata_routes.route_for_code` 按本机证据裁掉：番号字母前缀在 `MAKER_EVIDENCE` 的表里（取自
-账本 2026-09-23 的只读统计），或账本厂牌、路径、文件名里写着这家，才问它；一个番号只属于一家片商，三家有一家认了
-就不再问 `makers`。都不认的交给 `makers`，前缀不在 amane 片商表里时桥内零 HTTP，只花一次子进程（实测 0.8 秒）。
-所以有码番号在官方档里至多问一家片商，素人番号只问 mgstage。
+In the scraping task, the official sites going through the bridge are combined into one `amane_official` tier, asked concurrently in a single subprocess. Prestige, FALENO, and DAHLIA send requests for any code,
+so `metadata_routes.route_for_code` trims them using local evidence: a studio is asked only when the code's letter prefix is in the `MAKER_EVIDENCE` table (taken from
+a read-only count of the ledger on 2026-09-23), or the ledger's label, path, or file name names that studio; a code belongs to only one studio, so once one of the three recognizes it,
+`makers` isn't asked. Codes none of them recognize go to `makers`; when the prefix isn't in amane's studio table, the bridge makes zero HTTP requests and only costs one subprocess (0.8 seconds measured).
+So within the official tier, a censored code queries at most one studio, and an amateur code only queries mgstage.
 
-### 短路与字段口径
+### Short-circuiting and field conventions
 
-- 官方档取齐这一行还缺的必填标量（标题、演员、厂牌、发行日）就不问下一档，与 r18.dev 同一判据。
-- FALENO、DAHLIA 的作品资料没有类别。缺标签的行在官方档之间多问一家：下一档仍是官方档（有码链上的 r18.dev）
-  时，片商站没给标签就接着问它；下一档是综合索引或转载站就照样停，不为标签去问按出口 IP 计配额的 javdb。
-- Prestige 回的 `release` 是 MGS 配信开始日，比发行日早一个月（ABW-032、ABF-246、ABF-335 三例），只记在
-  资料的 `extra['delivery_date']`，不当发行日候选，也不进 `FIELD_SOURCE_ORDER` 的 `release_date` 一行。
-- 结算上片商站排在每个字段的最前（`metadata_policy.MAKER_SOURCES`），同属官方层，先于 dmm 与 r18.dev。
+- Once the official tier has the required scalars this row still lacks (title, performers, label, release date), the next tier isn't asked, the same criterion as for r18.dev.
+- FALENO and DAHLIA video data has no categories. For rows missing tags, one more source is asked within the official tier: when the next tier is still official (r18.dev on the censored chain)
+  and the studio site gave no tags, it's asked next; when the next tier is an aggregate index or reposting site, it stops as usual, and javdb, which counts quota by exit IP, isn't asked just for tags.
+- The `release` Prestige returns is the MGS distribution start date, a month earlier than the release date (three cases: ABW-032, ABF-246, ABF-335); it's only recorded in
+  the metadata's `extra['delivery_date']`, isn't a release date candidate, and isn't in the `release_date` row of `FIELD_SOURCE_ORDER`.
+- In settlement, studio sites come first for every field (`metadata_policy.MAKER_SOURCES`); they belong to the same official tier and come before dmm and r18.dev.
 
-### 失败与冷却
+### Failures and cooldown
 
-amane 的失败原因经 `metadata_amane.AMANE_REASONS` 进契约。`geo_restricted` 与封禁同归冷却 `blocked`：只收日本出口的
-站换一部片问结果不变，换出口才会变。amane 只按正文认地区限制；正文认不出、只回 401 或 403 的站上游归 `http_error`
-（Prestige 在非日本出口上回 CloudFront 403），`metadata_amane.contract_reason` 把它归 `auth_required`，冷却按
-`blocked`。这两种都是「被挡」，属于 `auth` 一档，不冻进七天的「没有」记忆；`not_found` 才是「没有」。年龄验证归
-`auth_required`，不停整站。
+amane's failure reasons enter the contract through `metadata_amane.AMANE_REASONS`. `geo_restricted` and blocking both map to cooldown `blocked`: for sites that only accept Japanese exits,
+asking about a different video gives the same result; only changing the exit changes it. amane only recognizes regional restrictions from the response body; sites whose body isn't recognized and that only return 401 or 403 are classified upstream as `http_error`
+(Prestige returns a CloudFront 403 on non-Japanese exits), and `metadata_amane.contract_reason` classifies that as `auth_required`, with cooldown as
+`blocked`. Both are "blocked", belong to the `auth` level, and aren't frozen into the seven-day "none" memory; only `not_found` means "none". Age verification is classified as
+`auth_required` and doesn't stop the whole site.
 
-## 被排除的站
+## Excluded sites
 
-| 站 | 原因 |
+| Site | Reason |
 | --- | --- |
-| dmm（amane 的 HTML 爬虫） | 与 r18.dev 是同一份目录，发行日给配信开始日（SSIS-057 答 2021-05-01，账本 2021-05-07），ABW-032 答的是蓝光 BOD 版，一次 3～14 秒；再问一遍只多一次请求，不多一层口径。DMM 自己的 GraphQL 接口另由 Peach 自写解析器接入（ADR-0059），不经桥 |
-| giga | 实测站内搜索 `/top/search?keyword=` 两次都回 HTTP 404，未取得 |
-| kin8 | 爬虫从 `KIN8-3500` 里取到 8，拼出 `/moviepages/8/`；换纯数字 3500 仍是没有，未取得 |
-| r18dev、fc2、javbus、javdb | 已有自写解析器，只有一个归属 |
-| theporndb | 要 API token，桥刻意不带配置 |
-| xcity、getchu、jav321、javlibrary、iqqtv | 不是片商官网，不在本次官方档的范围；要接时按归属判据另议 |
+| dmm (amane's HTML crawler) | The same catalog as r18.dev, and the release date it gives is the distribution start date (SSIS-057 answers 2021-05-01, while the ledger has 2021-05-07); for ABW-032 it answers with the Blu-ray BOD edition, and each query takes 3–14 seconds; asking again only adds a request, not another convention. DMM's own GraphQL interface is connected separately by a parser Peach writes itself (ADR-0059), not through the bridge |
+| giga | Two tests of on-site search `/top/search?keyword=` both returned HTTP 404; not obtained |
+| kin8 | The crawler takes 8 from `KIN8-3500` and builds `/moviepages/8/`; switching to the plain number 3500 still returns none; not obtained |
+| r18dev, fc2, javbus, javdb | Self-written parsers already exist; only one owner |
+| theporndb | Requires an API token, and the bridge deliberately carries no configuration |
+| xcity, getchu, jav321, javlibrary, iqqtv | Not studio official sites, so outside the scope of this official tier; connecting them is a separate discussion under the ownership criterion |
 
-giga 与 kin8 留在桥的站表里（`tools/amane-bridge/bridge.py` 的 `SITES`），是官方档的候选：上游修好后按同样的小样本
-实测，通了再进链。
+giga and kin8 stay in the bridge's site table (`SITES` in `tools/amane-bridge/bridge.py`) as candidates for the official tier: once upstream fixes them, test them with the same small sample,
+and add them to the chain once they work.
 
-## 被否决的方案
+## Rejected alternatives
 
-- 按 ADR-0044 的原判据逐家自写片商解析器：二十九家片商官网的路由与页面解析 amane 已经在维护，Peach 再写一份等于
-  同一件事两份实现，而官方站的真相字段恰恰最该有人持续盯着上游的改版。
-- 让片商站排在 r18.dev 之后作补充：这样片商那一页只在镜像落空时才问，发行方口径永远排在镜像口径后面，
-  与「片商官网 > 官方镜像」相反。
-- 每个番号把 Prestige、FALENO、DAHLIA 都问一遍再看谁答：这三家对不认识的番号也发请求，一部片白发三次。
-- 把前缀表从 amane 的 `MANUFACTURER_SERIES` 抄进 Peach 来决定问不问 `makers`：那是复制上游数据，前缀不认时桥内本来就
-  零 HTTP，省下的只是一次子进程。
+- Write studio parsers one by one under ADR-0044's original criterion: amane already maintains the routing and page parsing for twenty-nine studio official sites, and Peach writing another copy would mean
+  two implementations of the same thing, while the source-of-truth fields of official sites are exactly what most needs someone continuously watching for upstream redesigns.
+- Put studio sites after r18.dev as a supplement: then the studio page would only be asked when the mirror comes up empty, and the publisher's version would always rank behind the mirror's,
+  the opposite of "studio official site > official mirror".
+- Ask Prestige, FALENO, and DAHLIA about every code and see who answers: these three send requests even for codes they don't recognize, so each video would waste three requests.
+- Copy the prefix table from amane's `MANUFACTURER_SERIES` into Peach to decide whether to ask `makers`: that copies upstream data, and when a prefix isn't recognized the bridge already
+  makes zero HTTP requests, so all it would save is one subprocess.
 
-## 后果
+## Consequences
 
-- 影响面：`tools/amane-bridge/bridge.py`、`src/peach/metadata_amane.py`、`metadata_routes.py`、`metadata_policy.py`、
-  `library_processing.py`、`sources/base.py`、`scripts/scrape_codes.py`，对应测试与 [docs/SOURCING.md](../dev/SCRAPING_INTERNALS.md#经-amane-桥的站)、[docs/REUSE.md](../dev/DEPENDENCY_POLICY.md)。
-  采集设置页从 `metadata_amane.describe` 读站名，前端无改动。
-- `POLICY_VERSION` 升为 `metadata-source-policy-v5`；`SOURCE_SPECS` 多了四个来源名，`sources_fingerprint` 随之变化，
-  此前记下的「没有」按新指纹作废，下一轮重问一次。
-- mgstage 从 `HISTORICAL_SOURCES` 移出：账本里 `javinizer:mgstage:tag` 那近 800 行 provenance 仍按官方级别结算。
-- 有码链每部片多一次子进程（约 1～7 秒），换来发行方口径的标题、演员、发行日与标签；官方档取齐就不再问综合索引。
-- 片商站属于官方层，按 ADR-0035 与 ADR-0038 的界线，它的候选在自动落库里可以替换账本现值。实测里会动到的是旧
-  Javinizer 快照写下的发行日：IPX-895 账本 2022-07-08，官网与当前 r18.dev 快照都是 2022-07-12。
+- Affected surfaces: `tools/amane-bridge/bridge.py`, `src/peach/metadata_amane.py`, `metadata_routes.py`, `metadata_policy.py`,
+  `library_processing.py`, `sources/base.py`, `scripts/scrape_codes.py`, the corresponding tests, and [docs/SOURCING.md](../dev/SCRAPING_INTERNALS.md#sites-through-the-amane-bridge) and [docs/REUSE.md](../dev/DEPENDENCY_POLICY.md).
+  The fetch settings page reads site names from `metadata_amane.describe`, so there are no frontend changes.
+- `POLICY_VERSION` is bumped to `metadata-source-policy-v5`; `SOURCE_SPECS` gains four source names, and `sources_fingerprint` changes with them,
+  so previously recorded "none" results are invalidated under the new fingerprint and asked again in the next round.
+- mgstage moves out of `HISTORICAL_SOURCES`: the nearly 800 `javinizer:mgstage:tag` provenance rows in the ledger are still settled at the official level.
+- Each video on the censored chain costs one more subprocess (about 1–7 seconds), in exchange for the publisher's version of the title, performers, release date, and tags; once the official tier is complete, aggregate indexes aren't asked.
+- Studio sites belong to the official tier, so under the boundaries of ADR-0035 and ADR-0038, their candidates can replace the ledger's current value during automatic landing. In testing, what gets changed are release dates written by old
+  Javinizer snapshots: IPX-895 has 2022-07-08 in the ledger, while both the official site and the current r18.dev snapshot say 2022-07-12.

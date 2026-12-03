@@ -1,15 +1,19 @@
-# ADR-0113：面向群体分析的馆藏投影
+<!-- translated-from: docs/zh-CN/adr/0113-population-library-projection.md sha256:6e3d1ea0a765 -->
 
-- 状态：已采纳
-- 日期：2026-10-19
-- 相关：ADR-0109、ADR-0112
+# ADR-0113: Collection projection for population analysis
 
-## 决策
+**English** · [简体中文](../zh-CN/adr/0113-population-library-projection.md)
 
-研究以群体的作品收藏覆盖、评分分布、明确反馈和人物等偏好为目标。字段契约为 `4`，授权须明确对应此契约。
+- Status: Accepted
+- Date: 2026-10-19
+- Related: ADR-0109, ADR-0112
 
-逐作品列表仅保留规范编号与实际存在的用户信号。同编号副本合并，无编号条目只参与本机分组汇总。出演者、创作者、厂牌、系列、手动标签、年代和时长以收藏、喜欢、不喜欢、观看及评分分布表达；有编号作品与无编号条目分开计数，主动收藏的实体单独标记。技术标签、自动刮削标签、逐作品完整元数据和浏览行为推断不属于投影。详细字段与去重规则见 [DIAGNOSTICS.md](../dev/DIAGNOSTICS_INTERNALS.md#馆藏与口味群体研究)。
+## Decision
 
-独立默认关闭、完整字段与本机预览、明确同意、独立 Sentry 项目、每周上限、传输白名单和 gzip 边界继续适用。改变字段版本使既有同意失效，用户可查看投影后重新选择。作品组合与评分仍可能关联，去除直接标识不保证匿名。
+Research targets the population's video collection coverage, rating distribution, explicit feedback, and preferences such as people. The field contract is `4`, and consent must explicitly correspond to this contract.
 
-投影只读 ledger，不读取浏览历史或写入缓存。群体统计须区分作品持有与主动喜欢、已评分与未评分、有编号与无编号，以及每周累计快照与新增事件。接收端分析是独立消费过程；Sentry 附件接收本身不生成业务聚合看板。
+The per-video list only keeps the canonical ID and the user signals that actually exist. Copies with the same ID are merged, and entries without an ID only take part in local group summaries. Performers, creators, labels, series, manual tags, decades, and durations are expressed as distributions of favorites, likes, dislikes, views, and ratings; videos with an ID and entries without an ID are counted separately, and entities the user actively favorited are marked separately. Technical tags, automatically scraped tags, complete per-video metadata, and inferences from browsing behavior aren't part of the projection. For detailed fields and deduplication rules, see [DIAGNOSTICS.md](../dev/DIAGNOSTICS_INTERNALS.md#collection-and-taste-population-research).
+
+Separate off-by-default, complete fields and local preview, explicit consent, a separate Sentry project, the weekly limit, the transport allowlist, and the gzip boundary still apply. Changing the field version invalidates existing consent, and the user can view the projection and choose again. Video combinations and ratings may still be linked, and removing direct identifiers doesn't guarantee anonymity.
+
+The projection only reads the ledger and doesn't read browsing history or write caches. Population statistics must distinguish owning a video from actively liking it, rated from unrated, with ID from without ID, and weekly cumulative snapshots from new events. Analysis on the receiving end is a separate consuming process; receiving Sentry attachments doesn't by itself produce business aggregate dashboards.

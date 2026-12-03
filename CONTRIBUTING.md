@@ -1,8 +1,8 @@
-<!-- translated-from: CONTRIBUTING.zh-CN.md sha256:b559029029b4 -->
+<!-- translated-from: CONTRIBUTING.zh-CN.md sha256:2a4c6820f362 -->
 
 # Contributing to Peach
 
-This guide is for people who want to report a problem, suggest an idea, or submit a change: how to open an issue, what to prepare before a PR, and what reviews look at. For step-by-step instructions on setting up a development environment, running Peach, testing, and committing, see [Getting started with development](docs/en/dev/DEVELOPING.md). For how maintainers handle issues and PRs, see [Triage and labels](docs/maintain/TRIAGE.md). 简体中文: [CONTRIBUTING.zh-CN.md](CONTRIBUTING.zh-CN.md)
+This guide is for people who want to report a problem, suggest an idea, or submit a change: how to open an issue, what to prepare before a PR, and what reviews look at. For step-by-step instructions on setting up a development environment, running Peach, testing, and committing, see [Getting started with development](docs/dev/DEVELOPING.md). For how maintainers handle issues and PRs, see [Triage and labels](docs/maintain/TRIAGE.md). 简体中文: [CONTRIBUTING.zh-CN.md](CONTRIBUTING.zh-CN.md)
 
 ## Welcome and license
 
@@ -41,7 +41,7 @@ Include the Peach version or build, the OS version and architecture, the install
 
 ### Requesting a feature
 
-Describe the problem and your use case. Open requests are on the [public roadmap](https://github.com/orgs/peach-mitao/projects/7). For design boundaries, see [Architecture overview](docs/en/dev/ARCHITECTURE.md#explicitly-out-of-scope). For proposals involving multiple users, cloud hosting, microservices, or PostgreSQL, first discuss whether a new ADR is needed.
+Describe the problem and your use case. Open requests are on the [public roadmap](https://github.com/orgs/peach-mitao/projects/7). For design boundaries, see [Architecture overview](docs/dev/ARCHITECTURE.md#explicitly-out-of-scope). For proposals involving multiple users, cloud hosting, microservices, or PostgreSQL, first discuss whether a new ADR is needed.
 
 ### Security issues
 
@@ -53,11 +53,11 @@ Don't open a public issue. Report privately as described in the [security policy
 - Don't upload videos, original cover images, or databases.
 - Before you paste logs or diagnostic reports, mask local paths, network addresses, accounts, and credentials.
 
-For the full requirements on public content and asset licenses, see [Documentation and interface copy](docs/en/dev/WRITING.md#public-and-private-records).
+For the full requirements on public content and asset licenses, see [Documentation and interface copy](docs/dev/WRITING.md#public-and-private-records).
 
 ## Before you open a pull request
 
-Read [Getting started with development](docs/en/dev/DEVELOPING.md) first and go through it from installing dependencies to committing. The three easiest rules to trip over:
+Read [Getting started with development](docs/dev/DEVELOPING.md) first and go through it from installing dependencies to committing. The three easiest rules to trip over:
 
 1. Stage only the files for this change. Don't use `git add .`, `git add -A`, directory paths, or wildcards.
 2. Put the implementation and its tests in the same commit.
@@ -88,7 +88,7 @@ Judge scope by the actual resources and operations, and verify shared resources 
 
 ## AI involvement and responsibility for submissions
 
-You may use AI to help with design, code, tests, documentation, and PR text. If you do, briefly describe in the "AI involvement" (AI 参与) section of the PR what it was involved in and what you actually checked. You don't need to provide prompts or model names. When you commit directly with Git, you don't need to add an AI attribution. Developing with an AI agent through the project's worktree workflow has separate attribution requirements; see [Developing with AI agents](docs/en/dev/DEVELOPING.md#developing-with-ai-agents).
+You may use AI to help with design, code, tests, documentation, and PR text. If you do, briefly describe in the "AI involvement" (AI 参与) section of the PR what it was involved in and what you actually checked. You don't need to provide prompts or model names. When you commit directly with Git, you don't need to add an AI attribution. Developing with an AI agent through the project's worktree workflow has separate attribution requirements; see [Developing with AI agents](docs/dev/DEVELOPING.md#developing-with-ai-agents).
 
 Always commit with your own Git identity (`user.name`, `user.email`). Don't copy the maintainer's identity from the repository history. If a PR from a fork contains commits authored as the maintainer, CI rejects it and gives you the commands to rewrite them.
 
@@ -108,11 +108,11 @@ Each platform has exactly one test entry point. Don't build test commands yourse
 ./scripts/test.sh               # macOS / Linux
 ```
 
-Without arguments, it chooses the test scope from the changed files, and runs the full suite when it can't decide. Use `full` to run the full suite when a change spans several scopes, changes database migrations, changes shared test infrastructure, changes dependencies, or touches a large area. The entry point finds the virtual environment itself; don't build venv paths by hand. The Python test framework is the standard library `unittest`. For the list of test scopes, exit codes, and targeted debugging, see [Testing](docs/en/dev/TESTING.md).
+Without arguments, it chooses the test scope from the changed files, and runs the full suite when it can't decide. Use `full` to run the full suite when a change spans several scopes, changes database migrations, changes shared test infrastructure, changes dependencies, or touches a large area. The entry point finds the virtual environment itself; don't build venv paths by hand. The Python test framework is the standard library `unittest`. For the list of test scopes, exit codes, and targeted debugging, see [Testing](docs/dev/TESTING.md).
 
 ## Frontend
 
-`frontend/` needs Node 24 or later; running Peach itself doesn't need Node. After you change `frontend/src`, run `npm --prefix frontend run build` and commit `web/dist/` in the same commit. CI checks that the build output matches the source. For the development loop, see [Getting started with development](docs/en/dev/DEVELOPING.md#change-the-frontend). For directories and how the frontend is mounted, see [Frontend](docs/en/dev/FRONTEND.md).
+`frontend/` needs Node 24 or later; running Peach itself doesn't need Node. After you change `frontend/src`, run `npm --prefix frontend run build` and commit `web/dist/` in the same commit. CI checks that the build output matches the source. For the development loop, see [Getting started with development](docs/dev/DEVELOPING.md#change-the-frontend). For directories and how the frontend is mounted, see [Frontend](docs/dev/FRONTEND.md).
 
 ## Commit messages and changelog
 
@@ -129,10 +129,11 @@ How to write changelog entries:
 
 ## Writing and interface text
 
-- For what each document is responsible for, where facts go, and how to write interface messages, follow [Documentation and interface copy](docs/en/dev/WRITING.md).
+- For what each document is responsible for, where facts go, and how to write interface messages, follow [Documentation and interface copy](docs/dev/WRITING.md).
 - Write documentation, comments, interface text, and test names in Chinese. Keep code identifiers, commands, protocol names, and library names in English.
+- Write documents under `docs/` in Chinese first, in `docs/zh-CN/`, and update the English version at the default path under `docs/` in the same PR. `AGENTS.md` and the agent skills exist only in Chinese; AI agents read Chinese without trouble.
 - Describe only the current state. Don't write "before and after" comparisons, and don't keep rejected approaches. Tests check this rule. When you really need to record the original text of an incident, add `copy-lint-disable-line` to each such line to allow it.
-- Put new interface text in `resources/locales/<language>/<namespace>.json` and read it in code with `t()`. Write both Chinese and English in the same PR. Hard-coded Chinese in `frontend/src` is caught by tests. For the full workflow, see [Interface text and translation](docs/en/dev/I18N.md).
+- Put new interface text in `resources/locales/<language>/<namespace>.json` and read it in code with `t()`. Write both Chinese and English in the same PR. Hard-coded Chinese in `frontend/src` is caught by tests. For the full workflow, see [Interface text and translation](docs/dev/I18N.md).
 - New output from development tools under `scripts/` uses `t()` (`from peach.interface_text import dev as t`), with the text in `scripts/locales/zh-CN/dev.json` and `scripts/locales/en/dev.json`. Write both in the same PR. A line written to a log file uses the same key, rendered in English through `dev_log`. Tests check that the two files match.
 - Don't commit media, databases, credentials, logs, build caches, or personal information (LAN addresses, hostnames, account names, personal directories).
 

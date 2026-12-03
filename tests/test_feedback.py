@@ -194,7 +194,7 @@ class FeedbackTests(unittest.TestCase):
         issue = requests["POST", f"{repo}/issues"]
         self.assertEqual((issue["title"], issue["type"]), ("Example", "Bug"))
         self.assertIn("1. Open a work.\n2. Select Preview.", issue["body"])
-        self.assertIn("- 安装方式 / Installation: Standalone", issue["body"])
+        self.assertIn("- Installation / 安装方式: Standalone", issue["body"])
         self.assertEqual(private.call_args.args[1], "Example\n\n" + issue["body"])
         self.assertEqual(requests["POST", f"{repo}/git/commits"]["parents"], [])
         self.assertEqual(requests["POST", f"{repo}/git/refs"]["ref"], f"refs/heads/{branch}")
@@ -242,7 +242,7 @@ class FeedbackTests(unittest.TestCase):
                     self.assertEqual(kind, expected_kind)
                     self.assertEqual(images, [])
                     if category == "bug":
-                        self.assertIn("Python version (source installs, optional): 3.14.8", body)
+                        self.assertIn("- Python version (source installs, optional) / Python 版本（源码部署，可选）: 3.14.8", body)
                         self.assertIn('  "ok": true', body)
                         self.assertTrue(body.endswith("Preview error"))
                     else:

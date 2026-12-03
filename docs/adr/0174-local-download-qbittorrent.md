@@ -1,38 +1,42 @@
-# ADR-0174：本地下载接入 qBittorrent Web API
+<!-- translated-from: docs/zh-CN/adr/0174-local-download-qbittorrent.md sha256:653369c82166 -->
 
-- 状态：已采纳
-- 日期：2026-10-29
-- 备注：社区报告 qB 4.6.4 与 fnOS 已验证；qB 5.1.0 已完成隔离 Docker 下载、入库与播放验收
-- 关系：补充 ADR-0089、ADR-0123；界面文字按 ADR-0156、ADR-0159 走语言资源
+# ADR-0174: Local downloads integrate the qBittorrent Web API
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0174-local-download-qbittorrent.md)
 
-ADR-0089 把云下载定义为「把磁力交给 115 或 PikPak 离线下载」，并说明 `download_task` 状态机同时服务本地下载；当时只实现了云端 provider。NAS 用户常把下载器放在另一台机器上，希望 Peach 搜索到的磁力直接交给本机或局域网里的 qBittorrent，而不是必须走网盘离线。
+- Status: Accepted
+- Date: 2026-10-29
+- Notes: Community reports have verified qB 4.6.4 and fnOS; qB 5.1.0 has passed acceptance for download, import, and playback in isolated Docker
+- Relations: Supplements ADR-0089 and ADR-0123; interface text goes through locale resources per ADR-0156 and ADR-0159
 
-飞牛 fnOS 应用中心提供 qBittorrent，标准 Web API v2 可提交、查询和取消磁力任务。飞牛系统自带的「下载」应用没有公开稳定的 REST API；官方 2026-09 的 CLI 走 OAuth/CLI，适合智能体调用，不适合作为 Peach 的通用 provider。因此第一版只接 qBittorrent Web API。
+## Context
 
-## 决策
+ADR-0089 defined cloud download as "handing the magnet link to 115 or PikPak for offline download", and stated that the `download_task` state machine serves local downloads too; at the time, only cloud providers were implemented. NAS users often keep the downloader on another machine and want magnet links that Peach finds to go directly to qBittorrent on this machine or on the LAN, instead of having to go through cloud drive offline download.
 
-1. 新增 `peach.downloads_qbittorrent`，实现现有 `OfflineProvider` 协议。沿用 `DownloadService` 的提交幂等、状态机、退避、取消与后处理，不另建下载队列。
-2. qBittorrent 是本地下载器，`download_task.provider` 记 `qbittorrent`，`DownloadTask.location` 投影为 `local`；账本仍只由 `asset` 回答作品是否存在。
-3. 提交参数显式写 `savepath`、`autoTMM=false`、`contentLayout=Original`、`tags=peach`，避免 qB 的自动种子管理或分类规则改变落地目录。添加前按 infohash 查任务，已有就接管；失败任务先删再交，不重复扣配额。
-4. 跨机路径用两项显式映射：下载器保存目录 `local_root` 与 Peach 媒体库根目录 `root`。落地时把 实际内容路径相对保存目录的部分接到账本根目录；Peach 通过本地挂载或 SMB 读取同一个目录。第一版要求保存目录本身对应一个已声明媒体根，不做子目录猜测。
-5. qB 完成后可能自动清理种子。Peach 确认完成后仍可按文件落地；确认前任务消失则按宽限期报告未接受或已删除。文件存在不能证明下载完整，不根据残留分片猜测完成。移动、校验和恢复检查期间继续等待。
-6. 地址、保存目录、媒体目录存 `state/downloads.json`；用户名与密码存本机 CredentialStore 的 `download-qbittorrent`，不声明同步字段。响应只报 `username` 与 `password_set`，不回密码。
-7. 设置页只放本机或私有网络入口，qB 地址沿用 `clean_address` 的协议/主机/端口校验。检查只登录、读版本和默认保存目录，不提交任务。
-8. 界面文字不写死在源码：错误与提示是 `resources/locales/<语言>/server.json` 的 code（`errors.downloadsQbittorrent.*`、`labels.downloadsQbittorrent.*`），设置卡文案在 `settings` 命名空间；本地任务的状态名用 `download.state.local.*`，不带「网盘」字样。
+The fnOS (飞牛) app center provides qBittorrent, whose standard Web API v2 can submit, query, and cancel magnet tasks. The "下载" (Download) app built into fnOS has no public, stable REST API; the official CLI from 2026-09 goes through OAuth/CLI, which suits agents calling it but not a general Peach provider. So the first version only integrates the qBittorrent Web API.
 
-## 取舍
+## Decision
 
-- 不直接接飞牛自带「下载」应用：它没有公开稳定的 REST API，逆向内部接口会把上游 PR 绑在未公开协议上。应用中心的 qBittorrent 是标准 Web API，其他 NAS 和 Docker 也能复用。
-- 不引入 `qbittorrent-api` 等第三方 SDK：现有 `httpx` 足够，依赖策略要求精确固定版本；HTTP API 的字段和错误分类由 Peach 自己掌握。
-- 跨机必须显式映射，不能从 qB 路径猜 Peach 挂载点。Peach 与 qB 在同一台机器、Docker 或不同机器时，三套路径关系由用户声明一次。
-- 入库后跳过 qB 文件的自动改名与移动，保持做种路径；取消只删 qB 任务，不删文件；未完成的分片文件需要用户自行清理，和 115 取消不删云端文件的语义一致。
-- 第一版只处理磁力。种子上传、HTTP/FTP 直链和飞牛原生下载留到后续；`download_task.info_hash` 为空的行已由现有 schema 预留。
+1. Add `peach.downloads_qbittorrent`, implementing the existing `OfflineProvider` protocol. It keeps `DownloadService`'s idempotent submission, state machine, backoff, cancellation, and post-processing, and doesn't build a separate download queue.
+2. qBittorrent is a local downloader: `download_task.provider` records `qbittorrent`, and `DownloadTask.location` projects to `local`; the ledger still answers whether a video exists only through `asset`.
+3. Submission parameters explicitly set `savepath`, `autoTMM=false`, `contentLayout=Original`, and `tags=peach`, so that qB's automatic torrent management or category rules don't change the landing folder. Before adding, tasks are looked up by infohash, and an existing one is taken over; a failed task is deleted first and then submitted again, without deducting quota twice.
+4. Cross-machine paths use two explicit mappings: the downloader's save folder `local_root` and Peach's media library root `root`. On landing, the part of the actual content path relative to the save folder is appended to the ledger root; Peach reads the same folder through a local mount or SMB. The first version requires the save folder itself to correspond to a declared media root, and doesn't guess subfolders.
+5. qB may clean up torrents automatically after completion. After Peach confirms completion, files can still land; if the task disappears before confirmation, it's reported as not accepted or deleted according to a grace period. The existence of files doesn't prove the download is complete, and completion isn't guessed from leftover pieces. Peach keeps waiting during moving, checking, and resume checks.
+6. The address, save folder, and media folder are stored in `state/downloads.json`; the username and password are stored as `download-qbittorrent` in the local CredentialStore, with no sync fields declared. Responses only report `username` and `password_set`, never the password.
+7. The settings page only offers local or private network entry points, and the qB address reuses the protocol/host/port validation of `clean_address`. A check only signs in and reads the version and default save folder, without submitting tasks.
+8. Interface text isn't hard-coded in source: errors and notices are codes in `resources/locales/<language>/server.json` (`errors.downloadsQbittorrent.*`, `labels.downloadsQbittorrent.*`), and settings card copy is in the `settings` namespace; state names for local tasks use `download.state.local.*`, without the word "cloud drive".
 
-## 后果
+## Trade-offs
 
-- 资源搜索、JAV 浏览器添加、想要清单和作品详情的「搜索资源」自动复用 qBittorrent 渠道，不需要新入口。
-- 跨机部署必须先把下载目录声明为 Peach 的本地或 SMB 媒体根，并让 qB 对该目录有写权限；否则任务能提交，但落地时会报「目标目录中未找到下载文件」。
-- qB 的自动删除完成种子、自动种子管理、分类保存路径可能影响对账；提交时固定保存目录和目录结构，读取实际内容路径，保存目录变化时重新核对映射。种子至少保留到 Peach 确认下载完成。
-- 真实 qB 版本差异（4.6 与 5.x 的 `paused`/`stopped` 参数）由同时发送两个字段兼容；仍需在目标 NAS 上验收。
+- Don't integrate fnOS's built-in "下载" (Download) app directly: it has no public, stable REST API, and reverse engineering internal interfaces would tie upstream PRs to an unpublished protocol. qBittorrent from the app center has a standard Web API that other NAS devices and Docker can reuse too.
+- Don't bring in a third-party SDK such as `qbittorrent-api`: the existing `httpx` is enough, and the dependency policy requires exactly pinned versions; Peach keeps control of the HTTP API's fields and error classification itself.
+- Cross-machine use requires explicit mappings; Peach's mount points can't be guessed from qB paths. Whether Peach and qB are on the same machine, in Docker, or on different machines, the user declares the three path relationships once.
+- After import, qB files skip automatic renaming and moving so the seeding path is kept; canceling only deletes the qB task, not the files; incomplete piece files need to be cleaned up by the user, consistent with 115 canceling without deleting cloud files.
+- The first version only handles magnet links. Torrent uploads, HTTP/FTP direct links, and native fnOS downloads are left for later; rows with an empty `download_task.info_hash` are already provided for by the existing schema.
+
+## Consequences
+
+- Resource search, JAV browser add, the wanted list, and **Search torrents** on video details automatically reuse the qBittorrent channel, with no new entry point needed.
+- Cross-machine deployments must first declare the download folder as a local or SMB media root for Peach and give qB write permission to that folder; otherwise tasks can be submitted, but landing reports "Downloaded file not found in the target directory".
+- qB's automatic deletion of completed torrents, automatic torrent management, and category save paths can affect reconciliation. Submissions fix the save folder and folder structure, the actual content path is read, and the mapping is checked again when the save folder changes. Torrents are kept at least until Peach confirms the download is complete.
+- Differences between real qB versions (the `paused`/`stopped` parameters in 4.6 and 5.x) are handled by sending both fields; acceptance on the target NAS is still needed.

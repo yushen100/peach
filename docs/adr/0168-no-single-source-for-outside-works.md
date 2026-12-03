@@ -1,50 +1,48 @@
-# ADR-0168：库外作品的资料、资源与封面不只靠一家
+<!-- translated-from: docs/zh-CN/adr/0168-no-single-source-for-outside-works.md sha256:cc172e869049 -->
 
-- 状态：已采纳
-- 日期：2026-11-16
-- 修订：[ADR-0068](0068-code-sample-images-group-the-photo-tab.md)（在线补取的来源顺序：有码作品 DMM 之后再问 r18.dev）
-- 关系：沿用 [ADR-0167](0167-less-reliance-on-javdb.md) 的「有替代就绕过 JavDB」；JavDB 图片仍只作复核证据（[ADR-0107](0107-cover-quality-and-javdb-evidence.md)）
+# ADR-0168: Metadata, resources, and covers for outside-library videos don't rely on a single source
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0168-no-single-source-for-outside-works.md)
 
-库内刮削按内容类型走多来源链，磁链查找有四个来源加后备索引器。2026-11-16 逐项盘点库外的取数功能，发现几处实际只有一家：
+- Status: Accepted
+- Date: 2026-11-16
+- Revises: [ADR-0068](0068-code-sample-images-group-the-photo-tab.md) (source order for online fetching: for censored videos, ask r18.dev after DMM)
+- Relations: Keeps "bypass JavDB when there's an alternative" from [ADR-0167](0167-less-reliance-on-javdb.md); JavDB images are still only review evidence ([ADR-0107](0107-cover-quality-and-javdb-evidence.md))
 
-| 功能 | 原来的来源 | 缺口 |
+## Context
+
+Scraping inside the library follows a multi-source chain by content type, and magnet link lookup has four sources plus fallback indexers. On 2026-11-16, an item-by-item survey of the features that fetch data for outside-library videos found several places that actually had only one source:
+
+| Feature | Original source | Gap |
 | --- | --- | --- |
-| 库外详情的资源面板 | 只有 JavDB（磁链区与评论链接） | 已有的磁链链没接上 |
-| FC2 新作壳资料、想要清单资料 | 综合索引那一档，对 FC2 只剩 JavDB | FC2 五站链没接上 |
-| 新作封面 | 只问官方渠道 | FC2、无码一家都没有，素人只有 MGS |
-| 有码作品的官方样张 | 只有 DMM | r18.dev 有同一套原图 |
-| 发现页资料补齐、库外详情资料 | 只有 JavDB | DMM、r18.dev 有大部分字段 |
+| Resource panel in outside-library details | Only JavDB (magnet link section and comment links) | The existing magnet link chain wasn't wired in |
+| FC2 new release placeholder records, wanted list metadata | The general index tier, which for FC2 was down to JavDB alone | The five-site FC2 chain wasn't wired in |
+| New release covers | Only official channels were asked | None at all for FC2 and uncensored; only MGS for amateur |
+| Official sample images for censored videos | Only DMM | r18.dev has the same set of original images |
+| Metadata completion on the discovery page, outside-library detail metadata | Only JavDB | DMM and r18.dev have most fields |
 
-同日 JavDB 账号被临时停用，这几处同时没有结果。
+The same day, the JavDB account was temporarily suspended, and all of these returned nothing at once.
 
-## 决策
+## Decision
 
-**一、资源面板与想要清单同一份查询。** `/api/jav/resources` 改用 `wants_magnets.MagnetSearch`：manko、JavDB、sukebei、JavBus 四个磁链来源，
-加 JavDB 评论里的 ed2k 与网页链接。同时只查一部，其余返回 busy，界面每 3 秒再取。
+**1. The resource panel and the wanted list share one query.** `/api/jav/resources` switches to `wants_magnets.MagnetSearch`: four magnet link sources, manko, JavDB, sukebei, and JavBus, plus ed2k and web links from JavDB comments. Only one video is queried at a time; the rest return busy, and the interface fetches again every 3 seconds.
 
-**二、FC2 新作壳先问 FC2 自己与存档站。** 依次问 FC2、fc2cmadb、JavArchive，取齐就不再问 JavDB。FC2PPV-DB、JAVten 要本机浏览器过验证，
-后台取壳不弹验证窗口，不问。
+**2. FC2 new release placeholders ask FC2 itself and archive sites first.** FC2, fc2cmadb, and JavArchive are asked in turn, and JavDB isn't asked once the record is complete. FC2PPV-DB and JAVten need the local browser to pass verification; background placeholder fetches don't open a verification window, so they aren't asked.
 
-**三、新作封面在 FC2、无码、素人与读不准的番号上补两处。** 带上发行方与存档站的图一起择优；官方仍落空时，取 AVBase、JavBus、JavDB
-两个图源对得上的那张。JavDB 的图只参加比对，不装成封面。有码作品的官方渠道本来就有 r18.dev、DMM、Prestige 等几家，不加。
+**3. New release covers add two more places for FC2, uncensored, amateur, and codes that can't be read reliably.** Images from the publisher and from archive sites take part in choosing the best one; when official sources still come up empty, the image on which two of AVBase, JavBus, and JavDB agree is taken. JavDB images only take part in comparison and aren't installed as covers. Censored videos already have several official channels, such as r18.dev, DMM, and Prestige, so nothing is added there.
 
-**四、有码样张 DMM 之后问 r18.dev。** 读 r18.dev combined 页的 `gallery[].image_full`，与 DMM 是同一套 `pics.dmm.co.jp` 原图；
-本机 r18.dev 快照里的 gallery 也直接落。两站都说过没有，一周内不再问。
+**4. For censored sample images, ask r18.dev after DMM.** Read `gallery[].image_full` from the r18.dev combined page, which is the same set of `pics.dmm.co.jp` original images as DMM; the gallery in local r18.dev snapshots also lands directly. Once both sites have said they don't have it, they aren't asked again for a week.
 
-**五、JavDB 没答上时，有码作品的资料改问 DMM、r18.dev。** 发现页资料补齐与库外详情用退路资料填标题、发行日、厂牌、系列、时长、类别与演员；
-没有评分、评论、样张与预告。退路资料不算 JavDB 答过，一天后重新排进待补；JavDB 冷却时补齐批次不再停下。
+**5. When JavDB doesn't answer, metadata for censored videos is requested from DMM and r18.dev instead.** Metadata completion on the discovery page and outside-library details use the fallback metadata to fill the title, release date, label, series, duration, genres, and actresses; there are no ratings, comments, sample images, or trailers. Fallback metadata doesn't count as JavDB having answered, and is queued for completion again after a day; completion batches no longer stop when JavDB is cooling down.
 
-## 理由
+## Rationale
 
-- 这五处的替代来源都已接入，只是没接到这些功能上；改动只是复用现成的链。
-- 退路资料不当作固定资料，JavDB 恢复后评分与精确类别还会补上。
+- The alternative sources for these five places were all already integrated, just not wired to these features; the change only reuses existing chains.
+- Fallback metadata isn't treated as fixed data, so ratings and precise genres are still filled in once JavDB recovers.
 
-## 后果
+## Consequences
 
-- 资源面板与想要清单共用一份缓存，同一部片在两处看到的资源相同。
-- 资源面板的评论链接只查前 4 页（原来 8 页）。
-- 无码、FC2 与素人作品的资料没有退路：DMM 与 r18.dev 不收这些作品。
-- 仍只有一家的环节：评论（只有 JavDB）、按名字找演员与无码女优订阅（只有 JavDB）、库外演员头像（只有 JavDB，看过的有本地缓存）、
-  创作者身份判定（seesaawiki）、事务所名册（minnano-av）、字幕搜索（SubtitleCat）；K-MIB、Babepedia 与各追更源按设计只有一家。
+- The resource panel and the wanted list share one cache, so the same video shows the same resources in both places.
+- Comment links in the resource panel only check the first 4 pages (previously 8).
+- Uncensored, FC2, and amateur videos have no fallback for metadata: DMM and r18.dev don't list these videos.
+- Steps that still have only one source: comments (only JavDB), finding actresses by name and uncensored actress subscriptions (only JavDB), outside-library actress avatars (only JavDB, with a local cache for ones already viewed), creator identity checks (seesaawiki), agency rosters (minnano-av), and subtitle search (SubtitleCat). K-MIB, Babepedia, and each follow-update source have only one source by design.

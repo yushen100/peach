@@ -1,96 +1,100 @@
-# JAV 发现与想要
+<!-- translated-from: docs/zh-CN/guide/JAV_DISCOVERY.md sha256:e9b620697712 -->
 
-这份文档写给使用者，讲 JAV 分区里的「发现」和「想要」两个页签：发现按你的口味推荐可能喜欢的作品，想要记下你想找的作品并定时查资源。
+# JAV discovery and Wanted
 
-这里不讲：口味数据从哪来（见[口味](TASTE.md)）、在站点上一键添加（见[浏览器添加 JAV](JAV_BROWSER.md)）、资源搜索的索引器怎么配（见[资源搜索配置](RESOURCE_SEARCH.md)）、各内容类型的资料从哪些站取（见[支持的来源](SOURCES.md)）。
+**English** · [简体中文](../zh-CN/guide/JAV_DISCOVERY.md)
 
-## 发现
+This document is for people who use Peach. It covers the **Discover** and **Wanted** tabs in the JAV section: Discover recommends videos you might like based on your taste, and Wanted keeps track of videos you want to find and searches for resources on a schedule.
 
-发现有两种范围：
+Not covered here: where taste data comes from (see [Taste](TASTE.md)), adding with one click on a site (see [Add JAV from browser](JAV_BROWSER.md)), how to configure indexers for resource search (see [Resource search configuration](RESOURCE_SEARCH.md)), and which sites metadata for each content type comes from (see [Supported sources](SOURCES.md)).
 
-| 范围 | 列出哪些作品 | 点开后 |
+## Discover
+
+Discover has two scopes:
+
+| Scope | Which videos are listed | Opens |
 | --- | --- | --- |
-| 库外发现 | Peach 已知、还没入库、没被忽略的作品，不限发行日期 | 作品详情页 |
-| 馆藏探索 | 馆藏里没看过，或只看过一次且进度不到一半的 JAV；排除标记过「看过」「不合口味」和已移除的作品 | 视频详情页 |
+| Not in collection | Videos Peach knows about that aren't imported yet and haven't been ignored, regardless of release date | The release details page |
+| In collection | JAV in your collection that you haven't watched, or watched only once without reaching halfway. Videos marked "Watched" or "Dislike" and removed videos are excluded | The video details page |
 
-库外作品来自新作订阅已经发现的番号，不是全部发行目录。每轮最多为 4,000 部作品排序，显示至多 100 部；这是数量上限，不是发行时间限制。同一番号只显示一张卡。
+Videos not in your collection come from codes (release IDs) already found through new-release subscriptions, not from the entire release catalog. Each round ranks up to 4,000 videos and shows at most 100. This is a count limit, not a release date limit. Each code is shown as only one card.
 
-### 推荐怎么算
+### How recommendations are calculated
 
-- **证据**：观看次数与时长、评分、喜欢及高潮记录是强证据；馆藏数量是较弱的积累证据；浏览记录和启用的关注分别计权。标记为「不合口味」或已移除的作品不提供正向证据。
-- **维度**：出演者、创作者、内容标签、厂牌、系列、五年一档的发行年代和时长区间分别计算偏好强度。人物按规范名或唯一别名匹配。发行年代和时长只是小权重参考，不限制新旧。
-- **匹配**：每部作品按自己的特征与你的偏好计算，其他偏好不会稀释它的匹配分。资料还没取到的维度不加分。
-- **多样性**：选集时让相似的作品不扎堆。
-- 没有任何口味记录时，不编造推荐理由。
+- **Evidence**: Play count and watch time, ratings, likes, and climax records are strong evidence. The number of videos in your collection is weaker, cumulative evidence. Browsing history and active follows are each weighted separately. Videos marked "Dislike" or removed don't provide positive evidence.
+- **Dimensions**: Preference strength is calculated separately for performers, creators, content tags, labels, series, release era in five-year bands, and duration ranges. People are matched by canonical name or unique alias. Release era and duration are only small-weight references and don't restrict how old or new a video is.
+- **Matching**: Each video is scored against your preferences using its own features, so your other preferences don't dilute its match score. Dimensions whose metadata hasn't been fetched yet add no points.
+- **Diversity**: Similar videos are kept from clustering together when the set is chosen.
+- If you have no taste records at all, no recommendation reasons are made up.
 
-推荐档位显示在内容标签前：
+The recommendation tier is shown before the content tags:
 
-| 推荐分 | 档位 |
+| Recommendation score | Tier |
 | --- | --- |
-| 75 分起 | 强烈推荐 |
-| 50 分起 | 推荐 |
-| 25 分起 | 值得看看 |
-| 其余 | 探索 |
-| 资料不足、算不出 | 暂无推荐评分 |
+| 75 and above | Highly recommended |
+| 50 and above | Recommended |
+| 25 and above | Worth a look |
+| Everything else | Discover |
+| Not enough metadata to calculate | Metadata not found |
 
-推荐分是偏好相关度乘以 100，不是「喜欢的概率」，也不按列表缩放。悬停或用键盘聚焦档位，可以看推荐分、来源评分和各维度的证据。
+The recommendation score is the preference relevance multiplied by 100. It isn't the "probability you'll like it", and it isn't scaled to the list. Hover over the tier or focus it with the keyboard to see the recommendation score, the source rating, and the evidence for each dimension.
 
-排序可选口味、发行日期、来源评分、时长和番号，都能切换升降序。按口味排序时用同一个推荐分；按其他字段排序时，缺值的排在最后。
+You can sort by taste, release date, source rating, duration, and code, each ascending or descending. Sorting by taste uses the same recommendation score. When you sort by another field, videos missing that value go last.
 
-### 作品资料怎么补齐
+### How video metadata is filled in
 
-发现页为当前那至多 100 部作品在后台读取资料，标签随进度更新，不用逐部打开详情。
+Discover reads metadata in the background for the current set of up to 100 videos. Tags update as it progresses, so you don't need to open each video's details.
 
-- 筛选栏的刷新图标重新读取资料；读取期间同一位置可以停止，进度显示在筛选栏下方。完成后不会自动开始下一批，停止或失败后要手动重新读取。
-- 先问 JavDB；JavDB 没答上时，有码作品改问 DMM 和 r18.dev。改问得到的资料没有评分，一天后再排队问 JavDB。无码、FC2 与素人作品没有这条退路。
-- 后台串行请求、有请求次数和时间上限；来源返回 403 或 429 时停止并冷却。
-- 资料存在本机缓存里，服务重启后照常可用；缓存只保存编目字段，不保存签名播放地址、资源链接或观看行为，也不写入馆藏数据库。
+- The refresh icon in the filter bar reads metadata again. While it is reading, the same spot lets you stop it, and progress is shown below the filter bar. When it finishes, the next batch doesn't start automatically. After stopping or a failure, you need to start reading again manually.
+- JavDB is asked first. If JavDB doesn't answer, censored videos fall back to DMM and r18.dev. Metadata from the fallback has no rating, so JavDB is queued again a day later. Uncensored, FC2, and amateur videos have no fallback.
+- Background requests run one at a time, with limits on the number of requests and on time. If a source returns 403 or 429, requests stop and the source cools down.
+- Metadata is stored in a local cache and remains available after the service restarts. The cache stores only catalog fields. It doesn't store signed playback URLs, resource links, or viewing behavior, and it isn't written to the collection database.
 
-各类外部内容的保存方式：
+How each kind of external content is stored:
 
-| 外部内容 | 保存方式 |
+| External content | How it is stored |
 | --- | --- |
-| 作品资料（标题、发行日、封面齐全） | 发行日当天或之后取到的固定保存，当本地资料用；发行前取到的留到发行日，当天起再取一次 |
-| 资料不全的作品、评论、磁链与资源 | 发行期内每天按需更新；发行满一个日历月后再取一次并固定；发行日期未知的每天更新 |
-| 图片、作品预览视频 | 存进媒体缓存，与资料分开保存；播放地址失效不影响已缓存的内容 |
-| Prestige 官方预告 | 按官方商品号读取公开 MP4；取到的发行满月后固定，暂未提供的每天再查 |
-| 标签归类、人物身份、想要状态、观看记录 | 每次按本机当前状态显示，不会被来源的固定快照冻结 |
-| 手动重新查询 | 照常读取来源，仍遵守来源的限速和失败冷却 |
+| Video metadata (title, release date, and cover all present) | Fetched on or after the release date: stored permanently and used as local metadata. Fetched before release: kept until the release date, then fetched once more from that day |
+| Videos with incomplete metadata, comments, magnet links, and resources | Updated daily on demand during the release period. Fetched once more and stored permanently one full calendar month after release. Updated daily if the release date is unknown |
+| Images and video previews | Stored in the media cache, separately from metadata. Expired playback URLs don't affect content already cached |
+| Prestige official trailers | Public MP4 read by the official product ID. Stored permanently once fetched and a full month has passed since release; checked again daily if not yet available |
+| Tag classification, person identities, Wanted status, watch history | Always shown from the current local state, never frozen by a source's permanent snapshot |
+| Manual re-query | Reads the source as usual, still following the source's rate limits and failure cooldowns |
 
-刷新失败时保留上次成功的内容和时间；只取到一部分、格式出错的结果不会固定下来。
+If a refresh fails, the last successful content and its time are kept. Partial or malformed results are never stored permanently.
 
-### 查看作品详情
+### View video details
 
-- 库外作品的详情显示女优、性别未确认的出演者、厂牌和系列。已建档的厂牌打开它的资料页。
-- 内容标签按 Peach 词表归类，规则见[管理标签](TAG_MANAGEMENT.md#来源标签怎么归类)。
-- 「作品来源」在新标签页打开来源页；评论和资源点标题展开。评论区可以手动刷新，来源返回多少条就显示多少条。
-- 选中视频时，左右方向键按播放设置快退、快进；选中图片时，方向键翻页。
-- 关闭详情后，范围、搜索、标签、排序、卡片和滚动位置都保留。
+- Details for videos not in your collection show actresses, performers whose gender isn't confirmed, labels, and series. A label that already has a profile opens its profile page.
+- Content tags are classified by the Peach vocabulary. For the rules, see [Manage tags](TAG_MANAGEMENT.md#how-source-tags-are-classified).
+- **View on site** opens the source page in a new tab. Click the titles of comments and resources to expand them. You can refresh the comments section manually; it shows as many comments as the source returns.
+- When a video is selected, the Left and Right Arrow keys rewind and fast-forward according to the playback settings. When an image is selected, the arrow keys page through images.
+- After you close the details, the scope, search, tags, sort, cards, and scroll position are all kept.
 
-## 想要
+## Wanted
 
-想要清单记下你想找但还没入库的作品。入口有：手动按番号添加、在详情里点想要，以及浏览器添加没搜到资源时自动加入（见[浏览器添加 JAV](JAV_BROWSER.md#没找到资源与自动换磁力)）。
+The Wanted list keeps track of videos you want to find but haven't imported yet. You can add to it by entering a code manually, by clicking **Want** in the details, or automatically when adding from the browser finds no resources (see [Add JAV from browser](JAV_BROWSER.md#no-resource-found-and-automatic-magnet-switching)).
 
-清单分「待找」「未发售」「暂时放弃」等阶段，入库后自动标为已入库。待找可以按「全部」「有磁链」「没磁链」筛选，筛选只看已保存的结果，不会触发查询。
+The list is divided into stages such as **Searching**, **Unreleased**, and **On hold**, and videos are marked **Imported** automatically once imported. In Searching, you can filter by **All**, **Has magnet link**, and **No magnet link**. Filters only look at saved results and don't trigger a search.
 
-### 定时查资源
+### Scheduled resource search
 
-待找里有番号的作品由后台定时查资源，进度在任务中心的「想要作品查找资源」：
+Videos in Searching that have a code are searched for resources in the background on a schedule. Progress appears in Tasks as **Wanted resource search**:
 
-- 发售 90 天内的新片每天查一次；更早的老片默认每周查一次。上次因来源出错没查成的，隔 6 小时再试。
-- 每轮最多查 48 部，与清单卡片共用同一份查询、请求间隔和缓存。
-- 番号相符、不是预告的磁力算查到，列在卡片的资源区；下载仍由你在卡片上添加。没查到或查找失败的，卡片上注明日期。
-- 老片默认连续查 3 次没资源就转为「暂时放弃」，可以在清单上重新查。老片的再查间隔与放弃次数（也可以选「一直查」）在「Peach 配置 → 来源与订阅 → 想要查资源」里调。新片查不到也一直留在待找。
-- 来源连续 3 部失败或要求稍后再试时，这一轮停下，至少隔 1 小时再查。
-- 浏览器添加没搜到而加入的想要，那次搜索算作一次查找，定时查找从那时起算间隔。
+- New videos released within 90 days are searched once a day. Older videos are searched once a week by default. If the last search failed because of a source error, it is tried again after 6 hours.
+- Each round searches up to 48 videos and shares the same queries, request intervals, and cache as the list cards.
+- A magnet link that matches the code and isn't a trailer counts as found and is listed in the card's resource area. You still add the download yourself on the card. If nothing is found or the search fails, the card notes the date.
+- By default, an older video moves to **On hold** after 3 consecutive searches with no resources; you can search again from the list. You can adjust the search interval for older videos and the number of attempts before giving up (or choose **Never** to keep searching) in **Settings → Feeds → Wants search**. New videos stay in Searching even if nothing is found.
+- If a source fails for 3 videos in a row or asks to try again later, the round stops, and the next search waits at least 1 hour.
+- For a Wanted entry added because adding from the browser found nothing, that search counts as one search attempt, and the scheduled interval starts from then.
 
-### 资源从哪来
+### Where resources come from
 
-想要清单和库外详情的资源区用同一份查询：直接查 manko.fun、JavDB、sukebei、JavBus 四个磁力来源，再加 JavDB 作品页磁链区与前 4 页评论里的磁链、ED2K 和网页链接。结果按画质与版本排序，同一资源只列一次。
+The resource area in the Wanted list and in details for videos not in your collection uses the same query: it searches four magnet sources directly, manko.fun, JavDB, sukebei, and JavBus, plus magnet links, ED2K links, and web links from the magnet section of the JavDB video page and its first 4 pages of comments. Results are sorted by quality and version, and each resource is listed only once.
 
-- 定时查找时，manko.fun 已经有 1080p 或 2160p 的资源就不再问 JavDB，sukebei 与 JavBus 照查；手动查找不受影响。
-- 「Peach 配置 → 下载渠道 → 云下载」里设了「优先下载的版本」时，资源按那个顺序显示（见[资源搜索配置](RESOURCE_SEARCH.md#设置优先下载的版本)）。
-- 资源标题过长时单行省略，悬停看全名；来源没给大小的显示「大小未知」。复制和下载用原始链接。
-- 评论读取失败时保留磁链区的结果，并提示哪部分没取到；「重新查询」会同时刷新磁链和评论。
+- During scheduled searches, if manko.fun already has a 1080p or 2160p resource, JavDB isn't asked; sukebei and JavBus are still searched. Manual searches aren't affected.
+- If **Preferred download editions** is set in **Settings → Downloads → Cloud download**, resources are shown in that order (see [Resource search configuration](RESOURCE_SEARCH.md#set-preferred-download-versions)).
+- Long resource titles are truncated to one line; hover to see the full name. If the source didn't provide a size, **Unknown size** is shown. Copy and download use the original link.
+- If reading comments fails, the magnet section results are kept, and a message says which part wasn't fetched. **Refresh** refreshes both the magnet links and the comments.
 
-查到的资源会缓存在运行 Peach 的电脑上：发行未满三个月的保存 7 天，更早的保存 1 年，最多保留 128 部，服务重启后有效期接着算。过期或点「重新查询」才再访问来源；查询失败时保留上次成功的资源。缓存不写入馆藏数据库。
+Found resources are cached locally: for 7 days for videos released less than three months ago, and for 1 year for older ones, for up to 128 videos. The expiry keeps counting after the service restarts. The source is contacted again only when the cache expires or you click **Refresh**. If a query fails, the last successful resources are kept. The cache isn't written to the collection database.

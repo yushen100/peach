@@ -1,54 +1,58 @@
-# ADR-0081：补女优资料后继按名字搜 javdb，绑定演员 id
+<!-- translated-from: docs/zh-CN/adr/0081-performer-profile-followup-binds-javdb-actor-ids.md sha256:31fb4c814152 -->
 
-- 状态：已采纳
-- 日期：2026-09-27
+# ADR-0081: The actress profile follow-up searches javdb by name and binds actor ids
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0081-performer-profile-followup-binds-javdb-actor-ids.md)
 
-人物页的 JavDB 入口只按 `entity_external_ref(provider='javdb')` 拼地址，没有 id 就不出（`entry_links`）。
-这个 id 原先只有两条来路：作品的演员字段恰好采用了 javdb 作品页（`sources.javdb.actresses`），或者
-`scripts/backfill_performer_entry_ids.py` 读本机 javdb 页面缓存一次性回填。缓存无法保证持续更新，
-新导入的女优走补女优资料后继（ADR-0067），只补 minnano-av 与 avwikidb。
+- Status: Accepted
+- Date: 2026-09-27
 
-javdb 的演员搜索 `search?f=actor&q=` 回的每张卡都带站内 id 和标题一栏（这个人在站上的全部写法）；
-同一位女优可能有多条记录；無碼条目的头像上有 `<span class="info">無碼</span>` 标记。
+## Context
 
-## 决策
+The JavDB entry on a person page built its address only from `entity_external_ref(provider='javdb')`, and didn't appear without an id (`entry_links`).
+This id originally had only two ways in: the video's performer field happened to use the javdb video page (`sources.javdb.actresses`), or
+`scripts/backfill_performer_entry_ids.py` did a one-time backfill from the local javdb page cache. The cache can't be guaranteed to stay current, and
+newly imported actresses go through the actress profile follow-up (ADR-0067), which only fills in minnano-av and avwikidb.
 
-**一、javdb 进补女优资料后继，排在 minnano-av 与 avwikidb 之后。** 那两站可能刚给她绑上 minnano-av 编号，
-排在后面才判得出她是不是 JAV 女优。
+Each card returned by javdb's actor search `search?f=actor&q=` carries an on-site id and a title field (all the ways this person is written on the site);
+the same actress may have several records; the avatar of an uncensored (無碼) record carries a `<span class="info">無碼</span>` marker.
 
-**二、只给 JAV 女优、只绑 id。** 她在 JAV 目录站里有身份（`entry_links.is_jav_performer`）又还没有 javdb id
-才搜；FC2 个人摄创作者不在这个站的收录范围里，已有 id 的也不再问。资料页不进：入口只要 id，
-而無碼那条的资料页常要登录。
+## Decision
 
-**三、卡片判身份，同名不挑。** 名字链里收得下的写法（`performer_alias_followup.rejection`）至多搜三个，
-搜到就停。卡片标题一栏里要有账本里她的名字，比较时全半角、大小写与日本字形都折掉（`match_key`）。
-对得上的几张卡每种记录类型至多一张（`javdb.one_person`），就是同一个人，几个 id 都绑上；
-同一种记录对上两张是站上同名，写「未命中」，id 列进判词。
+**1. javdb joins the actress profile follow-up, after minnano-av and avwikidb.** Those two sites may have just bound a minnano-av id for her,
+and only by coming after them can it judge whether she's a JAV actress.
 
-**四、限速与冷却守来源下限。** 这一站单独 5 秒间隔，与目录采集的 `SOURCE_INTERVAL` 同一档；一条后继
-至多三次请求。走 `SourceTransport`，撞上 403、429 或机器人验证就记进 `javdb` 那一份冷却，作品采集
-与这条后继在冷却期里都不再问。搜索页缓存 30 天；回 200 的登入页不进缓存。登入页与网络失败都记「未取得」，
-一个写法都没搜成就不算「站上没有她」。
+**2. Only for JAV actresses, and only binding ids.** It searches only if she has an identity on a JAV directory site (`entry_links.is_jav_performer`) and doesn't yet have a javdb id;
+FC2 amateur creators are outside this site's coverage, and those who already have an id aren't asked again. Profile pages aren't fetched: the entry only needs the id,
+and the profile page of the uncensored record often requires signing in.
 
-**五、落库与撤回照 ADR-0067。** 判据确定，按 ADR-0052 直接落库；每条 id 带
-`auto:performer-profile@<任务行 id>`，`revert_auto_landing.py --source auto:performer-profile` 整批撤回。
-判据版本 `RULE` 加一，存量女优按新判据各再派一次。
+**3. Cards decide identity, and same-name matches aren't picked from.** It searches at most three spellings from the name chain that are acceptable (`performer_alias_followup.rejection`),
+stopping when one finds results. A card's title field must contain her name from the ledger, compared with full-width/half-width, case, and Japanese glyph variants folded (`match_key`).
+If the matching cards have at most one card per record type (`javdb.one_person`), they're the same person, and all their ids are bound;
+two matching cards of the same record type mean two people with the same name on the site, written as "no hit", with the ids listed in the verdict.
 
-**六、历史缺口由回填脚本补。** 回填脚本同样读搜索页缓存里的卡片，判据与第三条同一份；
-名字比较也换成 `match_key`，账本写 `泽村玲子`、站上写 `澤村玲子` 能对上。资料页缓存和卡片用同一套
-写法：`rejection` 不收的短单名、罗马字不作锚点（实测 `初美沙希` 只靠别名 `しずく` 对上了另一个人）。
-后继只搜 JAV 目录站里有她的人，回填对应的门槛是：没有 JAV 目录站 id、带番号的作品又全是 FC2 的，
-记「只有 FC2 作品」不写。
+**4. Rate limits and cooldowns respect the source minimum.** This site has its own 5-second interval, the same tier as `SOURCE_INTERVAL` for directory fetching; one follow-up
+makes at most three requests. It goes through `SourceTransport`, and on a 403, 429, or bot challenge records it in the `javdb` cooldown, so neither video fetching
+nor this follow-up asks again during the cooldown. Search pages are cached for 30 days; sign-in pages returned with 200 aren't cached. Sign-in pages and network failures are both recorded as "not obtained",
+and if not a single spelling was searched successfully, it doesn't count as "the site doesn't have her".
 
-## 后果
+**5. Landing and withdrawal follow ADR-0067.** The criterion is definite, so it lands directly under ADR-0052; each id carries
+`auto:performer-profile@<task row id>`, and `revert_auto_landing.py --source auto:performer-profile` withdraws the whole batch.
+The criterion version `RULE` goes up by one, and actresses in the backlog are each dispatched once more under the new criterion.
 
-- 存量按每轮 16 条的名额慢慢轮到；缺 javdb id 的那两百来位，每位多两三次 javdb 请求。
-- 这一站未取得时，记号只保 24 小时，和另外两站一样。
-- 判词写进 `generated/performer-profile-landing.csv`，`site` 列为 `javdb`。
+**6. Historical gaps are filled by the backfill script.** The backfill script likewise reads cards from the search page cache, using the same criterion as point 3;
+name comparison also switches to `match_key`, so `泽村玲子` in the ledger matches `澤村玲子` on the site. Profile page caches and cards use the same
+spellings: short single names that `rejection` doesn't accept, and romanizations, aren't used as anchors (in testing, `初美沙希` matched someone else only through the alias `しずく`).
+The follow-up only searches people found on JAV directory sites, and the matching threshold for backfill is: if there's no JAV directory site id and all videos with a code are FC2,
+it records "FC2 videos only" and doesn't write.
 
-## 未决
+## Consequences
 
-- 站上除 `無碼` 以外的记录类型标记未取得。出现新标记时，同一人的两条记录仍按每种类型至多一张判。
-- 按作品番号从作品页定 id 更确定，但每部要两次请求；在 javdb 配额下没有采用。
+- The backlog gets its turn slowly at a quota of 16 per round; the two hundred or so missing a javdb id each cost two or three more javdb requests.
+- When this site is not obtained, the marker is kept for only 24 hours, the same as the other two sites.
+- Verdicts are written to `generated/performer-profile-landing.csv`, with `javdb` in the `site` column.
+
+## Open questions
+
+- Record type markers on the site other than `無碼` were not obtained. If a new marker appears, two records for the same person are still judged by at most one per type.
+- Determining the id from the video page by code is more certain, but costs two requests per video; it wasn't adopted under the javdb quota.

@@ -1,66 +1,70 @@
-# ADR-0036：空文件夹清理连文件已消失的账本行一起删
+<!-- translated-from: docs/zh-CN/adr/0036-empty-folder-cleanup-also-purges-vanished-rows.md sha256:db5ba335c7ea -->
 
-- 状态：已被 ADR-0080 取代
-- 日期：2026-09-16
-- 备注：逐条 `stat` 定罪、来源先判在线、回收站的行一起算仍有效
-- 被取代：[ADR-0080](0080-resource-sync-owns-empty-folders-and-purges-vanished-rows.md)（空文件夹清理并入资源同步；逐条 `stat` 定罪、来源先判在线、回收站的行一起算，这三条沿用）
+# ADR-0036: Empty folder cleanup also deletes ledger rows whose files have vanished
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0036-empty-folder-cleanup-also-purges-vanished-rows.md)
 
-用户在网盘客户端里删掉一个目录，本机看到的是两样东西：挂载盘上留下的空壳目录，和账本里
-一批指向不存在文件的行。这两样东西此前由两条互不相干的路径处理，而且都漏掉了一部分：
+- Status: Superseded by ADR-0080
+- Date: 2026-09-16
+- Notes: confirming each item with `stat`, checking that the source is online first, and counting Trash rows too remain in effect
+- Superseded by: [ADR-0080](0080-resource-sync-owns-empty-folders-and-purges-vanished-rows.md) (empty folder cleanup is folded into resource sync; three points carry over: confirming each item with `stat`, checking that the source is online first, and counting Trash rows too)
 
-- 空目录只有数据管理页上一对手动按钮（`/api/data-cleanup/empty-folders`），不在
-  `task_runs.TASK_LABELS` 里，任务中心看不到它跑过没有。
+## Context
 
-这 469 行不是静止的。115 那一轮抽帧报的 73 条 `broken_source` 里有 72 条是它们，每次重跑
-再失败一遍。那一轮的直接原因由 `jobs.ACTIVE_ASSET_SQL` 修掉了（长跑批处理不再领回收站的
-行），但行本身还留在库里，用户也没有一个入口能把它们清掉。
+When the user deletes a directory in the cloud drive client, this computer sees two things: an empty shell directory left on the mounted drive, and a batch of rows in the ledger
+pointing at files that no longer exist. Until now these two things were handled by two unrelated paths, and each missed part of the job:
 
-## 决策
+- Empty directories only had a pair of manual buttons on the **Library tools** page (`/api/data-cleanup/empty-folders`); they weren't in
+  `task_runs.TASK_LABELS`, so **Tasks** couldn't show whether they had run.
 
-**一、空目录清理同时删掉这个来源上文件已经消失的账本行。** 判据复用资源对账那一套目录
-枚举（`web_resource_sync.vanished_asset_rows`，内部就是 `_missing_resource_ids`），与对账
-的区别只有一条：回收站的行也算。删除走 `purge_assets` 这唯一一条物理删除实现。
+These 469 rows weren't static. Of the 73 `broken_source` items reported by that round of frame sampling on 115, 72 were these rows, and every rerun
+failed on them again. The direct cause of that round was fixed by `jobs.ACTIVE_ASSET_SQL` (long-running batch jobs no longer pick up Trash
+rows), but the rows themselves stayed in the database, and the user had no entry point to clear them out.
 
-**二、来源必须先判在线。** 盘没挂上时目录读不到，每一条都会被判成文件没了。`online` 为假
-的来源整个跳过，和空目录那一步共用同一个判定。
+## Decision
 
-**三、检查（`dry_run`）只报数不删。** 界面上先出「N 个空文件夹、N 条文件已不在盘上的记录」，
-删除仍走共享确认框，确认文案写明这一步不可撤销。
+**1. Empty directory cleanup also deletes ledger rows on the same source whose files have vanished.** The criterion reuses the directory
+enumeration from resource reconciliation (`web_resource_sync.vanished_asset_rows`, which internally is `_missing_resource_ids`), with only one difference from reconciliation:
+Trash rows count too. Deletion goes through `purge_assets`, the only physical deletion implementation.
 
-**四、这个端点从此算 ledger 写入。** 它退出 `web_router.READ_ONLY_POST_ROUTES`，真删那一步
-在任务中心留一条 `empty-folders` 运行记录。
+**2. The source must first be judged online.** When a drive isn't mounted, its directories can't be read, and every row would be judged as having lost its file. Sources whose `online` is false
+are skipped entirely, sharing the same check as the empty directory step.
 
-**五、目录枚举给的名单要逐条 `stat` 复核，只留两次都说不在的。** 枚举负责把全库几万行收
-到几百条，复核负责定罪（`web_resource_sync._confirm_vanished`）。
+**3. The check (`dry_run`) only reports counts and deletes nothing.** The interface first shows "N empty folders, N records whose files are no longer on the drive";
+deletion still goes through the shared confirmation dialog, whose text states that this step can't be undone.
 
-## 理由
+**4. From now on this endpoint counts as a ledger write.** It leaves `web_router.READ_ONLY_POST_ROUTES`, and the actual deletion step
+leaves an `empty-folders` run record in **Tasks**.
 
-- 空目录和这些行是同一件事的两半，同一个用户动作产生。分成两个入口的结果是其中一半从来
-  没人清。
-- 枚举适合当筛子、不适合当判据：网盘挂载上一次 `stat` 就是一次网络往返，全库逐条问不现实，
-  所以第一趟复用对账那边的 `scandir`。但它会静默漏报：2026-09-16 本机连测三次 PikPak
-  得到 677 条、0 条、452 条，三次交集是空的；其中一次报的 383 条挨个 `stat` 过去，前 200 条
-  全都在。那一趟成功返回、不抛错，只是少给了几个名字，连 `unreadable` 都数不到它。
-  115 同期三次都是 506 条，复核完仍有 475 条，真删掉的确实删了。
-- 复核只作用在几百条的名单上，成本远小于它挡住的损失：照枚举的结果删，一次就能删掉几百行
-  文件其实还在的资产，而这一步不可撤销。
-- 回收站的行不能靠「清空回收站」顺带解决：那一条是用户对「留不留」的判断，而这里问的是
-  另一件事：东西已经不在了。
+**5. The list from directory enumeration is rechecked item by item with `stat`, keeping only items reported missing both times.** Enumeration narrows tens of thousands of rows in the whole library
+down to a few hundred, and the recheck makes the conviction (`web_resource_sync._confirm_vanished`).
 
-## 被否决的方案
+## Rationale
 
-- **让资源对账扫描把回收站也纳进来。** 它问的是「库里这条还在不在」，等着用户决定去留的
-  行混进去会让待办数字失真，用户也会在复核界面上看到一批他已经扔进回收站的东西。
-- **另做一个「清理失效记录」按钮。** 用户原话是「网盘同步删除了的都直接删（绑定在扫描空
-  文件夹上）」。多一个按钮就是多一件要记得按的事。
-- **只删回收站里的那部分。** 文件不在盘上的行在库里也指不到任何东西，按 disposal 分两种
-  待遇只会让下一轮长跑批处理接着撞上另一半。
+- The empty directories and these rows are two halves of the same thing, produced by the same user action. Splitting them into two entry points meant one half
+  was never cleaned up.
+- Enumeration works as a sieve but not as a criterion: on a cloud drive mount, each `stat` is a network round trip, and asking about every row in the library isn't practical,
+  so the first pass reuses reconciliation's `scandir`. But it silently under-reports: on 2026-09-16, three consecutive runs against PikPak on this computer
+  returned 677, 0, and 452 items, and the intersection of the three was empty; for the 383 items one run reported, a `stat` on each showed that the first 200
+  all still existed. That pass returned successfully without raising an error, it just gave fewer names, and it didn't even count toward `unreadable`.
+  Three runs against 115 in the same period all returned 506 items, and 475 remained after the recheck, so the ones actually deleted really were gone.
+- The recheck only applies to a list of a few hundred items, and its cost is far smaller than the loss it prevents: deleting by the enumeration result alone could delete several hundred rows
+  of assets whose files actually still exist in one go, and this step can't be undone.
+- Trash rows can't be handled as a side effect of **Empty trash**: that's the user's judgment about whether to keep something, while this question
+  is a different one: the thing is already gone.
 
-## 后果
+## Rejected alternatives
 
-- 数据管理页那一屏第一次会删账本行，只读端那份复制来的账本因此不再放行这个端点。
-- 任务中心多一类 `empty-folders` 记录，带上删了几条、清了几个目录。
-- 文件其实还在的行删不掉：`purge_assets` 先删文件、删得掉才删行，删不掉的整条跳过并进
-  `blocked`。这正是这批行该有的保护：还能删掉文件说明它根本不属于这一批。
+- **Have the resource reconciliation scan include Trash too.** It asks "is this library item still there?"; mixing in rows waiting for the user to decide whether to keep them
+  would distort the to-do count, and the user would see a batch of things they had already put in the Trash on the review screen.
+- **Add a separate "clean up invalid records" button.** The user's own words were "delete everything the cloud drive sync deleted (tie it to scanning for empty
+  folders)". One more button is one more thing to remember to press.
+- **Only delete the part in the Trash.** Rows whose files aren't on the drive don't point to anything in the library either; treating them two ways by disposal
+  would only make the next long-running batch job run into the other half.
+
+## Consequences
+
+- That screen on the **Library tools** page deletes ledger rows for the first time, so the read-only side's copied ledger no longer allows this endpoint.
+- **Tasks** gains a new kind of `empty-folders` record, including how many rows were deleted and how many directories were cleared.
+- Rows whose files actually still exist can't be deleted: `purge_assets` deletes the file first and deletes the row only if that succeeds; rows whose files can't be deleted are skipped entirely and go into
+  `blocked`. That's exactly the protection these rows should have: if the file can still be deleted, the row never belonged to this batch.

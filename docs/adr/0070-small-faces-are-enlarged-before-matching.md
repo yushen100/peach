@@ -1,35 +1,39 @@
-# ADR-0070：小脸先裁出来放大再比
+<!-- translated-from: docs/zh-CN/adr/0070-small-faces-are-enlarged-before-matching.md sha256:25992f295a62 -->
 
-- 状态：已采纳
-- 日期：2026-09-25
-- 修订：[ADR-0056](0056-gallery-avatars-are-matched-by-cover-faces.md)（「特征在整张图上检脸、摆正后提取」：小脸先裁出来放大再比）
+# ADR-0070: Small faces are cropped and enlarged before matching
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0070-small-faces-are-enlarged-before-matching.md)
 
-原图中的小脸会让五个关键点定位不稳，影响对齐与特征提取。先裁切放大、再检测关键点，可减少原图像素尺度对定位的影响。
+- Status: Accepted
+- Date: 2026-09-25
+- Revises: [ADR-0056](0056-gallery-avatars-are-matched-by-cover-faces.md) ("faces are detected on the whole image, aligned, and then features are extracted": small faces are cropped and enlarged before matching)
 
-## 决策
+## Context
 
-**一、小脸裁切放大。** `FaceEmbedder.embed` 先照旧在整图上检脸；主脸在原图上窄于
-`SMALL_FACE_PX`（120px）时，以脸为中心裁出 `FACE_CROP_SPAN`（2.0）倍脸框的方块，
-INTER_CUBIC 放大到 `FACE_CROP_SIDE`（480px），在这张上重检、摆正、提特征。只算这一次，
-不在整图和裁切两个结果里取高的：取高的等于每张小脸多一次机会过线，误认会跟着涨。
+Small faces in the original image make the positions of the five landmarks unstable, which affects alignment and feature extraction. Cropping and enlarging first, then detecting landmarks, reduces the effect of the original image's pixel scale on localization.
 
-**二、裁出来检不到就照整图。** 放大后的方块上检不出带关键点的脸时，用整图那次的结果，
-不因为裁切失败把一张原来比得了的图变成比不了。
+## Decision
 
-**三、阈值不动。** 仍用 SFace 官方的 0.363。换的是送进模型的图，不是判线。
+**1. Small faces are cropped and enlarged.** `FaceEmbedder.embed` still detects faces on the whole image first; when the main face is narrower than
+`SMALL_FACE_PX` (120px) in the original image, a square of `FACE_CROP_SPAN` (2.0) times the face box is cropped around the face,
+enlarged with INTER_CUBIC to `FACE_CROP_SIDE` (480px), and detection, alignment, and feature extraction are redone on it. Only this one result counts;
+it doesn't take the higher of the whole-image and cropped results: taking the higher would give every small face an extra chance to pass the threshold, and false matches would rise with it.
 
-**四、判据版本。** `MATCH_RULE` 升到 5，存量里缺图的女优按新特征各重比一次。
+**2. If nothing is detected in the crop, the whole-image result is used.** When no face with landmarks can be detected in the enlarged square, the whole-image result is used,
+so a failed crop doesn't turn an image that could be compared into one that can't.
 
-## 依据
+**3. The threshold doesn't change.** It's still SFace's official 0.363. What changes is the image fed to the model, not the decision line.
 
-参数比较与逐样本结果保存在仓库外的私有验证记录中；这里保留执行参数与判定边界。
+**4. Criterion version.** `MATCH_RULE` goes up to 5, and actresses in the backlog missing an image are each compared once more with the new features.
 
-没有改成「整张图片像不像」。整图相似看的是背景、衣服和构图，同一间棚、同一套造型的两个人会被认成一个，
-给不出一条能落库的判据；要做需要另一个模型和一套带真值的样本，本库目前没有。
+## Basis
 
-## 后果
+Parameter comparisons and per-sample results are kept in private verification records outside the repository; the execution parameters and decision boundaries are kept here.
 
-- 小图兜底取得头像后，有更清晰的同人候选时，按 ADR-0066 第三条替换。
-- 全身照、合影里的小脸都会多一次检脸和一次 480×480 缩放，补头像后继每轮多花的时间在毫秒级。
+It wasn't changed to "does the whole image look alike". Whole-image similarity looks at background, clothing, and composition; two people in the same studio with the same styling would be taken as one,
+and it can't give a criterion that can land. Doing that would need another model and a set of samples with ground truth, which this library doesn't have at present.
+
+## Consequences
+
+- After an avatar is obtained from a small image as a last resort, it's replaced per point 3 of ADR-0066 when a sharper candidate of the same person appears.
+- Small faces in full-body shots and group photos each get one more face detection and one 480×480 resize; the extra time per avatar follow-up round is on the order of milliseconds.

@@ -6,7 +6,7 @@
  *
  * 只管一个绑定，不引 tinykeys、hotkeys-js 这类库：它们能替掉的只有匹配那几行，录制与按平台
  * 显示仍要自己写；全局监听又在遗留的 `application/search.js` 里，React 专用的录制钩子接不上。
- * 取舍记在 `docs/dev/DEPENDENCY_POLICY.md`「Peach 必须自研的领域逻辑」的 `keyboard-shortcut.ts` 一行。 */
+ * 取舍记在 `docs/zh-CN/dev/DEPENDENCY_POLICY.md`「Peach 必须自研的领域逻辑」的 `keyboard-shortcut.ts` 一行。 */
 import { t } from './i18n';
 
 export interface Shortcut { code: string; ctrl: boolean; alt: boolean; shift: boolean; meta: boolean }

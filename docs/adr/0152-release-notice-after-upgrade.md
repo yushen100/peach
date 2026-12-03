@@ -1,29 +1,33 @@
-# ADR-0152：升级后弹出按平台筛选的版本公告
+<!-- translated-from: docs/zh-CN/adr/0152-release-notice-after-upgrade.md sha256:90c064f7ffff -->
 
-- 状态：已采纳
-- 日期：2026-11-07
-- 关系：补充发布流程（ADR-0012）与升级补修；不改变变更日志的写法
+# ADR-0152: Show platform-filtered release notes after an upgrade
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0152-release-notice-after-upgrade.md)
 
-0.56.0 之后主线合入了二十多个 PR，其中有新入口，也有升级后自动运行的补修（显示尺寸补测、NAS 系统文件隔离）。使用者升级后只能自己翻 Release 页，而变更日志面向全部平台、逐条罗列，不适合直接弹给使用者。Peach 也没有记录「上次运行的是哪一版」，分不出新安装、上一版升级和跳版升级。
+- Status: Accepted
+- Date: 2026-11-07
+- Relations: Supplements the release process (ADR-0012) and upgrade repairs; doesn't change how the changelog is written
 
-## 决策
+## Context
 
-每个发布版本在 `src/peach/release_notices.py` 写一条公告：新入口、更新后自动进行的事、需要使用者动手的事，每条一句短话。修复与完整清单留给 Release 页。条目可以按系统与安装方式（`platforms`）筛选，也可以按本机数据（`when`，例如确实移出过系统文件、配了 CloudDrive 却没设缓存上限）筛选。不适用的条目不显示。
+After 0.56.0, more than twenty PRs were merged into the main line, including new entry points and repairs that run automatically after an upgrade (remeasuring display sizes, isolating NAS system files). After upgrading, users could only browse the Release page themselves, and the changelog covers every platform and lists item after item, so it isn't suitable to pop up directly. Peach also didn't record "which version ran last time", so it couldn't tell a fresh install, an upgrade from the previous version, and an upgrade that skipped versions apart.
 
-已读版本记在账本的个人设置里，和教程进度同一份，一个部署只弹一次，换设备不重复。新安装不弹，直接记为已读。上一版升级只显示当前版。跳版升级时，额外折叠列出最多三版错过的要点。补丁版标为 `quiet` 时不弹窗。
+## Decision
 
-0.57.0 之前没有已读记录。老账本第一次升级到带公告的版本时，按迁移记录推断原版本的下界：所有迁移在一小时内应用完的视为新安装，否则取更早一批迁移的最大编号对应的首发版本。推断只给下界，界面写「最近几版」，不写「错过了」。
+Each release writes one notice in `src/peach/release_notices.py`: new entry points, things that happen automatically after the update, and things the user needs to do, each a short sentence. Fixes and the full list are left to the Release page. Entries can be filtered by system and installation method (`platforms`), and by local data (`when`, for example system files were actually moved out, or CloudDrive is configured without a cache limit). Entries that don't apply aren't shown.
 
-minor 及以上的版本没有公告时，`scripts/release_tag.py` 的定版准备直接拒绝；补丁版可以不写。
+The version already read is recorded in the personal settings in the ledger, together with tutorial progress, so it pops up only once per deployment and doesn't repeat on another device. Fresh installs don't show it and record it as read right away. An upgrade from the previous version shows only the current version. An upgrade that skipped versions also lists, collapsed, the highlights of up to three missed versions. A patch version marked `quiet` doesn't pop up.
 
-## 后果
+Before 0.57.0 there was no read record. When an old ledger is upgraded for the first time to a version with notices, a lower bound for the original version is inferred from the migration records: if all migrations were applied within one hour, it's treated as a fresh install; otherwise, the first release version matching the highest number in the earlier batch of migrations is taken. The inference only gives a lower bound, so the interface says "Recent versions", not "missed".
 
-- 发版多一项必写内容，但它比变更日志短得多，也防止「未发布」段那样没人写。
-- 公告内容随程序包发布，不依赖安装目录里的 `CHANGELOG.md`；「完整更新日志」链接到 GitHub Release 页。
-- 公告读取只看本机回执与设置，不发外部请求。
+When a minor or higher version has no notice, the release preparation in `scripts/release_tag.py` refuses outright; patch versions may skip it.
 
-## 验证
+## Consequences
 
-`tests/test_release_updates.py` 覆盖新安装、上一版升级、跳版、按迁移推断、按平台与本机数据筛选、已读只前进和公告字段取值；`tests/test_version_bump.py` 覆盖定版门槛。界面经真实小样本预览，在桌面与手机宽度下核对。
+- Releases have one more required piece of content, but it's much shorter than the changelog, and it avoids ending up unwritten like the "Unreleased" section.
+- Notice content ships with the program package and doesn't depend on `CHANGELOG.md` in the installation directory; "Full changelog" links to the GitHub Release page.
+- Reading notices only looks at local receipts and settings, with no external requests.
+
+## Verification
+
+`tests/test_release_updates.py` covers fresh install, upgrade from the previous version, skipped versions, inference from migrations, filtering by platform and local data, the read marker only moving forward, and notice field values; `tests/test_version_bump.py` covers the release gate. The interface was previewed with a real small sample and checked at desktop and phone widths.

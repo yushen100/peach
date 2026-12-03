@@ -196,7 +196,7 @@ class AILibraryTests(unittest.TestCase):
                     if location.startswith("https://"):
                         continue
                     with self.subTest(language=language, location=location):
-                        self.assertEqual(location.startswith("en/"), language == "en")
+                        self.assertEqual(location.startswith("zh-CN/"), language == "zh-CN")
                         self.assertIsNotNone(help_repository._manual(None, help_repository.REPO, "v0", "docs/" + location))
 
     def test_help_keeps_the_relevant_bundled_guide_when_the_website_page_lacks_that_section(self):
@@ -228,7 +228,7 @@ class AILibraryTests(unittest.TestCase):
             result = web_ai_help.search(self.state, {"query": "Why does the proxy time out?", "topic": "proxy"},
                                         allow_oauth=False, on_usage=None, prompt_language="en", public_topic_only=True)
         guide = result["sources"][0]
-        self.assertTrue(guide["url"].endswith("/docs/en/guide/SOURCES.md#fetching-connections-and-cloud-drive-reads"))
+        self.assertTrue(guide["url"].endswith("/docs/guide/SOURCES.md#fetching-connections-and-cloud-drive-reads"))
         self.assertEqual(result["sources"][1:], [code])
         self.assertEqual(result["citations"], [{"paragraph": guide["excerpt"], "source": 1}])
 
@@ -244,7 +244,7 @@ class AILibraryTests(unittest.TestCase):
             (self.root / ".git").touch()
             with patch.object(help_guide.VersionManager, "head_commit", return_value="a" * 40):
                 reference.cache_clear()
-                self.assertIn("/blob/" + "a" * 40 + "/docs/en/", help_guide.find_guide("", "assistant", "en")[0]["url"])
+                self.assertIn("/blob/" + "a" * 40 + "/docs/guide/", help_guide.find_guide("", "assistant", "en")[0]["url"])
 
     def test_troubleshooting_help_uses_startup_and_playback_guides(self):
         documents = {

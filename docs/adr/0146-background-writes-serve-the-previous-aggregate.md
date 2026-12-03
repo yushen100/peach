@@ -1,33 +1,37 @@
-# ADR-0146：后台任务写账本后，页面先拿上一份聚合
+<!-- translated-from: docs/zh-CN/adr/0146-background-writes-serve-the-previous-aggregate.md sha256:eb5eb035eb4f -->
 
-- 状态：已采纳
-- 日期：2026-11-05
-- 关系：修改 `WebContract.cached_until_changed` 带 `tables` 那一支的失效口径；结果版本见 `web_result_versions.py`
+# ADR-0146: After background tasks write the ledger, pages get the previous aggregate first
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0146-background-writes-serve-the-previous-aggregate.md)
 
-目录分组快照、筛选项、榜单、索引、统计、形状名单都按依赖表的版本缓存（`cached_until_changed(..., tables=...)`）。版本一变，下一位读者就当场重算，算完才返回。
+- Status: Accepted
+- Date: 2026-11-05
+- Relations: Changes the invalidation rule of the `tables` branch of `WebContract.cached_until_changed`; for result versions, see `web_result_versions.py`
 
-后台任务成批写账本时，这个口径让页面一直在等。2026-11-05 生产实测：补头像、补别名、采集这类后续任务每几秒提交一次，统计页第一次打开要等 3 秒，重启后定时任务集中补跑那几分钟，作品列表等了 13 秒。重算本身已经压过一轮（解析结果按输入记住），剩下的是 SQL 与聚合，压不到零。
+## Context
 
-这些写入不是用户刚做的操作。页面上晚几秒看到一条新补的头像或别名，用户察觉不到；但等 3 秒才看到作品列表，他会察觉。
+Catalog grouping snapshots, filter options, rankings, indexes, statistics, and shape lists are all cached by the versions of the tables they depend on (`cached_until_changed(..., tables=...)`). As soon as a version changes, the next reader recomputes on the spot and only gets a response after the computation finishes.
 
-## 决策
+When background tasks write the ledger in batches, this rule keeps pages waiting. Measured in production on 2026-11-05: follow-up tasks such as filling avatars, filling aliases, and scraping commit every few seconds, so the stats page took 3 seconds to open the first time, and during the few minutes after a restart when scheduled tasks catch up together, the video list waited 13 seconds. The recomputation itself had already been trimmed once (parse results are memoized by input); what remains is SQL and aggregation, which can't be brought to zero.
 
-**一、区分前台与后台提交。** `repository.in_background` 包住的线程入口算后台写入者：后台任务（`BackgroundJob`）、后续任务调度（`FollowupRunner`）、云下载循环、推送发现。它们提交时，`cache_bust` 记下 `background_generation`；其余线程（请求处理、测试、显式 `cache_bust`）的提交记 `foreground_generation`。没包的线程一律按前台算，保持原有的当场重算。
+These writes aren't something the user just did. The user won't notice seeing a newly filled avatar or alias on the page a few seconds late; they will notice waiting 3 seconds for the video list.
 
-**二、只有后台提交之后才先回旧值。** 带 `tables` 的键版本变了时，若手上那份出发之后没有前台提交，且本进程确有一次后台提交，就先回那一份，交给一条后台线程重算。同一个键在途时不重复排。前台提交之后照旧当场重算，写的人立刻看到自己写的。进程外的写（命令行、账本同步）不经提交通知，也当场重算。不带 `tables` 的键每次提交都被清掉，没有旧值可回，不在此列。
+## Decision
 
-**三、重算写回后通知页面。** 重算写回时 `cache_landed` 加一，并拼进每个账本结果版本键（`catalog`、`follow`、`discoveries`、`review`）。页面的结果轮询看到版本变了，再取一次，拿到新值。没有这一步，最后一笔后台写入之后页面会停在旧值，直到下一次写入。
+**1. Distinguish foreground and background commits.** Thread entry points wrapped in `repository.in_background` count as background writers: background tasks (`BackgroundJob`), follow-up task scheduling (`FollowupRunner`), the cloud download loop, and push discovery. When they commit, `cache_bust` records `background_generation`; commits from other threads (request handling, tests, explicit `cache_bust`) record `foreground_generation`. Unwrapped threads all count as foreground and keep the existing recompute-on-the-spot behavior.
 
-## 理由
+**2. The old value is served first only after background commits.** When the version of a key with `tables` changes, if there has been no foreground commit since the cached copy was computed, and this process has indeed had a background commit, that copy is returned first and a background thread recomputes it. A key already in flight isn't queued again. After a foreground commit, it still recomputes on the spot, so whoever wrote sees their own write immediately. Writes from outside the process (command line, ledger sync) don't go through commit notifications and also recompute on the spot. Keys without `tables` are cleared on every commit, so there's no old value to return, and they aren't covered here.
 
-- 判据落在「谁提交的」而不是「谁在读」：同一页面既要在后台任务刷账本时不等，也要在用户自己批准、改名后立刻看到结果，只有提交方知道这一笔属于哪种。
-- 标记后台写入者、默认前台：漏标一个后台线程只是少一处加速，不会让用户的操作结果晚到；反过来标记前台，测试与请求内写完即读都会拿到旧值。
-- 一条重算线程：重算多是几秒的 CPU，和请求抢同一个进程；排成一队比并发重算对页面更友好。
+**3. Notify pages after the recomputed value is written back.** When a recomputation is written back, `cache_landed` goes up by one and is folded into every ledger result version key (`catalog`, `follow`, `discoveries`, `review`). When the page's result polling sees the version change, it fetches again and gets the new value. Without this step, after the last background write, the page would stay on the old value until the next write.
 
-## 后果
+## Rationale
 
-- 后台任务刚写完的几秒内，页面先显示上一份，重算写回后自动换成新的。
-- 每次写回都会让页面上各组读数各刷新一次；它们多半命中缓存，代价是几次轻量请求。
-- 新的后台写入线程要用 `in_background` 包入口才享受这一口径；不包也正确，只是照旧当场重算。
+- The criterion rests on "who committed" rather than "who is reading": the same page must not wait while a background task is refreshing the ledger, and must also show results immediately after the user approves or renames something themselves; only the committing side knows which kind a write is.
+- Marking background writers and defaulting to foreground: missing a background thread only means one less speedup and never delays the result of the user's action; marking foreground instead would make tests and read-after-write within a request get old values.
+- One recomputation thread: recomputation is mostly a few seconds of CPU competing with requests in the same process; queueing them is friendlier to pages than recomputing concurrently.
+
+## Consequences
+
+- For a few seconds after a background task writes, the page first shows the previous copy, and switches to the new one automatically once the recomputation is written back.
+- Each write-back makes each group of readings on the page refresh once; they mostly hit the cache, so the cost is a few lightweight requests.
+- New background writing threads need to wrap their entry point in `in_background` to benefit from this rule; not wrapping is still correct, it just recomputes on the spot as before.

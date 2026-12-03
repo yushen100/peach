@@ -1,4 +1,4 @@
-name: 补发 ghcr 镜像
+name: Republish to GHCR
 
 # 发布作业已经把版本推到 Docker Hub、却没推到 ghcr 时（ADR-0147 之前的版本，或 ghcr 那一步失败），
 # 把 Docker Hub 上的同一份镜像按摘要原样复制到 ghcr，不重新构建。

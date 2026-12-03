@@ -1,12 +1,16 @@
-# ADR-0175：共建计划使用一个参与入口
+<!-- translated-from: docs/zh-CN/adr/0175-community-sharing-participation.md sha256:59ad8b8c0c4c -->
 
-- 状态：已采纳
-- 日期：2026-11-24
-- 修订：[ADR-0112](0112-complete-library-sharing.md)（设置页交互：共建计划使用一个参与入口）
-- 修订：[ADR-0173](0173-public-metadata-contributions.md)（设置页交互：共建计划使用一个参与入口）
+# ADR-0175: The community program uses a single participation entry
 
-设置页在「Peach 共建计划」使用一个参与开关。开启前在同一预览中显示馆藏与偏好研究、公开资料候选的分享范围、用途和本机实际内容。点击「同意并参与」同时确认两类用途，关闭开关停止两类分享。技术诊断单独设置。
+**English** · [简体中文](../zh-CN/adr/0175-community-sharing-participation.md)
 
-两类快照继续使用各自的授权记录、投影和发送回执。服务端先验两份预览凭据，再保存缺少的授权。保存步骤部分失败时返回实际参与状态及失败项，允许用户再次操作。旧安装已授权哪一类就继续参与哪一类，页面标出部分参与状态。参加完整计划需要用户重新预览并确认。
+- Status: Accepted
+- Date: 2026-11-24
+- Revises: [ADR-0112](0112-complete-library-sharing.md) (settings page interaction: the community program uses a single participation entry)
+- Revises: [ADR-0173](0173-public-metadata-contributions.md) (settings page interaction: the community program uses a single participation entry)
 
-首次设置和安装器可按已披露的字段范围参加馆藏研究。完成设置后可以预览本机公开资料候选，按实际内容确认是否参加完整计划。
+The settings page uses one participation switch under "Contribute to Peach". Before it's turned on, a single preview shows the sharing scope, purpose, and actual local content for both collection and preference research and public metadata candidates. Clicking "Agree and participate" confirms both purposes at once, and turning the switch off stops both kinds of sharing. Technical diagnostics are set separately.
+
+The two kinds of snapshots keep using their own authorization records, projections, and send receipts. The server first verifies both preview credentials and then saves whichever authorizations are missing. When the save step partly fails, it returns the actual participation status and the failed items, and lets the user try again. Older installations keep participating in whichever kind they had already authorized, and the page marks the partial participation status. Joining the complete program requires the user to preview and confirm again.
+
+First-time setup and the installer can join collection research with the disclosed field scope. After setup is complete, the user can preview the local public metadata candidates and decide, based on the actual content, whether to join the complete program.

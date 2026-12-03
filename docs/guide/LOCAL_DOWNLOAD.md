@@ -1,92 +1,96 @@
-# 本地下载：把磁力交给 qBittorrent
+<!-- translated-from: docs/zh-CN/guide/LOCAL_DOWNLOAD.md sha256:2179b908de9b -->
 
-本文写给想把资源搜索得到的磁力交给自己的 qBittorrent 下载、下载完成后自动入库的使用者。把磁力交给 115 或 PikPak 离线下载见 [CloudDrive 配置与调优](CLOUDDRIVE.md#云下载把磁力交给网盘离线下载)。
+# Local download: send magnet links to qBittorrent
 
-文件落在 qBittorrent（下文简称 qB）所在的机器上，不经过 Peach。下载完成后，Peach 按两步找到文件并登记：
+**English** · [简体中文](../zh-CN/guide/LOCAL_DOWNLOAD.md)
+
+This document is for people who want to send magnet links found through resource search to their own qBittorrent, and have finished downloads added to the library automatically. To send magnet links to 115 or PikPak for cloud download, see [CloudDrive setup and tuning](CLOUDDRIVE.md#cloud-download-send-magnet-links-to-the-cloud-drive-for-offline-download).
+
+Files land on the machine that runs qBittorrent (qB below) and don't pass through Peach. After a download finishes, Peach finds the file and registers it in two steps:
 
 ```text
-qBittorrent 实际内容路径 -> 对应媒体库目录 -> Peach 数据库里的影片记录
+qBittorrent content path -> matching library directory -> video record in the Peach database
 ```
 
-Peach 与下载器可以在同一台机器，也可以跨机器。跨机器时，Peach 通过 SMB 共享或映射到本机盘符的 WebDAV 目录读取下载目录，见[跨机器](#跨机器smb-或-webdav-盘符)。
+Peach and the downloader can run on the same machine or on different machines. Across machines, Peach reads the download directory through an SMB share or a WebDAV directory mapped to a local drive letter; see [Across machines](#across-machines-smb-or-webdav-drive-letter).
 
-## 前提
+## Prerequisites
 
-- qBittorrent 已开启 Web UI，Peach 能访问它的地址和端口（常见 `8085`）。
-- qBittorrent 对保存目录有写权限。
-- 在 qBittorrent「下载」设置里开启给未完成文件添加 `.!qB` 扩展名，或把未完成文件放在媒体库之外的临时目录，避免扫描和文件监视提前登记半成品。
-- Peach 能读到同一个目录：同机直接读，Docker 读容器挂载，跨机读 SMB 共享或 WebDAV 映射盘符。
-- 保存目录已经在「Peach 配置 → 媒体库与入库」里添加为本地、SMB 或 WebDAV 映射盘符的媒体目录。
+- qBittorrent has the Web UI turned on, and Peach can reach its address and port (often `8085`).
+- qBittorrent has write permission on the save directory.
+- In qBittorrent's "Downloads" settings, turn on appending the `.!qB` extension to incomplete files, or keep incomplete files in a temporary directory outside the library. This keeps scans and the file watcher from registering half-finished files too early.
+- Peach can read the same directory: directly on the same machine, through a container mount in Docker, or through an SMB share or WebDAV-mapped drive letter across machines.
+- The save directory has already been added in "Settings → Library" as a local, SMB, or WebDAV-mapped drive letter library directory.
 
-## 设置页
+## Settings page
 
-进入「Peach 配置 → 下载渠道 → 本地下载」，填写：
+Go to "Settings → Downloads → Local download" and fill in:
 
-| 字段 | 例子 | 说明 |
+| Field | Example | Description |
 | --- | --- | --- |
-| qBittorrent 地址 | `http://192.0.2.10:8085` | 只写协议、主机和端口 |
-| qBittorrent 用户名 | `admin` | qB Web UI 的登录账号 |
-| qBittorrent 密码 | | 只写进本机凭据文件；留空表示不改 |
-| 下载器保存目录 | `/vol1/media/Peach` 或 `E:\Media\Peach` | qBittorrent 那台机器上的绝对路径 |
-| 对应媒体库目录 | `R:\peach\...` | Peach 媒体库里对应的目录，见[跨机器](#跨机器smb-或-webdav-盘符) |
+| qBittorrent address | `http://192.0.2.10:8085` | Only the scheme, host, and port |
+| qBittorrent username | `admin` | The qB Web UI sign-in account |
+| qBittorrent password | | Written only to the credentials file on this computer; leave it empty to keep it unchanged |
+| Downloader save path | `/vol1/media/Peach` or `E:\Media\Peach` | An absolute path on the qBittorrent machine |
+| Matching library root | `R:\peach\...` | The matching directory in your Peach library; see [Across machines](#across-machines-smb-or-webdav-drive-letter) |
 
-点「检查连接」只登录并读取版本与默认保存目录，不提交任务；保存目录留空时，会把 qB 的默认目录填回表单。点「保存配置」才写入本机配置文件。保存后，qBittorrent 会出现在资源搜索弹层的「下载到」里。
+"Test connection" only signs in and reads the version and default save path; it doesn't submit a task. If the save path is empty, the check fills in qB's default directory. Only "Save settings" writes the local configuration file. After you save, qBittorrent appears under "Download to" in the resource search dialog.
 
-同一个磁力（按 infohash 判断）已有任务时，Peach 接着跟进那条任务，不重复提交。qB 里原本就有的任务也一样，但会核对它的保存目录：在「下载器保存目录」之内，就按实际目录登记；在别处，则提示先在 qB 里删除旧任务。
+When a task for the same magnet link (identified by infohash) already exists, Peach follows that task instead of submitting it again. The same goes for tasks that were already in qB, but Peach checks their save directory: if it's inside the "Downloader save path", Peach registers the file by its actual directory; if it's somewhere else, Peach asks you to delete the old task in qB first.
 
-## 跨机器：SMB 或 WebDAV 盘符
+## Across machines: SMB or WebDAV drive letter
 
-Peach 和 qBittorrent 不在同一台机器时，任选一种：
+When Peach and qBittorrent aren't on the same machine, choose either option:
 
-- 给下载目录建 SMB 共享，在「Peach 配置 → 媒体库与入库」添加：
-
-```text
-来源：SMB 共享
-路径：smb://192.0.2.10/media
-账号：飞牛或 qB 所在机器的共享账号
-```
-
-- 或者先用 WebDAV 或网络盘把下载目录挂成本机盘符，例如 `Z:\Downloads\Peach`，再按「本地目录」添加这个盘符路径；这种方式不需要 SMB。
-
-保存后，Peach 会给这个媒体目录分配一个固定的数据库路径前缀，例如 `R:\peach\...`。把它选进「对应媒体库目录」，把 qB 的保存目录填进「下载器保存目录」。
-
-下载完成后，Peach 取实际内容路径相对于保存目录的那一段，接到这个前缀后面，再通过 SMB 或本机 WebDAV 盘符读取实际文件。在下载器里单独改任务显示名称不影响定位。示例：
+- Create an SMB share for the download directory and add it in "Settings → Library":
 
 ```text
-qB 保存目录        /vol1/media/Peach
-qB 完成任务        /vol1/media/Peach/ABC-123/ABC-123.mp4
-Peach 数据库路径   <媒体目录前缀>\ABC-123\ABC-123.mp4
+Source: SMB share
+Path: smb://192.0.2.10/media
+Account: the share account on the fnOS or qB machine
 ```
 
-SMB 媒体目录和网络映射盘符不加入本机文件监视，所以下载完成后由 Peach 定向登记：本地下载器最多每分钟查一次，完成后通常一分钟内开始登记。全量扫描仍可作后备。
+- Or first mount the download directory as a local drive letter with WebDAV or a network drive, for example `Z:\Downloads\Peach`, then add that drive letter path as a "local directory". This option doesn't need SMB.
 
-## 状态与失败
+After you save, Peach assigns this library directory a fixed database path prefix, such as `R:\peach\...`. Select it as the "Matching library root", and enter qB's save directory as the "Downloader save path".
 
-| 状态 | 含义 |
+When a download finishes, Peach takes the part of the actual content path relative to the save directory, appends it to this prefix, and reads the actual file over SMB or the local WebDAV drive letter. Renaming a task's display name in the downloader doesn't affect this. Example:
+
+```text
+qB save directory      /vol1/media/Peach
+qB finished task       /vol1/media/Peach/ABC-123/ABC-123.mp4
+Peach database path    <library directory prefix>\ABC-123\ABC-123.mp4
+```
+
+SMB library directories and network-mapped drive letters aren't added to the local file watcher, so Peach registers finished downloads directly: the local downloader is checked at most once a minute, and registration usually starts within a minute of completion. A full scan still works as a fallback.
+
+## Status and failures
+
+| Status | Meaning |
 | --- | --- |
-| 已提交 | 已交给 qBittorrent |
-| 下载中 | qB 正在下载 |
-| 下载完成 | 下载器报告完成 |
-| 已入库 | 文件已登记进 Peach 数据库 |
-| 失败 / 已取消 / 长时间未完成 | 按其他下载任务的同样方式处理 |
+| Submitted | Handed to qBittorrent |
+| Downloading | qB is downloading |
+| Download complete | The downloader reports it's complete |
+| Imported | The file is registered in the Peach database |
+| Failed / Canceled / Stalled | Handled the same way as other download tasks |
 
-失败按原因分类显示，例如「配置或登录有误」「网盘拒绝下载该资源」「网络暂时不可用」，只有网络类自动重试。qB 登录失败、Web API 不存在、目标目录权限不足，都会在任务卡上给出原因。
+Failures are shown by cause, for example "Settings or sign-in problem", "The cloud drive refused this download", or "Network temporarily unavailable". Only network failures are retried automatically. A failed qB sign-in, a missing Web API, or insufficient permissions on the target directory all show the reason on the task card.
 
-## 已知限制
+## Known limitations
 
-- 只接受磁力，不接受种子上传、HTTP/FTP 直链和 ed2k。
-- 入库和后处理保留 qB 文件的原路径，不执行媒体库整理模板中的改名或移动，以免中断做种。取消只删 qB 任务，不删已下载或未完成的文件。
-- 只有 qB 报告完成、而且不再移动或校验文件时才入库。Peach 确认完成后，清理种子不影响入库；确认前就删除任务时，会报告任务已删除，不根据残留文件猜测下载完成。
-- 不要开启 qB 的自动种子管理，也不要让分类把任务改写到别的保存目录，否则映射会对不上。
-- 飞牛系统自带的「下载」应用没有公开稳定的 REST API，本页只适用于应用中心的 qBittorrent 或 Docker 版 qB。
-- qB 用自签 HTTPS 时需要有效证书；局域网用 HTTP 更简单。
+- Only magnet links are accepted. Torrent file uploads, HTTP/FTP direct links, and ed2k aren't.
+- Import and post-processing keep the qB file's original path and don't apply the renaming or moving in the library's organize template, so seeding isn't interrupted. Canceling deletes only the qB task, not downloaded or incomplete files.
+- A file is imported only when qB reports it complete and is no longer moving or checking it. After Peach confirms completion, removing the torrent doesn't affect the import. If the task is deleted before that, Peach reports that the task was deleted and doesn't guess from leftover files that the download finished.
+- Don't turn on qB's automatic torrent management, and don't let categories move tasks to a different save directory; otherwise the mapping won't match.
+- The built-in "Download" app on fnOS has no public, stable REST API. This page applies only to qBittorrent from the app center or qB in Docker.
+- If qB uses self-signed HTTPS, it needs a valid certificate; plain HTTP on the LAN is simpler.
 
-## 排查
+## Troubleshooting
 
-| 现象 | 检查 |
+| Symptom | Check |
 | --- | --- |
-| 设置页没有 qBittorrent 渠道 | 地址、账号、保存目录、媒体目录是否填全；qB Web UI 是否可达 |
-| 任务提交后 qB 里没有 | qB 的 Web UI 日志、保存目录权限、磁力是否有效 |
-| 完成但 Peach 没入库 | 「对应媒体库目录」是否就是那个本地、SMB 或 WebDAV 目录；账号能否读到文件 |
-| 入库到错误目录 | qB 是否改了保存路径；保存目录本身必须对应一个媒体目录 |
-| 任务显示「下载器里的任务已删除」 | qB 是否清理了完成的种子；文件是否还在保存目录 |
+| The settings page has no qBittorrent channel | Whether the address, account, save path, and library directory are all filled in; whether the qB Web UI is reachable |
+| A submitted task doesn't appear in qB | The qB Web UI log, save directory permissions, and whether the magnet link is valid |
+| The download finished but Peach didn't import it | Whether the "Matching library root" is that local, SMB, or WebDAV directory; whether the account can read the file |
+| Imported into the wrong directory | Whether qB changed the save path; the save directory itself must match a library directory |
+| The task shows "The task was deleted from the downloader" | Whether qB removed the finished torrent; whether the file is still in the save directory |

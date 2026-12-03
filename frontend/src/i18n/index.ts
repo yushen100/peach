@@ -101,6 +101,10 @@ export const t = translator.t.bind(translator);
 /** 这条键有没有译文（含回落到 zh-CN）。缺键时 `t()` 返回键名，判断有没有译文只能用它。 */
 export const hasTranslation = (key: string): boolean => translator.exists(key);
 
+/** 仓库文档在 GitHub 上的地址：`docs/` 原位是英文版，中文在 `docs/zh-CN/` 下同一路径。`path` 相对 `docs/`。 */
+export const repositoryDocument = (path: string, language: InterfaceLanguage = interfaceLanguage): string =>
+  `https://github.com/peach-mitao/peach/blob/master/docs/${language === 'zh-CN' ? 'zh-CN/' : ''}${path}`;
+
 /** 外壳页面 `web/index.html` 里写死的源文：元素用 `data-i18n`（文字）和 `data-i18n-title`、`data-i18n-aria-label`、
  *  `data-i18n-placeholder`（属性）标出键，这里按界面语言换上。源语言不用换。 */
 export function localizeDocument(root: ParentNode): void {

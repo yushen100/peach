@@ -1,46 +1,50 @@
-# SMB 媒体来源
+<!-- translated-from: docs/zh-CN/guide/SMB.md sha256:93332882b6e1 -->
 
-本文写给想让 Peach 直接读写 NAS 或其他电脑上 SMB 共享的使用者：怎样添加共享、能做什么、不能做什么。把共享挂成本机盘符或 Docker 目录的做法不在本文，见 [Docker 部署](../deploy/DOCKER.md#数据与媒体)。
+# SMB media sources
 
-Peach 通过 SMB 2/3，按共享账号的权限直接读写网络共享。连接由运行 Peach 的机器建立；浏览器和外部播放器使用 Peach 的媒体地址，拿不到 NAS 账号和密码。
+**English** · [简体中文](../zh-CN/guide/SMB.md)
 
-## 添加目录
+This document is for people who want Peach to read and write SMB shares on a NAS or another computer directly: how to add a share, and what Peach can and can't do with it. Mounting a share as a local drive letter or Docker directory isn't covered here; see [Docker deployment](../deploy/DOCKER.md#data-and-media).
 
-1. 在「Peach 配置 → 媒体库与入库」添加文件夹，来源选「SMB 共享」。
-2. 路径填 `smb://nas.example/Movies` 或共享里的子目录。地址里不含账号、密码或查询参数。
-3. 填「SMB 账号」和「SMB 密码」。账号可以是 NAS 用户名或 `DOMAIN\username`。
-4. 点「测试连接」。成功后可以「进入子目录」，再测试那个子目录。勾「要求 SMB 加密」时，不支持加密的服务器会被拒绝。
-5. 保存配置。第一次使用的目录可以选择扫描并补全资料。
+Peach reads and writes network shares directly over SMB 2/3, with the permissions of the share account. The machine that runs Peach makes the connection. Browsers and external players use Peach's media URLs and never get the NAS account or password.
 
-账号与密码：
+## Add a directory
 
-- 密码不回显，留空表示保留已保存的密码；换账号时填对应的密码。
-- 勾「清除该共享的登录信息」后保存，会删除本机保存的账号。
-- 账号保存在数据目录的 `secrets/follow/smb-<目录编号>.json`，不进数据库，也不出现在配置页返回的数据里。这个文件不是加密保险箱，请限制数据目录的访问权限。
+1. In "Settings → Library", add a folder and choose "SMB share" as the source.
+2. For the path, enter `smb://nas.example/Movies` or a subdirectory in the share. The address can't contain an account, password, or query parameters.
+3. Fill in "SMB account" and "SMB password". The account can be a NAS username or `DOMAIN\username`.
+4. Click "Test connection". After it succeeds, you can "Open a subdirectory" and test that subdirectory too. When "Require SMB encryption" is selected, servers that don't support encryption are rejected.
+5. Save settings. For a directory you're using for the first time, you can choose to scan it and fill in metadata.
 
-## 能做什么、不能做什么
+Account and password:
 
-读写按共享账号的权限进行：
+- The password isn't shown back. Leave it empty to keep the saved password; when you change the account, enter the matching password.
+- Select "Clear saved sign-in details for this share" and save to delete the account saved on this computer.
+- The account is stored in `secrets/follow/smb-<directory-id>.json` in the data directory. It isn't stored in the database and doesn't appear in the data the Settings page returns. This file isn't an encrypted vault, so restrict access to the data directory.
 
-- 扫描、NFO、配套图片、字幕和视频都从共享读取；资料、预览和转码结果保存在 Peach 数据目录。
-- 整理和改名支持同一个媒体目录内的移动、建目录和整批撤销。目标已存在时拒绝覆盖。
-- 永久删除先把文件挪到同目录的隔离位置，数据库更新成功后才真正删除；数据库更新失败时恢复原文件。
-- 账号没有写权限时，这些操作报告权限错误，读取照常。
+## What Peach can and can't do
 
-限制：
+Reads and writes use the share account's permissions:
 
-- 跨共享、跨媒体目录的移动不支持。
-- 修复缺索引的影片需要本机挂载路径，不会把整部远程影片自动下载到临时目录。
-- 共享离线或没有读权限时，馆藏记录保留，不会因此判定文件已删除。
-- SMB 来源靠扫描发现新文件，不加入本机文件监视。
-- 不支持 DFS 和重解析点，只连接明确填写的共享。
+- Scanning, NFO, companion images, subtitles, and videos are all read from the share; metadata, previews, and transcoding output are stored in the Peach data directory.
+- Organizing and renaming support moves within the same library directory, creating directories, and undoing a whole batch. Peach refuses to overwrite a target that already exists.
+- Permanent deletion first moves the file to a quarantine location in the same directory, and deletes it for real only after the database update succeeds. If the database update fails, the original file is restored.
+- When the account has no write permission, these operations report a permission error, and reading works as usual.
 
-网络中断时：正在进行的读取在请求超时后失败，网络恢复后重新发起操作即可。扫描中连接断开或超时，会换新连接重试一次，仍失败的目录记为问题项，扫描继续。
+Limitations:
 
-真实 NAS 的认证策略、吞吐、长时间播放和断网恢复，请在自己的环境里确认。
+- Moves across shares or across library directories aren't supported.
+- Repairing videos with a missing index needs a local mount path; Peach doesn't automatically download a whole remote video to a temporary directory.
+- When a share is offline or has no read permission, library records are kept, and files aren't judged as deleted because of it.
+- SMB sources find new files by scanning and aren't added to the local file watcher.
+- DFS and reparse points aren't supported; Peach connects only to the share you explicitly enter.
 
-## 配置文件
+When the network drops: a read in progress fails when its request times out; start the operation again after the network recovers. If the connection drops or times out during a scan, Peach retries once with a new connection; directories that still fail are recorded as problem items, and the scan continues.
 
-用设置文件管理的部署，在 `[media.storage_roots.<目录编号>]` 里写 `transport = 'smb'`、`mount = 'smb://nas.example/Movies'`，并保留原有的 Windows 格式 `root` 和 `library_id`。账号文件的结构是 `{"username":"reader","password":"<密码>","encrypt":"true"}`，限制访问权限，不要放进公开仓库。
+Confirm authentication policies, throughput, long playback sessions, and recovery after network loss on a real NAS in your own environment.
 
-已有馆藏要换共享地址时，保留原来的目录编号，并明确选择重定位，已入库的影片才能继续对应。设置文件的其他写法见[配置参考](../deploy/CONFIGURATION.md)。
+## Configuration file
+
+For deployments managed with a settings file, write `transport = 'smb'` and `mount = 'smb://nas.example/Movies'` in `[media.storage_roots.<directory-id>]`, and keep the existing Windows-format `root` and `library_id`. The account file's structure is `{"username":"reader","password":"<password>","encrypt":"true"}`. Restrict its access permissions and don't put it in a public repository.
+
+When you change the share address for an existing library, keep the original directory ID and explicitly choose relocation so imported videos stay matched. For other settings file options, see [Configuration reference](../deploy/CONFIGURATION.md).

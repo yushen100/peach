@@ -1,69 +1,55 @@
-# ADR-0027：内容产地是独立一维，JAV 是它的投影
+<!-- translated-from: docs/zh-CN/adr/0027-content-region-dimension.md sha256:722c043609de -->
 
-- 状态：已采纳
-- 日期：2026-09-13
+# ADR-0027: Content region is its own dimension, and JAV is a projection of it
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0027-content-region-dimension.md)
 
-账本里没有任何一列说得出一部片是哪来的。「是不是 JAV」由 `catalog_rules.is_jav_asset`
-和它在 SQL 侧的孪生 `JAV_ASSET_PREDICATE` 推出来，判据两条：番号形状像，以及有发行证据
-（`studio`、`release_date`，或挂着 performer／studio／series 实体之一）。
+- Status: Accepted
+- Date: 2026-09-13
 
-番号形状是日本厂牌的写法。韩国 MIB 的 `CA-103`、国产麻豆的 `MDX-0123` 和日本的 `MEYD-911`
-在形状上没有区别，发行证据那几条它们也全都满足。更糟的是那份证据往往是刮削自己写进去的。
+## Context
 
-`is_korean_mib_code` 那份前缀名单早就认得出 MIB，但它只接在刮削入口上，封面抓取、海报
-裁切、元数据策略、编目、自动批准都读它，唯独分类口径没有。这不是名单不够长，是缺一个维度：
-「这批片是哪个发行体系的」从来没有地方存。
+No column in the ledger can say where a video comes from. "Is it JAV" is derived by `catalog_rules.is_jav_asset` and its SQL-side twin `JAV_ASSET_PREDICATE`, with two criteria: the code looks like one, and there's release evidence (`studio`, `release_date`, or one of the performer/studio/series entities attached).
 
-创作者内容可能没有番号可推，产地需要从创作者身份取得。
+The code shape is how Japanese labels write it. Korean MIB's `CA-103`, Chinese Madou's `MDX-0123`, and Japan's `MEYD-911` are indistinguishable in shape, and they all satisfy the release evidence criteria too. Worse, that evidence was often written by scraping itself.
 
-## 决策
+The prefix list in `is_korean_mib_code` could recognize MIB long ago, but it was only wired into the scraping entry point; cover fetching, poster cropping, metadata policy, cataloging, and automatic approval all read it, except the classification logic. The problem isn't that the list is too short; a dimension is missing: there has never been a place to store "which release system does this batch of videos belong to".
 
-**一、产地是 `asset` 的真相字段 `region`，取值 `jp`／`kr`／`cn`／`west`／`other`，空串是未判定。**
+Creator content may have no code to infer from, so its region has to come from the creator's identity.
 
-它说的是发行体系，不是拍摄地也不是演员国籍：JAV 里有欧美女优，欧美片里有亚洲演员，按人
-判会把同一个厂牌的片拆到两个产地去。
+## Decision
 
-取值集合写在 `src/peach/regions.py`，不写成 SQL `CHECK`：将来要把港台从国产里拆出来，改一个
-Python 常量就够了，不必为加一个取值再迁一次账本。不细分到国家一级，因为拆开之后每条规则都
-要回答「捷克拍的美国厂牌片算哪国」，而这个问题对使用者没有意义。
+**1. Region is the source-of-truth field `region` on `asset`, with values `jp`/`kr`/`cn`/`west`/`other`; an empty string means undecided.**
 
-未判定与 `other` 分开记。只能记「是什么」的话，「还剩多少片没判产地」这个数永远算不出来。
+It describes the release system, not the shooting location or the actresses' nationality: JAV includes Western actresses and Western videos include Asian performers, and judging by person would split the same label's videos across two regions.
 
-**二、`entity.region` 承载厂牌与创作者这一层。**
+The set of values is written in `src/peach/regions.py`, not as a SQL `CHECK`: if Hong Kong and Taiwan need to be split out of China later, changing one Python constant is enough, without another ledger migration just to add a value. It isn't broken down to the country level, because once split, every rule would have to answer "which country does an American label's video shot in Czechia belong to", and that question means nothing to the user.
 
-同一个创作者的作品可复用实体上的产地，不必逐条重复判定。
+Undecided and `other` are recorded separately. If only "what it is" could be recorded, the number "how many videos still have no region" could never be computed.
 
-**三、有效产地按三层取第一个有值的：`asset.region` → 实体投影 → 番号推断。**
+**2. `entity.region` carries the label and creator layer.**
 
-表达式写在 `web_catalog.effective_region_sql()` 一处，页面标的产地、筛选器筛出来的那批、
-JAV 页收不收一部片，全读它算出来的同一列。推断结果不写进账本，所以必须在每次查询时算，
-那就只能有一处算法。实体那一层 `studio` 优先于 `creator`：一部片同时挂着两者时发行体系
-由厂牌定，转载它的创作者可能是另一个国家的人。
+Works by the same creator can reuse the region on the entity instead of being decided one by one.
 
-**四、`is_jav_asset` 与 `JAV_ASSET_PREDICATE` 只是产地的投影：产地判过且不是日本，一概不是 JAV。**
+**3. The effective region takes the first value present across three layers: `asset.region` → entity projection → code inference.**
 
-未判定维持原有口径。这一列绝大多数行还是空的，拿「没判过」当「不是日本」会清空整个 JAV 页。
+The expression is written in one place, `web_catalog.effective_region_sql()`; the region shown on pages, the set a filter selects, and whether the JAV page includes a video all read the same column it computes. Inference results aren't written to the ledger, so they have to be computed on every query, which means there can only be one algorithm. In the entity layer, `studio` takes priority over `creator`: when a video has both attached, the release system is decided by the label, while a creator reposting it might be from another country.
 
-**五、推断只认推得出的那部分，日本不在其中。**
+**4. `is_jav_asset` and `JAV_ASSET_PREDICATE` are just projections of region: if the region has been decided and isn't Japan, it's never JAV.**
 
-韩国 MIB 前缀、国产厂牌前缀、西片的「厂牌.发行日」形态各有名单或形状可依。把「剩下的都算
-日本」写成规则，等于让每一个没收录的国产厂牌自动变回 JAV，正是这次要修的毛病。
+Undecided keeps the original logic. The vast majority of rows in this column are still empty, and treating "not decided" as "not Japan" would empty the whole JAV page.
 
-**六、用户的判定走 `field_owners`，归属 `user:manual`。**
+**5. Inference only covers what can be inferred, and Japan isn't part of it.**
 
-入口是批量操作 `region`（`/api/batch`），按选中的一批片一次判完。产地是真相字段，用户这一笔
-要压得住后面每一轮刮削与推断，归属列是它唯一的凭据。写错的取值直接拒绝而不是当成未判定：
-`normalize_region` 对认不出的写法退回空串是给查询参数用的，批量那一路跟着它走的话，一次拼错
-就成了一次静默的清空。
+Korean MIB prefixes, Chinese label prefixes, and the "label.release date" shape of Western videos each have a list or shape to go by. Writing "everything left counts as Japan" as a rule would mean every Chinese label not on the list automatically turns back into JAV, which is exactly the problem being fixed here.
 
-## 后果
+**6. The user's decisions go through `field_owners`, owned by `user:manual`.**
 
-- MIB 与国产厂牌的片立刻离开 JAV 页，不需要先回填一轮账本：推断这一层不落库，查询时就生效。
-- `asset.region` 与 `entity.region` 的已有行全部留空。推断结果是候选，把猜出来的产地直接写进
-  真相字段，等于用一次批量脚本替用户做了他还没做的判断，而这一列猜错了不报错，只是片再也找不到。
-- 产地分面带未判定那一档，它就是这项人工活的待办数。
-- 番号前缀名单追不上新厂牌，这是接受的：推不出来的走人工，推错了才是要命的。名单只在
-  `regions.py` 与 `catalog_rules.KOREAN_MIB_PREFIXES` 两处，后者是演员名缩写、会随片源变长，
-  两份各自维护。
+The entry point is the batch operation `region` (`/api/batch`), which decides a selected batch of videos at once. Region is a source-of-truth field, and the user's write has to hold against every later round of scraping and inference; the ownership column is its only proof. Wrong values are rejected outright rather than treated as undecided: `normalize_region` falling back to an empty string for unrecognized spellings is meant for query parameters, and if the batch path followed it, a single typo would become a silent clearing.
+
+## Consequences
+
+- MIB and Chinese label videos leave the JAV page immediately, without first backfilling the ledger: the inference layer doesn't land in the ledger and takes effect at query time.
+- Existing rows of `asset.region` and `entity.region` are all left empty. Inference results are candidates; writing a guessed region directly into a source-of-truth field would mean a batch script making a judgment the user hasn't made yet, and a wrong guess in this column doesn't raise an error; the video just can never be found again.
+- The region facet includes an undecided bucket, which is the to-do count for this manual work.
+- The code prefix lists can't keep up with new labels, and that's accepted: what can't be inferred goes to manual review; inferring wrongly is what would be fatal. The lists live only in `regions.py` and `catalog_rules.KOREAN_MIB_PREFIXES`; the latter consists of actress name abbreviations that grow with the sources, and the two are maintained separately.

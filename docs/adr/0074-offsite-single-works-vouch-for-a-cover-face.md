@@ -1,65 +1,69 @@
-# ADR-0074：馆外单人作品的封面两部互证，才截脸作头像
+<!-- translated-from: docs/zh-CN/adr/0074-offsite-single-works-vouch-for-a-cover-face.md sha256:84700074dc06 -->
 
-- 状态：已采纳
-- 日期：2026-09-25
-- 修订：[ADR-0053](0053-followups-dispatch-when-a-run-settles.md)（补头像存量的指纹）
-- 修订：[ADR-0067](0067-performer-profiles-land-in-their-own-table.md)（第六条「两站的图都不作头像」的适用范围）
+# ADR-0074: Covers of two solo videos outside the collection must corroborate each other before a face is cropped as the avatar
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0074-offsite-single-works-vouch-for-a-cover-face.md)
 
-补头像有三档：图库单张、图库多张按封面人脸认定（ADR-0056、0057、0062）、从她的单人作品封面上
-截脸。三档都要馆藏，或者要图库认得她。图库不认得、馆里又只有合集的女优，一张都装不上。
+- Status: Accepted
+- Date: 2026-09-25
+- Revises: [ADR-0053](0053-followups-dispatch-when-a-run-settles.md) (the fingerprint of the avatar backlog)
+- Revises: [ADR-0067](0067-performer-profiles-land-in-their-own-table.md) (the scope of point 6, "images from the two sites aren't used as avatars")
 
-`杉野綾子` 的两部馆藏都是 15 人合集。挑图弹层在 DVAJ-495 封面上框出一张脸，比出来是
-`葵つかさ`（余弦 0.529，过线 0.363），同一张图上检不出她自己的脸。合集封面上最大的那张脸多半
-是领衔的另一位，所以合集封面不能拿来截脸。
+## Context
 
-她在 avwikidb 上有编号，补女优资料后继绑定的（ADR-0067）。站上的单人作品筛选页
-`/actor/<编号>/works/?filter=single` 列着她只身出演、但馆里没有的作品，封面在 DMM 上。
+The avatar follow-up has three tiers: a single gallery image, multiple gallery images identified by cover faces (ADR-0056, 0057, 0062), and a face cropped from the cover of one of her
+solo videos. All three need the collection, or a gallery that recognizes her. For an actress the gallery doesn't recognize and who appears only in compilations in the collection, nothing can be installed.
 
-## 决策
+Both videos of `杉野綾子` in the collection are 15-person compilations. The image picker popover framed one face on the DVAJ-495 cover, which compared as
+`葵つかさ` (cosine 0.529, threshold 0.363), and her own face couldn't be detected on the same image. The largest face on a compilation cover is most likely
+another performer who leads the cast, so compilation covers can't be used for cropping faces.
 
-**一、第四档在馆藏封面截不出脸时才跑**（`avatar_offsite_cover_face`）。前提是她在 avwikidb 上有
-编号、馆藏单人作品封面上截不出脸，并且图库比对没有因为缺模型而中断。没有编号的原样交回上一档的
-结论，不联网。
+She has an id on avwikidb, bound by the actress profile follow-up (ADR-0067). The site's solo video filter page
+`/actor/<id>/works/?filter=single` lists videos in which she appears alone that aren't in the collection, with covers on DMM.
 
-**二、先读女优页，不够再读筛选页；作品按出演表再判一次**。女优页补资料后继取过，多半在缓存里，
-它最多列 8 部，`pageProps.singleCount` 是站方数的单人作品部数；页上数到的少于这个数，才去取
-筛选页。作品表读 `__NEXT_DATA__` 的 `pageProps.movies`，不读卡片的 `alt`，那上面十几个人会被
-截成「ほか」。只留出演表恰好一人、而且那一位的站上编号就是她的作品（`avwikidb.single_works`）。
-筛选参数失效、页面把合集也列进来时，合集照样被挡在外面。馆里已有的番号跳过，那几张封面归
-馆藏那一档。一条后继最多取 8 部。
+## Decision
 
-**三、封面地址按 DMM 的楼层拼**。`videoa` 先试 `awsimgsrc.dmm.co.jp/pics_dig/digital/video/`，
-再试 `awsimgsrc.dmm.com/dig/digital/video/`；`videoc`（素人）的封套是 `.../digital/amateur/<cid>/<cid>jp.jpg`；
-`mgs` 用站上给的 `mgsImageUrl`。请求带 DMM 的 Referer；「准备中」占位图与解不开的图都算没取到。
-封面原图存进候选缓存 `provider-cache/performer-avatars/offsite-cover/`，不进馆藏封面目录：
-那个目录是馆藏的封面集，盘点、书脊框与取景边车都按它数。
+**1. The fourth tier runs only when no face can be cropped from collection covers** (`avatar_offsite_cover_face`). It requires that she has an id on avwikidb,
+no face can be cropped from the covers of her solo videos in the collection, and gallery comparison wasn't interrupted for lack of a model. Without an id, the previous tier's
+conclusion is returned as is, with no network access.
 
-**四、两部不同作品的封面脸彼此过线才装**。比的是截出来的方图，不是整张封面。余弦落在
-`COSINE_THRESHOLD`（0.363）与 `NEAR_DUPLICATE`（0.9）之间的一对才算互证：到 0.9 的是同一张照片
-的重制版，只算一份证据。站上认错一部，两张脸就对不上，一张也不装。
+**2. Read the actress page first, and the filter page only if that's not enough; each video is judged again by its cast list.** The actress page was already fetched by the profile follow-up and is most likely cached;
+it lists at most 8 videos, and `pageProps.singleCount` is the site's count of solo videos. Only if the page lists fewer than that number is the
+filter page fetched. The video list reads `pageProps.movies` from `__NEXT_DATA__`, not the cards' `alt`, where a dozen-odd names would be
+truncated to "ほか". Only videos whose cast list has exactly one person, whose site id is hers, are kept (`avwikidb.single_works`).
+If the filter parameter stops working and the page lists compilations too, compilations are still kept out. Codes already in the collection are skipped; those covers belong to
+the collection tier. One follow-up takes at most 8 videos.
 
-**五、装的是互证那几张里脸最宽的一张，按封面截脸那一档记账**。来源记录 `provider: cover-face`、
-`identity_verified: false`、`offsite: true`，带 `cover_url` 与互证证据（avwikidb 编号、番号、
-每一对的余弦）。之后有了图库认定的人像，或截到更宽的脸，照样会换掉它。凑不齐两部时一张都不装，
-截到的脸全部留进候选缓存，挑图弹层里点一下就能换。
+**3. Cover addresses are built by DMM's floor.** For `videoa`, it tries `awsimgsrc.dmm.co.jp/pics_dig/digital/video/` first,
+then `awsimgsrc.dmm.com/dig/digital/video/`; the jacket for `videoc` (amateur) is `.../digital/amateur/<cid>/<cid>jp.jpg`;
+`mgs` uses the `mgsImageUrl` the site provides. Requests carry DMM's Referer; the "now printing" placeholder image and images that can't be decoded both count as not obtained.
+Original cover images are stored in the candidate cache `provider-cache/performer-avatars/offsite-cover/`, not in the collection's cover directory:
+that directory is the collection's set of covers, and inventory, spine frames, and framing sidecars all count by it.
 
-**六、avwikidb 取页失败的那一次不记账**。站点冷却或取不到页时，结论取决于当天的网络，不取决于
-她的作品和名字。和缺比对模型一样不写 `Attempts`，下一轮存量补派时再试。
+**4. Install only when cover faces from two different videos pass the threshold against each other.** What's compared is the cropped square, not the whole cover. Only a pair with cosine between
+`COSINE_THRESHOLD` (0.363) and `NEAR_DUPLICATE` (0.9) counts as corroboration: at 0.9 or above it's a reissue of the same photo,
+which counts as only one piece of evidence. If the site gets one video wrong, the two faces won't match, and nothing is installed.
 
-**七、指纹多一段 avwikidb 编号数**。补头像存量的指纹是 `作品数:别名数:avwikidb 编号数:r规则版本`，
-规则版本是 6。后来绑上编号的女优会重新入列；规则版本变了，全部存量都会重派一次。
+**5. The installed image is the widest face among those that corroborate, recorded under the cover face crop tier.** The source record has `provider: cover-face`,
+`identity_verified: false`, and `offsite: true`, with `cover_url` and the corroborating evidence (avwikidb id, codes,
+and the cosine of each pair). Later, a portrait identified from the gallery, or a wider cropped face, will still replace it. When two videos can't be found, nothing is installed,
+all cropped faces are kept in the candidate cache, and one click in the image picker popover swaps one in.
 
-**八、ADR-0067 第六条照旧**。站上那张 125×125 的女优图仍不作头像，这里用的是作品封面。
+**6. A failed avwikidb page fetch isn't recorded.** When the site is in cooldown or the page can't be fetched, the conclusion depends on that day's network, not on
+her videos and names. As with a missing comparison model, `Attempts` isn't written, and it's tried again in the next round of backlog dispatch.
 
-## 后果
+**7. The fingerprint gains a segment for the avwikidb id count.** The fingerprint of the avatar backlog is `video count:alias count:avwikidb id count:r rule version`,
+and the rule version is 6. Actresses who get an id bound later are queued again; when the rule version changes, the whole backlog is redispatched once.
 
-- 馆里只有合集、图库也不认得的女优，avwikidb 上只要有两部单人作品，封面上又截得出同一个人的脸，
-  就能自动装上头像。
-- 只有一部单人作品、或几部封面的脸彼此对不上的，不自动装，挑图弹层里多出可点的候选。
-  杉野綾子属于这一类：她可用的只有 EEA-266 一张脸。
-- 筛选页只读第一页。单人作品多到要翻页的女优，第一页已经够取 8 部。筛选页的实际版式未取得：
-  实现期间 avwikidb 在冷却，结构按女优页的 `pageProps` 推定，出演表复判兜住版式不同的情形。
-- 作品不多的女优只读缓存里的女优页，不多一次 avwikidb 请求；每条走到这一档的后继最多再取
-  8 张 DMM 图片。取页走补资料后继同一份缓存和冷却，图片走候选缓存，重跑不重复下载。
+**8. Point 6 of ADR-0067 still holds.** The site's 125×125 actress image is still not used as an avatar; what's used here is the video cover.
+
+## Consequences
+
+- For actresses who appear only in compilations in the collection and aren't recognized by the gallery, as long as avwikidb has two solo videos and the same person's face can be cropped from their covers,
+  an avatar can be installed automatically.
+- Those with only one solo video, or whose cover faces across several videos don't match each other, aren't installed automatically; the image picker popover gains clickable candidates.
+  杉野綾子 is in this category: the only usable face for her is one from EEA-266.
+- Only the first page of the filter page is read. For actresses with enough solo videos to need paging, the first page already has enough to take 8. The filter page's actual layout was not obtained:
+  avwikidb was in cooldown during implementation, so the structure was inferred from the actress page's `pageProps`, and rechecking the cast list covers cases where the layout differs.
+- Actresses with few videos only read the cached actress page, with no extra avwikidb request; each follow-up that reaches this tier fetches at most
+  8 more DMM images. Page fetches share the profile follow-up's cache and cooldowns, and images go into the candidate cache, so reruns don't download again.

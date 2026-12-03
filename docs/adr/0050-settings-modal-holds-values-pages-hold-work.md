@@ -1,58 +1,62 @@
-# ADR-0050：设置弹层只放一行一个值，表单、长任务和危险操作放整页
+<!-- translated-from: docs/zh-CN/adr/0050-settings-modal-holds-values-pages-hold-work.md sha256:18462e173892 -->
 
-- 状态：已采纳
-- 日期：2026-09-24
-- 修订：[ADR-0047](0047-feed-subscriptions-enter-from-the-performer-page.md)（「后果」里订阅源所在的位置，其余各条不变）
-- 被修订：[ADR-0103](0103-jav-hub-and-settings-groups.md)（设置分类与配置入口）
+# ADR-0050: The settings modal holds one value per row; forms, long tasks, and dangerous actions go on full pages
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0050-settings-modal-holds-values-pages-hold-work.md)
 
-设置弹层和管理页各自长出了同一类东西。弹层的「这台电脑」一格挂着整张配置页，左栏拆成
-「通用 / 媒体 / 网络与访问 / 更新与维护」四条；`/configuration` 又是同一个 island 的整页版，
-遗留层为这一格写了双挂载和「页签里再拆页签」的特判。「更新与维护」里还有媒体修复：一轮几十分钟起步，
-要确认、要轮询进度，而弹层一关轮询就停，进度也就看不到了。订阅源列表放在「通用」里，
-和它管的东西（关注、新作）不在一处。视频缩略图采集那一行在弹层里自己轮询进度，
-活动页上却看不到这个任务的中文名和计数。
+- Status: Accepted
+- Date: 2026-09-24
+- Revises: [ADR-0047](0047-feed-subscriptions-enter-from-the-performer-page.md) (where subscription sources live, under "Consequences"; the other points are unchanged)
+- Revised by: [ADR-0103](0103-jav-hub-and-settings-groups.md) (settings categories and the configuration entry point)
 
-用户定下的分工是：设置弹层管整个项目的偏好，管理页负责查看和管理数据。
+## Context
 
-## 决策
+The settings modal and the management pages each grew the same kind of thing. The modal's "This computer" section hosted the entire configuration page, with its left column split into four entries,
+"General / Media / Network / Updates & maintenance"; `/configuration` was a full-page version of the same island,
+and the legacy layer wrote special cases for this section: double mounting and "tabs split again inside a tab". "Updates & maintenance" also had media repair: a run takes tens of minutes at minimum,
+needs confirmation, and needs progress polling, but polling stopped as soon as the modal closed, and with it the progress disappeared. The subscription source list sat under "General",
+away from the things it manages (follows, new releases). The video thumbnail sampling row polled its own progress in the modal,
+while the activity page couldn't show this task's Chinese name or counts.
 
-**一、设置弹层只放「一行一个值、改完就生效」的控件。** 开关、下拉、数值框，改完立刻保存，
-没有「保存配置」按钮，也不轮询。
+The division of labor the user set is: the settings modal manages preferences for the whole project, and the management pages handle viewing and managing data.
 
-**二、下面三类一律放整页，不进弹层：**
+## Decision
 
-- 带「保存配置」按钮的多字段表单；
-- 需要轮询进度的长任务；
-- 需要 `confirmModal` 确认的危险操作。
+**1. The settings modal only holds controls that are "one value per row, effective as soon as changed".** Switches, dropdowns, and number fields save immediately when changed,
+with no **Save settings** button and no polling.
 
-**三、按这条判据落位：**
+**2. The following three kinds always go on full pages, never in the modal:**
 
-- `/configuration` 是唯一的配置编辑页，进管理菜单；只对运行 Peach 的那台电脑列出，
-  判据仍是 `/healthz` 的 `configurable`。弹层「这台电脑」只留一张摘要卡：媒体库数、端口、
-  更新状态，外加「打开配置页」。别的设备上那一格是一句话，说明要去哪里改。
-- 媒体修复挪到数据管理页，排在「扫描与采集」之后，和它同一种任务卡。
-- 订阅源列表挪到关注管理页的「订阅源」页签（`/follow-manage?tab=feeds`），仍按 ADR-0047 不收地址。
-- 视频缩略图采集的档位下拉留在弹层的「播放」里，状态行只写一句；进度在活动页（任务中心）看，
-  任务有自己的中文名，计数按任务中心读的字段上报。
-- 搜索记录条数存在服务端 `/api/settings`，所有访问端同一个数。账本里还没有这个值时，
-  第一台打开的设备把本地改过的数同步上去一次。
-- 「保持登录时间」不设控件。登录页的「保持登录」勾选框固定送 30 天，不勾只保持本次浏览器会话。
+- multi-field forms with a **Save settings** button;
+- long tasks that need progress polling;
+- dangerous actions that need confirmation through `confirmModal`.
 
-## 被否决的方案
+**3. Placement follows this criterion:**
 
-**弹层和整页各挂一份配置页。** 同一份表单两个入口，遗留层要为弹层里那一份写页签拆分、
-挂载去重和字形表，改一处布局要在两种外壳里各验一遍。
+- `/configuration` is the only configuration editing page and goes into the management menu; it's listed only on the computer running Peach,
+  still judged by `configurable` from `/healthz`. The modal's "This computer" section keeps only a summary card: number of media libraries, port,
+  update status, plus "Open configuration page". On other devices, that section is one sentence saying where to make changes.
+- Media repair moves to the **Library tools** page, after **Scan & fetch**, as the same kind of task card.
+- The subscription source list moves to the "Subscription sources" tab of the follow management page (`/follow-manage?tab=feeds`), still not accepting URLs per ADR-0047.
+- The level dropdown for video thumbnail sampling stays under **Playback** in the modal, with the status row reduced to one sentence; progress is viewed on the activity page (**Tasks**),
+  the task has its own Chinese name, and counts are reported in the fields **Tasks** reads.
+- The number of search history entries is stored on the server in `/api/settings`, so every access point gets the same number. When the ledger doesn't have this value yet,
+  the first device to open it syncs its locally changed number up once.
+- "Stay signed in duration" gets no control. The **Stay signed in** checkbox on the sign-in page always sends 30 days; unchecked, it only lasts for the current browser session.
 
-**媒体修复留在弹层，关弹层后在后台接着轮询。** 进度仍然只有打开弹层时才看得到；
-而确认弹层叠在设置弹层上面，焦点和关闭顺序都得另做。
+## Rejected alternatives
 
-**「保持登录时间」改成只有 30 天一档的下拉。** 只有一个选项的控件没有东西可选。
+**Host one copy of the configuration page in the modal and one as a full page.** The same form would have two entry points, the legacy layer would need tab splitting,
+mount deduplication, and an icon table for the copy in the modal, and every layout change would have to be verified in both shells.
 
-## 后果
+**Keep media repair in the modal and keep polling in the background after the modal closes.** Progress would still only be visible with the modal open;
+and the confirmation modal stacked on top of the settings modal would need its own handling of focus and closing order.
 
-- 新增的设置项先过第二条判据：要「保存配置」、要轮询、要确认的，找它所属的整页放。
-- 设置弹层左栏不再按配置页的分区拆条，「这台电脑」只是一条。
-- 浏览器本地设置里的 `loginDays` 键在加载时删除，登录页也不读它。
-- 管理菜单多一项「配置」，手机和别的电脑上不列。
+**Turn "Stay signed in duration" into a dropdown with only a 30-day option.** A control with only one option has nothing to choose.
+
+## Consequences
+
+- New settings first go through the second criterion: those that need **Save settings**, polling, or confirmation go on the full page they belong to.
+- The settings modal's left column is no longer split by the configuration page's sections; "This computer" is just one entry.
+- The `loginDays` key in the browser's local settings is deleted on load, and the sign-in page doesn't read it either.
+- The management menu gains a **Configuration** item, not listed on phones or other computers.

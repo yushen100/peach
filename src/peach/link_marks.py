@@ -95,7 +95,7 @@ def rasterize_svg(data: bytes, size: int = VECTOR_RASTER_SIZE) -> bytes | None:
     """SVG → PNG。`resvg_py` 缺席或图有问题时返回 None，调用方换下一个候选。
 
     用 resvg 而不是 cairosvg：后者在 Windows 上要另装 cairo 原生库，前者是 abi3 轮子，
-    win_amd64 / macosx_arm64 / macosx_x86_64 都有官方预编译（见 docs/dev/DEPENDENCY_POLICY.md 的 cairosvg 一行）。
+    win_amd64 / macosx_arm64 / macosx_x86_64 都有官方预编译（见 docs/zh-CN/dev/DEPENDENCY_POLICY.md 的 cairosvg 一行）。
     """
     try:
         import resvg_py

@@ -1,93 +1,97 @@
-# 测试运行器
+<!-- translated-from: docs/zh-CN/dev/TEST_RUNNER.md sha256:c7eb56bc499a -->
 
-这份文档写给要改测试设施的人：正式入口背后的运行器怎么排阶段、分片、续跑，测试记录怎样签发和复用，多个会话怎样共用一台机器，以及交付与 CI 证明怎么核对。怎么跑测试、写什么测试见 [测试](TESTING.md)；决策背景见文中链接的 ADR，这里只写机制与约束。
+# Test runner
 
-运行器的主体是 `scripts/test_runner.py`，记录与锁在 `scripts/test_evidence.py`，整机名额在 `scripts/test_slots.py`，CI 计划与证明在 `scripts/ci_plan.py` 与 `scripts/ci_test_evidence.py`。这些文件都在 `auto` 的全量前缀里，改动它们会跑全量。
+**English** · [简体中文](../zh-CN/dev/TEST_RUNNER.md)
 
-## 术语
+This document is for people who change the test infrastructure: how the runner behind the official entry point orders stages, shards, and resumes; how test records are issued and reused; how several sessions share one machine; and how delivery and CI proof are checked. For how to run tests and what tests to write, see [Testing](TESTING.md). For the background of decisions, see the ADRs linked in the text; this document covers only mechanisms and constraints.
 
-项目通用术语见 [术语表](GLOSSARY.md)。下面这些词只在测试设施里用：
+The main body of the runner is `scripts/test_runner.py`. Records and locks are in `scripts/test_evidence.py`, machine-wide slots in `scripts/test_slots.py`, and the CI plan and proof in `scripts/ci_plan.py` and `scripts/ci_test_evidence.py`. All of these files are in the full-run prefixes of `auto`, so changing them triggers a full run.
 
-| 词 | 意思 |
+## Terms
+
+For general project terms, see the [Glossary](GLOSSARY.md). The following terms are used only in the test infrastructure:
+
+| Term | Meaning |
 | --- | --- |
-| 测试记录 | 正式入口写下的 JSON，证明某份代码在某个环境、某个范围下通过；存在 Git common directory 上一级的 `build/agent-verification/`，所有工作树共用 |
-| 签发 | 父运行在全部分片通过、核验结束后写下测试记录。定向调试、`-Gate`、CI 分片与只承担部分职责的运行都不签发 |
-| 快速门槛 | 分片之前单独先跑的一组秒级检查 |
-| 容器 | 一个 Python 用例里包着一整批外部测试：浏览器用例与 Vitest 各由一个容器用例启动 |
-| 完整批次 | 同一次全量运行取得的全部文件与容器结果；全量记录只能由同一批次拼成 |
-| 补验 | 输入变化或主线前移后，只重跑受影响的那部分测试，未受影响的结果沿用 |
-| 名额 | 整机共享的测试并发许可，用操作系统文件锁实现，见[整机测试名额与锁顺序](#整机测试名额与锁顺序) |
+| Test record | JSON written by the official entry point, proving that some code passed in some environment and scope; stored in `build/agent-verification/` one level above the Git common directory, shared by all worktrees |
+| Issue a test record | The parent run writes the test record after all shards pass and final verification ends. Focused debugging, `-Gate`, CI shards, and runs that handle only part of the work don't issue records |
+| Fast gate | A group of second-scale checks that runs on its own before sharding |
+| Container | One Python test that wraps a whole batch of external tests: browser tests and Vitest are each started by one container test |
+| Complete batch | All file and container results from the same full run; a full record can only be assembled from a single batch |
+| Re-verify | After inputs change or the mainline moves forward, rerun only the affected tests and keep the unaffected results |
+| Slot | A machine-wide test concurrency permit, implemented with OS file locks; see [Machine-wide test slots and lock order](#machine-wide-test-slots-and-lock-order) |
 
-## 快速门槛
+## Fast gate
 
-正式运行先单独跑一片秒级检查，名单是 `scripts/test_runner.py` 的 `GATE_TESTS`：仓库策略、编码、文案终态、上下文预算、源码断言棘轮、复杂度、Python lint、外发代理、仓库整洁、依赖清单、参考资料登记、前端预检、用户消息、模块分层、开发文案与更新日志格式。
+An official run first runs a separate shard of second-scale checks. The list is `GATE_TESTS` in `scripts/test_runner.py`: repository policy, encoding, final-state copy, context budget, the source assertion ratchet, complexity, Python lint, outbound proxy, repository hygiene, dependency manifests, reference registration, frontend preflight, user messages, module layering, developer copy, and changelog format.
 
-约束：
+Constraints:
 
-- 快速门槛有一项不过，就不起其余分片。本轮所选的前端构建与 Vitest 仍然运行，一次取得两组结果；浏览器与其余测试保持未完成。
-- 开跑前去掉外层会话注入的 `GIT_CONFIG_COUNT`、`GIT_CONFIG_KEY_n` 与 `GIT_CONFIG_VALUE_n`，并打印去掉了哪些。
-- `-Gate` 只跑本次范围里的快速门槛与前端构建、单测，与定向调试走同一条路径，不签发记录。
+- If any fast-gate item fails, the remaining shards don't start. The frontend build and Vitest selected for this run still run, so you get both sets of results at once; browser tests and the other tests stay incomplete.
+- Before starting, the runner removes `GIT_CONFIG_COUNT`, `GIT_CONFIG_KEY_n`, and `GIT_CONFIG_VALUE_n` injected by the outer session, and prints which ones it removed.
+- `-Gate` runs only the fast gate and the frontend build and unit tests in the current scope, takes the same path as focused debugging, and doesn't issue a record.
 
-## 分片与耗时权重
+## Shards and duration weights
 
-本机运行分三段：快速门槛 → 选中的前端构建与浏览器容器（让布局与交互回归早于普通分片出结果）→ 普通 Python 分片。`-Jobs 1` 保持相同的阶段顺序，只是普通分片串行。
+A local run has three stages: fast gate → selected frontend build and browser containers (so layout and interaction regressions report before ordinary shards) → ordinary Python shards. `-Jobs 1` keeps the same stage order; only the ordinary shards run serially.
 
-- 普通测试切成并发数四倍的片，按实测耗时先长后短装进当前最空的一片；先完成的子进程领下一片。父进程把划分交给子进程，父子用同一份。
-- 预计总耗时相同时按文件数分配，实测耗时为零的文件也会分散到非空分片。
-- 每次运行把各测试文件的墙钟（含类级准备）并进记录目录的 `test-timings.json`；没测过的文件取已测文件的中位数。
-- 每次运行创建 `peach-test-run-<时间戳>-*` 临时目录，`TEMP`、`TMP`、`TMPDIR` 与 `tempfile.tempdir` 都指向它，分片子进程沿用同一目录，结束时删除；中断遗留超过一天的运行目录在下次启动时清扫。
-- 取消时只按本轮已创建的 PID 清理子进程树。
+- Ordinary tests are cut into four times as many shards as the concurrency, and packed longest first by measured duration into whichever shard is currently lightest; a child process that finishes first takes the next shard. The parent process hands the partition to the child processes, so parent and children use the same one.
+- When the expected total duration is equal, shards are balanced by file count, and files with a measured duration of zero are also spread across non-empty shards.
+- Each run merges the wall-clock time of each test file (including class-level setup) into `test-timings.json` in the record directory; unmeasured files use the median of measured files.
+- Each run creates a `peach-test-run-<timestamp>-*` temporary directory. `TEMP`, `TMP`, `TMPDIR`, and `tempfile.tempdir` all point to it, shard child processes reuse the same directory, and it's deleted at the end. Run directories left by interruptions for more than a day are swept at the next start.
+- On cancellation, only the child process trees of PIDs created in this run are cleaned up.
 
-CI 分片：
+CI shards:
 
-- Windows 的独立 Python 分片按 `scripts/ci-python-timings.json` 的成功日志耗时分配，不计已经交给浏览器任务的耗时；macOS 按文件名轮转。预计总耗时相同时按文件数分配，实测耗时为零的文件也会分散到非空分片。
-- 浏览器分片由 `ci_plan.py` 按 `scripts/ci-browser-timings.json` 的实测秒数分配，新文件按默认权重，每个文件恰好执行一次；首启文件始终归首次设置服务。
-- CI 的 Python 任务把前端工具用例交给 `web-bundle`、把浏览器容器交给 `web-e2e`，名单在 `scripts/scope_registry.toml` 的 `[ci]` 段。任务身份由固定的工作流与 job 名识别，未知任务和本机保留完整测试。
+- Standalone Python shards on Windows are allocated by the successful-log durations in `scripts/ci-python-timings.json`, not counting durations already handed to the browser job; macOS rotates by file name. When the estimated total duration is equal, allocation goes by file count, and files with a measured duration of zero are also spread across non-empty shards.
+- `ci_plan.py` allocates browser shards by the measured seconds in `scripts/ci-browser-timings.json`. New files get a default weight, and each file runs exactly once; the first-run file always goes to the first-run setup server.
+- The CI Python job hands frontend tooling tests to `web-bundle` and browser containers to `web-e2e`; the list is in the `[ci]` section of `scripts/scope_registry.toml`. Job identity is recognized by fixed workflow and job names; unknown jobs and local runs keep the full set of tests.
 
-分片结果：
+Shard results:
 
-- 每片分别显示真实退出码、是否取得完整报告及补验覆盖状态；失败明细列出分配文件、报告解析错误，以及是否因完成后未退出而被回收。
-- 报告必须完整且格式有效，退出码须与报告一致。报告成功不代替正常退出；正文通过但覆盖不完整也不签发成功记录。
-- 分片写出完成报告后仍未退出的，等 15 秒后回收该片的进程树；不给尚在执行的测试设额外时限。
+- Each shard shows its real exit code, whether it got a complete report, and its re-verification coverage status. Failure details list the assigned files, report parsing errors, and whether the shard was reclaimed for not exiting after it finished.
+- Reports must be complete and well-formed, and the exit code must match the report. A successful report doesn't replace a normal exit; if the body passes but coverage is incomplete, no success record is issued.
+- If a shard still hasn't exited 15 seconds after writing its completion report, its process tree is reclaimed. Tests that are still running get no extra time limit.
 
-## 选测细则
+## Test selection details
 
-[测试](TESTING.md#测试域与-auto-选测) 讲了 `auto` 的基本规则，这里是改选测逻辑或登记表时要知道的细节。
+[Testing](TESTING.md#test-scopes-and-auto-test-selection) covers the basic rules of `auto`. This section covers the details you need when you change the test selection logic or the registry.
 
-**登记表自身的改动。** `scripts/scope_registry.toml` 是纯数据，不属于执行协议，按登记差异选测，也能用 CI 证明交付。`scripts/change_impact.py` 按集合比较前后两份登记：
+**Changes to the registry itself.** `scripts/scope_registry.toml` is pure data and isn't part of the execution protocol, so tests are selected by the registry diff, and it can be delivered with CI proof. `scripts/change_impact.py` compares the before and after registries as sets:
 
-| 登记表的改动 | 选测 |
+| Registry change | Test selection |
 | --- | --- |
-| 任何位置新增精确的 `test_*.py` 文件名、补充用例，或新增、扩大路径映射 | 这些条目相关的新旧域，加 `checks` |
-| 只改注释 | `checks` |
-| 删除或缩小映射、改序、通配符、新域、让已有前缀失效的新前缀、`[ci]` 段的任何变化 | 全量 |
+| Adding an exact `test_*.py` file name anywhere, adding tests, or adding or widening a path mapping | The old and new scopes related to these entries, plus `checks` |
+| Comments only | `checks` |
+| Deleting or narrowing a mapping, reordering, wildcards, new scopes, new prefixes that invalidate existing ones, any change to the `[ci]` section | Full run |
 
-**导入图。** `src/peach/` 的已知模块合并直接导入它的测试所在域，名称或显式映射不排除直接消费者。互相导入的一组模块合起来算。不沿导入链一路扩散：函数里的延迟导入会把几乎所有模块连成一团，传递闭包等于全量。导入者推不出域、谁都不导入它，或未知模块被 `tests/support` 使用时，退成全量。`scripts/` 内部的导入链按文件补选测试，不穿过 `peach` 包。
+**Import graph.** A known module in `src/peach/` adds the scopes of tests that import it directly; neither the name nor an explicit mapping excludes direct consumers. A group of mutually importing modules counts as one. The runner doesn't follow the import chain all the way: deferred imports inside functions connect almost every module into one cluster, so the transitive closure would equal a full run. When the importers don't map to a scope, nothing imports the module, or an unknown module is used by `tests/support`, it falls back to a full run. Import chains inside `scripts/` add tests per file and don't cross the `peach` package.
 
-**交付设施。** 工作树、集成、测试证明与名额这几份重型测试登记在 `delivery` 域，不在 `tooling` 里；只在改到它们用到的脚本、改它们自己或跑全量时运行。
+**Delivery infrastructure.** The heavy tests for worktrees, integration, test proof, and slots are registered in the `delivery` scope, not in `tooling`. They run only when the scripts they use change, when they themselves change, or in a full run.
 
-**其他输入。**
+**Other inputs.**
 
-- 随应用分发的 `resources/` 按加载它的模块与打包面选域。`MANIFEST.in` 选 `packaging` 与 `tooling`。只登记在 `core` 或 `packaging` 的测试文件改动时，跑登记它的那个域。
-- README 的 Python 下限和双语入口由 `checks` 的安装契约检查，普通文档不选整个 `tooling`。
-- 新增、删除文件按所属功能域选；已有文件的执行权限变化和符号链接按全量。
-- 静态文件输入以仓库根及其别名识别，临时夹具的同名写入不算仓库读取。缺失文件不进入快照，删除由前后文件集合识别，暂存或提交相同的删除不改变内容证明。
+- `resources/` shipped with the application selects scopes by the module that loads it and the packaging surface. `MANIFEST.in` selects `packaging` and `tooling`. When a test file registered only in `core` or `packaging` changes, the scope it's registered in runs.
+- The README's Python minimum version and bilingual entry points are checked by the install contract in `checks`; ordinary docs don't select all of `tooling`.
+- Added and deleted files select the scope of the feature they belong to; execute-permission changes and symlinks on existing files trigger a full run.
+- Static file inputs are recognized by the repository root and its aliases; a temporary fixture writing a file with the same name doesn't count as a repository read. Missing files don't enter the snapshot, and deletions are recognized from the before and after file sets, so staging or committing the same deletion doesn't change the content proof.
 
-**语言资源读者。** `resources/locales/*/server.json` 与 `cli.json` 改动时，入口按测试源码里的条目键，或不短于 6 个字的旧原文片段，找出读取改动条目的测试文件补测，并为补测文件单独记录结果。Git 差异缺少前后对照，或新增、删除整个文件时，按可读取一侧的全部条目找读者。
+**Locale readers.** When `resources/locales/*/server.json` or `cli.json` changes, the entry point finds the test files that read the changed entries, by entry key in the test source or by fragments of the old source text at least 6 characters long, adds them, and records their results separately. When the Git diff lacks a before/after comparison, or a whole file is added or deleted, it finds readers for all entries on the readable side.
 
-**首次设置页。** 首次设置目录 `frontend/src/react/pages/setup/`、素材 `resources/setup/` 与独立页面产物 `web/dist/peach-pages.js`、`web/dist/peach-pages.css` 改动时，保留主应用的浏览器结果，仍检查首次设置浏览器流程、相关 Python 契约、组件与打包。首次设置浏览器用例集中在 `frontend/e2e/setup.test.ts`；新增独立页面的浏览器容器时须同步扩充这份对应关系。主应用产物、共享样式或公共组件同时改变时，主应用浏览器结果照常失效。
+**First-run setup page.** When the first-run setup directory `frontend/src/react/pages/setup/`, the assets `resources/setup/`, or the standalone page artifacts `web/dist/peach-pages.js` and `web/dist/peach-pages.css` change, the main application's browser results are kept, while the first-run setup browser flow, related Python contracts, components, and packaging are still checked. First-run setup browser tests are concentrated in `frontend/e2e/setup.test.ts`; when you add a browser container for a new standalone page, extend this mapping at the same time. When main application artifacts, shared styles, or common components change at the same time, the main application's browser results are invalidated as usual.
 
-## 续跑与测试记录
+## Resuming and test records
 
-### 复用
+### Reuse
 
-记录只在「代码、环境、范围」三项都匹配时可复用。`auto` 扫描同环境的有效记录，按测试文件合并 24 小时内、未受输入差异影响的成功结果：
+A record can be reused only when all three of "code, environment, scope" match. `auto` scans valid records for the same environment, and merges successful results per test file that are within 24 hours and unaffected by input differences:
 
-- 每项保留原通过时间；最新的失败或未完成状态阻止旧成功结果恢复。
-- 缺少、损坏、过期或时间在未来的记录不计入覆盖；单份损坏记录不影响其他记录。
-- `-Fresh` 始终实际执行请求范围；显式 `full` 默认也实际执行。`-Resume` 允许全量验证按完整批次续跑，与 `-Fresh` 互斥。
+- Each item keeps its original pass time; a newer failed or incomplete state prevents an older success from being restored.
+- Missing, corrupted, expired, or future-dated records don't count toward coverage; a single corrupted record doesn't affect other records.
+- `-Fresh` always actually runs the requested scope; an explicit `full` also actually runs by default. `-Resume` lets a full verification resume from a complete batch, and is mutually exclusive with `-Fresh`.
 
-在隔离工作树根目录续跑全量：
+Resume a full run from the root of the isolated worktree:
 
 ```powershell
 & .\scripts\test.ps1 -Scope full -Resume
@@ -97,221 +101,221 @@ CI 分片：
 ./scripts/test.sh full --resume
 ```
 
-### 检查点
+### Checkpoints
 
-- 正式父运行在开始时原子保存待验证状态，每个分片完成后立即保存检查点。
-- 失败批次仍保留成功文件、成功的补充用例及其时间；整文件状态不覆盖已取得的单项结果。共享输入变化和 `-Fresh` 同时作用于文件及其补充用例。
-- 进程中断后，下一次 `auto` 在所需范围内补齐缺少的文件；串行与并行使用同一个结果模型。异常退出不能产生该片的成功证明。
-- 浏览器与 Vitest 容器按外部测试文件保存完成结果，只有逐条输出证明不了整个文件完成。Python 容器用例自身也要有成功证明，才能连同其外部文件一起省略；容器的后置检查失败仍需补测。
-- 恢复计划绑定当前输入快照、完整文件集合及每个省略项的成功时间。恢复规划在同一输入快照内复用域集合、测试导入图与路径影响；检查点发现输入变化时重新规划。
-- 外部文件选择只由正式父运行生成，只在对应容器用例执行期间生效，普通 Python 用例不继承；失败或退出时恢复环境。
+- The official parent run atomically saves the pending-verification state at the start, and saves a checkpoint immediately after each shard finishes.
+- A failed batch still keeps successful files and successful added tests, along with their times; a whole-file state doesn't overwrite individual results already obtained. Shared input changes and `-Fresh` apply to both a file and its added tests.
+- After a process interruption, the next `auto` fills in missing files within the required scope; serial and parallel runs use the same result model. An abnormal exit can't produce a success proof for that shard.
+- Browser and Vitest containers save completion results per external test file; per-test output alone can't prove that a whole file finished. A Python container test also needs its own success proof before it can be omitted together with its external files; a failed post-check in the container still requires re-testing.
+- The resume plan is bound to the current input snapshot, the complete file set, and the success time of each omitted item. Resume planning reuses the scope set, test import graph, and path impact within the same input snapshot; when a checkpoint detects input changes, it re-plans.
+- External file selection is generated only by the official parent run and takes effect only while the corresponding container test runs; ordinary Python tests don't inherit it, and the environment is restored on failure or exit.
 
-### 全量记录
+### Full records
 
-- 全量证明要求所有文件与容器检查属于同一个完整批次。独立的局部运行可以补齐所需域，不能拼成 `full`；有完整批次来源的中断或失败运行，补齐缺少项后可以恢复全量证明。
-- 每次写入时清退写盘超过 24 小时的记录、持锁说明与残留临时文件；锁文件和非记录文件不动。
+- A full proof requires all file and container checks to belong to the same complete batch. Separate partial runs can fill in the scopes needed, but can't be assembled into `full`. An interrupted or failed run that comes from a complete batch can restore the full proof after filling in the missing items.
+- Each write retires records, lock-holder notes, and leftover temporary files written more than 24 hours ago; lock files and non-record files are left alone.
 
-### 运行中输入变化
+### Input changes during a run
 
-运行中改了文件，无论该批次是否全部通过，都按差异保留未受影响的成功结果和原时间，以 `4` 退出，随后 `auto` 补齐缺少项：
+If files change during a run, whether or not the batch fully passed, unaffected successful results and their original times are kept according to the diff, the run exits with `4`, and a following `auto` fills in the missing items:
 
-- 独立 Python 测试文件的逻辑变化，使该文件、直接或间接导入它的测试和快速门槛失效。
-- 浏览器测试文件变化，使该文件及相应容器检查失效。
-- 共享设施、未知范围、执行模式或环境变化，按完整影响范围重新验证。
-- 语言资源有改动、而记录缺少可核验的原文时，弃用该记录的测试结果；文件内容和模式都没变时，旧记录照常复用。
+- A logic change in a standalone Python test file invalidates that file, the tests that import it directly or indirectly, and the fast gate.
+- A change to a browser test file invalidates that file and the corresponding container check.
+- Changes to shared infrastructure, unknown scope, execution mode, or environment are re-verified across the full affected scope.
+- When locale resources changed and the record lacks verifiable source text, that record's test results are discarded; when neither file content nor mode changed, old records are reused as usual.
 
-Windows 托盘的源码更新调用正式入口跑全量，遇到 `4` 最多跑三轮，只有取得有效记录才继续打包；用例失败直接停止。
+Source updates for the Windows tray call the official entry point for a full run. On `4`, it runs at most three rounds, and continues packaging only after getting a valid record; it stops immediately on test failures.
 
-### 偶发重跑
+### Flaky reruns
 
-失败后，入口从逐条结果里取出失败的 Python 用例、浏览器文件与 Vitest 文件，不超过 6 个文件时用定向入口逐个单独重跑一次：
+After a failure, the entry point takes the failed Python tests, browser files, and Vitest files from the per-test results, and when there are no more than 6 files, reruns each one once on its own through the focused entry point:
 
-- 单独重跑通过的，记录照样签为通过，名字写进记录的 `flaky` 字段并打印出来，同时写进[测试结果历史](#测试结果历史)。在 GitHub Actions 上另标为警告并写进作业摘要。
-- 单独重跑仍失败、失败面超过上限，或浏览器容器整个没起来的，按真实失败处理。
-- 失败文件的隔离重跑在本次运行持有的名额内进行，此时本次分片都已结束。
-- CI 的独立 Python 分片同样处理；浏览器分片走定向入口，由 `-RerunFailures` 开启。
+- If an isolated rerun passes, the record is still issued as passing, and the name is written to the record's `flaky` field and printed, as well as written to the [test result history](#test-result-history). On GitHub Actions, it's also marked as a warning and written to the job summary.
+- If an isolated rerun still fails, the failures exceed the limit, or a browser container never starts at all, it's treated as a real failure.
+- Isolated reruns of failed files run within the slots this run holds; by then, all of this run's shards have finished.
+- Standalone CI Python shards are handled the same way; browser shards go through the focused entry point, enabled by `-RerunFailures`.
 
-### 阶段耗时
+### Stage durations
 
-记录的 `phases` 保存输入快照、历史记录读取、恢复规划、测试执行和结束核验的耗时；测试执行内另列快速门槛、普通测试及各前端容器。父子阶段有包含关系，不能相加。`elapsed` 从取得输入快照前开始计时，不含入口安装依赖、工具预检与等待全量锁的时间。
+The record's `phases` stores the durations of the input snapshot, history record reading, resume planning, test execution, and final verification; test execution additionally lists the fast gate, ordinary tests, and each frontend container. Parent and child stages contain each other, so don't add them up. `elapsed` starts before the input snapshot is taken, and excludes the entry point's dependency installation, tool preflight, and waiting for the full-run lock.
 
-## 记录的环境身份
+## Environment identity of records
 
-环境那一项由 `scripts/test_evidence.py` 的 `environment()` 算成一个摘要，组成部分在 `scripts/test_environment_identity.py`：
+The environment item is computed into a digest by `environment()` in `scripts/test_evidence.py`; its components are in `scripts/test_environment_identity.py`:
 
-| 参与身份 | 不参与身份 |
+| Part of the identity | Not part of the identity |
 | --- | --- |
-| Python 版本、实现与运行时文件内容 | 工作树路径、CI 运行编号与工作目录 |
-| 规范化的已安装包名称与版本 | 前端安装锁里只有排序或缩进的差异 |
-| 平台 | uv 的版本（只探测、不进指纹） |
-| 影响行为的 `PEACH_*`、`CI*`、`GITHUB_*`、`PYTHON*` 环境变量 | 入口强制设置的变量，如 `PEACH_REPORTING_TEST_MODE` 与本次运行的临时目录 |
-| 前端安装锁的规范化 JSON | 名额变量 `PEACH_TEST_SLOTS`、`PEACH_TEST_SLOTS_HELD` |
-| 实际 Chrome 文件内容 | CI 运行元信息：重试计数、开始时刻、网络名称、分布式追踪上下文等（清单见 `RUN_METADATA`） |
-| node、npm、git、ffmpeg、ffprobe、openssl 自报的版本 | 凭据的值：作业令牌、容器仓库与依赖代理密码只记是否存在；`CI_REPOSITORY_URL` 只保留协议、主机、路径、用户名与是否带认证 |
-| CI 工作流与 job 职责、浏览器安装状态与内容 | — |
+| Python version, implementation, and runtime file content | Worktree path, CI run number, and working directory |
+| Normalized installed package names and versions | Differences in the frontend install lock that are only ordering or indentation |
+| Platform | The uv version (probed only, not part of the fingerprint) |
+| `PEACH_*`, `CI*`, `GITHUB_*`, and `PYTHON*` environment variables that affect behavior | Variables the entry point forces, such as `PEACH_REPORTING_TEST_MODE` and this run's temporary directory |
+| Normalized JSON of the frontend install lock | Slot variables `PEACH_TEST_SLOTS` and `PEACH_TEST_SLOTS_HELD` |
+| Actual Chrome file content | CI run metadata: retry count, start time, network name, distributed tracing context, and so on (list in `RUN_METADATA`) |
+| Self-reported versions of node, npm, git, ffmpeg, ffprobe, and openssl | Credential values: job tokens and container registry and dependency proxy passwords record only whether they exist; `CI_REPOSITORY_URL` keeps only the scheme, host, path, user name, and whether it carries authentication |
+| CI workflow and job role, browser install state and content | — |
 
-两条设计约束：
+Two design constraints:
 
-- **工具按自报版本记身份，不按路径或文件字节。** 同一套 Git 在 PowerShell 和 Git Bash 里会解析到不同的可执行文件，版本与行为相同；按路径记会把记录绑在 shell 上，换 shell 后 `integrate` 就找不到记录。
-- **uv 不进指纹。** 它只负责建环境，装出来的解释器与包已经逐个记进摘要；把它的版本算进去，uv 自动升级当天全部记录都会失效。
+- **Tools are identified by self-reported version, not by path or file bytes.** The same Git resolves to different executables in PowerShell and Git Bash, with the same version and behavior. Identifying by path would bind records to the shell, and after switching shells `integrate` couldn't find the record.
+- **uv isn't part of the fingerprint.** It only builds the environment, and the interpreter and packages it installs are already recorded one by one in the digest. If its version counted, every record would be invalidated on the day uv auto-updates.
 
-GitLab 变量的含义见 [GitLab 预定义变量](https://docs.gitlab.com/ci/variables/predefined_variables/)。
+For the meaning of GitLab variables, see [GitLab predefined variables](https://docs.gitlab.com/ci/variables/predefined_variables/).
 
-### 改记录格式时的集成
+### Integration when changing the record format
 
-改环境身份、内容签名或记录结构时，主检出的旧算法算不出新键、读不了新记录，无法验证带着新格式的分支。这一次的集成用分支自己的脚本和判据，把仓库指到主检出：
+When you change the environment identity, content signature, or record structure, the old algorithm in the main checkout can't compute the new keys or read the new records, so it can't verify a branch that carries the new format. For this one integration, use the branch's own scripts and criteria, pointing the repository at the main checkout:
 
-1. 先在工作树通过 `ready`。
-2. 由主检出调用该工作树里已验收的 `scripts/agent_worktree.py` 执行 `integrate`。`--repo` 是顶层参数，要放在子命令前面，放后面会被拒收：
+1. Pass `ready` in the worktree first.
+2. From the main checkout, run `integrate` with the accepted `scripts/agent_worktree.py` in that worktree. `--repo` is a top-level argument and must come before the subcommand; putting it after is rejected:
 
 ```powershell
-& .\.venv\Scripts\python.exe -X utf8 <工作树>\scripts\agent_worktree.py `
-  --repo <主检出> integrate --branch <分支>
+& .\.venv\Scripts\python.exe -X utf8 <worktree>\scripts\agent_worktree.py `
+  --repo <main checkout> integrate --branch <branch>
 ```
 
-这种方式仍检查测试记录、目标分支和集成锁，不重复执行已取得有效记录的测试。不要手工改写记录或跳过检查。集成后主检出使用同一版本的入口。
+This approach still checks the test record, target branch, and integration lock, and doesn't rerun tests that already have a valid record. Don't rewrite records by hand or skip checks. After integration, the main checkout uses the same version of the entry point.
 
-## 整机测试名额与锁顺序
+## Machine-wide test slots and lock order
 
-### 全量锁与集成锁
+### Full-run lock and integration lock
 
-- 本机全量验证与代码集成共用记录目录下的 `full-suite.lock`，从取得代码和环境快照一直持有到记录写入完成。集成事务本身由 `integration.lock` 串行保护。
-- 只改两份 README 或 `docs/` 下 Markdown 的集成只取 `integration.lock`，仍核对工作树、验证记录与冲突，不等待无关的全量测试；显式映射到运行时验收的 Markdown 不在此列。代码集成先等全量锁，再取集成锁，避免等待中的代码任务挡住文档交付。
-- 锁忙时按到达先后排队：等待者在锁旁的 `<锁名>.queue/` 放一张以纳秒时刻开头的票，前面没有活票时才去抢锁，拿到即撤票。提示里打印持有者与前面排队的个数。票主进程退出后，它的票由后来者清掉。
-- 测试入口默认一直排队，不设上限；`integrate` 最长等 30 分钟，超时撤票退出、不合并。
-- 锁旁的持有者信息用独立的文件锁保护读写和清理。等锁线程关闭记录文件后，持有者才删除记录，避免 Windows 文件共享冲突。
+- Local full verification and code integration share `full-suite.lock` in the record directory, held from taking the code and environment snapshot until the record is written. The integration transaction itself is serialized by `integration.lock`.
+- Integration that changes only the two READMEs or Markdown under `docs/` takes only `integration.lock`. It still checks the worktree, verification record, and conflicts, but doesn't wait for unrelated full test runs; Markdown explicitly mapped to runtime acceptance is excluded. Code integration waits for the full-run lock first, then takes the integration lock, so a waiting code task doesn't block docs delivery.
+- When a lock is busy, waiters queue in arrival order: a waiter places a ticket starting with a nanosecond timestamp in `<lock name>.queue/` next to the lock, tries to take the lock only when no live ticket is ahead of it, and withdraws the ticket once it has the lock. The prompt prints the holder and the number of waiters ahead. After a ticket owner's process exits, later arrivals clear its ticket.
+- The test entry point queues indefinitely by default, with no limit; `integrate` waits at most 30 minutes, then withdraws its ticket and exits without merging.
+- The holder information next to the lock uses a separate file lock to protect reads, writes, and cleanup. The holder deletes the record only after the lock-waiting thread closes the record file, to avoid Windows file sharing conflicts.
 
-### 整机名额
+### Machine-wide slots
 
-本机几个会话同时跑全量和浏览器用例会把整机压满，有时限的用例随之误报失败。测试入口因此按整机名额排队（[ADR-0172](../adr/0172-machine-wide-test-slots.md)），不另设 CPU、内存或进程数限额。
+When several sessions on one machine run full and browser tests at the same time, the whole machine gets saturated and time-limited tests report false failures. So the test entry point queues by machine-wide slots ([ADR-0172](../adr/0172-machine-wide-test-slots.md)), with no separate CPU, memory, or process-count limits.
 
-名额默认 2 个，环境变量 `PEACH_TEST_SLOTS` 可调整，各会话应使用同一个值。名额是 Windows `%LOCALAPPDATA%\peach-test-locks\slots\`、macOS/Linux `~/.local/state/peach-test-locks/slots/` 下的 `slot-<n>.lock`，本机所有检出与工作树共用。
+There are 2 slots by default. You can change this with the environment variable `PEACH_TEST_SLOTS`, and all sessions should use the same value. Slots are `slot-<n>.lock` files under `%LOCALAPPDATA%\peach-test-locks\slots\` on Windows and `~/.local/state/peach-test-locks/slots/` on macOS/Linux, shared by all checkouts and worktrees on the machine.
 
-| 运行 | 占用名额 |
+| Run | Slots taken |
 | --- | --- |
-| 待跑文件的预计串行耗时达到全量的 60%，含新开的 `full` | 全部，从 1 号起按顺序逐个取 |
-| 其余 `auto`、显式域与续跑 | 1 个 |
-| 含 `frontend/e2e/` 文件，或超过 10 个测试文件的 `-Focus` | 1 个 |
-| 其余 `-Focus`：最多 10 个 Python 或 Vitest 测试文件 | 不占 |
-| 复用有效记录、CI 作业、持有名额的运行派出的分片与隔离重跑 | 不另占 |
+| Estimated serial duration of the pending files reaches 60% of a full run, including a fresh `full` | All, taken one by one in order starting from slot 1 |
+| Other `auto`, explicit scopes, and resumes | 1 |
+| `-Focus` that includes `frontend/e2e/` files, or more than 10 test files | 1 |
+| Other `-Focus`: at most 10 Python or Vitest test files | None |
+| Reusing a valid record, CI jobs, and shards and isolated reruns dispatched by a run that holds slots | No extra slots |
 
-规则：
+Rules:
 
-- 预计耗时按 `test-timings.json` 里各文件的本机实测秒数相加，没测过的取中位数，浏览器冒烟不低于先验值。只看 `full` 标签不够：`auto` 选中多个域时跑的文件接近全量。
-- 等待者在 `slots.lock.queue/` 放排队票，按到达先后取名额。排在最前面的全量只取到一部分名额时继续留票，后到的运行不会插到它前面。等待期间每分钟打印一次各名额的范围、PID、工作树路径、开始时刻与已运行时长。
-- 排队不设时限；只有 `scripts/machine_lock.py --wait` 这类显式时限会超时，以 `2` 退出且不执行命令。
-- 名额是操作系统文件锁，持有进程退出或被强行结束即释放；PID 已退出或被别的进程复用的持有记录不报出。
-- 持有名额的运行把自己的 PID 写进 `PEACH_TEST_SLOTS_HELD`，它派出的子运行据此直接运行、不排队。名额变量不进环境身份，名额设置不同的会话仍承认彼此的记录。
-- 排队是正常现象，不要调整 `PEACH_TEST_SLOTS` 来插队。不经测试入口的重负载命令用 `scripts/machine_lock.py -- 命令` 包住，它与全量一样取满全部名额。
+- The estimated duration adds up each file's locally measured seconds in `test-timings.json`; unmeasured files use the median, and browser smoke tests are no lower than their prior value. Looking only at the `full` label isn't enough: when `auto` selects several scopes, the files it runs come close to a full run.
+- Waiters place queue tickets in `slots.lock.queue/` and take slots in arrival order. A full run at the front of the queue that has taken only some slots keeps its ticket, so later runs can't jump ahead of it. While waiting, it prints each slot's scope, PID, worktree path, start time, and elapsed time once a minute.
+- The queue has no time limit; only an explicit limit such as `scripts/machine_lock.py --wait` times out, exiting with `2` without running the command.
+- Slots are OS file locks, released when the holding process exits or is killed; holder records whose PID has exited or been reused by another process aren't reported.
+- A run that holds slots writes its PID to `PEACH_TEST_SLOTS_HELD`, so child runs it dispatches run directly without queuing. Slot variables aren't part of the environment identity, so sessions with different slot settings still accept each other's records.
+- Queuing is normal; don't change `PEACH_TEST_SLOTS` to jump the queue. Wrap heavy commands that don't go through the test entry point in `scripts/machine_lock.py -- command`, which takes all slots, the same as a full run.
 
-### 锁顺序
+### Lock order
 
-锁的顺序固定为：全量锁 → 同状态验证锁 → 整机名额。
+The lock order is fixed: full-run lock → same-state verification lock → machine-wide slots.
 
-- 全量运行先取得 `full-suite.lock` 再排名额。
-- `integrate` 补验时沿用集成进程持有的全量锁，补验运行再取 1 个名额。
-- 持有名额的运行不等待别的锁，所以两者不会互相卡住。
-- 名额只在确实要运行用例时排队，复用记录不等待。没有名额的定向调试先排 1 个再做失败重跑。
+- A full run takes `full-suite.lock` first, then queues for slots.
+- When `integrate` re-verifies, it reuses the full-run lock held by the integration process, and the re-verification run takes 1 more slot.
+- A run that holds slots doesn't wait for other locks, so the two can't deadlock.
+- A run queues for slots only when it actually needs to run tests; reusing a record doesn't wait. Focused debugging without a slot queues for 1 before rerunning failures.
 
-## 交付预检与 PR 绑定
+## Delivery preflight and PR binding
 
-交付顺序：内容、测试和构建完成，适用的预览确认后提交；运行 `preflight` 与推送前自查 `-Gate`，再推送并等 PR 上的 Test。输入冻结期间不补无关润色；新增失败由原入口按实际影响补验，不同时启动两条完整回归。
+Delivery order: after content, tests, and build are done and any applicable preview is confirmed, commit; run `preflight` and the pre-push self-check `-Gate`, then push and wait for Test on the PR. While inputs are frozen, don't add unrelated polish; the original entry point re-verifies new failures according to their actual impact, and two full regressions don't run at the same time.
 
 ### preflight
 
-最后的交付提交完成后，先在隔离工作树根目录运行元数据预检，再开始耗时验证或推送。
+After the final delivery commit, run the metadata preflight from the root of the isolated worktree before starting time-consuming verification or pushing.
 
-Windows（PowerShell 7）：
+Windows (PowerShell 7):
 
 ```powershell
 & .\.venv\Scripts\python.exe -X utf8 .\scripts\agent_worktree.py preflight
 ```
 
-macOS/Linux（zsh）：
+macOS/Linux (zsh):
 
 ```zsh
 ./.venv/bin/python -X utf8 scripts/agent_worktree.py preflight
 ```
 
-`preflight` 核对工作树干净以及提交主题和署名，落后目标分支只在回执的 `behind` 里报出。它不安装依赖、不计算环境身份、不读取或签发测试证明，也不访问远端 PR。退出码 `0` 只表示元数据通过，回执里 `tests` 与 `pull_request` 仍是 `not_checked`。`ready` 和 `integrate` 使用相同的元数据判据，并核对当前内容对应的正式测试记录。
+`preflight` checks that the worktree is clean and checks commit subjects and sign-offs; being behind the target branch is only reported in the receipt's `behind`. It doesn't install dependencies, compute the environment identity, read or issue test proof, or contact the remote PR. Exit code `0` only means the metadata passed; `tests` and `pull_request` in the receipt are still `not_checked`. `ready` and `integrate` use the same metadata criteria, and also check the official test record for the current content.
 
-`ready` 还按 `integrate` 的同一判据，用 `scripts/check_public_text.py` 核对提交说明与已开 PR 的正文；回执的 `pull_request` 写明正文是否查到，PR 还没开时只查提交说明。
+`ready` also uses `scripts/check_public_text.py`, with the same criteria as `integrate`, to check the commit messages and the body of an open PR. The receipt's `pull_request` states whether the body was found; if the PR isn't open yet, only the commit messages are checked.
 
-### integrate 的 PR 绑定
+### PR binding in integrate
 
-`integrate` 在合并前通过工作树的 GitHub CLI 仓库上下文取得 PR：
+Before merging, `integrate` gets the PR through the worktree's GitHub CLI repository context:
 
-- PR 必须开放，`headRefOid` 等于工作者当前提交，`baseRefName` 等于集成目标分支；成功回执保留 PR 链接及这两个身份。未取得 PR、字段无效或身份不匹配时停止，不改变主线。
-- PR 头上最近一次 Test 已失败时停止；仍在运行、被取消、没有运行或 GitHub 取不到时不拦。偶发失败只重跑失败作业。
-- 这项核对不替代 PR 审阅、对应提交的 CI 与预览确认。
+- The PR must be open, its `headRefOid` must equal the worker's current commit, and its `baseRefName` must equal the integration target branch. The success receipt keeps the PR link and these two identities. If the PR isn't obtained, a field is invalid, or an identity doesn't match, integration stops without changing the mainline.
+- If the most recent Test on the PR head has failed, integration stops; if it's still running, cancelled, missing, or unavailable from GitHub, it doesn't block. For flaky failures, rerun only the failed jobs.
+- This check doesn't replace PR review, CI for the corresponding commit, or preview confirmation.
 
-### 主线前移时的补验
+### Re-verification when the mainline moves forward
 
-代码集成排队期间目标分支前进时，`integrate` 拿到两把锁后：
+If the target branch moves forward while a code integration is queued, after `integrate` gets both locks it:
 
-1. 在工作树里把分支 rebase 到目标上。两边改了同一源码文件时不自动 rebase，拒收并要求复核；rebase 冲突时撤回。
-2. 两边都改的 `web/dist` 照合并后的源码重建并补一个提交（署名沿用分支头，日志在 `build/integrate-rebuild.log`）；按并集合并的 `CHANGELOG.md` 两边的行都保留。
-3. 按统一入口的步骤补验 `auto`。补验由集成进程直接派出工作树解释器，以 `--full-lock-held` 沿用集成进程持有的全量锁；运行器核对锁的持有者在自己的祖先链上。补验未通过时不推送、不合入，日志在工作树的 `build/integrate-verify.log`。
-4. 用 `--force-with-lease` 推送工作者分支，等 PR 头跟上新提交再合入；回执的 `refreshed` 记下 rebase 前后的提交。
+1. Rebases the branch onto the target in the worktree. When both sides changed the same source file, it doesn't rebase automatically; it rejects and asks for review. On a rebase conflict, it backs out.
+2. Rebuilds `web/dist` changed on both sides from the merged source and adds a commit (sign-off taken from the branch head, log in `build/integrate-rebuild.log`); `CHANGELOG.md`, merged as a union, keeps lines from both sides.
+3. Re-verifies with `auto` following the steps of the unified entry point. The integration process dispatches the worktree interpreter directly for re-verification, with `--full-lock-held` to reuse the full-run lock held by the integration process; the runner checks that the lock holder is in its own ancestor chain. If re-verification fails, it doesn't push or merge; the log is in the worktree's `build/integrate-verify.log`.
+4. Pushes the worker branch with `--force-with-lease`, waits for the PR head to catch up with the new commit, and then merges; the receipt's `refreshed` records the commits before and after the rebase.
 
-补验期间一直持锁，后面排队的集成按 30 分钟上限等待，测试入口一直排队。文档集成不持全量锁，目标前进时仍要求在工作树 rebase 后重新验证。
+Locks are held throughout re-verification. Integrations queued behind wait with the 30-minute limit, and the test entry point keeps queuing. Docs integration doesn't hold the full-run lock, but still requires re-verification after rebasing in the worktree when the target moves forward.
 
-## 受信 CI 测试证明
+## Trusted CI test proof
 
-同一份内容已经通过完整的 GitHub Test 时，交付可以用那次运行作证明，不必在本机重跑（[ADR-0151](../adr/0151-trusted-ci-test-proof.md)、[ADR-0178](../adr/0178-one-verification-per-content.md)）。
+When the same content has already passed a complete GitHub Test, delivery can use that run as proof instead of rerunning locally ([ADR-0151](../adr/0151-trusted-ci-test-proof.md), [ADR-0178](../adr/0178-one-verification-per-content.md)).
 
-**证明怎么产生。** Test 的 `plan` 任务导出内容树、实际检出提交、基线、范围、完整矩阵与运行尝试，上传为 `test-proof-<尝试编号>` 制品。
+**How the proof is produced.** The `plan` job of Test exports the content tree, the actually checked-out commit, the baseline, the scope, the complete matrix, and the run attempt, and uploads them as the `test-proof-<attempt number>` artifact.
 
-**`ready --ci-run <运行编号>` 核对什么。**
+**What `ready --ci-run <run number>` checks.**
 
-- 经 GitHub 官方 API 核对：同仓库、相同 HEAD、成功的 Test、内容树一致、计划完整、全部必需平台及分片成功；下载的证明 ZIP 须与服务端记录的 SHA-256 相符。
-- 缺失、失败、取消、过期、fork 来源或内容不符均拒收。
-- 只重跑过失败作业时，使用该运行各任务的最新结果，并核对原计划的同一内容；旧失败不会因合并多个尝试而隐藏。
-- 主检出核验工作树时，文件选择、导入索引、浏览器和权重都显式读取待交付的根目录，索引缓存按根区分。全量计划不依赖已有的差异基线。
+- Through the official GitHub API, it checks: same repository, same HEAD, a successful Test, matching content tree, complete plan, and success on all required platforms and shards; the downloaded proof ZIP must match the SHA-256 recorded by the server.
+- Missing, failed, cancelled, expired, fork-originated, or mismatched content is rejected.
+- If only failed jobs were rerun, it uses the latest result of each job in that run and checks the same content against the original plan; old failures aren't hidden by combining several attempts.
+- When the main checkout verifies a worktree, file selection, the import index, browser tests, and weights all explicitly read the root directory being delivered, and the index cache is keyed by root. The full-run plan doesn't depend on an existing diff baseline.
 
-**回执不是本机记录。** 回执只保存运行定位信息与核验摘要；`ready` 和 `integrate` 每次都重新查询远端状态，不把 CI 证明写成本机环境的通过记录。已取得有效本机记录时仍可走本机路径。CI 证明不替代明确要求的本机桌面、特殊硬件、真实数据或生产生效核验。
+**The receipt isn't a local record.** The receipt stores only run location information and a verification summary; `ready` and `integrate` query the remote state again every time, and never write CI proof as a pass record for the local environment. When a valid local record exists, the local path still works. CI proof doesn't replace explicitly required local desktop, special hardware, real data, or production verification.
 
-**协议必须一致。** 证明协议和执行入口须与当前目标主线保持相同逻辑；逻辑改动先经本机完整验证，再成为主线的受信协议。Python 纯注释改动按内容指纹判断。协议文件集合由 `scripts/ci_test_evidence.py` 维护。CI 中保留 `-Fresh`，每个 runner 仍执行自己的必要任务；本机复用不依赖复制 runner 的临时目录。
+**The protocol must match.** The proof protocol and execution entry point must have the same logic as the current target mainline. A logic change first passes complete local verification before it becomes the mainline's trusted protocol. Python comment-only changes are judged by content fingerprint. The set of protocol files is maintained by `scripts/ci_test_evidence.py`. CI keeps `-Fresh`, so each runner still runs its own required jobs; local reuse doesn't depend on copying the runner's temporary directory.
 
-**主线合并提交沿用 PR 证明。** 集成先 rebase 再 `--no-ff` 合入，合并提交的内容树就是 PR 头的树。主线 Test 的 `plan` 按 `ready --ci-run` 的同一套判据核对那次 PR 运行，另外要求它的计划不比主线这轮窄；通过时测试任务全部跳过，摘要写明沿用了哪次运行，运行结论照常作为之后的已验证基线。
+**Mainline merge commits reuse the PR proof.** Integration rebases first and then merges with `--no-ff`, so the merge commit's content tree is the PR head's tree. The `plan` of the mainline Test checks that PR run with the same criteria as `ready --ci-run`, and additionally requires that its plan is no narrower than the mainline's current one. When it passes, all test jobs are skipped, the summary states which run was reused, and the run's conclusion serves as the verified baseline for later runs as usual.
 
-- 直接提交、发版提交、内容不同于 PR 头的合并提交，以及 PR 改了证明或执行协议时，照常执行。
-- 沿用证明的主线运行没有自己的测试作业，不能再用作 `--ci-run` 证明。
+- Direct commits, release commits, merge commits whose content differs from the PR head, and PRs that change the proof or execution protocol run as usual.
+- A mainline run that reused proof has no test jobs of its own and can't be used as `--ci-run` proof again.
 
-## 测试结果历史
+## Test result history
 
-正式入口与定向调试每次运行都把逐条结果追加进测试结果历史，用来统计每条测试抓到回归的比率，并区分抖动、期望过时与环境失败。实现在 `scripts/test_history.py`。
+Every run of the official entry point and of focused debugging appends per-test results to the test result history. It's used to measure how often each test catches regressions, and to tell apart flakiness, outdated expectations, and environment failures. The implementation is `scripts/test_history.py`.
 
-文件是 Git common directory 上一级的 `build/test-history/YYYY-MM.jsonl`：本机在主检出的 `build/` 下，与测试记录同级，所有工作树共用；CI 上是作业目录的 `build/test-history/`，由流水线作为制品上传。JSON Lines 按月分文件、只追加，多个进程同时写时由旁边的 `.lock` 串行。
+The files are `build/test-history/YYYY-MM.jsonl` one level above the Git common directory: locally under the main checkout's `build/`, next to the test records and shared by all worktrees; on CI in the job directory's `build/test-history/`, uploaded by the pipeline as an artifact. JSON Lines files are split by month and append-only; when several processes write at the same time, the `.lock` next to them serializes writes.
 
-每次运行先写一行运行头：
+Each run first writes a run header line:
 
-| 字段 | 含义 |
+| Field | Meaning |
 | --- | --- |
-| `type` | 固定为 `run` |
-| `run` | 本次运行的编号，逐条结果用它关联 |
-| `time` | 写入时刻 |
-| `scope` | 请求与实际范围，如 `auto:catalog web`、`full:full`、`focus:<选择器>`；CI 独立分片带 `shard i/n` |
-| `platform`、`python` | 平台与解释器版本 |
-| `head`、`branch`、`worktree` | 提交、分支（分离头指针时取 CI 的分支变量）与工作树路径 |
-| `ci` | `CI`、`GITLAB_CI`、`GITHUB_ACTIONS` 任一非空即为真 |
-| `files`、`count` | 本次跑到的测试文件模块名与用例总数 |
+| `type` | Always `run` |
+| `run` | ID of this run, used to link per-test results |
+| `time` | Write time |
+| `scope` | Requested and actual scope, such as `auto:catalog web`, `full:full`, `focus:<selector>`; standalone CI shards carry `shard i/n` |
+| `platform`, `python` | Platform and interpreter version |
+| `head`, `branch`, `worktree` | Commit, branch (from the CI branch variable when the head is detached), and worktree path |
+| `ci` | True when any of `CI`, `GITLAB_CI`, or `GITHUB_ACTIONS` is non-empty |
+| `files`, `count` | Module names of the test files this run ran, and the total number of tests |
 
-之后逐条写 `type` 为 `test` 的行：
+Then it writes one line per test with `type` set to `test`:
 
-| 字段 | 含义 |
+| Field | Meaning |
 | --- | --- |
-| `run` | 所属运行 |
-| `id` | Python 为 `模块.类.方法`，Vitest 为 `vitest:文件 > 分组 > 标题`，浏览器用例为 `e2e:文件 > 分组 > 标题` |
-| `outcome` | `pass`、`fail`、`error`、`skip` |
-| `seconds` | 耗时 |
-| `message` | 仅失败与报错：最后一行异常，遮掉 `token=`、`password=` 一类的值，截断到 200 字 |
+| `run` | The run it belongs to |
+| `id` | `module.Class.method` for Python, `vitest:file > group > title` for Vitest, `e2e:file > group > title` for browser tests |
+| `outcome` | `pass`, `fail`, `error`, `skip` |
+| `seconds` | Duration |
+| `message` | Failures and errors only: the last exception line, with values such as `token=` and `password=` masked, truncated to 200 characters |
 
-偶发另写一行 `type` 为 `flaky`：`time`、`head`、`branch`、`worktree`、`ci` 与单独重跑通过的 `selectors`。
+Flaky results get an additional line with `type` set to `flaky`: `time`, `head`, `branch`, `worktree`, `ci`, and the `selectors` that passed an isolated rerun.
 
-约束：
+Constraints:
 
-- 为控制体积，只逐条写非通过的用例与耗时不少于 5 秒的通过用例。某条用例跑了几次，用运行头的 `files` 推算：文件在场、没被记成 `skip` 的用例都跑过；逐文件耗时另见 `test-timings.json`。
-- 写历史失败只打印一行告警，不改变测试判定。
-- 历史不经环境变量传递，也不在被快照的工作树里，测试记录的环境身份与有效期不受影响。
-- 用例里调用运行器的测试不写真实历史，也不取走外层运行收集中的 Vitest 与浏览器结果。
+- To limit size, only non-passing tests and passing tests that took at least 5 seconds are written per test. To work out how many times a test ran, use the run header's `files`: every test in a file that was present and wasn't recorded as `skip` ran. Per-file durations are in `test-timings.json`.
+- A failure to write history prints only a one-line warning and doesn't change the test verdict.
+- History isn't passed through environment variables and isn't in the snapshotted worktree, so the environment identity and validity of test records aren't affected.
+- Tests that call the runner in a test case don't write real history, and don't take the Vitest and browser results being collected by the outer run.

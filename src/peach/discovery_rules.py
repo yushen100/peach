@@ -6,7 +6,7 @@ FILE_BROWSER_TRASH = '.peach-file-trash'
 
 
 # 厂商保留名称按完整目录段或文件名匹配，不排除任意 `@` 或点开头的名字；用户可见的范围见
-# docs/deploy/OPERATIONS.md「扫描一个目录」。
+# docs/zh-CN/deploy/OPERATIONS.md「扫描一个目录」。
 # 不收 QNAP 任意位置的 `*_qtmp_*`，也不整批排除 `@app*`：前者没有足够窄的形状，会藏掉同名的
 # 正常媒体；飞牛的 `@appshare` 里放的就是应用共享的正常媒体。
 _DIRECTORIES = frozenset({

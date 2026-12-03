@@ -1,6 +1,6 @@
 """检查智能体上下文文件的结构与预算。
 
-判据与清退机制见 `docs/adr/0015-agent-context-layering.md`。
+判据与清退机制见 `docs/zh-CN/adr/0015-agent-context-layering.md`。
 
 - 结构与预算错误：退出码 1
 - 只有 `最后复核` 超期：退出码 3

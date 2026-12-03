@@ -1,64 +1,68 @@
-# ADR-0080：资源同步一次检查一次执行，失效记录直接永久删除
+<!-- translated-from: docs/zh-CN/adr/0080-resource-sync-owns-empty-folders-and-purges-vanished-rows.md sha256:47940ae90be2 -->
 
-- 状态：已采纳
-- 日期：2026-09-27
-- 取代：[ADR-0036](0036-empty-folder-cleanup-also-purges-vanished-rows.md)（空文件夹清理并入资源同步；逐条 `stat` 定罪、来源先判在线、回收站的行一起算，这三条沿用）
-- 被修订：[ADR-0087](0087-vanished-files-keep-personal-records.md)（决策二、决策五被取代；决策一、三、四仍有效）
-- 相关：ADR-0052
+# ADR-0080: Resource sync checks once and executes once; invalid records are deleted permanently
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0080-resource-sync-owns-empty-folders-and-purges-vanished-rows.md)
 
-盘与账本对齐原本分在数据管理页的两张卡上：
+- Status: Accepted
+- Date: 2026-09-27
+- Supersedes: [ADR-0036](0036-empty-folder-cleanup-also-purges-vanished-rows.md) (empty folder cleanup is folded into resource sync; three points carry over: convicting each row with `stat`, checking first whether the source is online, and counting rows in the trash too)
+- Revised by: [ADR-0087](0087-vanished-files-keep-personal-records.md) (decisions 2 and 5 are superseded; decisions 1, 3, and 4 remain in effect)
+- Related: ADR-0052
 
-| | 资源同步 | 空文件夹与失效条目（ADR-0036） |
+## Context
+
+Aligning the disk with the ledger was originally split across two cards on the Library tools page:
+
+| | Resource sync | Empty folders and dead entries (ADR-0036) |
 | --- | --- | --- |
-| 文件已不在盘上的在库记录 | 移入回收站 | 永久删除 |
-| 文件已不在盘上的回收站记录 | 不管 | 永久删除 |
-| 空文件夹 | 不管 | 删除 |
-| 不再被引用的缓存 | 删除 | 不管 |
+| Library records whose files are no longer on disk | Move to trash | Delete permanently |
+| Trash records whose files are no longer on disk | Not handled | Delete permanently |
+| Empty folders | Not handled | Delete |
+| Caches no longer referenced | Delete | Not handled |
 
-第一行两张卡都管，结果却相反；空文件夹与孤儿缓存各归一边。两次检查扫的是同一批目录，
-用户要按两套按钮才算对齐一次，而且得记住哪张卡会把记录放回收站、哪张会直接删。
+Both cards handled the first row, with opposite results; empty folders and orphaned caches each belonged to one side. The two checks scanned the same set of directories,
+the user had to press two sets of buttons to align once, and had to remember which card would put records in the trash and which would delete them outright.
 
-## 决策
+## Decision
 
-**一、资源同步是唯一入口。** 检查（`/api/resource-sync/scan`，后台作业、逐来源报进度、只读）
-每个在线来源报四样：文件已不在盘上的记录数、空文件夹数、读不了的目录数，另报全局孤儿缓存。
-执行（`/api/resource-sync/apply`）依次删失效记录、自底向上删空文件夹、清孤儿缓存，任务中心留
-一条 `resource-apply` 记录。`/api/data-cleanup/empty-folders` 与那张卡删除。
+**1. Resource sync is the only entry point.** The check (`/api/resource-sync/scan`, a background job that reports progress per source and is read-only)
+reports four things for each online source: the number of records whose files are no longer on disk, the number of empty folders, and the number of unreadable directories, plus orphaned caches globally.
+Execution (`/api/resource-sync/apply`) deletes invalid records, deletes empty folders bottom-up, and clears orphaned caches, in that order, leaving
+a `resource-apply` record in Tasks. `/api/data-cleanup/empty-folders` and that card are removed.
 
-**二、文件已不在盘上的记录直接永久删除，在库与回收站一样。** 用户原话「网盘同步删除了的都
-直接删」。删除走 `purge_assets(missing_only=True)`：删的那一刻再问一次文件在不在，在或答不上
-来的进 `blocked`，不碰媒体文件。
+**2. Records whose files are no longer on disk are deleted permanently, the same for the library and the trash.** In the user's words: "anything deleted by cloud drive sync should
+just be deleted". Deletion goes through `purge_assets(missing_only=True)`: at the moment of deletion it asks once more whether the file exists, and those that exist or can't be
+answered go into `blocked`, without touching media files.
 
-**三、执行只认用户看过的那份候选。** apply 必须带最近一次已完成检查的 `scan_id`；缺失、过期
-或服务重启过都拒绝，要求重新检查。候选 id 与空目录路径留在作业状态里，不下发前端；执行前逐条
-`stat` 复核，中途掉线的来源整条丢弃。
+**3. Execution only accepts the set of candidates the user saw.** apply must carry the `scan_id` of the most recent completed check; if it's missing, expired,
+or the service has restarted, it's refused and a new check is required. Candidate ids and empty directory paths stay in the job state and aren't sent to the frontend; before execution, each one
+is rechecked with `stat`, and sources that dropped offline midway are discarded entirely.
 
-**四、CloudDrive 上 `scandir` 报找不到、`listdir` 为空的目录算空文件夹**
-（`web_resource_sync._hollow_directory`）。挂载层给空目录列不出 `.` 与 `..`；2026-09-27 本机
-71 个「读取失败」逐个复核全是这种空目录。
+**4. On CloudDrive, directories for which `scandir` reports not found and `listdir` is empty count as empty folders**
+(`web_resource_sync._hollow_directory`). The mount layer can't list `.` and `..` for empty directories; on 2026-09-27, all 71
+"couldn't be read" entries on this computer were rechecked one by one and were all such empty directories.
 
-**五、详情页「同步删除」（`w_purge_missing`）仍移入回收站。** 它只核对一个目录、一键执行、靠
-8 秒撤销兜底；改成永久删除就要补复核与确认框、拿掉撤销，是另一个交互。
+**5. "Sync deletions" on the detail page (`w_purge_missing`) still moves to the trash.** It only checks one directory, executes in one click, and relies on
+an 8-second undo as a safety net; making it permanent would mean adding a recheck and a confirmation dialog and removing the undo, which is a different interaction.
 
-## 理由
+## Rationale
 
-- 空文件夹、失效记录与孤儿缓存是同一个用户动作（在网盘客户端里删东西）留下的三样残余，一次
-  检查就能全部看见。
-- 对失效记录，回收站只是多一道：文件已经没了，还原回来的行指不到任何东西。
-- 绑定 `scan_id` 让「用户确认的」和「实际删的」是同一份名单；执行时现场全扫会绕开它。
+- Empty folders, invalid records, and orphaned caches are three leftovers from the same user action (deleting things in the cloud drive client), and one
+  check can show all of them.
+- For invalid records, the trash is just an extra step: the file is already gone, and a restored row points to nothing.
+- Binding `scan_id` makes "what the user confirmed" and "what was actually deleted" the same list; a full scan on the spot at execution would bypass it.
 
-## 被否决的方案
+## Rejected alternatives
 
-- **保留独立的空文件夹卡。** 两次检查扫同一批目录，按钮分两处只会让一半没人按。
-- **失效记录先进回收站再清空。** 用户明确要直接删。
-- **apply 没带 `scan_id` 时现场全扫。** 删的名单就不是用户看过的那份。
-- **`w_purge_missing` 一并改成永久删除。** 见决策五。
+- **Keep a separate empty folder card.** The two checks scan the same set of directories, and splitting the buttons into two places just means half of them never get pressed.
+- **Move invalid records to the trash first, then empty it.** The user explicitly wants direct deletion.
+- **Do a full scan on the spot when apply doesn't carry `scan_id`.** The deletion list would then not be the one the user saw.
+- **Also make `w_purge_missing` permanent.** See decision 5.
 
-## 后果
+## Consequences
 
-- 资源同步执行这一步不可撤销，确认框写明。
-- 任务中心的记录键为 `resource-scan`／`resource-apply`；库里早先的 `empty-folders` 行没有标签，
-  按原键显示。
-- scan-search 忙态动画随它唯一的触发者一起退场。
+- The execution step of resource sync can't be undone, and the confirmation dialog says so.
+- The record keys in Tasks are `resource-scan` / `resource-apply`; earlier `empty-folders` rows in the database have no label
+  and are displayed by their original key.
+- The scan-search busy animation retires along with its only trigger.

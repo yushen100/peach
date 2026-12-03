@@ -1,38 +1,42 @@
-# ADR-0178：同一份内容只验证一次
+<!-- translated-from: docs/zh-CN/adr/0178-one-verification-per-content.md sha256:fe23d6a849ad -->
 
-- 状态：已采纳
-- 日期：2026-11-26
-- 关系：扩展 [ADR-0151](0151-trusted-ci-test-proof.md) 的受信 CI 证明；[ADR-0172](0172-machine-wide-test-slots.md) 的整机名额与 [ADR-0022](0022-frontend-vite-preact-strangler.md) 的产物提交不变
+# ADR-0178: Verify the same content only once
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0178-one-verification-per-content.md)
 
-2026-11-14 至 11-25 的 600 次 Test 运行、本机 1,440 次测试运行与同期智能体会话记录显示，返工主要来自三处：
+- Status: Accepted
+- Date: 2026-11-26
+- Relations: Extends the trusted CI proof of [ADR-0151](0151-trusted-ci-test-proof.md); the machine-wide slots of [ADR-0172](0172-machine-wide-test-slots.md) and the committed build output of [ADR-0022](0022-frontend-vite-preact-strangler.md) don't change
 
-- **同一份内容被验证两到三遍。** 集成先 rebase 再 `--no-ff` 合入，合并提交的内容树就是 PR 头的树。124 次主线 Test 里有 80 次，合并时同一内容树已在 PR 上通过，重复约 10,650 runner 分钟；会话在这之前往往还跑过一轮本机 `auto`。
-- **便宜的检查拦得太晚。** 复杂度棘轮、前端 lint、产物不一致等秒级检查让约 50 个 CI 作业变红；文案基线、模块分层等检查排在普通测试之后，20 分钟后才报错。PR 首轮即绿的分支只有 58%。
-- **流程自己制造重跑。** 落后主线被 `ready` 拒收后，会话在锁外 rebase 再验证，常被后到先合的任务挤掉；变更日志条目要带 PR 编号，只能开完 PR 再推一次，打断正在跑的 CI；两个改前端的分支必然在 `web/dist` 上冲突。
+## Context
 
-## 决策
+600 Test runs from 2026-11-14 to 11-25, 1,440 local test runs, and the agent session records from the same period show that rework came mainly from three places:
 
-1. **普通改动的正式证明默认取 PR Test。** 本机只跑定向用例和推送前自查（`-Gate`：本次范围里的快速门槛与前端构建、单测），推送后以 `ready --ci-run` 交付。证明或执行协议的逻辑改动、需要本机桌面或真实数据的验收、没有网络时仍用本机 `auto` 或 `full`。
-2. **主线合并提交沿用同内容的 PR 证明。** 计划任务按 `ready --ci-run` 的同一套判据核对：同仓库的成功运行、证明里的内容树、协议未改、计划与作业齐全、范围覆盖。通过时本轮只保留计划与汇总任务，运行结论照常作为之后的已验证基线。直接提交、发版提交与内容不同于 PR 头的合并提交照常执行。
-3. **落后主线由集成入口处理。** `preflight` 与 `ready` 只报出落后几个提交；`integrate` 取得锁后 rebase、补验并推送。两边都改到的前端产物在 rebase 后照合并的源码重建并补一个提交；按并集合并的变更日志不算需要复核的重叠。源码重叠照旧拒收。
-4. **PR 已红不合入。** PR 头上最近一次 Test 已失败时 `integrate` 拒收；仍在运行、被取消、没有运行或取不到时不拦。
-5. **变更日志条目可以先不带编号。** 未发布节的条目有 issue 就写 issue；没有时不写，定版时按引入它的主线合并提交补上 PR 编号。`CHANGELOG.md` 按并集合并，重复的分组标题在定版时并成一组。
-6. **本机状态不进交付门槛。** 未登记的工作树残留目录由 `create` 报出、`prune` 回收；外层会话注入的 `GIT_CONFIG_*` 在运行器开跑前去掉；新工作树缺前端依赖时入口照锁文件安装。
+- **The same content was verified two or three times.** Integration rebases first and then merges with `--no-ff`, so the merge commit's content tree is the PR head's tree. In 80 of 124 mainline Test runs, the same content tree had already passed on the PR at merge time, duplicating about 10,650 runner minutes; before that, the session had often also run a round of local `auto`.
+- **Cheap checks blocked too late.** Second-scale checks such as the complexity ratchet, frontend lint, and output mismatches turned about 50 CI jobs red; checks such as the copy baseline and module layering ran after the ordinary tests and reported errors only after 20 minutes. Only 58% of branches went green on the PR's first round.
+- **The process itself created reruns.** After `ready` refused a branch for being behind the mainline, the session rebased outside the lock and verified again, and was often pushed out by tasks that arrived later but merged first; changelog entries had to carry the PR number, which meant pushing once more after opening the PR and interrupting the CI already running; and two branches that changed the frontend were bound to conflict on `web/dist`.
 
-## 理由
+## Decision
 
-- 内容树相同，验证结论就相同。沿用证明不降低覆盖：核对项与 `ready --ci-run` 一致，协议文件有改动时不沿用。
-- 本机记录只覆盖一个平台。11-15 一次 macOS 独有的失败合入主线后，8 个以上分支的 PR 连带失败；PR Test 同时覆盖 Windows 与 macOS。
-- 锁内 rebase 之后补验通过就一定合得进去；锁外 rebase 没有这个保证，Claude 侧这类拒收 71 次，从被拒到成功累计约 22 小时。
-- 产物是源码的函数，逐行合并两份构建结果没有意义；重建一次得到的才是合并后的那一份，补验里的产物新鲜度检查继续把关。
-- PR 编号开了 PR 才有。92 次「取消后再推」里有 27 次只改了变更日志，中位间隔 6 分钟。
-- 残留目录、注入的 Git 配置描述的是这台机器，不是被验证的改动；Codex 侧 37 次正式失败里有 16 次只因它们。
+1. **The official proof for ordinary changes is the PR Test by default.** Locally, only targeted cases and the pre-push self-check run (`-Gate`: the fast gates in the current scope plus the frontend build and unit tests), and delivery after pushing uses `ready --ci-run`. Logic changes to the proof or execution protocol, acceptance that needs the local desktop or real data, and working without a network still use local `auto` or `full`.
+2. **Mainline merge commits reuse the PR proof for the same content.** The planning job checks by the same criteria as `ready --ci-run`: a successful run in the same repository, the content tree in the proof, an unchanged protocol, a complete plan and jobs, and scope coverage. When it passes, this round keeps only the planning and summary jobs, and the run's conclusion serves as the verified baseline afterward as usual. Direct commits, release commits, and merge commits whose content differs from the PR head run as usual.
+3. **Being behind the mainline is handled by the integration entry point.** `preflight` and `ready` only report how many commits behind the branch is; `integrate` takes the lock, rebases, re-verifies, and pushes. Frontend output changed on both sides is rebuilt from the merged source after the rebase and added as an extra commit; a changelog merged by union doesn't count as an overlap that needs review. Source overlaps are still refused.
+4. **A PR that's already red isn't merged.** `integrate` refuses when the most recent Test on the PR head has failed; it doesn't block when the run is still in progress, was canceled, doesn't exist, or can't be fetched.
+5. **Changelog entries can omit the number at first.** Entries in the unreleased section write the issue when there is one; when there isn't, nothing is written, and at release time the PR number is filled in from the mainline merge commit that introduced the entry. `CHANGELOG.md` is merged by union, and duplicate group headings are combined into one group at release time.
+6. **Local state isn't part of the delivery gates.** Unregistered leftover worktree folders are reported by `create` and reclaimed by `prune`; `GIT_CONFIG_*` injected by the outer session is removed before the runner starts; and when a new worktree lacks frontend dependencies, the entry point installs them from the lock file.
 
-## 后果
+## Rationale
 
-- 落后主线的分支在 `integrate` 持锁期间补验，后面排队的集成等得更久；等待上限 30 分钟不变，超时后重新发起即可。
-- 沿用证明的主线运行没有自己的测试作业，不能再作为别的提交的 `--ci-run` 证明；发版提交是直接提交，照常全量。
-- 未发布节的条目在定版前可能没有编号；编号补不出来时定版拒收，交人写。
-- `-Gate` 与定向调试一样不签发记录，不能作为 `ready` 的证明。
+- The same content tree gives the same verification conclusion. Reusing the proof doesn't reduce coverage: the checks are the same as `ready --ci-run`, and the proof isn't reused when protocol files have changed.
+- Local records only cover one platform. On 11-15, after a macOS-only failure was merged into the mainline, the PRs of 8 or more branches failed along with it; the PR Test covers both Windows and macOS.
+- A rebase inside the lock that passes re-verification is guaranteed to merge; a rebase outside the lock has no such guarantee. On the Claude side, this kind of refusal happened 71 times, adding up to about 22 hours from refusal to success.
+- Build output is a function of the source, so merging two build results line by line is meaningless; only rebuilding once gives the merged result, and the output freshness check in re-verification keeps guarding it.
+- A PR number only exists once the PR is opened. Of 92 "cancel and push again" cases, 27 changed only the changelog, with a median interval of 6 minutes.
+- Leftover folders and injected Git configuration describe this machine, not the change being verified; on the Codex side, 16 of 37 official failures were caused only by them.
+
+## Consequences
+
+- Branches behind the mainline are re-verified while `integrate` holds the lock, so integrations queued behind them wait longer; the 30-minute wait cap doesn't change, and after a timeout, start again.
+- A mainline run that reuses a proof has no test jobs of its own and can't serve as the `--ci-run` proof for other commits; release commits are direct commits and run the full suite as usual.
+- Entries in the unreleased section may have no number before release; when the number can't be filled in, the release refuses and hands it to a person to write.
+- Like targeted debugging, `-Gate` doesn't issue a test record and can't serve as proof for `ready`.

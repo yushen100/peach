@@ -1,83 +1,87 @@
-# ADR-0159：界面文字只在语言资源里，后端不写中文，日志用英文，命令行跟系统语言
+<!-- translated-from: docs/zh-CN/adr/0159-interface-text-lives-only-in-locale-resources.md sha256:aa08dfe338da -->
 
-- 状态：已采纳
-- 日期：2026-11-12
-- 备注：分阶段实施
-- 修订：[ADR-0156](0156-interface-translation.md)（第一条「资源位置」、第三条「后端界面文案」与第七条「第三阶段批次」：语言资源搬到 `resources/locales/`，后端不写中文原文，日志用英文，命令行跟系统语言）
-- 被修订：[ADR-0162](0162-stored-values-use-english-ids.md)（第三条：开发工具产物里被读回比对的取值改用英文 id）
-- 关系：需求来自 issue #398。
+# ADR-0159: Interface text lives only in locale resources; the backend writes no Chinese, logs are in English, and the command line follows the system language
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0159-interface-text-lives-only-in-locale-resources.md)
 
-ADR-0156 第三阶段已合入的①、②、③a、③b（PR #544、#600、#603、#604）给后端文字带上了 code，但中文原文仍写在 Python 里：任务名、阶段名、进度说明、显示表、报错，每一张表在 Python 里一份，在 `server.json` 里再一份，靠测试保持逐字相同。同一句话存两处，改字要改两处，测试只是在补这个结构的漏洞。
+- Status: Accepted
+- Date: 2026-11-12
+- Notes: Implemented in stages
+- Revises: [ADR-0156](0156-interface-translation.md) (point 1 "resource location", point 3 "backend interface copy", and point 7 "stage 3 batches": locale resources move to `resources/locales/`, the backend writes no original Chinese text, logs are in English, and the command line follows the system language)
+- Revised by: [ADR-0162](0162-stored-values-use-english-ids.md) (point 3: values in development tool output that are read back and compared switch to English ids)
+- Relations: The request comes from issue #398.
 
-维护者要求源码里不再写死中文：界面上给人看的文字只有语言资源这一处来源；日志交给维护者排查，非中文的贡献者也要读得懂，改用英文；命令行是用户在终端里看的，跟系统语言走。
+## Context
 
-语言资源现在放在 `frontend/src/locales/`。四种发布形态（Windows、macOS、Docker、wheel）都只带 `web/`、`migrations/`、`resources/` 三个目录（`peach.bundle_resources`），后端在安装包里读不到 `frontend/src/`。
+The merged batches ①, ②, ③a, and ③b of stage 3 of ADR-0156 (PR #544, #600, #603, #604) gave backend text codes, but the original Chinese was still written in Python: task names, stage names, progress explanations, display tables, and errors each had one table in Python and another in `server.json`, kept identical word for word by tests. The same sentence was stored in two places, so changing wording meant changing two places, and the tests were only patching a hole in that structure.
 
-## 决策
+The maintainer asked that the source code no longer hard-code Chinese: text shown to people in the interface should come from only one place, the locale resources; logs are for the maintainer to troubleshoot and should be readable by non-Chinese contributors too, so they switch to English; the command line is what the user sees in a terminal, so it follows the system language.
 
-### 一、语言资源搬到 `resources/locales/`
+Locale resources currently live in `frontend/src/locales/`. All four release forms (Windows, macOS, Docker, wheel) carry only three directories, `web/`, `migrations/`, and `resources/` (`peach.bundle_resources`), so the backend can't read `frontend/src/` in an installed package.
 
-- 资源文件放在 `resources/locales/<语言>/<命名空间>.json`，术语表放在 `resources/locales/glossary/`。前端经构建别名导入同一份文件，后端经 `peach.interface_text` 读取，四种发布形态都随 `resources/` 一起带上。
-- 资源读不到时，服务启动与 `/healthz` 明确报错，不等到某个任务跑到一半才缺键。
+## Decision
 
-### 二、后端只出 code，文字由资源渲染
+### 1. Locale resources move to `resources/locales/`
 
-- 后端给人看的文字只写 code 和参数，Python 里不写中文原文，也不再维护与资源对照的中文表。
-- 接口照旧在同一层下发 `message`、`error`、`progress_label` 等字段，内容在出口处由 `interface_text` 按 zh-CN 资源渲染。没更新的浏览器缓存、用户脚本和较旧的只读端读到的仍是一句完整的话。
-- 库里新写入的行只存 code 和参数，读出时再渲染；`task_run` 的说明、后继结论与补全记录同此。
-- Python 渲染器只支持 `{{name}}` 插值和点号嵌套。`server` 命名空间不使用复数后缀和格式选项，由测试检查。
-- 后端用到的 code 必须能从代码里的登记表枚举出来（不靠扫描拼接出来的字符串），测试逐个核对中英文都有译文。
+- Resource files live in `resources/locales/<language>/<namespace>.json`, and the glossary in `resources/locales/glossary/`. The frontend imports the same files through a build alias, the backend reads them through `peach.interface_text`, and all four release forms carry them along with `resources/`.
+- When resources can't be read, service startup and `/healthz` report an explicit error, instead of waiting until some task runs into a missing key halfway through.
 
-### 三、日志用英文，命令行跟系统语言
+### 2. The backend only emits codes, and text is rendered from resources
 
-- 日志（含写进日志的异常说明）固定用英文，不随系统语言切换。日志进诊断导出与远程上报，同一件事只有一种写法，按文字和位置归并、按关键词检索才可靠。
-- `peach` 命令行的输出跟系统语言：中文系统显示中文，其余显示英文；环境变量 `PEACH_LANGUAGE` 可以指定。文字放在语言资源的 `cli` 命名空间，经 `interface_text` 渲染。
-- 仓库 `scripts/` 下的开发工具只给维护者与贡献者用，不进安装包。输出中英双语，跟本机语言，判据与 `peach` 命令行相同；文字在 `scripts/locales/<语言>/dev.json`，经 `interface_text.dev` 渲染，不进安装包，在 Weblate 以单独组件提供翻译。同时打印又写日志文件的一句，控制台那一行跟本机语言，写进日志的那一行用同一个键渲染成英文。复核 CSV、JSON 等产物里会被代码读回比对或写进账本的取值用英文稳定 id，读旧文件时兼容中文原值（ADR-0162，2026-11-14 修订），只给人看的说明跟本机语言。2026-11-13 修订：原定开发工具输出固定用英文；维护者希望开发工具也能用中文，并接受社区翻译。日志仍固定英文。
-- 源码注释与 docstring 不在此列，仍按项目约定用中文。
+- Text the backend shows to people is written only as codes and parameters; Python doesn't write the original Chinese and no longer maintains Chinese tables mirrored against the resources.
+- The API still sends fields such as `message`, `error`, and `progress_label` at the same level, with their content rendered at the exit point by `interface_text` from the zh-CN resources. Browser caches that haven't updated, the userscript, and older read-only computers still read a complete sentence.
+- New rows written to the database store only codes and parameters and are rendered when read; the same goes for `task_run` explanations, follow-up conclusions, and completion records.
+- The Python renderer only supports `{{name}}` interpolation and dot nesting. The `server` namespace doesn't use plural suffixes or format options, which tests check.
+- Codes used by the backend must be enumerable from registration tables in code (not by scanning concatenated strings), and tests check one by one that each has both Chinese and English translations.
 
-### 四、内容数据不算界面文字
+### 3. Logs are in English, and the command line follows the system language
 
-标签词表、汉字转换表、日文站点页面上的字段名、数据里的约定前缀（如标签的 `演员:`）是内容或数据格式，不是界面文字，按文件列入白名单留在代码里。
+- Logs (including exception explanations written to logs) are always in English and don't switch with the system language. Logs go into diagnostic exports and remote reporting, and only with one wording per event can grouping by text and location and searching by keyword be reliable.
+- Output of the `peach` command line follows the system language: Chinese on a Chinese system, English otherwise; the `PEACH_LANGUAGE` environment variable can set it. The text lives in the `cli` namespace of the locale resources and is rendered through `interface_text`.
+- Development tools under the repository's `scripts/` are only for maintainers and contributors and don't go into installed packages. Their output is bilingual in Chinese and English, following the local language by the same criteria as the `peach` command line; the text lives in `scripts/locales/<language>/dev.json`, is rendered through `interface_text.dev`, doesn't go into installed packages, and is offered for translation as a separate component on Weblate. For a sentence that's both printed and written to a log file, the console line follows the local language, while the line written to the log is rendered in English from the same key. Values in output such as review CSV and JSON that code reads back and compares, or that are written to the ledger, use stable English ids, with compatibility for original Chinese values when reading old files (ADR-0162, revised 2026-11-14), while explanations only meant for people follow the local language. Revised 2026-11-13: development tool output was originally to be English only; the maintainer wanted development tools to be usable in Chinese too, and to accept community translations. Logs remain English only.
+- Source comments and docstrings aren't covered and still use Chinese per the project convention.
 
-### 五、旧记录升级时一次性转换
+### 4. Content data isn't interface text
 
-已经落库或落盘的中文（任务行的说明与结论、后继的补全记录）在升级时经「修复与迁移」入口一次性转成 code，转换前备份。转换完成后，代码里不保留认旧原文的逻辑。
+Tag vocabularies, kanji conversion tables, field names on Japanese site pages, and conventional prefixes in data (such as `演员:` for tags) are content or data formats, not interface text, and are allowlisted by file to stay in the code.
 
-- 转换按模板反推：进度说明与结束原因按 zh-CN 资源认；结论段落的正式文字可以改写，转换按旧版本写进库里的措辞认，那份措辞存在 `resources/upgrade/interface-text-legacy.json`，只供转换读取，不进 Weblate。
-- 改动前的原值逐条记进回执：任务行按 id，补全记录按文件名。对不上模板的（文件名、异常原文、更早版本的措辞）保留原文，界面照原文显示。
+### 5. Old records are converted once at upgrade
 
-### 六、门槛
+Chinese that has already landed in the database or on disk (task row explanations and conclusions, follow-up completion records) is converted to codes once at upgrade through the "Repairs" entry point, with a backup before conversion. After conversion, the code keeps no logic for recognizing old original text.
 
-- `scripts/check_backend_copy.py` 按文件统计 `src/peach/` 源码里的中文字符串条数，上限记在 `scripts/backend-copy-baseline.json`，只减不增；统计覆盖全部字符串（含已带 code 的、日志与命令行输出），docstring 不计，内容数据文件（标签词表、汉字转换表、番号与标题规则的词表、页面原词等，登记在脚本的 `CONTENT_FILES`）整份不计。ADR-0156 时只统计路由模块里和 `raise` 报错里还没带 code 的中文，新口径更宽，首次按新口径记录时条数会上涨，这是口径变化。
-- 同一个脚本按同一口径统计 `scripts/` 下开发工具的中文字符串，上限另记在 `scripts/dev-copy-baseline.json`，只减不增；整份只有数据的脚本登记在 `DEV_CONTENT_FILES`。剩下的条数是混在脚本里的内容数据，以及随源码包分发或复制到检出之外运行、读不到 `scripts/locales` 的几个脚本。`tests/test_dev_text.py` 检查中英 `dev.json` 键与占位一一对应、脚本按字面写出的键都存在、英文里的中文只是照抄的原文。`--write` 只调低上限，不调高。
-- 前端「写死的中文 0 处」与全角标点检查照旧。
+- Conversion works backward from templates: progress explanations and end reasons are recognized from the zh-CN resources; the official wording of conclusion paragraphs may be rewritten, so conversion recognizes the wording old versions wrote into the database, which is stored in `resources/upgrade/interface-text-legacy.json`, read only by the conversion and not on Weblate.
+- Original values before the change are recorded item by item in the receipt: task rows by id, completion records by file name. Anything that doesn't match a template (file names, original exception text, wording from even older versions) keeps its original text, which the interface shows as is.
 
-### 七、分阶段
+### 6. Checks
 
-| 阶段 | 内容 |
+- `scripts/check_backend_copy.py` counts Chinese strings in the `src/peach/` source per file, with the upper limit recorded in `scripts/backend-copy-baseline.json`, only allowed to decrease; the count covers all strings (including those that already carry codes, and log and command-line output), excluding docstrings, and content data files (tag vocabularies, kanji conversion tables, vocabularies for code and title rules, original page terms, and so on, registered in the script's `CONTENT_FILES`) are excluded entirely. Under ADR-0156, only Chinese without a code in route modules and in `raise` errors was counted; the new rule is broader, so counts rise the first time they're recorded under it, which is a change of rule.
+- The same script counts Chinese strings in the development tools under `scripts/` by the same rule, with the limit recorded separately in `scripts/dev-copy-baseline.json`, only allowed to decrease; scripts consisting entirely of data are registered in `DEV_CONTENT_FILES`. What remains is content data mixed into scripts, plus a few scripts that are distributed with the source package or copied outside the checkout to run and can't read `scripts/locales`. `tests/test_dev_text.py` checks that the keys and placeholders of the Chinese and English `dev.json` correspond one to one, that keys written literally in scripts all exist, and that any Chinese in the English is only quoted original text. `--write` only lowers the limits, never raises them.
+- The frontend's "zero hard-coded Chinese" and full-width punctuation checks remain as before.
+
+### 7. Stages
+
+| Stage | Content |
 | --- | --- |
-| 一 | 本 ADR；资源搬到 `resources/locales/`；`interface_text` 渲染器与启动检查；`scripts/backend-copy-baseline.json` 按第六条的新口径重记各文件的中文字符串上限。界面行为不变 |
-| 二 | ADR-0156 第三阶段②、③a、③b 的 Python 中文表换成从资源渲染，删表前逐字断言渲染结果与原表相同；`UserFacingError` 与 `message_fields` 只收 code 与参数 |
-| 三 | 后继结论（原③c）按本 ADR 重做；旧任务行与补全记录的一次性转换 |
-| 四 | 日志改英文；`peach` 命令行输出进 `cli` 命名空间并跟系统语言；`scripts/` 开发工具改英文（量最大，可单独一批） |
-| 五 | ADR-0156 原定的④～⑥（路由与领域异常、托盘与服务端 HTML、口味分析与其余）直接按本 ADR 的写法做；云下载说明与存储里的中文值（原③e、③f）随所在的域处理 |
+| 1 | This ADR; resources move to `resources/locales/`; the `interface_text` renderer and startup check; `scripts/backend-copy-baseline.json` re-records each file's Chinese string limit under the new rule in point 6. Interface behavior is unchanged |
+| 2 | The Python Chinese tables from ②, ③a, and ③b of stage 3 of ADR-0156 are replaced with rendering from resources, asserting word for word before deleting each table that the rendered result matches the original table; `UserFacingError` and `message_fields` only accept codes and parameters |
+| 3 | Follow-up conclusions (formerly ③c) are redone per this ADR; one-time conversion of old task rows and completion records |
+| 4 | Logs switch to English; `peach` command-line output moves into the `cli` namespace and follows the system language; `scripts/` development tools switch to English (the largest volume, can be its own batch) |
+| 5 | ④–⑥ originally planned in ADR-0156 (routes and domain exceptions, tray and server-side HTML, taste analysis and the rest) are done directly in this ADR's style; cloud download explanations and Chinese values in storage (formerly ③e, ③f) are handled with their domains |
 
-## 不采用
+## Not adopted
 
-- **Python 与资源各存一份中文，测试对齐**：这是本 ADR 要取消的现状，改字要改两处。
-- **构建时把资源复制进 `web/dist/`**：多一份生成物，改字后要重新构建才能让后端读到。
-- **接口只发 code、不发渲染好的文字**：缓存着旧前端包的浏览器和用户脚本会只剩下一串 code。
+- **Keeping Chinese in both Python and resources, aligned by tests**: this is the current state this ADR removes, where changing wording means changing two places.
+- **Copying resources into `web/dist/` at build time**: one more generated artifact, and after changing wording, a rebuild would be needed before the backend could read it.
+- **The API sending only codes, not rendered text**: browsers and the userscript caching an old frontend bundle would be left with only a string of codes.
 
-## 后果
+## Consequences
 
-- 改一句界面文字只改语言资源；后端测试不再核对中文表。
-- Weblate 组件的文件路径随资源搬家改到 `resources/locales/`（Weblate 尚未开放，没有迁移成本）。
-- 阶段二到四期间，部分模块还有中文字面量；每次抽走中文后用 `check_backend_copy.py --write` 调低这些文件的上限。
+- Changing a sentence of interface text only means changing the locale resources; backend tests no longer check Chinese tables.
+- The file paths of the Weblate components move to `resources/locales/` along with the resources (Weblate isn't open yet, so there's no migration cost).
+- During stages 2 to 4, some modules still have Chinese literals; each time Chinese is extracted, `check_backend_copy.py --write` lowers those files' limits.
 
-## 验证
+## Verification
 
-- 安装包与 Docker 镜像里能读到 `resources/locales/`，`/healthz` 在资源缺失时报错。
-- `scripts/backend-copy-baseline.json` 里各文件的中文字符串上限随每次合入下降；在内容数据文件（`CONTENT_FILES`）以外新增中文字符串（docstring 除外）的提交被 `tests/test_user_messages.py` 拒绝。
-- 英文界面下任务中心、设置与报错的文字与改造前一致或更完整。
+- `resources/locales/` can be read in installed packages and the Docker image, and `/healthz` reports an error when resources are missing.
+- The Chinese string limit for each file in `scripts/backend-copy-baseline.json` goes down with each merge; commits that add Chinese strings (docstrings excepted) outside content data files (`CONTENT_FILES`) are rejected by `tests/test_user_messages.py`.
+- In the English interface, text in the task center, settings, and errors is the same as before the change, or more complete.

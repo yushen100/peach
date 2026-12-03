@@ -1,77 +1,80 @@
-# ADR-0039：媒体默认留在原处，整理是显式、可预览、可回滚的操作
+<!-- translated-from: docs/zh-CN/adr/0039-media-stays-put-until-organize-is-asked-for.md sha256:2b15a541adf7 -->
 
-- 状态：已采纳
-- 日期：2026-09-22
+# ADR-0039: Media stays in place by default; organizing is an explicit, previewable, revertible operation
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0039-media-stays-put-until-organize-is-asked-for.md)
 
-README 的「数据边界」一直承诺媒体保留在原目录：Peach 只读盘、只写账本，用户在资源管理器里
-看到的目录结构不会因为装了 Peach 而变样。这条承诺换来的信任是真的：用户敢把十几年攒的
-目录交给它扫。
+- Status: Accepted
+- Date: 2026-09-22
 
-但用户同时想要整理：文件名里带着盗版站的域名，目录层级是各个来源随手堆出来的，同一个厂牌
-散在三处。`scripts/clean_names.py` 与 `scripts/flatten_release_dirs.py` 已经能出 dry-run 计划，
-落地那一步却只存在于待办里，而且它们各自只处理一种形态（域名噪声、冗余目录层），没有「按我
-说的样子命名」这件事。
+## Context
 
-参考实现 amane 把路径模板挂在库上（`video_template` 等），占位符从数据库真相字段取值，
-`[...]` 可选分组在占位符为空时整段省略，整理是独立任务、库级锁串行、只手动触发。它的另一半
-前提不能借：那边文件是数据库的派生副产物，可以生成 STRM、软链，也可以删。Peach 这边文件是
-真相的载体，账本才是派生的。
+The README's "data boundary" has always promised that media stays in its original directories: Peach only reads the drive and only writes the ledger, and the directory structure the user
+sees in File Explorer doesn't change because Peach is installed. The trust that promise earns is real: the user is willing to hand it directories collected over more than ten years
+to scan.
 
-## 决策
+But the user also wants organizing: file names carry the domain names of pirate sites, the directory levels were piled up haphazardly by various sources, and the same label
+is scattered across three places. `scripts/clean_names.py` and `scripts/flatten_release_dirs.py` can already produce dry-run plans,
+but the step that applies them only exists in the to-do list, and each handles only one shape (domain noise, redundant directory levels); there's nothing for "name things
+the way I say".
 
-**一、默认一个字节都不动。** 扫描、刮削、抽帧、对账都不改路径。整理只在用户点下去的那一次
-发生，没有自动触发、没有调度器、没有「顺带整理」。
+The reference implementation amane attaches path templates to the library (`video_template` and so on). Placeholders take values from database source-of-truth fields,
+optional `[...]` groups are omitted entirely when a placeholder is empty, and organizing is a separate task, serialized by a library-level lock, and triggered only manually. The other half of its
+premise can't be borrowed: there, files are derived by-products of the database, so it can generate STRM files and symlinks, and can also delete. In Peach, files are
+the carriers of truth, and the ledger is what's derived.
 
-**二、模板挂在来源根上。** 用户对每个来源（`local` / `115` / `pikpak`）配置一份文件名模板和
-一份目录模板，存在 `profile.settings_json` 的 `organizeTemplates` 里，跟着账本走。占位符
+## Decision
+
+**1. By default, not a single byte is touched.** Scanning, scraping, frame sampling, and reconciliation never change paths. Organizing happens only in the one run the user clicks;
+there's no automatic trigger, no scheduler, and no "organizing along the way".
+
+**2. Templates attach to the source root.** For each source (`local` / `115` / `pikpak`), the user configures a file name template and
+a directory template, stored in `organizeTemplates` in `profile.settings_json`, so they travel with the ledger. The placeholders
 `{code}` `{title}` `{studio}` `{year}` `{actors}` `{series}` `{cd}` `{mosaic}` `{definition}`
-只从 approved 真相字段取值，候选一律不参与，因为按未复核的猜测改文件名，等于把猜测写进了
-文件系统，而那一层没有 `source` 和 `confidence` 可言。`[...]` 分组里的占位符为空时整段省略。
+take values only from approved source-of-truth fields, and candidates never take part, because renaming files from unreviewed guesses amounts to writing the guesses into
+the file system, and that layer has no `source` or `confidence` to speak of. When a placeholder inside a `[...]` group is empty, the whole group is omitted.
 
-**三、预览与执行分两步，中间隔着一份 CSV。** 预览逐文件生成计划写进 `GENERATED_DIR`，
-每行带资产 id、当前路径、目标路径、动作与跳过原因；执行只接受用户确认过的同一组模板。
-结论落在文件里而不是只存在于界面，重放和事后追查才有依据。
+**3. Preview and execution are two steps, separated by a CSV.** Preview generates a per-file plan and writes it to `GENERATED_DIR`;
+each row carries the asset id, current path, target path, action, and skip reason; execution only accepts the same set of templates the user confirmed.
+The conclusions live in a file, not only in the interface, so replays and later investigation have something to go on.
 
-**四、只在同一个卷里动。** 目标一律是「同目录改名」或「移进同一个来源根下的模板子目录」。
-跨盘整行拒绝，不做复制加删除：跨盘移动是读一遍写一遍，中断就是半个文件，而 115 与 PikPak
-的「盘」是网络挂载，一次移动就是把几个 G 拖下来再传上去。
+**4. Moves stay within the same volume.** The target is always either "rename in the same directory" or "move into a template subdirectory under the same source root".
+Cross-drive rows are refused outright, with no copy-and-delete: a cross-drive move reads everything once and writes it once, and an interruption leaves half a file, and 115's and PikPak's
+"drives" are network mounts, so one move means pulling several GB down and uploading it again.
 
-**五、目标已存在就整行失败，不覆盖、不加序号。** 撞名说明两条记录指向同一个名字，那是要人
-看的信号，不是自动消歧的机会。`clean_names.py` 的 ` (3)` 序号同理保留，用于区分同秒落地的文件。
+**5. If the target already exists, the row fails; nothing is overwritten and no sequence number is added.** A name collision means two records point to the same name, which is a signal for a person
+to look at, not a chance for automatic disambiguation. For the same reason, the ` (3)` sequence numbers from `clean_names.py` are kept, to distinguish files that landed in the same second.
 
-**六、每个执行批次先 SQLite backup，再写一份 `(old_path,new_path)` 批次日志。** 界面提供
-「回滚上一批」：按日志逆序把文件改回去并同步账本。失败的行单独报，不影响其余行。
+**6. Each execution batch first makes an SQLite backup, then writes an `(old_path,new_path)` batch log.** The interface provides
+**Roll back last batch**: following the log in reverse, it renames the files back and syncs the ledger. Failed rows are reported separately and don't affect the other rows.
 
-**七、整理期间与其他整理互斥。** 走既有的 `BackgroundJob` + `task_run`，任务键 `organize`，
-在任务中心留一条记录。手动触发撞上在跑的那一轮时返回 409，而不是并发两批改同一棵目录树。
+**7. Organizing runs are mutually exclusive.** They go through the existing `BackgroundJob` + `task_run`, with task key `organize`,
+and leave a record in **Tasks**. When a manual trigger hits a run already in progress, it returns 409 instead of running two batches concurrently on the same directory tree.
 
-**八、路径存在性只用挂载判定，不做目录遍历。** 来源不在线时整批跳过。预览不对每一行发一次
-`stat`：115 与 PikPak 的挂载上那是一次网络往返，几万行就是几万次。撞名由执行那一步在
-`rename` 前当场判，判不过的那一行失败，别的行照常。
+**8. Path existence is judged only by the mount, with no directory traversal.** When a source is offline, the whole batch is skipped. Preview doesn't send a `stat`
+for every row: on 115's and PikPak's mounts, each is a network round trip, and tens of thousands of rows means tens of thousands of round trips. Name collisions are judged on the spot by the execution step right before
+`rename`; a row that fails the check fails, and the other rows proceed as usual.
 
-README 的「数据边界」因此改成「媒体默认保留在原目录，整理是用户显式发起、可预览可回滚的
-操作」。
+As a result, the README's "data boundary" now reads "media stays in its original directories by default, and organizing is an operation the user explicitly starts, which can be previewed and rolled back".
 
-## 被否决的方案
+## Rejected alternatives
 
-- **让扫描顺带规范命名。** 那就变成「装了 Peach 它自己改了我的文件」，README 那句承诺也就
-  没法写了。整理必须是用户的动作。
-- **像 amane 那样把文件当数据库的派生物，允许生成软链与删除。** Peach 的真相源是账本，但
-  账本记的是「盘上这个文件」；文件没了，账本那一行就指不到任何东西。软链在 115 挂载和
-  Windows 上都不成立。
-- **跨盘移动。** 见决策四。用户想换盘时用资源管理器，那是他要盯着的事。
-- **撞名时自动补 `(2)`。** 整理的目的是让名字可预期；自动消歧会让两部不同的片以序号区分，
-  而序号说明不了它们哪里不同。
-- **把模板写进设置文件（`config.toml`）。** 那份文件是本机运行坐标，模板是用户习惯，跟着
-  账本走才能两台机器一致。
+- **Have scanning normalize names along the way.** That turns into "Peach changed my files on its own after I installed it", and the README's promise
+  could no longer be written. Organizing has to be the user's action.
+- **Treat files as derivatives of the database like amane does, allowing symlinks and deletion.** Peach's source of truth is the ledger, but
+  what the ledger records is "this file on the drive"; if the file is gone, that ledger row points to nothing. Symlinks don't work on the 115 mount or
+  on Windows.
+- **Cross-drive moves.** See decision 4. When the user wants to change drives, they use File Explorer; that's something they need to keep an eye on.
+- **Automatically append `(2)` on a name collision.** The point of organizing is to make names predictable; automatic disambiguation would distinguish two different videos by a sequence number,
+  and a sequence number says nothing about how they differ.
+- **Put the templates in the settings file (`config.toml`).** That file holds this computer's runtime coordinates, while templates are user habits; only by traveling with
+  the ledger can they stay consistent across two computers.
 
-## 后果
+## Consequences
 
-- 待办第 9 项从「只有 dry-run」推进到「界面上能预览、能执行、能回滚」，`clean_names.py` 与
-  `flatten_release_dirs.py` 仍各自负责它们那两种专门形态。
-- 多一类 `organize` 任务记录，多一份批次日志目录 `GENERATED_DIR/organize-batches/`。
-- 只读端（reader）不放行执行与回滚：它那份账本是复制来的，改了就是一处合不回去的分叉。
-- 用户第一次真正能让 Peach 动他的文件，所以这一步的每一个环节都要能答出「动了哪些、怎么
-  退回去」。
+- To-do item 9 advances from "dry-run only" to "can be previewed, executed, and rolled back in the interface"; `clean_names.py` and
+  `flatten_release_dirs.py` still each handle their own specialized shape.
+- There's a new kind of `organize` task record and a new batch log directory, `GENERATED_DIR/organize-batches/`.
+- The read-only side (reader) doesn't allow execution or rollback: its ledger is a copy, and changing it would create a fork that can't be merged back.
+- For the first time, the user can really let Peach move their files, so every link in this step has to be able to answer "what was moved, and how do I
+  undo it".

@@ -1,60 +1,46 @@
-# ADR-0163：浏览器报告解码能力，服务端据此直放、换封装或转码
+<!-- translated-from: docs/zh-CN/adr/0163-browser-reports-decoding-capability.md sha256:fb180cd92d6b -->
 
-- 状态：已采纳
-- 日期：2026-11-15
-- 修订：[ADR-0016](0016-remote-mp4-default-range-hls-opt-in.md)（第三、四条「不做服务端编码探测、不为 HEVC 转码」被取代；HLS 按需模式仍然有效）
+# ADR-0163: The browser reports its decoding capability, and the server direct-plays, remuxes, or transcodes accordingly
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0163-browser-reports-decoding-capability.md)
 
-ADR-0016 写的是：服务端不探测编码，能不能播交给浏览器，不支持 HEVC 的浏览器直接报错。2026-09-05 为了让不支持
-HEVC 的浏览器也能播，服务端加了 ffprobe 编码检查（`TranscodeService._browser_compatible`）：MP4 里只有
-H.264 8 位配 AAC/MP3 直放，其余一律转码。这一步推翻了 ADR-0016 的两条，当时没有记录。
+- Status: Accepted
+- Date: 2026-11-15
+- Revises: [ADR-0016](0016-remote-mp4-default-range-hls-opt-in.md) (points 3 and 4, "no server-side codec probing, no transcoding for HEVC", are superseded; the on-demand HLS mode still applies)
 
-结果是 HEVC 对所有浏览器都转码，包括本来就能硬解的 Safari、带硬解的 Chrome 和 Edge。低功耗 NAS 上 libx264
-跟不上实时速度，播放器卡在第一个分片（#616）。服务端知道片子是什么编码，但不知道对面的浏览器能不能解；
-ADR-0016 说的「浏览器的能力才是判决」仍然成立，缺的是把能力告诉服务端。
+## Context
 
-## 决策
+ADR-0016 said that the server doesn't probe codecs, playability is left to the browser, and browsers without HEVC support simply report an error. On 2026-09-05, so that browsers without HEVC support could play too, the server added an ffprobe codec check (`TranscodeService._browser_compatible`): in MP4, only H.264 8-bit with AAC/MP3 is played directly, and everything else is transcoded. This overturned two points of ADR-0016, and it wasn't recorded at the time.
 
-**一、浏览器报能力。** 播放器在页面里探测一次：`video.canPlayType` 对 `hvc1` 主档、Main10 档和 `hev1`
-标签的回答，有 `navigator.mediaCapabilities` 时再用 `decodingInfo` 确认。结果作为 `decode=hevc,hevc10,hev1`
-带给 `/api/stream-plan`，计划回的 `/stream` 地址带同一个参数。不认识的项丢掉；不带参数（旧前端、外部播放器、
-卡片悬停预览）就是什么都不报，行为和此前完全一样。
+The result was that HEVC was transcoded for every browser, including Safari, which can decode it in hardware anyway, and Chrome and Edge with hardware decoding. On low-power NAS devices, libx264 can't keep up with real time, and the player got stuck on the first segment (#616). The server knows what codec a video uses, but not whether the browser on the other end can decode it. What ADR-0016 said, "the browser's capability is the verdict", still holds; what's missing is telling the server about that capability.
 
-**二、服务端按能力分流，只改判断不改命令。** MP4 里的 HEVC：
+## Decision
 
-| 情况 | 结果 |
+**1. The browser reports its capability.** The player probes once in the page: the answers of `video.canPlayType` for the `hvc1` Main profile, the Main10 profile, and the `hev1` tag, confirmed with `decodingInfo` when `navigator.mediaCapabilities` is available. The result is sent to `/api/stream-plan` as `decode=hevc,hevc10,hev1`, and the `/stream` URL the plan returns carries the same parameter. Unrecognized items are dropped. No parameter (older frontends, external players, card hover previews) means nothing is reported, and behavior is exactly as before.
+
+**2. The server routes by capability, changing only the decision, not the commands.** For HEVC in MP4:
+
+| Situation | Result |
 | --- | --- |
-| 报了 `hevc`；10 位另需 `hevc10`；`hev1` 标签另需 `hev1`；音轨 AAC/MP3/无 | 原文件 Range 直放 |
-| 视频能解，只差音轨或 `hev1` 标签 | `/stream` 整片换封装：视频复制、标签改 `hvc1`、音轨转 AAC；产物文件名带 `-copy`，和转成 H.264 的那份分开 |
-| 杜比视界（`dvh1`/`dvhe`）、4:2:2、4:4:4，或浏览器没报 | 照旧转码 |
+| `hevc` reported; 10-bit also needs `hevc10`; the `hev1` tag also needs `hev1`; audio track is AAC/MP3/none | Play the original file directly over Range |
+| The video can be decoded, and only the audio track or the `hev1` tag is the problem | `/stream` remuxes the whole video: the video is copied, the tag changed to `hvc1`, and the audio transcoded to AAC; the output file name carries `-copy`, kept separate from the copy transcoded to H.264 |
+| Dolby Vision (`dvh1`/`dvhe`), 4:2:2, 4:4:4, or not reported by the browser | Transcode as before |
 
-H.264 的判断不变。MKV 等非原生容器不在本 ADR 范围内，仍按原路转码。
+The H.264 decision doesn't change. MKV and other non-native containers are outside the scope of this ADR and are still transcoded as before.
 
-**三、报能解却解不出来时自动回退。** 起播后报 `MEDIA_ERR_DECODE` 或 `MEDIA_ERR_SRC_NOT_SUPPORTED`，或者
-4 秒内播放时间前进超过 1 秒但一帧都没解出来（`getVideoPlaybackQuality().totalVideoFrames`，Safari 用
-`webkitDecodedFrameCount`；或 `videoWidth` 仍为 0），播放器在本机记下「这台浏览器直放 HEVC 失败」30 天，
-重新要一次不带 `hevc` 的计划，从原位置接着播。同一次播放只回退一次。
+**3. Fall back automatically when the browser says it can decode but can't.** If playback reports `MEDIA_ERR_DECODE` or `MEDIA_ERR_SRC_NOT_SUPPORTED` after starting, or if playback time advances by more than 1 second within 4 seconds without a single frame decoded (`getVideoPlaybackQuality().totalVideoFrames`, or `webkitDecodedFrameCount` on Safari; or `videoWidth` still 0), the player records locally that "direct HEVC playback failed in this browser" for 30 days, requests a plan again without `hevc`, and continues from the same position. A single playback falls back only once.
 
-**四、留一个设置作兜底。** 「浏览与播放 → 播放」里的「HEVC 播放方式」：自动（按浏览器能力，默认）、总是转码、
-总是直放。它只改浏览器报给服务端的能力：总是转码就不报 `hevc`，总是直放就把三项都报上，服务端不另存设置。
-理由：探测和回退能处理绝大多数情况，但有两类是它们看不见的——浏览器报能解、也解出了帧，画面却花屏或偏色（驱动
-问题），以及用户宁愿多等转码也要省电或省流量；反过来，探测保守地报不能解、而用户确知能播时，「总是直放」省掉
-一次转码。按浏览器存，同一个人在不同设备上可以各选各的。
+**4. Keep a setting as a safety net.** "HEVC playback" under **Playback → Playback**: Auto (by browser capability, the default), always transcode, and always play directly. It only changes the capability the browser reports to the server: always transcode doesn't report `hevc`, always play directly reports all three items, and the server stores no separate setting. Rationale: probing and fallback handle the vast majority of cases, but there are two kinds they can't see. One is when the browser reports it can decode and does decode frames, but the picture is corrupted or the colors are off (driver problems). The other is when the user would rather wait for transcoding to save power or data. Conversely, when probing conservatively reports it can't decode and the user knows for sure it plays, "always play directly" saves a transcode. It's stored per browser, so the same person can choose differently on different devices.
 
-## 放弃方案
+## Rejected alternatives
 
-- **服务端全局开关**（#616 的 `PEACH_BROWSER_DECODE`）：开关在服务端，同一时间不同浏览器的能力不同，总有一边错；
-  打开后不支持的浏览器只剩报错，没有回退。
-- **只靠 `canPlayType`**：Edge 在部分版本、Chrome 在驱动太旧时会报能解却解不出，必须有第三条的回退。
-- **HEVC 也走 HLS 复制分片**：Chromium 的 MSE 不支持 TS 里的 HEVC（ADR-0016 背景），Safari 的 HLS 只接 fMP4
-  里的 HEVC；为此改分片格式超出本 ADR。
+- **A global server switch** (`PEACH_BROWSER_DECODE` in #616): the switch is on the server, and different browsers have different capabilities at the same time, so one side is always wrong. Once it's on, browsers without support can only report errors, with no fallback.
+- **Rely only on `canPlayType`**: some versions of Edge, and Chrome with outdated drivers, report they can decode but fail to, so the fallback in point 3 is required.
+- **Send HEVC through HLS copied segments too**: Chromium's MSE doesn't support HEVC in TS (see the context of ADR-0016), and Safari's HLS only accepts HEVC in fMP4. Changing the segment format for this is beyond this ADR.
 
-## 后果
+## Consequences
 
-- 能硬解 HEVC 的浏览器播 HEVC MP4 不再占服务端 CPU，也不再写整片转码缓存。以前为这些片子转好的 H.264 缓存不再
-  命中，由存储预算按最久未用清理，不需要迁移。
-- 同一部片在不同浏览器之间交替播放时，`-copy` 产物和 H.264 产物会互相替换：整片缓存仍是每部片只留最新一份。
-- 回退判据依赖播放器换源，详情与沉浸两处播放器各接一次。
-- 真机验证（iPhone Safari、Mac Safari、有无 HEVC 硬解的 Windows Chrome、Android Chrome、NAS 上的 CPU 占用）
-  不能用 headless Chromium 代替，headless 的 HEVC 支持随平台变化。
+- Browsers that can decode HEVC in hardware no longer use server CPU to play HEVC MP4 files, and no longer write whole-video transcode caches. H.264 caches transcoded earlier for these videos no longer get hits; they're cleaned up by the storage budget in least-recently-used order, with no migration needed.
+- When the same video is played alternately in different browsers, the `-copy` output and the H.264 output replace each other: the whole-video cache still keeps only the newest copy per video.
+- The fallback criterion depends on the player switching sources, so it's wired in once each for the detail player and the immersive player.
+- Real-device verification (iPhone Safari, Mac Safari, Windows Chrome with and without HEVC hardware decoding, Android Chrome, CPU usage on a NAS) can't be replaced by headless Chromium, since headless HEVC support varies by platform.

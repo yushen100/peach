@@ -1,42 +1,46 @@
-# ADR-0078：booru 帖子按出处账号署名发布者
+<!-- translated-from: docs/zh-CN/adr/0078-follow-booru-posts-credit-the-source-account.md sha256:7b7db937e3fc -->
 
-- 状态：已采纳
-- 日期：2026-09-26
+# ADR-0078: booru posts credit the publisher by the source account
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0078-follow-booru-posts-credit-the-source-account.md)
 
-rule34.xxx 把动画、模型、场景、配音的作者都标成 artist。按 artist 标签关注一位创作者时，
-流里会混进别人用他的模型做的作品，卡片却署着被关注者的名字。例如 17070008 挂着
-2hour2、billyhhyb、madruga3d 等五位 artist，出处是 `x.com/2hour2hour`，实际作者是
-2hour2，billyhhyb 只提供了模型。
+- Status: Accepted
+- Date: 2026-09-26
 
-按出处把这类帖子隐藏的做法被否决：LazyProcrastinator 与 InitialA 的配音版同样由配音者
-发布，会一起被藏掉。用户选择保留，只把署名改对。
+## Context
 
-## 决策
+rule34.xxx tags the authors of animations, models, scenes, and voice-overs all as artist. When you follow a creator by artist tag,
+the stream mixes in works others made with their models, but the cards are credited to the followed creator. For example, 17070008 carries
+five artists including 2hour2, billyhhyb, and madruga3d; its source is `x.com/2hour2hour`, and the actual author is
+2hour2, with billyhhyb having only provided the model.
 
-`web_follow._item_credit` 在读时计算，不写 ledger。rule34xxx、rule34paheal 的帖子同时满足
-以下条件时，条目 payload 带 `credit: {poster, credited}`：
+Hiding these posts by source was rejected: the voiced versions by LazyProcrastinator and InitialA are likewise published by the voice actors
+and would be hidden along with them. The user chose to keep them and only correct the credit.
 
-1. 出处第一个网址能认出账号：X、Twitter、Patreon、SubscribeStar、Pixiv、Ko-fi 取路径首段，
-   Bluesky 取第二段，fanbox 取子域名。
-2. 被关注者本人也在 artist 标签里。
-3. 账号对上一个 artist 标签，而且对上的不是被关注者。只比字母数字；四个字符以上的前缀
-   也算同一人（`2hour2hour` 对 `2hour2`）。同一人挂了几个写法时，取与账号完全一致的，
-   其次取最长的。
+## Decision
 
-卡片与详情的作者名换成 `poster`。也关注了这位就用他的来源名和头像，否则只显示首字母，
-不借用被关注者的头像。下面多一行「署名含 `credited`」，说明这条为什么出现在这个流里。
-认不出账号、对不上标签的帖子照常署被关注者，不猜。
+`web_follow._item_credit` computes this on read and doesn't write the ledger. When a rule34xxx or rule34paheal post meets all
+of the following conditions, the entry payload carries `credit: {poster, credited}`:
 
-## 依据
+1. An account can be recognized from the first URL in the source: X, Twitter, Patreon, SubscribeStar, Pixiv, and Ko-fi take the first path segment,
+   Bluesky takes the second segment, and fanbox takes the subdomain.
+2. The followed creator is also among the artist tags.
+3. The account matches an artist tag, and the match isn't the followed creator. Only letters and digits are compared; a prefix of four or more characters
+   also counts as the same person (`2hour2hour` against `2hour2`). When the same person has several spellings, the one exactly matching the account is taken,
+   and otherwise the longest.
 
-2026-09-26 在真实 ledger 上只读试算，4826 帖里 201 帖改署名。最多的是配音版：
-LazyProcrastinator ← ecchiwaffle 38 帖、InitialA ← evilaudio 27 帖。17070008 算出
-`{poster: 2hour2, credited: billyhhyb}`。
+The author name on the card and the detail view changes to `poster`. If you also follow this person, their source name and avatar are used; otherwise only initials are shown,
+without borrowing the followed creator's avatar. Below it is an extra line, "Credited: `credited`", explaining why this entry appears in this stream.
+Posts where no account can be recognized or no tag matches are credited to the followed creator as usual, with no guessing.
 
-## 后果
+## Basis
 
-- 筛选、分组、关注来源都不变：这些帖子仍在被关注者的流里，按作者筛照旧能筛到。
-- 出处没写或写的是站内链接的帖子无法区分，多位 artist 的帖子里约一半属于这种情况。
-- 配音者发布的版本同样署配音者，与动画作者本人发布的版本分别署名。
+A read-only trial run on the real ledger on 2026-09-26 changed the credit on 201 of 4826 posts. Most were voiced versions:
+LazyProcrastinator ← ecchiwaffle, 38 posts, and InitialA ← evilaudio, 27 posts. 17070008 computed as
+`{poster: 2hour2, credited: billyhhyb}`.
+
+## Consequences
+
+- Filtering, grouping, and follow sources don't change: these posts are still in the followed creator's stream and can still be found by filtering by author.
+- Posts with no source, or with an on-site link as the source, can't be distinguished; about half of posts with multiple artists fall into this category.
+- Versions published by voice actors are likewise credited to the voice actors, and credited separately from versions published by the animation's author.

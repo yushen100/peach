@@ -1,36 +1,35 @@
-# ADR-0007：在线追更首先复用 RSS/Atom 协议
+<!-- translated-from: docs/zh-CN/adr/0007-online-follow-feed-adapter.md sha256:92d88f7b5089 -->
 
-- 状态：已被 ADR-0019 取代
-- 日期：2026-08-14
-- 备注：边界原则仍有效
-- 被取代：[ADR-0019](0019-site-follow-connectors-and-variant-grouping.md)（站点连接器取代 `FeedAdapter` 的实现选择；只在显式调用时联网、条件请求、候选带出处等边界原则由连接器继承）
-- 取代说明（2026-08-29 补记）：本 ADR 的**实现选择**已被推翻，ADR-0019 记录了七个实际
-  来源实测无一提供 feed，站点连接器取代了 `FeedAdapter`。同日删除 `FeedAdapter`、
-  `FeedSnapshotStore` 及其专属 DTO 与 `feedparser` 依赖；`follow.py` 只剩连接器和存储层
-  在用的错误类型与工具函数。下面这些**边界原则仍然有效，由连接器继承**：只在显式调用时
-  联网、条件请求与有界读取、URL 不得内嵌凭据、原始证据只写一次、候选带出处且不直接写
-  真相字段。读正文时把「`FeedAdapter` 负责」理解为「连接器负责」。
+# ADR-0007: Online follow updates first reuse the RSS/Atom protocols
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0007-online-follow-feed-adapter.md)
 
-Peach 把在线追更列为正式能力，但尚无 connector。直接从站点 HTML、私有接口或浏览器状态开始，会把站点易变结构、认证、抓取和 ledger 写入耦合在一起。
+- Status: Superseded by ADR-0019
+- Date: 2026-08-14
+- Notes: The boundary principles still apply
+- Superseded by: [ADR-0019](0019-site-follow-connectors-and-variant-grouping.md) (site connectors replace the implementation choice of `FeedAdapter`; boundary principles such as going online only on explicit calls, conditional requests, and candidates carrying their provenance are inherited by the connectors)
+- Supersession note (added 2026-08-29): the **implementation choice** in this ADR has been overturned. ADR-0019 records that none of the seven actual sources tested provided a feed, and site connectors replaced `FeedAdapter`. On the same day, `FeedAdapter`, `FeedSnapshotStore`, their dedicated DTOs, and the `feedparser` dependency were deleted; `follow.py` only keeps the error types and utility functions that the connectors and the storage layer still use. The following **boundary principles still apply and are inherited by the connectors**: go online only on explicit calls, conditional requests and bounded reads, no credentials embedded in URLs, raw evidence written only once, and candidates carry their provenance and never write source-of-truth fields directly. When reading the body, read "`FeedAdapter` is responsible for" as "the connector is responsible for".
 
-## 决策
+## Context
 
-- 第一类追更 connector 复用 RSS 2.0/Atom 公开协议，由 `FeedAdapter` 统一输出稳定候选 DTO。
-- 网络请求只能由显式调用触发；服务启动、health 和普通浏览均不自动联网。
-- adapter 支持 ETag/Last-Modified 条件请求、15 秒超时、5 MiB 有界读取，以及 RSS enclosure/Atom enclosure 媒体候选。
-- URL 只允许无内嵌凭据的绝对 HTTP(S) 地址；凭据不得写入 URL、日志或 ledger。
-- adapter 只发现候选，不自动写 ledger 真相。`FeedSnapshotStore` 把不可变原始响应与规范化旁车存入 `peach-data/sources/follow`，把条件请求游标存入 `peach-data/state/follow`；后续通过带 source/provenance/review 的导入边界写入。
-- 无 feed 的站点以后实现独立 connector；不得把站点专用 HTML 规则塞进通用 feed adapter。
+Peach lists online follow updates as a formal capability, but there is no connector yet. Starting directly from site HTML, private APIs, or browser state would couple volatile site structure, authentication, scraping, and ledger writes together.
 
-## 后果
+## Decision
 
-Peach 获得可测试、低耦合的首个在线追更边界，并复用成熟协议；具体 feed 配置、调度和 reviewed import 仍需下一阶段实现。当前没有对真实站点发起追更请求，也没有修改 ledger。
+- The first kind of follow connector reuses the public RSS 2.0/Atom protocols, and `FeedAdapter` outputs stable candidate DTOs for all of them.
+- Network requests can only be triggered by explicit calls; service startup, health checks, and ordinary browsing never go online automatically.
+- The adapter supports ETag/Last-Modified conditional requests, a 15-second timeout, bounded reads of 5 MiB, and media candidates from RSS enclosures and Atom enclosures.
+- URLs are only allowed as absolute HTTP(S) addresses without embedded credentials; credentials must not be written into URLs, logs, or the ledger.
+- The adapter only discovers candidates and does not automatically write ledger truth. `FeedSnapshotStore` stores immutable raw responses and normalized sidecars in `peach-data/sources/follow`, and the conditional request cursors in `peach-data/state/follow`; later writes go through an import boundary with source/provenance/review.
+- Sites without feeds get their own connectors later; site-specific HTML rules must not be stuffed into the generic feed adapter.
 
-## 拒绝方案
+## Consequences
 
-- 服务启动时自动轮询所有来源。
-- 用浏览器 Cookie 或 URL 内嵌账号密码抓取。
-- 解析结果直接创建/覆盖资产。
-- 为首个 connector 引入独立抓取服务或消息队列。
+Peach gets its first testable, loosely coupled online follow boundary and reuses mature protocols; concrete feed configuration, scheduling, and reviewed import still need to be implemented in the next phase. No follow requests have been sent to real sites so far, and the ledger has not been changed.
+
+## Rejected alternatives
+
+- Polling all sources automatically when the service starts.
+- Scraping with browser cookies or with account names and passwords embedded in URLs.
+- Creating or overwriting assets directly from parsed results.
+- Introducing a separate scraping service or message queue for the first connector.

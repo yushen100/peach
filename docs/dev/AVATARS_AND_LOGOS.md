@@ -1,168 +1,172 @@
-# 头像与标识
+<!-- translated-from: docs/zh-CN/dev/AVATARS_AND_LOGOS.md sha256:9f4fe1083983 -->
 
-本文写给改动人物头像、厂牌标识和外链小圆标代码的贡献者：头像从哪里取、怎么挑、怎么去水印，厂牌标识按什么顺序取、怎样统一成方图，复核件上的状态值是什么意思，页面怎样判断有没有图。人物身份与名字链见 [名称、身份与番号](IDENTITY.md)；批量补图、补标识的一次性脚本怎么跑见 [维护者采集脚本](../maintain/HARVESTS.md)。术语见 [术语表](GLOSSARY.md)。
+# Avatars and logos
 
-## 头像
+**English** · [简体中文](../zh-CN/dev/AVATARS_AND_LOGOS.md)
 
-### 取源方向与尺寸要求
+This document is for contributors who change the code for person avatars, label logos, and the small round marks next to external links. It covers where avatars come from, how to choose them, and how to remove watermarks; the order in which label logos are fetched and how they're made into square images; what the status values on review files mean; and how pages decide whether an image exists. For person identity and name chains, see [Names, identity, and codes](IDENTITY.md). For how to run the one-off scripts that fill in images and logos in bulk, see [Maintainer harvest scripts](../maintain/HARVESTS.md). For terms, see the [Glossary](GLOSSARY.md).
 
-- 头像去精心整理的图库取；标识反过来只认品牌自己，官网与厂牌自有社交账号才是权威来源。
-- 候选按实测像素判断，只有 URL、没有实测尺寸的不算候选。自动装图要求长边 ≥ 500、短边 ≥ 300（`avatar_provider.MIN_LONG_SIDE`、`MIN_SHORT_SIDE`）：竖构图人像套方图的短边要求会拒掉最好的来源。批量补图脚本与补头像后续任务用同一档。
-- 「长边 ≥ 500」是源头要求，不是显示要求。它拦的是缩略图级来源；拿它当显示要求，会把一张脸宽两百像素的方图挡在门外，让脸只有几十像素的封面裁片继续占着位子。头像在页面上看得清与否取决于脸宽，见下文「挑图」。
-- 可用来源：r18.dev、av-wiki.net、Gfriends。被 Cloudflare 拦的站一律放弃，不绕过机器人检测。javdb 的圆头像只有 250×250，过不了自动装图的尺寸要求。
-- Gfriends 只按 `Filetree.json` 和单张 raw 媒体当外部来源用，不克隆图库，不把图片放进 Git。目录前缀表示来源优先级，不是清晰度。索引取不到新的就用旧缓存并告警；那一轮的「未收录」记为错误而不是无结果，否则续跑会把一次网络失败固化成永久答案。
-- 服务进程在头像框打开时检查索引缓存，缺失或过期就在后台取一份（`avatar_picker.IndexRefresher`），出网走统一采集出口与 Peach 代理设置；这一次照旧按旧缓存列候选。索引不随安装包分发：上游每天更新，带快照会让快照之后收录的人一直查不到。
-- 整张作品封面不装成头像：单人作品关联不证明画面里是谁。图库给不出唯一人像时，补头像后续任务从单人作品封面截脸周围的一块方图，来源标为身份未核实。图库同名多张时先按脸认人，互证与小图作证规则见 [ADR-0056](../adr/0056-gallery-avatars-are-matched-by-cover-faces.md)、[ADR-0057](../adr/0057-gallery-pictures-corroborate-each-other.md)、[ADR-0062](../adr/0062-gallery-pictures-vouch-for-each-other-without-a-cover.md)、[ADR-0066](../adr/0066-small-gallery-pictures-vouch-and-stand-in.md)、[ADR-0070](../adr/0070-small-faces-are-enlarged-before-matching.md)、[ADR-0104](../adr/0104-independent-gallery-avatar-evidence.md)；清晰的档案小图优先于封面裁片（[ADR-0102](../adr/0102-profile-avatar-priority.md)）。
+## Avatars
 
-### 缺口与换源
+### Sourcing direction and size requirements
 
-- 图库按名字存图，同名的是不同的人：单名命中的一批图是一批人，自动挑等于随机安一张别人的脸。所以「按整条名字链只找出一张」是唯一敢自动装的条件，装上后仍要在资料页上认一眼。
-- 「缺口」的判断是盘上没有 `performer-<id>.img`，所以一张差图会把更好的来源永久挡在门外。缺口审计答不了「在位那张够不够好」，换源要另起一轮普查：按来源记录认出封面裁片，按取景记录认出检不出脸、脸太小、源图太小的，再逐个问一次图库。
+- Avatars come from carefully curated galleries. Logos go the other way and trust only the brand itself: the official website and the label's own social accounts are the authoritative sources.
+- Candidates are judged by measured pixels; a URL without measured dimensions isn't a candidate. Automatic installation requires a long side ≥ 500 and a short side ≥ 300 (`avatar_provider.MIN_LONG_SIDE`, `MIN_SHORT_SIDE`): applying a square image's short-side requirement to portrait-oriented photos would reject the best sources. The bulk fill-in script and the avatar fill-in follow-up task use the same threshold.
+- "Long side ≥ 500" is a source requirement, not a display requirement. It blocks thumbnail-grade sources. Using it as a display requirement would shut out a square image whose face is two hundred pixels wide, while a cover crop whose face is only a few dozen pixels wide keeps its place. Whether an avatar is legible on the page depends on face width; see "Choosing an image" below.
+- Usable sources: r18.dev, av-wiki.net, and Gfriends. Sites blocked by Cloudflare are always abandoned; bot detection is never bypassed. javdb's round avatars are only 250×250 and don't meet the size requirement for automatic installation.
+- Gfriends is used as an external source only through `Filetree.json` and individual raw media files. The gallery isn't cloned, and images aren't put into Git. Directory prefixes indicate source priority, not sharpness. When a fresh index can't be fetched, the old cache is used with a warning, and "not indexed" results from that round are recorded as errors rather than empty results; otherwise resumed runs would turn one network failure into a permanent answer.
+- When the avatar dialog opens, the server process checks the index cache and, if it's missing or stale, fetches a copy in the background (`avatar_picker.IndexRefresher`), going online through the unified fetching exit and Peach's proxy settings. This time, candidates are still listed from the old cache. The index isn't shipped with the installer: upstream updates daily, and bundling a snapshot would keep anyone indexed after the snapshot unfindable.
+- Whole work covers aren't installed as avatars: a single-performer work link doesn't prove who is in the picture. When the gallery can't give a unique portrait, the avatar fill-in follow-up task crops a square around the face from a single-performer work's cover, with the source marked as unverified identity. When the gallery has several images under the same name, faces are matched first; for the mutual corroboration and small-image evidence rules, see [ADR-0056](../adr/0056-gallery-avatars-are-matched-by-cover-faces.md), [ADR-0057](../adr/0057-gallery-pictures-corroborate-each-other.md), [ADR-0062](../adr/0062-gallery-pictures-vouch-for-each-other-without-a-cover.md), [ADR-0066](../adr/0066-small-gallery-pictures-vouch-and-stand-in.md), [ADR-0070](../adr/0070-small-faces-are-enlarged-before-matching.md), and [ADR-0104](../adr/0104-independent-gallery-avatar-evidence.md). A clear small profile image takes priority over a cover crop ([ADR-0102](../adr/0102-profile-avatar-priority.md)).
 
-### 挑图：按脸的宽度，不按画布
+### Gaps and changing sources
 
-头像最终落在 64–160 px 的圆框里，认不认得出是谁取决于那张脸有多少像素，与整张图多大无关。
+- Galleries store images by name, and people with the same name are different people. A batch of images matched by a single name is a batch of people, and picking one automatically amounts to attaching someone else's face at random. So "exactly one image found across the whole name chain" is the only condition safe for automatic installation, and even then someone should take a look on the profile page afterward.
+- A "gap" means there's no `performer-<id>.img` on disk, so one bad image permanently blocks better sources. A gap audit can't answer "is the current image good enough". Changing sources needs a separate census round: identify cover crops from the source records, identify images with no detectable face, too small a face, or too small a source image from the framing records, then ask the gallery once more for each.
 
-- 排序用 `harvest_social_avatars.rank_key`，脸宽由 `peach.face_detect`（YuNet）量，写进候选 CSV 的 `face_width` 列供复核的人看。全身照画布大、脸却只有几十像素；合照里的脸也可能远小于单人照。
-- 检不出脸记 0，排在任何量得到的候选之后；检不出脸的一律不装，官方图也一样。整批都是 0（模型缺席、清一色侧脸）时按画布排，并在运行统计里说明。
-- 换图只在赢家那张脸更宽时才动手。头像目录由几条管线共用，`--force` 让已有头像也参加竞选，所以写盘前先按同一把尺量一次盘上那张，脸没有更大就不覆盖。
-- 换图必须换取景记录（`.face.json`）。图、`.ct`、`.provenance.json`、`.face.json` 四样一起换；给不出新的取景记录就删掉旧的。留着上一张图的脸框，页面会拿它给这一张取景、放大到一个空位置上。
-- 人工换头像的入口与流程（图库、本机文件、https 地址、作品画面、番号取封面）都按内容哈希进候选缓存，页面只回递服务端列出的引用；作品画面与封面裁出新字节，原图不动。
+### Choosing an image: by face width, not canvas
 
-### 去水印
+Avatars end up in a round frame of 64–160 px. Whether you can tell who it is depends on how many pixels the face has, not on how large the whole image is.
 
-抓回来的头像带别人的水印时，要在字节里去掉，不能靠取景遮住：导出、换取景规则或任何改用整图的地方都会把它带出来。操作步骤见 [维护者采集脚本](../maintain/HARVESTS.md) 的 `scrub_avatar_watermarks.py` 一节，规则如下：
+- Ranking uses `harvest_social_avatars.rank_key`. Face width is measured by `peach.face_detect` (YuNet) and written to the `face_width` column of the candidate CSV for reviewers. A full-body photo has a large canvas but a face of only a few dozen pixels, and faces in group photos can be far smaller than in solo photos.
+- No detected face records 0 and ranks after every candidate with a measurable face. Images with no detected face are never installed, official images included. When a whole batch is 0 (model missing, all profile views), ranking falls back to canvas size and the run statistics say so.
+- The image is replaced only when the winner's face is wider. Several pipelines share the avatar directory, and `--force` lets existing avatars compete too, so before writing to disk, the image already on disk is measured with the same ruler; if the face isn't larger, it isn't overwritten.
+- Replacing an image must replace the framing record (`.face.json`). The image, `.ct`, `.provenance.json`, and `.face.json` are replaced together; if a new framing record can't be produced, delete the old one. If the previous image's face box stays, the page will use it to frame the new image and zoom into an empty spot.
+- The manual avatar change entry points and flows (gallery, local file, https address, video frame, cover by code) all put candidates into the candidate cache by content hash, and the page only passes back references the server listed. Video frames and covers are cropped into new bytes; the original images aren't touched.
 
-- 检出器抓不到叠在皮肤上的半透明水印，检出结果只是候选，人工补框是正路。人工框不受分数、尺寸和位置先验约束。
-- 能裁边就不 inpaint：裁切一个像素都不伪造，inpaint 常常只抹掉一半。裁切线不许切进人脸框加留白，不许把图裁得只剩 70% 面积以下，每条边独立判断。
-- 一张图检出超过 4 处文字就整张放过：那是作品封面被当成头像装了进去，要的是换源。
-- 原图连同三个附属文件整套归档，不可逆的那一步留得回去。检出模型的来源与许可见 [依赖政策](DEPENDENCY_POLICY.md)。
+### Removing watermarks
 
-### 各站能给什么
+When a fetched avatar carries someone else's watermark, it must be removed from the bytes, not hidden by framing: exports, framing rule changes, or anything that uses the whole image would bring it back out. For the steps, see the `scrub_avatar_watermarks.py` section in [Maintainer harvest scripts](../maintain/HARVESTS.md). The rules:
 
-| 来源 | 能给什么 | 限制 |
+- The detector can't catch semi-transparent watermarks over skin, so detections are only candidates; adding boxes manually is the proper way. Manual boxes aren't constrained by score, size, or position priors.
+- If cropping works, don't inpaint: cropping doesn't fake a single pixel, while inpainting often erases only half. The crop line must not cut into the face box plus margin, must not leave less than 70% of the image area, and each edge is judged independently.
+- If more than 4 text regions are detected in one image, leave the whole image alone: it's a work cover installed as an avatar, and what it needs is a different source.
+- Archive the original image together with its three companion files, so the irreversible step can be undone. For the detection model's origin and license, see [Dependency policy](DEPENDENCY_POLICY.md).
+
+### What each site provides
+
+| Source | What it provides | Limits |
 | --- | --- | --- |
-| DMM 女优一览页 | 带站内 actress id 与旧艺名的列表，女优图不带 Referer 也可取 | 图只有 125×125 或 100×100，过不了尺寸要求。例外：新导入时 r18.dev 同一人物对象直接给 DMM id，缺头像的实体可以先装这张官方缩略图，随后由换头像页升级 |
-| javdatabase | 日文原名加旧艺名的罗马字 | 一个艺名一页，slug 与人不是一对一，入口必须是库里的番号（番号 → 作品页 → 页面给出的人物页 → 名字），且人物页名字里至少一个已在这个人的名字链上才收；厂牌名不能用它 |
-| minnano-av、avbase、avwikidb | 资料与站内编号 | 站内头像是 125×125 级别的缩略图，不作头像 |
-| Gfriends | 整理过的人像图库 | 按名字存图，同名不同人 |
+| DMM actress list page | A list with the site's actress id and former stage names; actress images can be fetched without a Referer | Images are only 125×125 or 100×100, below the size requirement. Exception: on a new import, when r18.dev's person object gives the DMM id directly, an entity missing an avatar can first get this official thumbnail, to be upgraded later from the avatar change page |
+| javdatabase | Original Japanese name plus romanizations of former stage names | One page per stage name, and slugs don't map one-to-one to people. The entry must be a code in the library (code → work page → the person page the page links to → name), and it's accepted only when at least one name on the person page is already in this person's name chain. It can't be used for label names |
+| minnano-av, avbase, avwikidb | Profiles and site ids | Avatars on these sites are 125×125-class thumbnails and aren't used as avatars |
+| Gfriends | A curated portrait gallery | Stores images by name; same name, different people |
 
-## 厂牌标识
+## Label logos
 
-### 来源顺序
+### Source order
 
-来源顺序按分辨率择优，不按正式程度死排（`studio_icons.icon_row`）：
+Source order picks by resolution rather than a fixed ranking by formality (`studio_icons.icon_row`):
 
-1. 官网声明的图标 → 首页 header 的 `<img>` → 人指定的社媒头像 → 页面上挂着的 X 账号头像。
-2. 短边到 360 实像素（`GOOD_ENOUGH_SHORT_EDGE`）就停：公司格最宽 180 CSS px，2 倍屏 360 实像素之后看不出分别，每多问一个来源就多敲一次别人的门。
-3. 没到线就把余下的来源问完，按短边取最大的一枚；但要大出 1.5 倍（`BETTER_BY`）才顶掉排在前面的。
-4. 大不能压过形：顶替者还不能比被顶的那枚宽出 1.1 倍（`ASPECT_SLACK`）。图标加字样的横图装进 28 px 小位只剩认不出的字母；那张完整标识留给大位，另外挑这一趟取到的最大一枚。
+1. Icon declared by the official website → `<img>` in the home page header → social media avatar a person specified → avatar of the X account linked on the page.
+2. Stop once the short side reaches 360 physical pixels (`GOOD_ENOUGH_SHORT_EDGE`): a company cell is at most 180 CSS px wide, there's no visible difference past 360 physical pixels on a 2x screen, and each extra source asked is one more knock on someone else's door.
+3. If no source reaches the line, ask all remaining sources and take the one with the largest short side; but it must be 1.5 times larger (`BETTER_BY`) to replace one ranked earlier.
+4. Size doesn't beat shape: the replacement also can't be more than 1.1 times wider in aspect (`ASPECT_SLACK`) than the one it replaces. A horizontal image of icon plus wordmark leaves only unrecognizable letters in the 28 px small slot. That full logo is kept for the large slot, and the largest one fetched in this run is picked separately.
 
-其他规则：
+Other rules:
 
-- 小位和大位各要一份（`<safe>.icon.img`、`<safe>.logo.img`），只在真的有两份时才分开，两者都回落到 `<safe>.img`。存盘后缀说明不了清晰度。
-- **共享主机守卫**：主机级发现只代表主机，代表不了同一主机路径下的频道。厂牌的官网链接带非根路径时，平台通用 favicon 不算数，记 `shared-icon`。
-- 可达性探测对传输层异常重试，状态码一次成局。`data:` 懒加载占位图顶着标识的 class，取字节又打不开，丢掉。
-- 已装的小位短边不到 64 实像素的厂牌会再问一趟，写盘只可能换上更大的；问不到就在复核件上留状态。
-- 新登记的厂牌由处理任务的补厂牌后续任务按同一套规则自动补（ADR-0052）；存量厂牌的排序见 [ADR-0071](../adr/0071-stock-studios-take-their-share-before-avatars.md)。
+- The small slot and the large slot each get a file (`<safe>.icon.img`, `<safe>.logo.img`), split only when there really are two; both fall back to `<safe>.img`. The file extension says nothing about sharpness.
+- **Shared host guard**: host-level discovery represents only the host, not channels under paths on that host. When a label's official website link has a non-root path, the platform's generic favicon doesn't count and is recorded as `shared-icon`.
+- Reachability probes retry on transport layer exceptions; a status code is final on the first try. `data:` lazy-loading placeholders that carry the logo's class but can't be opened when fetching bytes are discarded.
+- Labels whose installed small-slot image has a short side under 64 physical pixels are asked once more; writing to disk can only switch to a larger one. If nothing is found, a status is left on the review file.
+- Newly registered labels are filled in automatically by the processing job's label fill-in follow-up task using the same rules (ADR-0052). For the order of existing labels, see [ADR-0071](../adr/0071-stock-studios-take-their-share-before-avatars.md).
 
-### 指定标识来源
+### Specifying logo sources
 
-发现流程取不到合适图时，人工指定来源。指定来源按形状分三张表（都在 `peach.studio_words`），不按画质：
+When the discovery flow can't find a suitable image, a person specifies the source. Specified sources are split into three tables by shape, not image quality (all in `peach.studio_words`):
 
-| 表 | 放什么 | 尺寸要求 |
+| Table | What goes in | Size requirement |
 | --- | --- | --- |
-| `LOGO_SOURCES` | 直接装进大位的方标 | 短边 ≥ 96，低于它就是缩略图 |
-| `WORDMARK_SOURCES` | 宽扁字标，统一成方图后两位共用 | 与小位同为短边 ≥ 32 |
-| `ICON_SOURCES` | 只管小位，大位照旧 | — |
+| `LOGO_SOURCES` | Square marks installed directly into the large slot | Short side ≥ 96; anything below is a thumbnail |
+| `WORDMARK_SOURCES` | Wide, flat wordmarks, made square and shared by both slots | Short side ≥ 32, same as the small slot |
+| `ICON_SOURCES` | Small slot only; the large slot stays as is | — |
 
-- 页面三个取图位都是 `object-fit: cover` 的方框，宽扁字标照原样装进去只剩正中间几个字母，所以字标不走直接装的路。
-- 两个位置要的可能是同一张图里并排的两块（左边方标、右边横排字标），这种分工一张表表达不了，所以有 `ICON_SOURCES`。
-- 别按像素数挑：更大的彩底轮播图补成方图后多出两大块底色，小一些的白底纯字标反而更对。都做出来看过再选。
-- 改了指定表的地址要能重新收进目标：装图时的来源记录与表里现在写的对不上才收。指定来源不设「只认更大的」守卫，人逐张看过写进去的地址，换上一张小的也是想要的结果。
-- 指定的大位来源做成、小位没做成时，小位从大位那张统一成方图后装上。
-- 主机级的图标例外登记在 `site_icons.HOST_OVERRIDES`，每加一行都要写清为什么发现流程不够。它管「按主机发现图标」的例外，厂牌大字标在哪归 `LOGO_SOURCES` 管。
-- 现站打不开、只能从 Wayback 快照取标识时，把快照里那张图的原件地址登记进指定来源表。
+- All three image slots on the page are `object-fit: cover` squares. A wide, flat wordmark installed as is would show only a few letters in the middle, so wordmarks don't take the direct installation path.
+- The two slots may want two adjacent parts of the same image (a square mark on the left, a horizontal wordmark on the right). One table can't express that split, which is why `ICON_SOURCES` exists.
+- Don't pick by pixel count: a larger colored carousel image padded to a square gains two large blocks of background, while a smaller pure wordmark on white is often the better fit. Make them all and look before choosing.
+- After you change an address in a specified table, it must be collectable into the target again: it's collected only when the source record from installation doesn't match what the table says now. Specified sources have no "only accept larger" guard: a person looked at each address before writing it in, so switching to a smaller image is also the intended result.
+- When a specified large-slot source succeeds but the small slot doesn't, the small slot is installed from the large-slot image made square.
+- Host-level icon exceptions are registered in `site_icons.HOST_OVERRIDES`, and each added row must explain why the discovery flow isn't enough. It handles exceptions to "discover icons by host"; where a label's large wordmark comes from belongs to `LOGO_SOURCES`.
+- When the live site won't open and the logo can only come from a Wayback snapshot, register the original address of that image in the snapshot in the specified source table.
 
-FC2-PPV 是两张表各用一份人工指定的非官网来源的例子：FC2 各主机声明的都是同一份 16×16 favicon，更大的资产都是横向字标，唯一又方又大的图是带文字的锁定图且挂在 FC2 ID 的主机上。所以小位用 `HOST_OVERRIDES` 里一枚无文字的方形图标，大位用 `LOGO_SOURCES` 里一张带「FC2」文字的方图。前者服务端回的 content-type 是 `application/octet-stream`，解码按内容嗅探，不按 content-type 决定解不解。
+FC2-PPV is an example of using one manually specified non-official source in each of two tables. Every FC2 host declares the same 16×16 favicon, larger assets are all horizontal wordmarks, and the only square, large image is a lockup with text hosted on the FC2 ID host. So the small slot uses a text-free square icon from `HOST_OVERRIDES`, and the large slot uses a square image with "FC2" text from `LOGO_SOURCES`. The server returns the former with the content-type `application/octet-stream`; decoding sniffs the content rather than letting the content-type decide whether to decode.
 
-### 社交账号头像何时可以当标识
+### When a social account avatar can be a logo
 
-AV 厂牌标识可以取厂牌自己的社交账号头像：社交头像天然是正方形，且由品牌本人发布。
+An AV label logo can come from the label's own social account avatar: social avatars are naturally square and published by the brand itself.
 
-- 能解析不等于是对的品牌：同名账号可能是无关的通用账号。所以 handle 必须逐个取证确认，脚本默认不猜；猜出来的一律标 `needs_confirmation`，不自动采纳。
-- 一条官网都没有的公司才用社媒头像（`FALLBACK_LINK_KIND="social"`），直接取账号头像。有官网的不走这条：库里的社媒绝大多数挂在艺人身上，混进来就成了运营的自拍。
-- `pbs.twimg.com` 的尺寸后缀不是「有这么大」的证据：带后缀的地址在原图更小时返回的仍是原图。一律从无后缀原图起，按 `peach.social_links.twimg_tiers` 的档位往下退，记下实际取到的那一档，全档缺失才算失败。厂牌标识与演员社媒头像共用这一份规则。
-- 候选用内容寻址缓存、SHA-256、同厂牌感知哈希和跨厂牌精确重复检查。同图缩放或重编码记为没变，上游视觉真变化才重新进复核。
-- 取到的是人像照片而不是标识时记 `portrait-not-mark`；命令行直接装图那一趟对每张要写盘的图再检一次脸。
-- r18.dev 详情 JSON 没有标识资源。
+- Resolving doesn't mean it's the right brand: an account with the same name may be an unrelated generic account. So each handle must be confirmed with evidence, and the script doesn't guess by default. Anything guessed is marked `needs_confirmation` and isn't adopted automatically.
+- Social media avatars are used only for companies with no official website at all (`FALLBACK_LINK_KIND="social"`), taking the account avatar directly. Companies with an official website don't take this path: most social media links in the library belong to performers, and mixing them in would turn up staff selfies.
+- Size suffixes on `pbs.twimg.com` aren't evidence of "it's this big": a suffixed address still returns the original when the original is smaller. Always start from the unsuffixed original, step down through the tiers in `peach.social_links.twimg_tiers`, and record the tier actually obtained; it counts as a failure only when every tier is missing. Label logos and performer social media avatars share this rule.
+- Candidates use a content-addressed cache, SHA-256, perceptual hashing within the same label, and exact duplicate checks across labels. The same image rescaled or re-encoded is recorded as unchanged; only a real visual change upstream goes back into review.
+- When what's fetched is a portrait photo rather than a logo, it's recorded as `portrait-not-mark`. When the command line installs images directly, each image about to be written is checked for faces again.
+- r18.dev detail JSON has no logo resources.
 
-### 状态值含义
+### Status values
 
-复核件与来源记录里的状态值是英文稳定 id（[ADR-0162](../adr/0162-stored-values-use-english-ids.md)），每个值对应不同的下一步：
+Status values on review files and source records are stable English ids ([ADR-0162](../adr/0162-stored-values-use-english-ids.md)), and each value leads to a different next step:
 
-| 状态值 | 含义 | 下一步 |
+| Status value | Meaning | Next step |
 | --- | --- | --- |
-| `ok` | 取到合格方标 | 可装 |
-| `padded-wordmark` | 没有方标，装的是补成方图的字标 | 可装；复核件上能看出装的是哪一类 |
-| `small-icon-only` | 是方标，但站上没有够大的那一份 | 找更大的资产 |
-| `shared-icon` | 取到的是整个主机共用的通用图标 | 人工指定来源 |
-| `portrait-not-mark` | 取到的是人像照片 | 人工指定一张标识 |
-| `still-wordmark` | 只有宽扁字标，没有合格方标 | 找方标或接受补方 |
-| `missed` | 一份字节都没取回（未取得） | 换个时间再取 |
-| `no-site-link` | 没有官网链接，没查 | 先补链接 |
+| `ok` | A qualifying square mark was obtained | Can be installed |
+| `padded-wordmark` | No square mark; a wordmark padded to a square is installed | Can be installed; the review file shows which kind is installed |
+| `small-icon-only` | It's a square mark, but the site has no large enough version | Find a larger asset |
+| `shared-icon` | What was fetched is a generic icon shared by the whole host | Specify a source manually |
+| `portrait-not-mark` | What was fetched is a portrait photo | Manually specify a logo |
+| `still-wordmark` | Only a wide, flat wordmark; no qualifying square mark | Find a square mark or accept padding |
+| `missed` | Not a single byte was fetched (not obtained) | Fetch again at another time |
+| `no-site-link` | No official website link, not looked up | Add the link first |
 
-只有 `ok` 与 `padded-wordmark` 会被安装写盘。
+Only `ok` and `padded-wordmark` are installed and written to disk.
 
-## 外链小圆标
+## Small round marks for external links
 
-外链旁的小圆标取站点自己声明的那一份，不是根目录猜到的第一份。
+The small round mark next to an external link uses the one the site itself declares, not the first one guessed from the root directory.
 
-1. 首页 `<link rel=icon|apple-touch-icon|mask-icon>` 与 `msapplication-TileImage`。
-2. web app manifest 的 `icons[]`。
-3. 老规矩位置（`/apple-touch-icon.png`、`/favicon.ico`）。
+1. `<link rel=icon|apple-touch-icon|mask-icon>` and `msapplication-TileImage` on the home page.
+2. `icons[]` in the web app manifest.
+3. Conventional locations (`/apple-touch-icon.png`, `/favicon.ico`).
 
-排序按「主机覆盖表 → 矢量 → 位图按尺寸 → 根路径猜测 → mask-icon」：
+Ranking order is "host override table → vector → bitmaps by size → root path guess → mask-icon":
 
-- 矢量压过任何位图，与 `rel` 无关。
-- 声明过的压过根路径猜测：根目录的 `/apple-touch-icon.png` 可能是带文字的横向锁定图。
-- `rel="mask-icon"` 按规范是纯黑剪影，永远排最后，轮到它时做成「品牌色圆底 + 白色主体」。
-- 发现流程只读声明，不去正文里翻图；一次发现取回却不合格的候选有上限，404 不算次数。
+- Vector beats any bitmap, regardless of `rel`.
+- Declared beats root path guesses: `/apple-touch-icon.png` in the root may be a horizontal lockup with text.
+- By spec, `rel="mask-icon"` is a pure black silhouette, so it always ranks last; when its turn comes, it's made into "brand color circle + white foreground".
+- The discovery flow reads only declarations and doesn't dig through the body for images. Candidates fetched but rejected in one discovery are capped, and 404s don't count.
 
-### 宽字标不进小圆标
+### Wide wordmarks stay out of round marks
 
-- 判断用内容外接框，不用画布：方画布里装一条宽扁字标，塞进 32 px 圆里是一条糊掉的横杠。所以排序之后还要检查内容长宽比（`link_marks.MAX_CONTENT_ASPECT`），宽扁字标不参加小圆标竞选，它属于厂牌页的大位。
-- 通过检查的分两条路：成品方形图标照原样放行，圆由 CSS 裁；透明单色字形做「品牌色圆底 + 白色主体」。
-- 内容比接近上限的字标照样可能认不出，复核件带 `content_aspect` 列，接近上限的行要人眼看过再定。
-- 厂牌小标借小圆标的内容比检查，不借它的尺寸下限：小圆标的下限是给 128 px 成品定的，JAV 厂牌站的 favicon 普遍只有 32 或 64，厂牌小标另设短边 ≥ 32，像素不放大。
-- 单色字形合成时 alpha 当连续遮罩用，整套合成在超采样画布上做完再一次缩下来，字形与圆做裁切，避免锯齿和溢出。改了取图规则或合成方式必须同时加 `link_marks.RENDER_VERSION`：圆标缓存有效期 30 天，不换键的话用户看到的仍是旧图。
+- Judge by the content bounding box, not the canvas: a square canvas holding a wide, flat wordmark becomes a blurry bar inside a 32 px circle. So after ranking, the content aspect ratio is also checked (`link_marks.MAX_CONTENT_ASPECT`). Wide, flat wordmarks don't compete for round marks; they belong to the large slot on label pages.
+- Images that pass the check take one of two paths: finished square icons pass through as is, with CSS cropping the circle; transparent monochrome glyphs become "brand color circle + white foreground".
+- Wordmarks with a content ratio near the limit may still be unrecognizable. The review file carries a `content_aspect` column, and rows near the limit need a human look before deciding.
+- Small label marks borrow the round mark's content ratio check but not its minimum size: the round mark's minimum is set for 128 px finished images, while favicons on JAV label sites are mostly only 32 or 64. Small label marks have their own short side ≥ 32, and pixels aren't upscaled.
+- When compositing monochrome glyphs, alpha is used as a continuous mask, the whole composite is done on a supersampled canvas and scaled down once, and the glyph is clipped to the circle, avoiding jagged edges and overflow. If you change the image fetching rules or the compositing method, you must also bump `link_marks.RENDER_VERSION`: round mark caches are valid for 30 days, and without a key change users keep seeing the old image.
 
-## 标识统一成不透明方图
+## Making logos opaque squares
 
-标识文件一律是不透明方图，边距和底色做进文件，页面不各自补救。位图的唯一入口是 `peach.images.bake_square`，先判断图的类型：
+Logo files are always opaque square images, with margins and background color baked into the file instead of each page patching things up. The only entry point for bitmaps is `peach.images.bake_square`, which first decides what kind of image it is:
 
-- 有透明像素的独立图标：按 alpha 外接框裁掉透明边，居中放到不透明方底上，四周各留约 12%，像素不缩放。
-- 完全不透明的整块底图：底色是设计的一部分。接近方形的返回原字节，长条按边缘主色补成方形，不刷白。
+- Standalone icons with transparent pixels: crop off transparent edges by the alpha bounding box, and center the result on an opaque square background with about 12% margin on each side, without scaling pixels.
+- Fully opaque images with a solid background: the background is part of the design. Images close to square return the original bytes; long strips are padded to a square with the dominant edge color, not painted white.
 
-两条路的产物再统一调整一次（`refit_plate`），因为小圆片铺满的是整张画布：
+The output of both paths is adjusted once more (`refit_plate`), because the small round plate fills the whole canvas:
 
-1. 内容占宽过小（favicon 自带大留白）：裁到内容框，四周留白。
-2. 内容落在内切圆之外过多（顶到边的实心方标）：把画布补到内容的外接圆。
-3. 产物不到 64 实像素（32 CSS px 在 2 倍屏上）：用自己的底色补到这个数。判的是产物而不是原图。
+1. Content too narrow (a favicon with large built-in margins): crop to the content box and add margins around it.
+2. Too much content outside the inscribed circle (a solid square mark touching the edges): pad the canvas to the content's circumscribed circle.
+3. Output under 64 physical pixels (32 CSS px on a 2x screen): pad to that size with its own background color. This judges the output, not the original.
 
-- 像素一律不缩放：裁出来的更小但更清晰，补出来的更大而清晰度不变。各断点的取值在 `peach.images` 的 `PLATE_*` 常量，调整时按实际图标逐张看过再定。
-- 内容框按行列统计，零星几个像素的行列不算内容，避免有损压缩的淡斑点把外接框撑满画布。
-- 底色按内容明暗判，位图和矢量同一条规则：白笔画配深底，不配白底；自带整块底的标识不另配深底。
-- 矢量不栅格化：外层 SVG 给方底，原文档整个塞进嵌套 `<svg>`，一个节点都不改写；外层根元素带 `data-peach-plate="1"`，重跑时跳过。连 `viewBox` 和宽高都没有的矢量量不出比例，保持原文件。安装入口只收位图，矢量由归一脚本处理。
-- 写入只有两条路径，规则同一条：安装时统一，或用 `normalize_studio_logos.py` 回溯已装文件。两者都幂等，归一从备份的原图开始，因为做进底色后透明通道判不回来。每张已装位图的来路记在 `*.img.normalization.json`。女优头像等照片不走这条路径。
-- 存盘文件名保留假名与汉字：`previews.logo_key` 按 `\w` 归一。只留 ASCII 的话，`プレステージ` 与 `ムーディーズ` 都成了下划线串，后装的那张会静默盖掉先装的。
+- Pixels are never scaled: cropped images are smaller but sharper, and padded images are larger with unchanged sharpness. The breakpoint values are the `PLATE_*` constants in `peach.images`; when you adjust them, look at actual icons one by one before deciding.
+- The content box is computed from row and column statistics, and rows and columns with only a few stray pixels don't count as content, so faint lossy compression speckles don't stretch the bounding box to the full canvas.
+- The background color is chosen by content brightness, with the same rule for bitmaps and vectors: white strokes get a dark background, not white. Logos with their own solid background don't get an extra dark background.
+- Vectors aren't rasterized: an outer SVG provides the square background, and the original document is placed whole inside a nested `<svg>` without rewriting a single node. The outer root element carries `data-peach-plate="1"` and is skipped on reruns. Vectors with neither `viewBox` nor width and height can't be measured for aspect ratio and keep the original file. The installation entry point accepts only bitmaps; vectors are handled by the normalization script.
+- There are only two write paths, under one rule: normalize at installation, or backfill installed files with `normalize_studio_logos.py`. Both are idempotent. Normalization starts from the backed-up original, because once the background is baked in, the transparent channel can't be recovered. The origin of each installed bitmap is recorded in `*.img.normalization.json`. Photos such as actress avatars don't take this path.
+- Stored file names keep kana and kanji: `previews.logo_key` normalizes by `\w`. If only ASCII were kept, `プレステージ` and `ムーディーズ` would both become strings of underscores, and the one installed later would silently overwrite the earlier one.
 
-## 页面怎样取图
+## How pages fetch images
 
-- 品牌小圆片、身份格和厂牌页 160 px 大位的 `img` 一律 `object-fit: cover`，不加内边距、不改 contain，边距已经做进文件；占位底色与首字母只在取不到图时露出来。「原生尺寸 + 模糊补底」只用在两处大位上。
-- 服务端说有图，页面才出 `<img>`，否则缺图时会换来一串不带缓存头的 404。厂牌标识随资料下发 `has_logo`（作品详情里非规范厂牌另有 `has_studio_logo`），人物图与头像下发 `has_image`、`has_avatar`；缺席的 `has_image` 按「没图」处理。复核批准后标识索引立即刷新。
-- 人物图、封面与标识都随资料下发版本号，页面拼地址时带上 `&v=`：换头像原地覆盖同一个文件，不带版本时浏览器会复用内存里的旧图。挑头像的底图是封面时，提交裁框要回递版本，服务端核对不一致就拒收。
-- 页面只有 `frontend/src/card-art/markup.ts` 的 `entityFaceImg()` 一处拼人物图地址，各取图位共用它。存盘文件名规则只有一份：标识用 `previews.logo_key`，人物图用 `previews.entity_image_key`；`.ct`、`.provenance.json`、`.face.json` 是附属文件，不算图。
-- 头像按需生成，生成本身仍可能失败（没有 ffmpeg、取帧全黑），页面上的撤图处理要保留。
-- 复核卡片上实体种类的清单在服务端与页面各有一份，必须逐字一致。
-- 「可用性与取图给同一个答案」由 `tests/test_studio_icon_variants.py`、`tests/test_previews.py` 和端点标志测试守护。
+- The `img` elements of small brand plates, identity cells, and the 160 px large slot on label pages are always `object-fit: cover`, with no padding and no switch to contain, because margins are already baked into the file. The placeholder background color and initials show only when no image can be fetched. "Native size + blurred fill" is used only in the two large slots.
+- A page renders `<img>` only when the server says an image exists; otherwise missing images produce a stream of 404s without cache headers. Label logos are delivered with the metadata as `has_logo` (non-canonical labels in work details also get `has_studio_logo`), and person images and avatars as `has_image` and `has_avatar`; an absent `has_image` is treated as "no image". After review approval, the logo index refreshes immediately.
+- Person images, covers, and logos are all delivered with a version number in the metadata, and pages add `&v=` when building the address: changing an avatar overwrites the same file in place, and without a version the browser reuses the old image in memory. When the base image for picking an avatar is a cover, submitting the crop box must pass the version back, and the server rejects it on a mismatch.
+- Pages build person image addresses in exactly one place, `entityFaceImg()` in `frontend/src/card-art/markup.ts`, shared by every image slot. There is only one rule for stored file names: `previews.logo_key` for logos and `previews.entity_image_key` for person images. `.ct`, `.provenance.json`, and `.face.json` are companion files, not images.
+- Avatars are generated on demand, and generation can still fail (no ffmpeg, all-black frames), so keep the page's image removal handling.
+- The list of entity kinds on review cards exists once on the server and once on the page, and the two must match exactly.
+- "Availability and image fetching give the same answer" is guarded by `tests/test_studio_icon_variants.py`, `tests/test_previews.py`, and the endpoint flag tests.

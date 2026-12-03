@@ -1,86 +1,90 @@
-# ADR-0038：分歧按字段优先级链自动结算，复核只留身份类问题
+<!-- translated-from: docs/zh-CN/adr/0038-field-priority-chain-settles-dissent.md sha256:6a93e4c17195 -->
 
-- 状态：已采纳
-- 日期：2026-09-22
+# ADR-0038: Disagreements settle automatically by a field priority chain; review only keeps identity questions
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0038-field-priority-chain-settles-dissent.md)
 
-ADR-0018 起，自动落库的判据一直是「没有分歧」：一个字段上但凡有第二种取值，整行就交人工。
-ADR-0025、0034、0035 每次都只在这条线上凿一个洞（多来源一致、只剩 javdb、只剩官方），洞与洞
-之间留下的是同一类行：两家都给了值、两家都不算错、谁也不比谁更值得问用户。
+- Status: Accepted
+- Date: 2026-09-22
 
-2026-09-22 用户给出的判断是「Peach 也要尽量追求无复核，没人喜欢复核，只有真的错的、无法判断
-的才需要复核」。
+## Context
 
-需区分片商与转售店口径、备选来源挑战现值、企划名义、未收录标签与身份冲突。它们不能统一按「出现第二个值就交人」处理。
+Since ADR-0018, the criterion for automatic landing has always been "no disagreement": if a field has any second value, the whole row goes to manual review.
+ADR-0025, 0034, and 0035 each only punched one hole in that line (multiple sources agree, only javdb remains, only official sources remain), and what's left between the holes
+is the same kind of row: both sources gave a value, neither is wrong, and neither is more worth asking the user about.
 
-参考产品 amane 的做法与这个形状对得上：`content_routes` 定站点顺序，`field_priority` 是稀疏
-例外，`field_blacklist` 压在一切之上，标量字段沿链短路取第一个有效值。
+On 2026-09-22 the user's judgment was: "Peach should also aim for as little review as possible; nobody likes reviewing, and only things that are really wrong or can't be judged
+need review."
 
-## 决策
+Studio versus reseller conventions, a fallback source challenging the current value, planning names, unlisted tags, and identity conflicts need to be told apart. They can't all be handled as "a second value appeared, so hand it to a person".
 
-**一、每个字段按一条来源优先级链取值，链上排第一的那家胜出。**
+The approach of the reference product amane matches this shape: `content_routes` sets the site order, `field_priority` holds sparse
+exceptions, `field_blacklist` overrides everything, and scalar fields short-circuit along the chain to take the first valid value.
 
-链的层级，由高到低：
+## Decision
 
-1. `local_nfo`（本机已有的 NFO），它是前一次复核或用户自己写下的结果；
-2. 官方来源（`SOURCE_SPECS[...].official`，含 official_mirror）；
-3. `PREFERRED_COMMUNITY_SOURCE`（javdb）；
-4. 其余 community 来源；
-5. `FALLBACK_SOURCES`（javbus）。
+**1. Each field takes its value by a source priority chain, and the highest-ranked source on the chain wins.**
 
-同层之间按既有的 `FIELD_SOURCE_ORDER` 排序。`release_date` 的同层并列照 ADR-0034 决策三先按
-番号日期定；其余字段取链上第一个非空值。被压下的取值连同它的来源写进 `review_decision.note`
-的 `overruled`，规则名记 `adr-0038-chain-<胜出来源>`。
+The tiers of the chain, from high to low:
 
-**同一家给出两个不同取值时不结算。** 那不是来源之间的排序问题，链答不了。
+1. `local_nfo` (an NFO already on this computer), which is the result of a previous review or something the user wrote;
+2. official sources (`SOURCE_SPECS[...].official`, including official_mirror);
+3. `PREFERRED_COMMUNITY_SOURCE` (javdb);
+4. other community sources;
+5. `FALLBACK_SOURCES` (javbus).
 
-**二、允许按字段指定优先来源与黑名单**，即 amane 的 `field_priority` 与 `field_blacklist`：
-`metadata_policy.FIELD_SOURCE_PRIORITY` 把某家提到该字段链首，`FIELD_SOURCE_BLACKLIST` 让某家
-在该字段上不说话，黑名单压在优先级之上。两张表都是稀疏例外，与既有元数据策略同处一层，随
-`resolve_policy(profile=...)` 生效。没有例外时两张表为空。
+Within a tier, sources are ordered by the existing `FIELD_SOURCE_ORDER`. Ties within a tier for `release_date` are first settled by the code date per point 3 of ADR-0034's
+decision; other fields take the first non-empty value on the chain. Overruled values, together with their sources, are written to `overruled` in `review_decision.note`,
+and the rule name records `adr-0038-chain-<winning source>`.
 
-**三、备选来源挑战账本已有的值，整行不进队列。** 现值非空、而候选来源全在 `FALLBACK_SOURCES`
-里时，这一行没有可判的东西：ADR-0035 已经判过它的取值不当证据，留着只是要人再认一遍
-「这个不能点」。
+**When a single source gives two different values, nothing is settled.** That isn't a question of ordering between sources, and the chain can't answer it.
 
-**四、能改掉账本已有值的仍然只有 `local_nfo` 与官方来源。** ADR-0033 的「community 只补空」
-边界不变；链解决的是取哪个值，不是能不能覆盖。
+**2. Per-field preferred sources and blacklists are allowed**, namely amane's `field_priority` and `field_blacklist`:
+`metadata_policy.FIELD_SOURCE_PRIORITY` moves a source to the head of that field's chain, `FIELD_SOURCE_BLACKLIST` silences a source
+on that field, and the blacklist overrides priority. Both tables are sparse exceptions, live in the same layer as the existing metadata policy, and take effect through
+`resolve_policy(profile=...)`. With no exceptions, both tables are empty.
 
-**五、标签部分落库。** 认得出的标签直接写进账本，三张表都不认的词记进 `note.pending_genres`。
-这一行照旧摆在复核页上，要判的只剩那几个词；词一收录（静态表或 `genre_decision`），这一行
-自己消失。
+**3. When a fallback source challenges a value the ledger already has, the whole row stays out of the queue.** When the current value is non-empty and all candidate sources are in `FALLBACK_SOURCES`,
+there's nothing to judge in the row: ADR-0035 already ruled that its values don't count as evidence, and keeping the row only makes a person confirm again
+that "this can't be clicked".
 
-**六、出演者的企划名义先用本机证据换主艺名。** 按番号读本机已存下的 Seesaa 素人系総合 Wiki
-与 AV女優名鑑 快照，再查账本 `entity_alias`。解出唯一一个主艺名就落它，规则名记
-`adr-0038-planning-alias-resolved-<证据来源>`，并把企划名义登记成该实体的别名（`entity_alias`
-的 `source` 写 `javinizer:planning-alias`），这样用户搜封面上印的那个称呼仍然搜得到。不新增
-站点、不发请求；解不出照旧交人工。
+**4. Only `local_nfo` and official sources can still change values the ledger already has.** ADR-0033's "community sources only fill empty fields"
+boundary is unchanged; the chain decides which value to take, not whether it can overwrite.
 
-**七、留给人工的只有三类**：候选自报番号与文件番号对不上且整行只有这类候选（ADR-0035 决策
-一）、企划名义三条路都解不出、词表还不认的那几个词。用户手改过的字段（`user:` / `review:`
-署名）任何情况下不碰，ADR-0034 的这道保护不受影响。
+**5. Tags land partially.** Recognized tags are written straight to the ledger, and terms none of the three tables recognize are recorded in `note.pending_genres`.
+The row still appears on the review page, with only those few terms left to judge; once the terms are listed (in the static table or `genre_decision`), the row
+disappears on its own.
 
-## 理由
+**6. A performer's planning name is first exchanged for the main stage name using local evidence.** By code, read the locally saved snapshots of the Seesaa 素人系総合 Wiki
+and AV女優名鑑 (AV Actress Directory), then check `entity_alias` in the ledger. If exactly one main stage name comes out, it lands, the rule name records
+`adr-0038-planning-alias-resolved-<evidence source>`, and the planning name is registered as an alias of that entity (the `source` of `entity_alias`
+is `javinizer:planning-alias`), so the user can still find the name printed on the cover by searching. No sites are added
+and no requests are sent; if it can't be resolved, it still goes to manual review.
 
-- 片商与转售店的资料差异由既定来源优先级解决，不必逐条重复复核。
-- 分层要落在来源的性质上，不是站点名单上。`local_nfo` 是人已经写过的结论，官方是发行方
-  自己写的事实，javdb 是社区里交叉校验过的那一家，javbus 是搜不到就近似命中的那一家。这
-  四句话就是链。
-- 企划名义可用已存来源快照与别名交叉核对。
-- 候选行是落库的单位；复核应聚焦其中尚未判断的词。
+**7. Only three kinds of items are left for manual review**: rows where a candidate's reported code doesn't match the file's code and the row has only such candidates (point 1 of ADR-0035's decision),
+planning names none of the three paths can resolve, and the few terms the vocabulary doesn't recognize yet. Fields the user has changed by hand (attributed to `user:` / `review:`)
+are never touched under any circumstances; this protection from ADR-0034 is unaffected.
 
-## 被否决的方案
+## Rationale
 
-- **给 `/scraping` 加一个配置字段优先级与黑名单的界面。** 两张表留在策略层，存在真实配置需求时再考虑界面。
-- **让链也管覆盖，社区来源胜出就能改掉账本已有的值。** 这会破坏 ADR-0033 的归属保护。
-- **企划名义按宣传语里的关键词猜人名。** ADR-0025 否决过，这里不重开。
-- **同一家给出两个值时按出现顺序取第一个。** 那是拿 CSV 的行序冒充判断。
+- Differences between studio and reseller data are settled by the established source priority, so they don't need repeated item-by-item review.
+- The tiers should rest on the nature of the sources, not on a list of site names. `local_nfo` is a conclusion a person has already written, official sources are facts the publisher
+  wrote itself, javdb is the one community source that's been cross-checked, and javbus is the one that returns a near match when it finds nothing. These
+  four sentences are the chain.
+- Planning names can be cross-checked against saved source snapshots and aliases.
+- A candidate row is the unit of landing; review should focus on the terms in it that haven't been judged yet.
 
-## 后果
+## Rejected alternatives
 
-- ADR-0034 的规则名 `adr-0034-empty-field-javdb-preferred` 不再产生，同一类行改记
-  `adr-0038-chain-javdb`；回溯历史决定时两个前缀都要捞。
-- ADR-0035 决策三的「只剩官方来源可替换现值」扩到包含 `local_nfo`。
-- `metadata_auto_apply_candidate` 的对外签名不变，复核页「通过」按钮与后台任务仍走同一份
-  实现，链与人工队列不会各判各的。
+- **Add an interface to `/scraping` for configuring field priorities and blacklists.** The two tables stay in the policy layer; an interface will be considered when there's a real configuration need.
+- **Let the chain also govern overwriting, so a winning community source can change values the ledger already has.** That would break ADR-0033's ownership protection.
+- **Guess the person's name from keywords in the promotional text for planning names.** ADR-0025 rejected this, and it isn't reopened here.
+- **When one source gives two values, take the first by order of appearance.** That passes off the CSV's row order as a judgment.
+
+## Consequences
+
+- ADR-0034's rule name `adr-0034-empty-field-javdb-preferred` is no longer produced; the same kind of row now records
+  `adr-0038-chain-javdb`, and tracing historical decisions requires pulling both prefixes.
+- ADR-0035 decision 3's "only official sources remaining can replace the current value" is extended to include `local_nfo`.
+- The external signature of `metadata_auto_apply_candidate` is unchanged, and the review page's **Approve** button and background tasks still go through the same
+  implementation, so the chain and the manual queue don't judge separately.

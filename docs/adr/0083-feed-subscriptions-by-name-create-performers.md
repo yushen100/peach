@@ -1,62 +1,66 @@
-# ADR-0083：订阅源页签按女优名订阅，账本里没有的就新建
+<!-- translated-from: docs/zh-CN/adr/0083-feed-subscriptions-by-name-create-performers.md sha256:329a079816ca -->
 
-- 状态：已采纳
-- 日期：2026-09-27
-- 修订：[ADR-0047](0047-feed-subscriptions-enter-from-the-performer-page.md)（放宽决策一「订阅只从人物页的『订阅新作』开关进」；「页面不送地址」与「只有 JavDB 演员页一类」不变）
-- 被修订：[ADR-0143](0143-userscript-performer-pages-subscribe.md)（放宽「由查找结果直接建，不让用户勾」这一条否决，只限用户脚本的女优页）
-- 关系：与 [ADR-0081](0081-performer-profile-followup-binds-javdb-actor-ids.md) 共用演员卡的判身份规则。
+# ADR-0083: The subscription sources tab subscribes by actress name and creates people missing from the ledger
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0083-feed-subscriptions-by-name-create-performers.md)
 
-ADR-0047 把订阅入口收到人物页的开关上，前提是想订的人已经在账本里。实际用法里常常不是：
-看到一位新人想盯她的新作，她在本机一部作品都没有，人物页不存在，开关无处可点。
-唯一的办法是先弄到她的一部作品、等编目认出她，再回人物页开订阅。
+- Status: Accepted
+- Date: 2026-09-27
+- Revises: [ADR-0047](0047-feed-subscriptions-enter-from-the-performer-page.md) (relaxes decision 1, "subscriptions start only from the 'Subscribe to new releases' switch on the person page"; "the page doesn't send addresses" and "only one kind, JavDB actor pages" are unchanged)
+- Revised by: [ADR-0143](0143-userscript-performer-pages-subscribe.md) (relaxes the rejected option "create directly from the lookup results without letting the user check", only for actress pages in the userscript)
+- Relations: shares the rules for judging identity from actor cards with [ADR-0081](0081-performer-profile-followup-binds-javdb-actor-ids.md).
 
-关注管理页的「关注列表」有自己的「添加关注」，按链接、名字或 id 查找候选再登记。
-「订阅源」页签只有清单，用户要的是同一件事：给一个名字，就能订。
+## Context
 
-`feeds.match_performers` 写过「这里只做关联，不建实体：凭一个来源给的名字往账本里加一个人，
-等于让未经复核的断言变成实体」。那条理由针对的是 Feed 拉回来的作品上写的演员名——来源说的。
-按名字订是用户当场看着 JavDB 的演员卡点选的，是用户说的，不是来源说的。
+ADR-0047 narrowed the subscription entry point to the switch on the person page, assuming the person you want to subscribe to is already in the ledger. In actual use this often isn't so:
+you see a newcomer and want to keep up with her new releases, but she has no videos on this computer, so her person page doesn't exist and there's nowhere to click the switch.
+The only way was to get one of her videos first, wait for cataloging to recognize her, and then go back to the person page to turn on the subscription.
 
-## 决策
+The "Follows" list on the Subscriptions page has its own "New follow", which looks up candidates by link, name, or id and then registers them.
+The subscription sources tab only had a list, and the user wanted the same thing: give a name and subscribe.
 
-**一、订阅源页签加「添加 JAV 订阅」。** 输入女优名，服务端到 JavDB 的演员搜索
-（`javdb.SEARCH`，走 Feed 同一条 `SourceTransport` 与主机限流）拿演员卡，页面列出每张卡的
-站内 id、站上全部写法与记录类型。查找只读不写；`GET /api/feeds/lookup?q=`。
+`feeds.match_performers` stated: "this only associates and doesn't create entities: adding a person to the ledger based on a name a source gave
+amounts to turning an unreviewed assertion into an entity". That reasoning targets performer names written on videos pulled in by the feed — what the source said.
+Subscribing by name is the user picking from JavDB actor cards on the spot; it's what the user said, not what the source said.
 
-**二、页面仍不送地址。** 登记时送的是勾选的演员 id（`POST /api/feeds/source`，
-`action: follow-name`，`{name, ids}`），地址由服务端按 id 现拼（`entry_links.javdb_actor_pages`），
-和人物页开关走同一段 `feeds.follow_entity`。ADR-0047 决策一放宽为「订阅从人物页开关或
-订阅源页签按名字进」，其余不变。
+## Decision
 
-**三、这位是谁，按这个顺序定。** 所勾的 id 已经在账本里谁名下就是谁；都没主时按名字认账本里的
-正名或唯一别名（`entities.resolve_entity`）；还认不出就新建一位 `performer`。几张卡分属账本里
-不同的人时拒绝并列出，让用户先去合并。查找结果里就把「会挂给谁」说出来（`held_by`、`known`），
-不让人点了才知道。
+**1. The subscription sources tab gains "Add JAV subscription".** You enter an actress name, the server fetches actor cards from JavDB's actor search
+(`javdb.SEARCH`, through the same `SourceTransport` and per-host rate limit as the feed), and the page lists each card's
+on-site id, all its spellings on the site, and its record type. Lookup only reads and doesn't write; `GET /api/feeds/lookup?q=`.
 
-**四、预勾只给同一个人。** 卡上写法与输入的名字同键（`match_key`）的那几张，按 ADR-0081 的
-`one_person` 判是不是同一位（每种记录类型至多一张）：是就先勾上，站上同名不止一位就一张都不勾。
+**2. The page still doesn't send addresses.** On registration it sends the checked actor ids (`POST /api/feeds/source`,
+`action: follow-name`, `{name, ids}`), and the server builds the addresses from the ids on the spot (`entry_links.javdb_actor_pages`),
+going through the same `feeds.follow_entity` as the person page switch. Decision 1 of ADR-0047 is relaxed to "subscriptions start from the person page switch or
+by name from the subscription sources tab"; everything else is unchanged.
 
-**五、来源写 `user:feed-follow`。** 新建实体的 `metadata_json.source` 与绑上的
-`entity_external_ref.metadata_json.source` 都记这一个，不冒充 `auto:performer-profile`；
-按来源整批撤回时（ADR-0052）分得清哪些是用户当场点的。卡上的其他写法不写进 `entity_alias`，
-那是补女优资料后继（ADR-0067）的事。
+**3. Who this person is, decided in this order.** If a checked id already belongs to someone in the ledger, it's that person; if none has an owner, the name is matched against a canonical name
+or unique alias in the ledger (`entities.resolve_entity`); if still unrecognized, a new `performer` is created. When several cards belong to different
+people in the ledger, it refuses and lists them, so the user merges them first. The lookup results already say "who this will attach to" (`held_by`, `known`),
+so you don't find out only after clicking.
 
-## 被否决的方案
+**4. Pre-checking is only for the same person.** The cards whose spellings have the same key as the entered name (`match_key`) are judged by ADR-0081's
+`one_person` to be the same person or not (at most one card per record type): if so, they're pre-checked; if the site has more than one person with that name, none are checked.
 
-**只允许订账本里已有的人。** 解决不了背景里的场景：她还没有作品时正是最想盯新作的时候。
+**5. The source is written as `user:feed-follow`.** The `metadata_json.source` of a newly created entity and the
+`entity_external_ref.metadata_json.source` of bound ids both record this one value, not passing as `auto:performer-profile`;
+when withdrawing whole batches by source (ADR-0052), it's clear which ones the user clicked on the spot. The other spellings on the card aren't written to `entity_alias`;
+that's the job of the actress profile follow-up (ADR-0067).
 
-**由查找结果直接建，不让用户勾。** 站上同名的人不止一位时会挂错人；`one_person` 只判
-「名字对得上的这几张是不是同一位」，判不了「就是用户要的那位」。
+## Rejected alternatives
 
-**把卡上的写法一并写进别名。** 那些写法是站上的，不是用户点的；ADR-0081 已让后继按自己的
-来源去写，两处各写一份会让撤回时分不清归属。
+**Only allow subscribing to people already in the ledger.** This doesn't solve the scenario in the context: before she has any videos is exactly when you most want to keep up with her new releases.
 
-## 后果
+**Create directly from the lookup results without letting the user check.** When the site has more than one person with the same name, it would attach to the wrong person; `one_person` only judges
+"whether these cards whose names match are the same person", not "whether that's the person the user wants".
 
-- `KIND_LABELS` 里演员页那一类改叫「JAV 订阅」：类型标签说的是用户订的东西，不是抓取实现。
-- 按名字新建的女优没有作品：`/api/entity` 打得开她的资料页并带订阅开关，但作品索引与搜索建议
-  都 join 作品，她只出现在订阅源表与新作那一行里，直到有作品认到她名下。
-- `performer_profile_followup._bind` 改公开为 `bind`，两条路共用同一段绑 id 的写法。
-- `tests/test_feeds_web.py` 的 `FeedFollowByNameTest` 钉住候选、预勾、归属顺序与拒绝条件。
+**Also write the spellings on the card as aliases.** Those spellings come from the site, not from the user's click; ADR-0081 already has the follow-up write them under its own
+source, and writing them in two places would make attribution unclear on withdrawal.
+
+## Consequences
+
+- In `KIND_LABELS`, the actor page kind is renamed "JAV subscription": the type label describes what the user subscribes to, not the fetching implementation.
+- An actress created by name has no videos: `/api/entity` can open her profile page with the subscription switch, but the video index and search suggestions
+  both join on videos, so she only appears in the subscription sources table and the new releases row until a video is attributed to her.
+- `performer_profile_followup._bind` is made public as `bind`, so both paths share the same id binding code.
+- `FeedFollowByNameTest` in `tests/test_feeds_web.py` pins down the candidates, pre-checking, attribution order, and refusal conditions.

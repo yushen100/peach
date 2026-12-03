@@ -1,24 +1,23 @@
-# ADR-0004：本地默认、正式联网能力与远程访问边界
+<!-- translated-from: docs/zh-CN/adr/0004-network-and-profile-boundary.md sha256:187d5bdf342e -->
 
-- 状态：已采纳
-- 日期：2026-08-14
-- 被修订：[ADR-0009](0009-restore-verified-mdns-publication.md)（Windows 使用 `DnsServiceRegister` 发布 mDNS 的局部决策）
+# ADR-0004: Local by default, formal network capabilities, and remote access boundaries
 
-## 决策
+**English** · [简体中文](../zh-CN/adr/0004-network-and-profile-boundary.md)
 
-- Peach 默认仍是单用户、本地自托管、安装即用；不建设完整多账号系统。
-- online 资产、追更和外部数据源是正式能力，不再受「绝不出网」旧约束；每个 connector 必须显式授权、控频、标注来源与保留策略。
-- schema 预留 `app_user`/`profile`，当前只创建本地默认身份，不开放注册、密码找回、公共会话或复杂 RBAC。
-- 远程访问以后可选择 VPN/Tunnel，或 DDNS + 反向代理 + HTTPS；应用本身不直接裸露公网端口。
-- 局域网服务由 FastAPI 生命周期按平台发布固定入口：macOS 为 `peach.local`，Windows 为
-  `peach-writer.local`；可用 `--no-mdns` 关闭，不再依赖旧 HTTP server。macOS 使用系统 mDNSResponder，
-  Windows 保留 Python zeroconf 全合格网卡监听语义。不得只凭 UDP 5353 监听者数量推断冲突，也不得
-  用 DNS-SD 注册回调替代客户端解析验证。详细复盘见 ADR-0009。本条最初的 Windows
-  `DnsServiceRegister` 局部决策已被 [ADR-0009](0009-restore-verified-mdns-publication.md)
-  取代，以其恢复的 zeroconf 发布语义为准。
-- Uvicorn 支持显式证书/私钥的本机 TLS。`.local` 不能申请公开受信的 Let's Encrypt 证书；局域网需要 TLS 时使用受各客户端信任的本地 CA（如 mkcert），证书材料只放每台机器的 `peach-data\secrets`。
-- 公网启用前必须完成强口令/身份、TLS、反代可信头、CSRF/速率限制、secret storage、审计与备份恢复验收。
+- Status: Accepted
+- Date: 2026-08-14
+- Revised by: [ADR-0009](0009-restore-verified-mdns-publication.md) (the partial decision to publish mDNS on Windows with `DnsServiceRegister`)
 
-## 后果
+## Decision
 
-「本地默认」是部署基线，不再等同于「功能禁止联网」。mDNS 与可选 TLS 不开放公网；不改防火墙、不配置 DDNS，也不自动生成或信任本地 CA。
+- By default, Peach is still single-user, self-hosted locally, and ready to use after installation; no full multi-account system is built.
+- Online assets, follow updates, and external data sources are formal capabilities and are no longer bound by the old "never go online" constraint; every connector must be explicitly authorized, rate-controlled, and labeled with its source and retention policy.
+- The schema reserves `app_user`/`profile`, but currently only creates a local default identity; there is no sign-up, password recovery, public sessions, or complex RBAC.
+- Remote access can later choose a VPN/tunnel, or DDNS + reverse proxy + HTTPS; the application itself never exposes ports directly to the internet.
+- The LAN service publishes a fixed entry point per platform through the FastAPI lifecycle: `peach.local` on macOS and `peach-writer.local` on Windows. It can be turned off with `--no-mdns` and no longer depends on the old HTTP server. macOS uses the system mDNSResponder, and Windows keeps the Python zeroconf semantics of listening on all eligible network interfaces. Conflicts must not be inferred only from the number of UDP 5353 listeners, and DNS-SD registration callbacks must not replace client resolution checks. For the detailed retrospective, see ADR-0009. This item's original partial decision to use Windows `DnsServiceRegister` has been superseded by [ADR-0009](0009-restore-verified-mdns-publication.md); the zeroconf publishing semantics it restored take precedence.
+- Uvicorn supports local TLS with an explicit certificate and private key. `.local` names can't get publicly trusted Let's Encrypt certificates; when the LAN needs TLS, use a local CA that each client trusts (such as mkcert), and keep certificate material only in each machine's `peach-data\secrets`.
+- Before enabling public internet access, strong passwords/identity, TLS, trusted reverse proxy headers, CSRF/rate limiting, secret storage, auditing, and backup and restore must all pass acceptance.
+
+## Consequences
+
+"Local by default" is the deployment baseline and no longer means "features are forbidden from going online". mDNS and optional TLS don't open anything to the internet; Peach doesn't change the firewall, doesn't configure DDNS, and doesn't automatically generate or trust a local CA.

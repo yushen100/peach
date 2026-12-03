@@ -1,48 +1,47 @@
-# ADR-0167：少找 JavDB：有替代就绕过，作品资料取到就留作本地资料
+<!-- translated-from: docs/zh-CN/adr/0167-less-reliance-on-javdb.md sha256:7eb5ff0677bf -->
 
-- 状态：已采纳
-- 日期：2026-11-16
-- 修订：[ADR-0144](0144-javdb-scraping-uses-the-anonymous-api.md)（「发行满一个月的作品不再重取」的快照保留期：发行后取齐的固定，发行前取齐的留到发行日）
-- 关系：沿用 [ADR-0166](0166-javdb-background-reads-are-anonymous.md) 的匿名后台取页与账号停用识别
+# ADR-0167: Less reliance on JavDB: bypass it when there's an alternative, and keep fetched video metadata as local data
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0167-less-reliance-on-javdb.md)
 
-ADR-0166 之后后台取页不再带账号，但 JavDB 仍是订阅、想要定时查找、磁链查找与新作资料的共同上游，取页总量没有变少。
-JavDB 独有的是评论区和素人、无码作品的资料；有码作品的片单、资料与磁链都另有来源：女优片单有 DMM，磁链有 manko、sukebei 与 JavBus。
-作品快照原先发行满一个月才固定，新作在这之前每天重取一次；新作资料边车最多存 2048 条，超出就丢最早的，丢掉的下次再取。
+- Status: Accepted
+- Date: 2026-11-16
+- Revises: [ADR-0144](0144-javdb-scraping-uses-the-anonymous-api.md) (the snapshot retention period "videos released for more than a month are no longer fetched again": snapshots completed after release are fixed, and those completed before release are kept until the release date)
+- Relations: Keeps the anonymous background page fetches and account suspension recognition of [ADR-0166](0166-javdb-background-reads-are-anonymous.md)
 
-用户的要求是不停用 JavDB，但有替代时绕过它；新作取到的资料直接当本地资料，不按天数过期。
+## Context
 
-## 决策
+After ADR-0166, background page fetches no longer carry the account, but JavDB is still the shared upstream for subscriptions, scheduled Wanted lookups, magnet link lookups, and new release metadata, so the total number of page fetches hasn't dropped. What only JavDB has is the comment section and metadata for amateur and uncensored videos. For censored videos, filmographies, metadata, and magnet links all have other sources: DMM for actress filmographies, and manko, sukebei, and JavBus for magnet links. Video snapshots used to become fixed only a month after release, and new releases were fetched again every day before that; the new release metadata sidecar stored at most 2048 entries, dropped the oldest beyond that, and dropped entries were fetched again next time.
 
-**一、订阅：DMM 片单答得上的女优，跳过她的 JavDB 有码页。** 同一实体有启用中的 DMM 女优订阅、最近一次抓取成功时，
-她的 JavDB 女优订阅不进到期队列；JavDB 页被标为无码的照抓。订阅本身不停用，DMM 那条出错就回到照常抓取。
+The user asked not to disable JavDB, but to bypass it when there's an alternative, and to treat metadata fetched for new releases directly as local data that doesn't expire by number of days.
 
-**二、想要定时查找：manko 已有 1080p 以上时跳过 JavDB。** 定时查找走快速模式，manko 先给出 1080p／2160p 就不问 JavDB，
-sukebei 与 JavBus 照查；手动查找资源不受影响。
+## Decision
 
-**三、磁链加 JavBus。** 读作品页的 `gid`／`img`／`uc`，再取站内磁链表；页面番号对不上就当站上没有。
-「字幕」标签记中文字幕；「高清」不等于 1080p，只作属性保留。各来源合并时按 infohash 去重。
+**1. Subscriptions: for actresses the DMM filmography can answer for, skip her censored JavDB page.** When the same entity has an enabled DMM actress subscription whose most recent fetch succeeded, her JavDB actress subscription doesn't enter the due queue; JavDB pages marked uncensored are still fetched. The subscription itself isn't disabled, and if the DMM one fails, it goes back to being fetched as usual.
 
-**四、作品资料取到就固定。** 公开快照分三种保留：
+**2. Scheduled Wanted lookups: skip JavDB when manko already has 1080p or higher.** Scheduled lookups use fast mode. If manko returns 1080p/2160p first, JavDB isn't asked, while sukebei and JavBus are still checked. Manual resource lookups aren't affected.
 
-| 快照 | 保留 |
+**3. Add JavBus for magnet links.** Read `gid`/`img`/`uc` from the video page, then fetch the site's magnet link table; if the code on the page doesn't match, treat the site as not having it. The "字幕" (subtitles) label records Chinese subtitles; "高清" (HD) doesn't mean 1080p and is only kept as an attribute. When sources are merged, duplicates are removed by infohash.
+
+**4. Video metadata is fixed once fetched.** Public snapshots have three kinds of retention:
+
+| Snapshot | Retention |
 | --- | --- |
-| 番号认出的作品 id | 取到就固定 |
-| 作品资料，标题、发行日、封面齐全，发行日当天或之后取得 | 固定，当本地资料 |
-| 同上，发行前取得 | 留到发行日，当天起补取一次 |
-| 资料不全、磁链、评论、图片 | 照旧按发行日期规则过期 |
+| Video id recognized from the code | Fixed once fetched |
+| Video metadata with complete title, release date, and cover, fetched on or after the release date | Fixed, treated as local data |
+| Same as above, fetched before release | Kept until the release date, then fetched once more from that day |
+| Incomplete metadata, magnet links, comments, images | Expire by the release date rules as before |
 
-磁链链刷新时只重取磁链与评论，作品资料按上表复用。新作资料边车按同一张表判断，不再限制条数，只在文件超过 64 MB 时丢最早的记录。
+When magnet links are refreshed, only magnet links and comments are fetched again, and video metadata is reused according to the table above. The new release metadata sidecar decides by the same table, no longer limits the number of entries, and only drops the oldest records when the file exceeds 64 MB.
 
-## 理由
+## Rationale
 
-- 绕过而不停用：替代来源出错时 JavDB 仍能顶上，用户不需要手动切换。
-- 作品资料发行后基本不变；发行前常缺演员、封面会换，发行日补取一次就够。
-- 磁链和评论会陆续增加，固定会错过新资源。
+- Bypassing rather than disabling: when an alternative source fails, JavDB can still step in, and the user doesn't need to switch manually.
+- Video metadata barely changes after release; before release, actresses are often missing and covers change, so fetching once more on the release date is enough.
+- Magnet links and comments keep growing, and fixing them would miss new resources.
 
-## 后果
+## Consequences
 
-- JavDB 上发行后才改的资料（改标题、补演员）不会自动更新；用户在库外详情点刷新仍会重取。
-- 已有的快照没有固定标记，下次过期重取后按新规则固定。
-- 女优的 DMM 片单漏收的作品（例如只在 JavDB 收录的合集）不再从 JavDB 订阅补上。
+- Metadata JavDB changes only after release (a changed title, added actresses) isn't updated automatically; clicking refresh in outside-library details still fetches it again.
+- Existing snapshots have no fixed marker; after they next expire and are fetched again, they're fixed under the new rules.
+- Videos missing from an actress's DMM filmography (for example compilations listed only on JavDB) are no longer filled in from the JavDB subscription.

@@ -1,32 +1,36 @@
-# ADR-0173：公共资料贡献经独立同意与复核后进入种子
+<!-- translated-from: docs/zh-CN/adr/0173-public-metadata-contributions.md sha256:fb5d03863fdb -->
 
-- 状态：已采纳
-- 日期：2026-11-18
-- 被修订：[ADR-0175](0175-community-sharing-participation.md)（设置页交互：共建计划使用一个参与入口）
-- 关联：issue #768；ADR-0052、ADR-0106、ADR-0117、ADR-0122、ADR-0157
+# ADR-0173: Public metadata contributions enter the seed after separate consent and review
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0173-public-metadata-contributions.md)
 
-现有实体种子由维护者显式更新，口味研究只投影馆藏和偏好，不保存逐字段纠错及证据。用户要求收集可复用的公开元信息，减少重复刮削；中文化范围仅为女优姓名。
+- Status: Accepted
+- Date: 2026-11-18
+- Revised by: [ADR-0175](0175-community-sharing-participation.md) (settings page interaction: the community program uses a single participation entry)
+- Related: issue #768; ADR-0052, ADR-0106, ADR-0117, ADR-0122, ADR-0157
 
-## 决策
+## Context
 
-公共资料贡献使用独立、默认关闭的同意记录。开启前生成本机完整预览并明确同意用途，上传格式与同意范围首版均为 1。现有诊断与口味研究开关、实例标识和授权不变。新用途不从既有授权推导。
+The existing entity seed is updated explicitly by the maintainer, and taste research only projects the collection and preferences, without keeping field-by-field corrections or evidence. The user asked for reusable public metadata to be collected to reduce repeated scraping; the scope of Chinese localization is only actress names.
 
-贡献投影只读取已有作品公开字段、字段归属、人物来源编号及采集事实、受控标签、标签映射、封面公开引用、绑定图片摘要的手动裁切、明确未收录与最近来源检查。资料站错误、超时、限流和未收录分别保存；没有耗时就保持缺失，不估算。不会采集影片、图片字节、文件名、路径、凭据、评分与观看记录，也不为贡献重新联网或遍历媒体。不能安全投影的值计入省略数，整份快照超限时不发送截断片段。
+## Decision
 
-女优中文名使用主动贡献入口，记录可核对的公开人物编号、来源已有的原文艺名、中文名与语言。用户可附上公开参考链接，公开种子仍须由维护者给出复核引用。统称选择、自定义昵称和任意人工别名不会自动构成公共译名贡献。提交只产生本机待共享候选，仍需公共资料贡献的独立授权才会发送。
+Public metadata contributions use a separate consent record that's off by default. Before it's turned on, a complete local preview is generated and consent to the purpose is given explicitly; the upload format and consent scope are both 1 in the first version. The existing diagnostics and taste research switches, the instance identifier, and authorization don't change. New purposes aren't derived from existing authorization.
 
-传输复用现有独立研究接收项目、紧凑 JSON、标准库 gzip、Sentry SDK 及最终传输门槛。每 UTC 自然周最多一次实际发送，重新启用不重置次数。最终发送前核对授权代际，失败和未知不在当周重复发送；准备失败可以重新准备。HTTP 接受、附件留存、人工复核和公共种子采纳是不同状态。
+The contribution projection only reads existing public video fields, field ownership, person source IDs and collection facts, controlled tags, tag mappings, public cover references, manual crops bound to an image digest, explicit not-listed results, and the most recent source checks. Metadata site errors, timeouts, rate limiting, and not-listed results are stored separately; when there's no duration, it stays missing and isn't estimated. Videos, image bytes, file names, paths, credentials, ratings, and viewing records aren't collected, and no new network requests or media traversal happen for contributions. Values that can't be projected safely count toward the omitted total, and when a whole snapshot exceeds the limit, no truncated fragment is sent.
 
-维护者下载附件后导入私有 SQLite 归档。每安装每周保留最新接收的一份，汇总只取各安装最新周；同一安装的重复值不重复计数。相同字段和值合并支持统计，同时保留来源域、人工提交数量、冲突及原始私有附件。安装数不等于人数，来源域数也不保证证据独立。没有按票数自动批准的入口。
+Chinese names for actresses use an active contribution entry that records a verifiable public person ID, the original stage name the source already has, the Chinese name, and the language. The user can attach public reference links, but the public seed still requires the maintainer to give a review reference. Choosing a display name, custom nicknames, and arbitrary manual aliases don't automatically become public translated-name contributions. A submission only creates a local candidate waiting to be shared, and it's sent only with the separate authorization for public metadata contributions.
 
-维护者逐项给出引用和理由后，才可导出 `resources/seed/metadata.json`。公共包不携带贡献实例与私有支持统计，修订递增并保留显式撤销。移除某项不等同于证明它错误；精确撤销必须指明已发布断言。运行资源通过现有统一打包清单分发，不新增远端更新器或依赖。
+Transport reuses the existing separate research receiving project, compact JSON, standard library gzip, the Sentry SDK, and the final transport gate. At most one actual send happens per UTC calendar week, and re-enabling doesn't reset the count. The authorization generation is checked right before the final send; failures and unknown results aren't resent in the same week, while preparation failures can be prepared again. HTTP acceptance, attachment retention, human review, and adoption into the public seed are different states.
 
-女优名显示仍是只读投影，须有公开编号命中、无本机身份冲突、原文艺名一致；个人统称、原始别名及作品署名不因此改写。作品资料通过既有候选、字段归属和来源策略落地，公共包不冒充发行商。足够的必填资料可短路外部查询，显式重采绕过公共包。标签映射保留本机决定优先；裁切仅对图片摘要和尺寸均相同的封面复用，保留本机手动裁切。
+After downloading attachments, the maintainer imports them into a private SQLite archive. For each installation, the latest one received each week is kept, and summaries only take the latest week of each installation; duplicate values from the same installation aren't counted twice. Identical fields and values merge their support counts, while keeping the source domains, the number of manual submissions, conflicts, and the original private attachments. The number of installations doesn't equal the number of people, and the number of source domains doesn't guarantee independent evidence. There's no entry point for automatic approval by vote count.
 
-撤销立即停止对应包项的后续使用，旧修订的公共作品候选不再参与结算。已经写入的账本字段和个人修改不会被读取投影删除；需要撤回已落库批次时沿用既有复核与撤回入口。
+Only after the maintainer gives a reference and reason for each item can `resources/seed/metadata.json` be exported. The public package doesn't carry contributing instances or private support counts; revisions increase and explicit withdrawals are kept. Removing an item doesn't prove it was wrong; a precise withdrawal must name the published assertion. Runtime resources are distributed through the existing unified packaging manifest, with no new remote updater or dependency.
 
-## 验收
+Actress name display is still a read-only projection, requiring a public ID match, no local identity conflict, and a matching original stage name; personal display names, original aliases, and video credits aren't rewritten because of it. Video metadata lands through the existing candidates, field ownership, and source policy, and the public package doesn't pose as the publisher. Sufficient required metadata can short-circuit external queries, and an explicit re-scrape bypasses the public package. Tag mappings keep local decisions first; crops are only reused for covers whose image digest and size are both identical, and local manual crops are kept.
 
-临时数据回归覆盖默认关闭、独立授权、预览过期、关闭后的传输门槛、跨进程周限次、传输回执、私有值拒收、重复安装与跨周去重、冲突、逐项证据要求、撤销、同名不同身份、人工名称保护、旧候选失效、缺字段继续刮削和图片指纹不匹配。
+A withdrawal immediately stops further use of the corresponding package items, and public video candidates from old revisions no longer take part in settlement. Ledger fields already written and personal changes aren't deleted by the read projection; withdrawing a batch that has already landed uses the existing review and rollback entry points.
+
+## Acceptance
+
+Regression tests on temporary data cover off by default, separate authorization, preview expiry, the transport gate after turning off, the cross-process weekly limit, transport receipts, refusal of private values, deduplication of repeated installations and across weeks, conflicts, per-item evidence requirements, withdrawal, same name with different identities, protection of manual names, invalidation of old candidates, continued scraping for missing fields, and image fingerprint mismatches.

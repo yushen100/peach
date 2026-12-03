@@ -1,179 +1,183 @@
-# ADR-0156：界面翻译以 zh-CN 语言资源为源，术语表与门槛放在仓库里
+<!-- translated-from: docs/zh-CN/adr/0156-interface-translation.md sha256:11ccfd9d0b92 -->
 
-- 状态：已采纳
-- 日期：2026-11-08
-- 备注：分阶段实施；第一阶段随本 ADR 合入，第三阶段的①信封与接入点（PR #544）于 2026-11-09、②显示表与③a 任务中心说明句（PR #600、#603）于 2026-11-12 合入；第四阶段于 2026-11-12 开放 Weblate
-- 被修订：[ADR-0159](0159-interface-text-lives-only-in-locale-resources.md)（第一条「资源位置」、第三条「后端界面文案」与第七条「第三阶段批次」：语言资源搬到 `resources/locales/`，后端不写中文原文，日志用英文，命令行跟系统语言）
-- 关系：[ADR-0153](0153-content-translations-live-beside-originals.md) 管内容翻译和翻译平台的备选顺序，本 ADR 管界面文案；沿用 [ADR-0022](0022-frontend-vite-preact-strangler.md) 的前端产物入库与 [ADR-0031](0031-frontend-react-boardui-tailwind.md) 的 React 迁移边界。需求来自 issue #398。
+# ADR-0156: Interface translation uses zh-CN locale resources as the source, with the glossary and checks in the repository
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0156-interface-translation.md)
 
-Peach 的界面只有中文。前端源码里写死的中文文案节点约 7,000 处，分布在 335 个文件；后端还有约 5,500 条会显示给用户的字符串，散在接口报错、任务名、诊断说明和托盘里。
+- Status: Accepted
+- Date: 2026-11-08
+- Notes: Implemented in stages; stage 1 was merged with this ADR, stage 3's ① envelope and entry points (PR #544) were merged on 2026-11-09, and ② display tables and ③a task center explanation sentences (PR #600, #603) on 2026-11-12; stage 4 opened Weblate on 2026-11-12
+- Revised by: [ADR-0159](0159-interface-text-lives-only-in-locale-resources.md) (point 1 "resource location", point 3 "backend interface copy", and point 7 "stage 3 batches": locale resources move to `resources/locales/`, the backend writes no original Chinese text, logs are in English, and the command line follows the system language)
+- Relations: [ADR-0153](0153-content-translations-live-beside-originals.md) covers content translation and the fallback order of translation platforms, while this ADR covers interface copy; keeps the committed frontend build output of [ADR-0022](0022-frontend-vite-preact-strangler.md) and the React migration boundary of [ADR-0031](0031-frontend-react-boardui-tailwind.md). The request comes from issue #398.
 
-翻译开工前已经按真实页面和实测宽度定好了英文术语：166 个中文词各有一个定稿写法，92 个被否掉的写法标为禁用。页面上能看到的 849 条文案也有了英文草稿。剩下要定的是工程问题：
+## Context
 
-- 文案放在哪里，键怎么起。
-- 界面语言怎么选、存在哪里。
-- 后端文案走哪条路。
-- 怎么防止新功能继续写死中文。
-- 术语以后怎么改、新词谁来定。
-- Weblate 怎么接进来。
+Peach's interface is only in Chinese. The frontend source has about 7,000 hard-coded Chinese copy nodes across 335 files; the backend has about another 5,500 user-visible strings, scattered across API errors, task names, diagnostic explanations, and the tray.
 
-## 决策
+Before translation work started, the English terminology had already been settled against real pages and measured widths: 166 Chinese terms each have one final wording, and 92 rejected wordings are marked as forbidden. The 849 pieces of copy visible on pages also have English drafts. What remains to be decided are engineering questions:
 
-### 一、源文和资源文件
+- Where the copy lives and how keys are named.
+- How the interface language is chosen and where it's stored.
+- Which path backend copy takes.
+- How to keep new features from hard-coding Chinese.
+- How terminology is changed later and who decides on new terms.
+- How Weblate is connected.
 
-- 源语言是 `zh-CN`。文案放在 `frontend/src/locales/<语言>/<命名空间>.json`，格式是 i18next JSON v4，复数用 `_one`／`_other` 后缀。
-- 命名空间按页面组划分，一个命名空间对应 Weblate 的一个组件：`navigation`（侧栏、管理菜单与分区名）、`shell`（全站外壳、通用组件、登录与初始设置）、`settings`（设置面板与配置页）、`cleanup`（数据管理）、`manage`（任务、复核、诊断、采集、统计与口味）、`follow`（关注）、`catalog`（作品、目录、人物、JAV、播放器）、`onboarding`（新手引导与教程）。
-- 键是稳定的语义 ID，写成 `区域.对象.用途`，例如 `sidebar.home`。键不含中文，按功能小节和含义起名（如 `organize.rollbackLastBatch`），写进资源后固定，改措辞不换键。几处通用的短词放在本命名空间的 `shared` 小节。
-  - 中文只改措辞、意思没变：键不变，Weblate 会把各语言译文标成「需要修改」。
-  - 意思变了：换一个新键，旧译文不会被套到新意思上。
-  - 同一个中文在不同位置意思不同（「播放」是按钮还是分区名，「版本」是应用版本还是作品版本，「镜像」是镜像站还是安装镜像）：拆成不同的键。
-- 英文和 `zh-CN` 由同一个 PR 维护：加文案的人按术语表起草英文，键必须一一对应。其他语言经 Weblate 回流，允许缺键；缺的键显示 `zh-CN`。
+## Decision
 
-### 二、运行时
+### 1. Source text and resource files
 
-- 只用 i18next 核心库，不引入 `react-i18next`。整页只有一份实例，在模块求值时从本地偏好缓存同步读出界面语言，用 `t('命名空间:键')` 取文案。遗留 JS、React 组件和启动骨架共用这一份 `t`。
-- 换语言就整页重载，不做运行中切换。这样导航词表这类在模块顶层取文案的代码不用改成响应式。
-- 资源在构建时打进主包。全部抽完后两种语言共约 520 KB（gzip 约 150 KB），主包从 3.0 MB 涨到 3.6 MB，登录与初始设置页的包从 2.5 MB 涨到 3.1 MB。加第三种语言时改成按语言拆分动态载入，入口不变。
-- `<html lang>` 跟着界面语言走。
-- 界面语言存在共享设置的 `interfaceLanguage` 里，和「女优名称」一样跟着数据库走，所有设备读同一份。可选值是 `auto` 和已登记上线的语言，后端只放行这些；每种登记的语言都要有资源目录，资源目录可以多于登记的语言（见第六条「新语言」）。
-- 默认值是 `auto`，由每个浏览器自己算：按浏览器的语言偏好（`navigator.languages`）找第一个有译文的语言，中文的各种写法都算简体中文；浏览器里一个都没有时，用运行 Peach 的电脑的系统语言（`/api/settings` 的 `systemLanguage`，前端缓存在本地）；再没有就用英文。服务端要用界面语言 L（ADR-0153）时，`auto` 按系统语言算。
-- 语言名称用各自语言的自称（简体中文、English），不随界面语言翻译。
-- 句中带链接或强调的文案，按整句写成几条键，在组件里组合，保证每种语言能各自调整语序；不引入 `react-i18next`。
-- 列表连接和句中引号随语言变：用 `joinList()` 和 `quoted()`（`frontend/src/i18n/index.ts`），不要在代码里写「、」和「」。
-- 用来查找或比较的值不用显示文字：设置分区用地址里的 id（`sectionId()`／`sectionTitle()`），和服务端返回值比较的中文、写进地址或请求体的协议值原样保留，标上豁免注释（见第五条）。
+- The source language is `zh-CN`. Copy lives in `frontend/src/locales/<language>/<namespace>.json`, in i18next JSON v4 format, with `_one`/`_other` suffixes for plurals.
+- Namespaces are divided by page group, one namespace per Weblate component: `navigation` (sidebar, management menu, and section names), `shell` (site-wide shell, shared components, sign-in and initial setup), `settings` (settings panel and configuration page), `cleanup` (library tools), `manage` (tasks, review, diagnostics, scraping, stats, and taste), `follow` (following), `catalog` (videos, catalog, people, JAV, player), and `onboarding` (new user guide and tutorials).
+- Keys are stable semantic IDs written as `区域.对象.用途`, for example `sidebar.home`. Keys contain no Chinese and are named by feature section and meaning (such as `organize.rollbackLastBatch`); once written to resources they're fixed, and changing the wording doesn't change the key. A few shared short words go in the `shared` section of their namespace.
+  - If only the Chinese wording changes and the meaning stays the same: the key stays, and Weblate marks the translations in every language as "Needs editing".
+  - If the meaning changes: use a new key, so old translations aren't applied to the new meaning.
+  - If the same Chinese means different things in different places (whether 「播放」 is a button or a section name, whether 「版本」 is the app version or a video version, whether 「镜像」 is a mirror site or an installation image): split it into different keys.
+- English and `zh-CN` are maintained in the same PR: whoever adds copy drafts the English following the glossary, and keys must correspond one to one. Other languages come back through Weblate and may have missing keys; missing keys show `zh-CN`.
 
-### 三、后端界面文案
+### 2. Runtime
 
-- 接口返回的一句界面文字旁边加两个字段：`message_code` 是稳定的语义 ID，`message_params` 是插值参数。现有的中文 `message`（成功）或 `error`（失败）留在同一层，没有译文时显示它。成功和失败共用这两个字段名。不用 `code`，因为响应里的 `code` 已普遍表示番号。
-- 前端按 `server:<message_code>` 翻译，先用 `exists()` 确认有这条译文，没有就显示服务端原文。i18next 缺键时返回键名，不能拿 `t()` 的返回值判断有没有译文。解析服务端文字的函数只有一个（`frontend/src/core/server-text.ts`），`apiGet`、`apiSend` 和遗留层的 `api()` 都走它。
-- 后端给人看的错误抛 `peach.user_messages.UserFacingError`，带 `code` 和 `params`，由 `api.py` 统一转成响应。路由和领域异常按域分批迁移，没迁移的异常照旧透出原文。
-- 显示表（下载失败类别、修复与迁移各项、安装方式等）已有稳定英文 id 的，响应带上 id，前端按 `server:<表>.<id>` 取文案，中文名称留作回落。前端不再拿服务端的中文做比较。
-- 会落库的文字（任务名、进度、跳过原因）给运行表加可空列，存 code 和 JSON 参数。旧行不回填，显示时回落到原来存的中文；这些表只留最近的运行记录，旧行会自然淘汰。列在改到对应的表时再加，不提前建。`task_run` 一行有两句：进度说明存 `progress_code`／`progress_params`，结束原因存 `error_code`／`error_params`，接口按同名字段下发。句中的任务名和触发方式不进参数，前端按 `task_key` 与 `trigger` 换成当前语言的名字。
-- 浏览器之外的界面（托盘菜单与通知）用一个小函数读同一份语言资源，按 `interfaceLanguage` 取文案。
-- 命令行输出和日志面向开发者，保持中文，不翻译。
-- 这一条在第三阶段分批实施，顺序见第七条。
+- Only the i18next core library is used, without `react-i18next`. There's a single instance for the whole page, which reads the interface language synchronously from the local preference cache at module evaluation, and copy is fetched with `t('命名空间:键')`. Legacy JS, React components, and the startup skeleton share this one `t`.
+- Changing the language reloads the whole page, with no live switching. That way, code such as the navigation vocabulary that fetches copy at module top level doesn't have to become reactive.
+- Resources are bundled into the main bundle at build time. Once everything is extracted, the two languages total about 520 KB (about 150 KB gzipped), the main bundle grows from 3.0 MB to 3.6 MB, and the sign-in and initial setup bundle grows from 2.5 MB to 3.1 MB. When a third language is added, this switches to per-language dynamic loading, with the entry point unchanged.
+- `<html lang>` follows the interface language.
+- The interface language is stored in `interfaceLanguage` in the shared settings, and like "Actress names" it follows the database, so all devices read the same value. The allowed values are `auto` and the languages registered as live, and the backend only accepts these; every registered language must have a resource directory, and there can be more resource directories than registered languages (see "New languages" in point 6).
+- The default is `auto`, computed by each browser on its own: following the browser's language preferences (`navigator.languages`), it picks the first language with translations, with every form of Chinese counting as Simplified Chinese; if the browser has none, it uses the system language of the computer running Peach (`systemLanguage` from `/api/settings`, cached locally by the frontend); failing that, English. When the server needs the interface language L (ADR-0153), `auto` is computed from the system language.
+- Language names use each language's own name for itself (简体中文, English) and aren't translated with the interface language.
+- Copy with links or emphasis inside a sentence is written as several keys by whole sentences and combined in the component, so each language can adjust word order on its own; `react-i18next` isn't introduced.
+- List joining and in-sentence quotes vary by language: use `joinList()` and `quoted()` (`frontend/src/i18n/index.ts`), and don't write 「、」 or 「」 in code.
+- Values used for lookup or comparison don't use display text: settings sections use the id in the address (`sectionId()`/`sectionTitle()`), and Chinese compared against server return values, as well as protocol values written into addresses or request bodies, are kept as is and marked with an exemption comment (see point 5).
 
-### 四、术语表
+### 3. Backend interface copy
 
-术语表只有一份：`resources/locales/glossary/en.tbx`，Weblate 的术语组件读的也是这个文件。TBX 字段按 Weblate 的映射写：
+- Next to a sentence of interface text returned by the API, two fields are added: `message_code` is a stable semantic ID, and `message_params` holds interpolation parameters. The existing Chinese `message` (success) or `error` (failure) stays at the same level and is shown when there's no translation. Success and failure share these two field names. `code` isn't used, because `code` in responses already widely means the video code.
+- The frontend translates by `server:<message_code>`, first confirming with `exists()` that a translation exists, and otherwise shows the server's original text. i18next returns the key name for missing keys, so the return value of `t()` can't be used to tell whether a translation exists. There's only one function that parses server text (`frontend/src/core/server-text.ts`), and `apiGet`, `apiSend`, and the legacy layer's `api()` all go through it.
+- Errors the backend shows to people raise `peach.user_messages.UserFacingError` with `code` and `params`, which `api.py` converts into responses in one place. Routes and domain exceptions are migrated in batches by domain, and exceptions not yet migrated pass through the original text as before.
+- Display tables (download failure categories, items under "Repairs", installation methods, and so on) that already have stable English ids carry the id in the response, and the frontend fetches copy by `server:<table>.<id>`, with the Chinese name kept as a fallback. The frontend no longer compares against Chinese from the server.
+- For text that lands in the ledger (task names, progress, skip reasons), nullable columns are added to the run tables to store the code and JSON parameters. Old rows aren't backfilled and fall back to the Chinese originally stored when displayed; these tables only keep recent run records, so old rows age out naturally. Columns are added when the corresponding table is changed, not created ahead of time. A `task_run` row has two sentences: the progress explanation is stored in `progress_code`/`progress_params`, and the end reason in `error_code`/`error_params`, sent by the API under fields of the same names. Task names and trigger methods in the sentence don't go into the parameters; the frontend replaces them with names in the current language by `task_key` and `trigger`.
+- Interfaces outside the browser (tray menus and notifications) use a small function that reads the same locale resources and fetches copy by `interfaceLanguage`.
+- Command-line output and logs are for developers, stay in Chinese, and aren't translated.
+- This point is implemented in batches in stage 3, in the order given in point 7.
 
-| 内容 | TBX 写法 |
+### 4. Glossary
+
+There's only one glossary: `resources/locales/glossary/en.tbx`, which is also the file Weblate's glossary component reads. TBX fields follow Weblate's mapping:
+
+| Content | How it's written in TBX |
 | --- | --- |
-| 中文词 | `langSet xml:lang="zh-Hans"` 里的 `term`（Weblate 的简体中文代码是 `zh_Hans`，写 `zh-CN` 对不上，中文词会读成空） |
-| 定义 | `termEntry` 下的 `descrip` |
-| 英文定稿 | `langSet xml:lang="en"` 里的 `term` |
-| 理由与按位置的用法 | `note from="translator"` |
-| 被否掉的写法 | 单独一条，`termNote type="administrativeStatus"` 写 `forbidden` |
-| 补进每门语言 | 定稿的条目在 `termEntry` 上写 `weblate-flags="terminology"`；禁用写法只针对英文，不写 |
+| Chinese term | `term` inside `langSet xml:lang="zh-Hans"` (Weblate's code for Simplified Chinese is `zh_Hans`; writing `zh-CN` doesn't match, and the Chinese term reads as empty) |
+| Definition | `descrip` under `termEntry` |
+| Final English wording | `term` inside `langSet xml:lang="en"` |
+| Rationale and usage by location | `note from="translator"` |
+| Rejected wordings | A separate entry, with `termNote type="administrativeStatus"` set to `forbidden` |
+| Added to every language | Final entries carry `weblate-flags="terminology"` on `termEntry`; forbidden wordings apply only to English and don't carry it |
 
-谁来定：
+Who decides:
 
-| 情况 | 谁提 | 谁定 | 怎么落地 |
+| Situation | Who proposes | Who decides | How it lands |
 | --- | --- | --- | --- |
-| 新功能加了文案 | 改代码的人 | 不用单独定 | 同一个 PR 写 `zh-CN` 和英文，英文按术语表 |
-| 出现新概念（新的导航项、分区名、对象） | 改代码的人 | 维护者 | PR 给术语表加一条，维护者定稿后才合入 |
-| 改一个已定稿的术语 | 任何人 | 只有维护者 | 写明理由；同一个 PR 改掉所有含旧写法的英文，旧写法转成禁用 |
-| 译者觉得某个术语不好 | 译者 | 维护者 | 在 Weblate 术语表提建议或讨论，同意后按上一行处理 |
+| A new feature adds copy | Whoever changes the code | No separate decision needed | The same PR writes `zh-CN` and English, with English following the glossary |
+| A new concept appears (a new navigation item, section name, or object) | Whoever changes the code | The maintainer | The PR adds a glossary entry, merged only after the maintainer finalizes it |
+| Changing a finalized term | Anyone | Only the maintainer | State the reason; the same PR changes all English containing the old wording, and the old wording becomes forbidden |
+| A translator thinks a term is bad | The translator | The maintainer | Suggest or discuss it in the Weblate glossary, and once agreed, handle it as in the previous row |
 
-英文写作规则：
+English writing rules:
 
-- 美式拼写：Canceled、color、organize。
-- 按钮、标签、菜单只有首词大写；专有名词照原样（Peach、JavDB、CloudDrive）。
-- 设置分区、导航和工具卡片的名称用一个词为主，一个词会误导时才写 A & B。
-- 按钮、标签、徽标和列名不加句号，完整的说明句加句号；英文里不出现全角标点。
-- 量词（部、位、个、张）交给复数规则，不直译。
-- 界面翻译不改作品标题、人名、厂牌名、标签值和路径，这些按 ADR-0153 处理。
-- 超框按控件类型处理：按钮、导航、标签页、徽标、列名必须落在实测宽度内，放不下先精简措辞，再考虑只留图标；说明、确认、错误这类句子完整表达，由布局负责换行。
-- 「本机」= This device。如果句子指的是运行 Peach 的那台电脑，而页面可能在手机上打开（监听范围、只读端、本机路径），中英文都改写成「运行 Peach 的电脑」/ the computer running Peach。
+- American spelling: Canceled, color, organize.
+- Buttons, labels, and menus capitalize only the first word; proper nouns stay as they are (Peach, JavDB, CloudDrive).
+- Names of settings sections, navigation, and tool cards are mainly one word, written as A & B only when one word would mislead.
+- Buttons, labels, badges, and column names have no period, while complete explanatory sentences do; full-width punctuation never appears in English.
+- Measure words (部, 位, 个, 张) are left to plural rules and not translated literally.
+- Interface translation doesn't change video titles, person names, maker names, tag values, or paths; these are handled per ADR-0153.
+- Overflow is handled by control type: buttons, navigation, tabs, badges, and column names must fit within the measured width, so if they don't fit, tighten the wording first, then consider keeping only the icon; sentences such as explanations, confirmations, and errors are expressed in full, with the layout responsible for wrapping.
+- 「本机」 = This device. If the sentence refers to the computer running Peach while the page may be open on a phone (listen scope, read-only computer, local paths), both Chinese and English are rewritten as 「运行 Peach 的电脑」/ the computer running Peach.
 
-### 五、门槛
+### 5. Checks
 
-| 门槛 | 拦什么 | 位置 |
+| Check | What it blocks | Location |
 | --- | --- | --- |
-| 前端不写死中文 | `frontend/src` 里带汉字或中文全角标点（、。：；（）「」等）的字符串、模板和 JSX 文字，同一行或上一行没有写明理由的 `i18n-exempt` 注释 | `frontend/test/i18n.test.ts`，计数在 `frontend/scripts/i18n-literals.ts` |
-| 日期按界面语言 | 日期和时间格式化不传区域、按浏览器语言出格式 | `frontend/test/i18n.test.ts` |
-| 资源一致 | 英文和 `zh-CN` 的键不一一对应；插值占位不一致；入口没登记某个命名空间 | 同上 |
-| 禁用写法 | 中文含某个术语时，英文用了它的禁用写法 | 同上，读 TBX |
-| 语言白名单 | 后端放行的语言和资源目录不一致 | `tests/test_web_settings.py` |
-| 原位改字 | 抽走的文案改不了，或者改到了译文文件 | `tests/test_dev_copy.py` |
-| 后端中文只减不增 | 路由模块（`api.py`、`routes_*.py`、`web_*.py`）里的中文和各模块 `raise` 的中文消息，没带 `message_code` 的条数超过逐文件基线 | `tests/test_user_messages.py`，计数在 `scripts/check_backend_copy.py`，基线 `scripts/backend-copy-baseline.json` |
-| 后端 code 有译文 | 后端写死的 `message_code` 在 `server` 命名空间的中文或英文里缺键；显示表的中文和 `zh-CN` 资源不一致 | 同上 |
+| Frontend doesn't hard-code Chinese | Strings, templates, and JSX text in `frontend/src` containing Chinese characters or Chinese full-width punctuation (、。：；（）「」 and so on), without an `i18n-exempt` comment stating a reason on the same line or the line above | `frontend/test/i18n.test.ts`, with counting in `frontend/scripts/i18n-literals.ts` |
+| Dates follow the interface language | Date and time formatting that doesn't pass a locale and formats by browser language | `frontend/test/i18n.test.ts` |
+| Resources are consistent | English and `zh-CN` keys don't correspond one to one; interpolation placeholders differ; a namespace isn't registered in the entry point | Same as above |
+| Forbidden wordings | When the Chinese contains a term, the English uses its forbidden wording | Same as above, reading the TBX |
+| Language allowlist | The languages the backend accepts don't match the resource directories | `tests/test_web_settings.py` |
+| In-place copy editing | Extracted copy can't be edited, or edits land in translation files | `tests/test_dev_copy.py` |
+| Backend Chinese only decreases | The number of Chinese strings in route modules (`api.py`, `routes_*.py`, `web_*.py`) and Chinese messages in each module's `raise` without `message_code` exceeds the per-file baseline | `tests/test_user_messages.py`, with counting in `scripts/check_backend_copy.py` and the baseline in `scripts/backend-copy-baseline.json` |
+| Backend codes have translations | A hard-coded backend `message_code` is missing from the Chinese or English of the `server` namespace; the Chinese of a display table doesn't match the `zh-CN` resources | Same as above |
 
-豁免只给不是界面文案的中文：和服务端返回值比较的词、地址参数和请求体里的协议值、站点名这类内容。写法是 `// i18n-exempt: 理由`，理由必写，评审时逐条看。注释、`console` 调用、对象键和导入路径不计数。
+Exemptions are only for Chinese that isn't interface copy: words compared against server return values, protocol values in address parameters and request bodies, and content such as site names. They're written as `// i18n-exempt: 理由`; the reason is required and reviewed item by item. Comments, `console` calls, object keys, and import paths aren't counted.
 
-以下两项不进每个 PR 的 CI：
+The following two don't run in every PR's CI:
 
-- `npm run i18n:terms` 列出还没进术语表的高频中文片段，供维护者定期挑新概念。
-- 超框实测：把英文换进真实页面、逐个控件量宽度，比较耗时，在第四阶段放进仓库，作为发版检查手动运行。
+- `npm run i18n:terms` lists frequent Chinese fragments not yet in the glossary, for the maintainer to periodically pick out new concepts.
+- Overflow measurement: swapping English into real pages and measuring the width of each control takes time; it goes into the repository in stage 4 and is run manually as a release check.
 
-原位改字（`src/peach/dev_copy.py`）把 `frontend/src/locales/zh-CN/*.json` 纳入可改范围。抽走的文案在页面上照样能点中修改，改的是源文；英文等译文不在可改范围内。带 `{{名字}}` 占位的值按页面上显示的整句反查，编辑时占位写成 `{名字}`，保存时必须原样保留。
+In-place copy editing (`src/peach/dev_copy.py`) brings `frontend/src/locales/zh-CN/*.json` into the editable scope. Extracted copy can still be clicked and edited on the page, which changes the source text; English and other translations aren't in the editable scope. Values with `{{名字}}` placeholders are looked up in reverse by the whole sentence shown on the page; when editing, placeholders are written as `{名字}` and must be kept as they are when saving.
 
-### 六、Weblate
+### 6. Weblate
 
-- 平台按 ADR-0153 第七条的顺序选，现用 Hosted Weblate 的 [Peach 项目](https://hosted.weblate.org/projects/peach/)。
-- 每个命名空间建一个组件：单语 i18next JSON v4，模板是 `resources/locales/zh-CN/<命名空间>.json`，文件掩码是 `resources/locales/*/<命名空间>.json`，各组件共用 `navigation` 组件的仓库副本。新增命名空间不用手动建组件：`navigation` 装了「组件发现」插件，按 `resources/locales/(?P<language>[^/.]+)/(?P<component>[^/]+)\.json` 匹配，拉到含新文件的提交时照上述设置自动建组件，不删除组件；新组件源文字的「AI draft」标签仍要手动打。新语言的目录名用 BCP 写法（`ja`、`pt-BR`、`zh-Hant`）。写回的 JSON 缩进 2 个空格、不排序键，与仓库一致。
-- 开发工具的文字（`scripts/locales/<语言>/dev.json`，ADR-0159 第三条）是单独一个组件，模板是 `scripts/locales/zh-CN/dev.json`、文件掩码是 `scripts/locales/*/dev.json`，其余设置同上；组件发现插件只认 `resources/locales/`，不会自动建这个组件，要手动建。
-- 术语组件用 TBX，文件掩码是 `resources/locales/glossary/*.tbx`。Weblate 建项目时自带的本地术语表已删除，术语只有仓库这一份。
-- 双语 TBX 没有新语言的模板，Weblate 新开语言时只建一个空的 `<语言>.tbx`，术语组件的进度又只按有条目的语言算，结果空表显示成 100%。所以定稿术语都带 `terminology` 标记，由 Weblate 的术语同步补进每门语言、译文留空，以后新开的语言也一样。同步要求术语组件开着「管理字符串」，只对这一个组件开。
-- 同步补进来的条目会被 Weblate 设成只读：它照搬源字符串的只读状态，而双语术语表的源字符串一律只读。这个状态只记在 Weblate 的数据库里，文件里的条目是待翻译的。所以每次新开语言或新增术语后，都要核对该语言术语表是「未翻译」；如果是只读，由管理员在术语组件的「操作 → 仓库维护」里点「重新扫描」，Weblate 会按文件把状态改回来。
-- 仓库到 Weblate：仓库的推送 webhook 指向 `https://hosted.weblate.org/hooks/github/`，master 一有提交就拉取。新增的键出现为待翻译；中文改了措辞而键不变，各语言译文标成「需要修改」；删掉的键由「清理翻译文件」插件从各语言文件里一并删掉。组件关闭「管理字符串」，键只在仓库增删。
-- Weblate 到仓库：版本控制选「GitHub 拉取请求」，Weblate 的机器人从自己的分叉开 PR，不需要仓库写权限。「挤压 Git 提交」按作者合并，每位译者保留自己署名的提交，合入后计入 GitHub 贡献者。
-- 组件带 `i18next-interpolation` 标记，插值检查设为强制，占位不对的译文存不进去。仓库测试另外检查其他语言不多出源文没有的占位。
-- 开启建议和投票，不开自动采纳；开启审核，由审核者批准。提交筛选保持「提交所有译文」：还没批准的译文照样写回仓库，不会因为开启审核从文件里消失。
-- 英文以仓库为准：PR 作者维护，Weblate 上的英文修改同样经 PR 回来。现有英文由智能体起草，在 Weblate 上带「AI draft」标签，贡献者可以筛出来复核、提建议和投票。
-- 新语言：在 Weblate 上开新语言只新建资源目录，不进界面语言的选项。翻到能用后，由维护者在前端 `INTERFACE_LANGUAGES` 和后端 `web_settings.INTERFACE_LANGUAGES` 两处登记；登记第三种语言时，按第二条改成按语言拆分动态载入。
-- 第一版不用 `max-length` 标记，超框由实测判断；截图在第四阶段接入。
+- The platform is chosen in the order of point 7 of ADR-0153; the current one is the [Peach project](https://hosted.weblate.org/projects/peach/) on Hosted Weblate.
+- One component per namespace: monolingual i18next JSON v4, with the template `resources/locales/zh-CN/<namespace>.json` and the file mask `resources/locales/*/<namespace>.json`; all components share the repository copy of the `navigation` component. New namespaces don't need components created by hand: `navigation` has the "Component discovery" add-on, matching `resources/locales/(?P<language>[^/.]+)/(?P<component>[^/]+)\.json`, which automatically creates components with the settings above when it pulls a commit containing new files, and never deletes components; the "AI draft" label on a new component's source strings still has to be added by hand. Directory names for new languages use BCP form (`ja`, `pt-BR`, `zh-Hant`). Written-back JSON is indented with 2 spaces and keys aren't sorted, matching the repository.
+- Text for development tools (`scripts/locales/<language>/dev.json`, point 3 of ADR-0159) is a separate component, with the template `scripts/locales/zh-CN/dev.json` and the file mask `scripts/locales/*/dev.json`, other settings as above; the component discovery add-on only recognizes `resources/locales/`, so it won't create this component automatically, and it has to be created by hand.
+- The glossary component uses TBX, with the file mask `resources/locales/glossary/*.tbx`. The local glossary Weblate created with the project has been deleted, so the repository holds the only copy of the terminology.
+- A bilingual TBX has no template for new languages, so when Weblate opens a new language it only creates an empty `<language>.tbx`, and since the glossary component's progress only counts languages with entries, an empty glossary shows as 100%. So all finalized terms carry the `terminology` flag, and Weblate's terminology sync adds them to every language with empty translations, including languages opened later. The sync requires "Manage strings" to be on for the glossary component, and it's turned on only for that one component.
+- Entries added by the sync are set to read-only by Weblate: it copies the read-only state of the source string, and source strings in a bilingual glossary are always read-only. This state is recorded only in Weblate's database, while the entries in the file are waiting for translation. So each time a new language is opened or terms are added, check that the language's glossary shows "Untranslated"; if it's read-only, an administrator clicks "Rescan" under "Operations → Repository maintenance" in the glossary component, and Weblate restores the state from the file.
+- Repository to Weblate: the repository's push webhook points to `https://hosted.weblate.org/hooks/github/`, pulling on every commit to master. New keys appear as untranslated; when the Chinese wording changes but the key doesn't, translations in every language are marked "Needs editing"; deleted keys are removed from every language file by the "Cleanup translation files" add-on. Components have "Manage strings" turned off, so keys are only added and removed in the repository.
+- Weblate to repository: the version control is set to "GitHub pull request", and Weblate's bot opens PRs from its own fork, without needing write access to the repository. "Squash Git commits" merges by author, so each translator keeps commits under their own name, which count toward GitHub contributors after merging.
+- Components carry the `i18next-interpolation` flag, and the interpolation check is enforcing, so translations with wrong placeholders can't be saved. Repository tests additionally check that other languages don't add placeholders the source doesn't have.
+- Suggestions and voting are on, without automatic acceptance; reviews are on, with approval by reviewers. The commit filter stays at "commit all translations": translations not yet approved are still written back to the repository and don't disappear from the files because reviews are on.
+- English is governed by the repository: PR authors maintain it, and English edits on Weblate also come back through PRs. The existing English was drafted by agents and carries the "AI draft" label on Weblate, so contributors can filter for it to review, suggest, and vote.
+- New languages: opening a new language on Weblate only creates a resource directory and doesn't add it to the interface language options. Once it's usable, the maintainer registers it in two places, `INTERFACE_LANGUAGES` in the frontend and `web_settings.INTERFACE_LANGUAGES` in the backend; when registering a third language, switch to per-language dynamic loading as in point 2.
+- The first version doesn't use the `max-length` flag; overflow is judged by measurement, and screenshots are connected in stage 4.
 
-### 七、分阶段
+### 7. Stages
 
-| 阶段 | 内容 |
+| Stage | Content |
 | --- | --- |
-| 一（本 ADR） | i18next 接入、界面语言设置、`navigation` 与 `settings` 命名空间、术语表、门槛、原位改字 |
-| 二 | 前端文案按页面组整份抽取。数据管理组单独一个 PR，其余五组（管理区、关注、设置、作品与目录、全站外壳）与新手引导合成一个 PR 一次抽完，门槛随之收成零。一个文件里的中文一次抽完，不分看得见和看不见；页面上看得见的约 850 条用按定稿术语起草、整页实测过宽度的草稿，其余在同一个 PR 起草，逐条审核交给 Weblate。同时拆开同字异义、改掉拼接出来的半句 |
-| 三 | 后端文案改成 `message_code` 加 `message_params`，托盘读语言资源。分六批，见下表 |
-| 四 | 开放 Weblate：申请平台、建组件和术语组件、接截图；超框实测脚本进仓库 |
+| 1 (this ADR) | i18next integration, the interface language setting, the `navigation` and `settings` namespaces, the glossary, the checks, in-place copy editing |
+| 2 | Frontend copy is extracted whole, by page group. The library tools group is one PR, and the other five groups (management area, following, settings, videos and catalog, site-wide shell) plus the new user guide are extracted together in one PR, bringing the check down to zero. All Chinese in a file is extracted at once, visible or not; the roughly 850 pieces visible on pages use drafts written with the finalized terms and measured for width on whole pages, the rest are drafted in the same PR, and item-by-item review is left to Weblate. At the same time, same-word-different-meaning cases are split, and half-sentences assembled by concatenation are rewritten |
+| 3 | Backend copy changes to `message_code` plus `message_params`, and the tray reads locale resources. Six batches, see the table below |
+| 4 | Open Weblate: apply for the platform, create components and the glossary component, connect screenshots; the overflow measurement script goes into the repository |
 
-第二阶段合入后，`test/i18n.test.ts` 允许前端写死中文的条数收成零，新代码和老文件一样不能写死中文。后端的界面文字在第三阶段处理：①加上 `scripts/check_backend_copy.py`，按文件统计后端发给界面、还没带 code 的中文字符串条数（路由模块里的全部中文和 `raise` 的中文报错），上限记在 `scripts/backend-copy-baseline.json`，只许减少；之后每批合入时按新的条数把上限调低一次。
+After stage 2 is merged, the number of hard-coded Chinese strings `test/i18n.test.ts` allows in the frontend drops to zero, and new code, like old files, can't hard-code Chinese. Backend interface text is handled in stage 3: ① adds `scripts/check_backend_copy.py`, which counts per file the Chinese strings the backend sends to the interface that don't yet carry a code (all Chinese in route modules and Chinese error messages in `raise`), with the upper limit recorded in `scripts/backend-copy-baseline.json` and only allowed to decrease; after that, each merged batch lowers the limit once to the new count.
 
-| 第三阶段的批次 | 内容 |
+| Stage 3 batch | Content |
 | --- | --- |
-| ① 信封与接入点 | `UserFacingError` 与响应字段、`server` 命名空间、前端唯一的解析函数、后端基线门槛；HTTP 默认报错和首次访问拒绝带 code；安装方式、修复与迁移两张显示表按 id 翻译 |
-| ② 显示表与更新说明 | 任务名、下载状态、失败类别与整理状态、存储类别、备份用途、人物分类；版本检查的通道、结果与 Docker 步骤；更新说明按版本与条目 id 取键（`releaseNotes.v<版本，点换成连字符>`）。同批修掉前端的全角标点拼句和不跟界面语言的日期格式，两项都进了门槛 |
-| ③a 任务中心的说明句 | `task_run` 按第三条加四列；后继排队与进行中的「任务名：条目」、跳过与中断原因、等待继续的说明带 code；前端去掉按任务名前缀截取条目的比较 |
-| ③b 阶段名 | 阶段名集中在 `peach/task_stages.py`，状态字典在 `stage` 旁加 `stage_code`，只改原文不给 code 时由 `BackgroundJob.update` 清掉旧 code；经 `jobs` 投影成进度说明时带 `stage.<域>.<名>`。批量操作名按 `batchOperation.<operation>`，云下载后处理的步骤与自动修复的「标题 · 阶段」一并带 code。前端各页的阶段行、媒体修复与扫描文件的判断改按 code；Python 里按阶段判断的三处改比 code，升级前的检查点按表认回 code。暂停时任务卡显示控制状态，「已暂停 · 阶段」那句不带 code |
-| ③d 进度消息句 | 各域状态里的 `message` 进度句（关注来源查找、失效链接、资源同步、口味分析、独立安装包更新等约 100 处）；`JobPaused`／`JobDeferred` 写进进度说明的原因；命令行入口登记任务时的说明 |
-| ③c 后继结论 | 结果摘要里的 `outcome` 改用 id 加参数，含拼接出来的几段原因；前端去掉 `OUTCOME_LABELS` 的中文键与摘要里按原词的判断；云下载的失败详情与整理说明一并处理 |
-| ④ 路由与领域异常 | 路由层和领域异常按域分 4 到 6 个 PR 改用 `UserFacingError`；诊断检查项、挂载状态、JAV 浏览器的状态句随所在的域一起做 |
-| ⑤ 托盘与服务端 HTML | 托盘与通知读语言资源；页面 `<title>`、`lang` 与首启、登录页的服务端文字。动手前先确认发布包带不带语言 JSON |
-| ⑥ 口味分析与其余 | 口味分类改用 id、快照缓存加版本；整理模板预设；内容模块里的结论句 |
+| ① Envelope and entry points | `UserFacingError` and response fields, the `server` namespace, the single frontend parsing function, the backend baseline check; HTTP default errors and first-access refusals carry codes; the two display tables for installation methods and "Repairs" are translated by id |
+| ② Display tables and update notes | Task names, download states, failure categories and organizing states, storage categories, backup purposes, person categories; version check channels, results, and Docker steps; update notes are keyed by version and entry id (`releaseNotes.v<version with dots as hyphens>`). The same batch fixes frontend sentence assembly with full-width punctuation and date formats that don't follow the interface language, and both go into the checks |
+| ③a Task center explanation sentences | `task_run` gets four columns per point 3; "task name: item" for follow-ups queued and in progress, skip and interruption reasons, and explanations of waiting to continue carry codes; the frontend drops comparisons that cut out items by task name prefix |
+| ③b Stage names | Stage names are centralized in `peach/task_stages.py`, the state dictionary adds `stage_code` next to `stage`, and when only the original text changes without a code, `BackgroundJob.update` clears the old code; when projected through `jobs` into a progress explanation, it carries `stage.<scope>.<name>`. Batch operation names use `batchOperation.<operation>`, and post-processing steps of cloud downloads and the "title · stage" of automatic repairs carry codes too. Stage rows on each frontend page and the checks for media repair and file scanning switch to codes; three places in Python that check stages switch to comparing codes, and checkpoints from before the upgrade map back to codes through a table. When paused, the task card shows the control state, and the "Paused · stage" sentence carries no code |
+| ③d Progress message sentences | `message` progress sentences in each domain's state (follow source lookup, dead links, resource sync, taste analysis, standalone installer updates, about 100 places in all); reasons that `JobPaused`/`JobDeferred` write into progress explanations; explanations when command-line entry points register tasks |
+| ③c Follow-up conclusions | `outcome` in result summaries switches to ids plus parameters, including a few reasons assembled by concatenation; the frontend drops the Chinese keys in `OUTCOME_LABELS` and checks against original words in summaries; failure details of cloud downloads and organizing explanations are handled too |
+| ④ Routes and domain exceptions | The route layer and domain exceptions switch to `UserFacingError` in 4 to 6 PRs by domain; diagnostic check items, mount states, and JAV browser state sentences go with their domains |
+| ⑤ Tray and server-side HTML | The tray and notifications read locale resources; page `<title>`, `lang`, and server-side text on the first-start and sign-in pages. Before starting, confirm whether the release package includes the language JSON |
+| ⑥ Taste analysis and the rest | Taste categories switch to ids, and the snapshot cache gets a version; organizing template presets; conclusion sentences in content modules |
 
-## 不采用
+## Not adopted
 
-- **用中文原文当键**：改一个字，所有语言的译文全部断开；同字异义也没法区分。ADR-0153 的标签组件用中文规范名当键，那是内容词表，和界面文案不同。
-- **引入 `react-i18next`**：整页重载切换语言，用不到它的响应式能力；带链接的句子用几条整句键在组件里组合，也不需要 `Trans`。
-- **运行中切换语言**：所有在模块顶层取文案的代码都得改成响应式，换来的只是少一次刷新。
-- **CSV 术语表**：Weblate 的 CSV 术语导入不带禁用标记。
-- **后端按每个请求的语言渲染文案**：落库的文字会混着几种语言，而且要维护前后端两套翻译管线。
-- **每个 PR 跑超框实测**：要起样本实例、开浏览器逐页测量，太慢。
+- **Using the original Chinese as keys**: changing one character breaks the translations in every language, and same-word-different-meaning cases can't be distinguished. The tag component in ADR-0153 uses Chinese canonical names as keys, but that's a content vocabulary, which differs from interface copy.
+- **Introducing `react-i18next`**: switching languages reloads the whole page, so its reactivity isn't needed; sentences with links are combined from several whole-sentence keys in the component, so `Trans` isn't needed either.
+- **Live language switching**: all code that fetches copy at module top level would have to become reactive, in exchange for saving one refresh.
+- **A CSV glossary**: Weblate's CSV glossary import doesn't carry the forbidden flag.
+- **The backend rendering copy in each request's language**: text that lands in the ledger would mix several languages, and two translation pipelines, frontend and backend, would need maintaining.
+- **Running overflow measurement on every PR**: it needs a sample instance and a browser measuring page by page, which is too slow.
 
-## 评审结论
+## Review conclusions
 
-用户 2026-11-07 至 11-08 确认：
+Confirmed by the user from 2026-11-07 to 11-08:
 
-1. 先定术语，再看文案；首批只做英文；超框按控件类型处理；英文由智能体按定稿术语起草，PR #443 只作参考。
-2. 18 个关键概念定稿。其中四个用户改了写法：目录 = Directory，本机 = This device，喜欢／不合口味 = Like / Dislike，出演者 = Performers。
-3. 「本机」采用第四条的写作规则：指运行 Peach 的电脑时改写句子，不靠换术语遮住歧义。
-4. 逐条文案交给 Weblate 社区投票和审核者批准，用户只拍板术语；新概念和定稿术语的修改由用户决定。
-5. 界面语言默认自动探测：先看浏览器语言，再看系统语言（2026-11-09）。浏览器偏好英文的中文用户会看到英文，可以在设置里固定成简体中文。
-6. 第二阶段数据管理组之外的五组页面（管理区、关注、设置、作品与目录、全站外壳）与新手引导在 PR #536 一次抽完，补上「老文件里改中文不受拦」的漏洞；后端文案接着在第三阶段做（2026-11-09）。
-7. 后端字段名用 `message_code` 与 `message_params`，不占用表示番号的 `code`；运行表的 code 存在新加的可空列里，旧行不回填（2026-11-09）。
-8. 用户建好 Hosted Weblate 项目，要求仓库与 Weblate 双向同步全部接上；现有英文是 AI 初稿，要让贡献者能继续修改、补充和投票（2026-11-12）。
+1. Settle the terminology first, then the copy; the first batch is English only; overflow is handled by control type; English is drafted by agents from the finalized terms, with PR #443 only as a reference.
+2. 18 key concepts are finalized. The user changed the wording of four of them: 目录 = Directory, 本机 = This device, 喜欢／不合口味 = Like / Dislike, 出演者 = Performers.
+3. 「本机」 follows the writing rule in point 4: when it refers to the computer running Peach, rewrite the sentence instead of hiding the ambiguity by swapping the term.
+4. Item-by-item copy is left to Weblate community voting and reviewer approval, and the user only rules on terminology; new concepts and changes to finalized terms are decided by the user.
+5. The interface language is detected automatically by default: browser language first, then system language (2026-11-09). Chinese users whose browser prefers English will see English and can pin Simplified Chinese in the settings.
+6. In stage 2, the five page groups other than library tools (management area, following, settings, videos and catalog, site-wide shell) plus the new user guide were extracted together in PR #536, closing the gap where "changing Chinese in old files isn't blocked"; backend copy follows in stage 3 (2026-11-09).
+7. The backend field names are `message_code` and `message_params`, leaving `code`, which means the video code, alone; codes for run tables are stored in newly added nullable columns, and old rows aren't backfilled (2026-11-09).
+8. The user created the Hosted Weblate project and asked for full two-way sync between the repository and Weblate; the existing English is an AI first draft, and contributors should be able to keep editing, adding to, and voting on it (2026-11-12).
 
-## 验证
+## Verification
 
-- 前端：`test/i18n.test.ts` 覆盖资源一致、占位（含 Weblate 回流的其他语言）、禁用写法、界面语言读取与回落，以及前端不写死中文和豁免注释的计数；`test/appearance/settings.test.ts` 覆盖界面语言的同步；`test/react/settings-panel.test.tsx` 覆盖保存成功和失败两种情况。
-- 后端：`tests/test_web_settings.py` 覆盖界面语言的存取、非法值拒收和放行的语言都有资源目录；`tests/test_dev_copy.py` 覆盖原位改字写进 `zh-CN` 资源、不碰英文；`tests/test_user_messages.py` 覆盖信封字段、统一出口、code 有译文，以及每个后端源码文件里还没带 code 的中文字符串条数不超过 `scripts/backend-copy-baseline.json` 记的上限。
-- 服务端文字：`frontend/test/server-text.test.ts` 在英文界面下验证按 code 翻译、缺译文回落原文、英文协议值不直接显示，以及取数入口给出的原因经页面再处理一次不被换成通用句。
-- 页面：界面语言切到 English 后，前端自己的文案全部是英文；仍是中文的只有内容（标题、人名、标签值）和第三阶段还没迁移的后端文字。
+- Frontend: `test/i18n.test.ts` covers resource consistency, placeholders (including other languages coming back from Weblate), forbidden wordings, reading and falling back the interface language, and counting hard-coded Chinese and exemption comments in the frontend; `test/appearance/settings.test.ts` covers syncing the interface language; `test/react/settings-panel.test.tsx` covers both successful and failed saves.
+- Backend: `tests/test_web_settings.py` covers storing and reading the interface language, rejecting invalid values, and every accepted language having a resource directory; `tests/test_dev_copy.py` covers in-place copy editing writing to the `zh-CN` resources without touching English; `tests/test_user_messages.py` covers the envelope fields, the single exit point, codes having translations, and the number of Chinese strings without a code in each backend source file not exceeding the limit recorded in `scripts/backend-copy-baseline.json`.
+- Server text: `frontend/test/server-text.test.ts` verifies, in the English interface, translation by code, falling back to the original text when a translation is missing, English protocol values not shown directly, and reasons given by data-fetching entry points not being replaced with a generic sentence when processed again by the page.
+- Pages: after switching the interface language to English, all of the frontend's own copy is in English; the only Chinese left is content (titles, person names, tag values) and backend text not yet migrated in stage 3.

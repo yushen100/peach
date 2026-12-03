@@ -1,274 +1,278 @@
-# API 参考
+<!-- translated-from: docs/zh-CN/dev/API.md sha256:4f92183f1d6c -->
 
-这份文档写给要调用或新增 `/api/*` 端点的贡献者：请求怎么认证、失败时返回什么、列表怎么分页，以及按领域分组的主要端点。页面地址见 [页面地址](ROUTES.md)；用户脚本怎么用见 [浏览器添加 JAV](../guide/JAV_BROWSER.md)。
+# API reference
 
-端点没有逐个列全，完整清单以代码为准：
+**English** · [简体中文](../zh-CN/dev/API.md)
 
-- 具名路由注册在 `src/peach/routes_*.py`（`@router.get`、`@router.post`、`add_api_route`），由 `src/peach/api.py` 的 `create_app` 按顺序 include。
-- 其余 `/api/*` 由 `routes_api.py` 末尾的 `/api/{route:path}` 接住，交给 `src/peach/web_router.py` 的 `GET_HANDLERS`、`POST_HANDLERS` 两张表分派到各域模块。新增一个普通 JSON 端点只需在域模块写处理器、在这两张表登记一行。
-- `peach serve --docs` 启动时开放 `/docs`、`/docs/oauth2-redirect` 和 `/openapi.json`。OpenAPI 只列具名路由，经分派表进入的端点在里面只显示成一条 `/api/{route}`。
+This document is for contributors who call or add `/api/*` endpoints: how requests are authenticated, what failures return, how lists paginate, and the main endpoints grouped by area. For page URLs, see [Page routes](ROUTES.md). For how to use the userscript, see [Add JAV from the browser](../guide/JAV_BROWSER.md).
 
-## 请求约定
+Not every endpoint is listed; the code is the authority on the complete list:
 
-### 认证与权限
+- Named routes are registered in `src/peach/routes_*.py` (`@router.get`, `@router.post`, `add_api_route`), and `create_app` in `src/peach/api.py` includes them in order.
+- All other `/api/*` requests are caught by `/api/{route:path}` at the end of `routes_api.py` and dispatched to area modules through the two tables `GET_HANDLERS` and `POST_HANDLERS` in `src/peach/web_router.py`. To add an ordinary JSON endpoint, write a handler in the area module and register one line in these tables.
+- `peach serve --docs` exposes `/docs`, `/docs/oauth2-redirect`, and `/openapi.json` at startup. OpenAPI lists only named routes; endpoints reached through the dispatch tables appear in it as a single `/api/{route}`.
 
-| 检查 | 规则 | 失败 |
+## Request conventions
+
+### Authentication and permissions
+
+| Check | Rule | Failure |
 | --- | --- | --- |
-| 登录 | 设了访问密码或口令时，请求须带登录会话 Cookie，或口令（查询参数 `t`、请求头 `X-Token`）；开放访问模式不检查 | `401`，`{"error": "unauthorized"}` |
-| 同源 | `GET`、`HEAD`、`OPTIONS` 以外的请求，浏览器标的 `Sec-Fetch-Site` 不能是 `cross-site`，带 `Origin` 时须是本机地址或当前隧道地址；不带 `Origin` 的非浏览器客户端放行 | `403` |
-| 本机管理 | `/api/configuration/*`、诊断等运行 Peach 那台电脑的配置，只接受本机请求；Docker 部署另接受私有网络，经代理转发的请求一律拒绝 | `403`，`message_code` 为 `api.configuration.openOnHost` |
-| 写入端 | 设备是只读副本或处在冲突状态时，写 [ledger](GLOSSARY.md) 的 `POST` 被拒；只因要带请求体才用 `POST` 的只读端点登记在 `READ_ONLY_POST_ROUTES`，照常放行 | `409`，`{"error": "ledger read-only", ...}` |
-| 启动迁移 | 服务启动时迁移数据库期间，`/api/*` 与媒体路由不读数据库；`/healthz`、`/api/client-updates` 与反馈接口照常回应 | `503`，`message_code` 为 `api.ledger.migrating`，带 `Retry-After` |
-| AI 接口 | `/api/ai-library/*` 拒绝公网来源与代理转发；局域网设备须先登录，非回环地址提交 API Key 须走 HTTPS | `403` |
-| 用户脚本 | `/api/jav-browser*` 用配对时生成的专用令牌，放在 `Authorization: Bearer <令牌>`；不授予配置、账号或数据库写入权限 | `401` |
+| Sign-in | When an access password or token is set, requests must carry the sign-in session cookie or the token (query parameter `t`, request header `X-Token`); open access mode doesn't check | `401`, `{"error": "unauthorized"}` |
+| Same origin | For requests other than `GET`, `HEAD`, and `OPTIONS`, the browser's `Sec-Fetch-Site` can't be `cross-site`, and an `Origin`, if present, must be a local address or the current tunnel address; non-browser clients without `Origin` are allowed | `403` |
+| Local administration | `/api/configuration/*`, diagnostics, and other configuration of the computer running Peach accept only local requests; Docker deployments also accept private networks, and requests forwarded through a proxy are always rejected | `403`, with `message_code` `api.configuration.openOnHost` |
+| Writable side | When the device is a read-only replica or in a conflict state, `POST` requests that write the [ledger](GLOSSARY.md) are rejected; read-only endpoints that use `POST` only to carry a request body are registered in `READ_ONLY_POST_ROUTES` and are allowed as usual | `409`, `{"error": "ledger read-only", ...}` |
+| Startup migration | While the database is migrating at server startup, `/api/*` and media routes don't read the database; `/healthz`, `/api/client-updates`, and the feedback endpoints respond as usual | `503`, with `message_code` `api.ledger.migrating` and `Retry-After` |
+| AI endpoints | `/api/ai-library/*` rejects public-network origins and proxy forwarding; LAN devices must sign in first, and submitting an API key from a non-loopback address requires HTTPS | `403` |
+| Userscript | `/api/jav-browser*` uses a dedicated token generated during pairing, sent as `Authorization: Bearer <token>`; it grants no configuration, account, or database write permissions | `401` |
 
-`PEACH_TOKEN` 或 `--token` 指定的口令、会话 Cookie 与访问模式的关系见 [安全说明](../../SECURITY.zh-CN.md)。新增写端点时，不写数据库的 `POST` 记得登记进 `READ_ONLY_POST_ROUTES`，否则只读副本上的按钮会直接得到 409。
+For how the token set by `PEACH_TOKEN` or `--token`, the session cookie, and the access mode relate, see [Security](../../SECURITY.md). When you add a write endpoint, remember to register `POST` endpoints that don't write the database in `READ_ONLY_POST_ROUTES`; otherwise, buttons on a read-only replica get a 409 directly.
 
-### 响应与错误形状
+### Response and error shape
 
-成功响应是端点自己的 JSON 对象。失败时状态码表达类别，正文至少有 `error`：
+A successful response is the endpoint's own JSON object. On failure, the status code expresses the category, and the body has at least `error`:
 
 ```json
-{"error": "<按 zh-CN 渲染的原文>", "message_code": "<server 命名空间的键>", "message_params": {}}
+{"error": "<source text rendered in zh-CN>", "message_code": "<key in the server namespace>", "message_params": {}}
 ```
 
-- 带 `message_code` 的报错由后端抛 `UserFacingError`（`src/peach/user_messages.py`）产生，页面按 `server:<message_code>` 取当前界面语言的译文，缺译文时显示 `error` 原文。成功响应里给人看的一句话同样用 `message` 加这两个字段。做法见 [界面文字与翻译](I18N.md)。
-- 表单校验失败返回 `400`，在 `errors` 里按字段给原因，页面写回对应输入框。
-- 手动触发的任务撞上正在跑的同一任务返回 `409`，带 `task_key` 和挡路那一轮的 `blocking_run_id`。
-- 字段修订冲突返回 `409`，`error` 为 `field revision conflict`，带 `expected_revision` 和当前 `revisions`，页面据此刷新后再让人决定。
-- 分派表里找不到的路径返回 `404`，`{"error": "not found"}`。
-- 未处理的异常返回 `500`。经应用级异常处理的带 `error_id`（响应头 `X-Peach-Error-ID` 同值），同一编号写进本机错误日志，诊断报告据此对上；分派表里的处理器出错只返回 `{"error": "internal server error"}`，细节记在服务日志。
+- Errors with a `message_code` come from the backend raising `UserFacingError` (`src/peach/user_messages.py`). The page looks up `server:<message_code>` for the translation in the current UI language, and shows the `error` source text when the translation is missing. Human-readable sentences in successful responses likewise use `message` plus these two fields. For how this works, see [UI text and translation](I18N.md).
+- Form validation failures return `400`, with per-field reasons in `errors`, which the page writes back to the matching inputs.
+- A manually triggered task that runs into the same task already running returns `409`, with `task_key` and the `blocking_run_id` of the blocking run.
+- A field revision conflict returns `409` with `error` set to `field revision conflict`, plus `expected_revision` and the current `revisions`; the page refreshes from these and then lets the person decide.
+- A path not found in the dispatch tables returns `404`, `{"error": "not found"}`.
+- Unhandled exceptions return `500`. Those handled by the application-level exception handler carry an `error_id` (the response header `X-Peach-Error-ID` has the same value), and the same ID is written to the local error log so the diagnostic report can match them. Errors in dispatch-table handlers return only `{"error": "internal server error"}`, with details in the server log.
 
-### 先查状态码，再用 JSON
+### Check the status code before using the JSON
 
-失败响应也是 JSON。客户端必须先看 HTTP 状态再把正文当结果用：只读副本上的写请求返回 `409` 和错误 JSON，当成成功对象处理会清空选择并重载，用户只看到条目原样回来。批量处置和详情反馈失败时保留当前选择，显示 `error` 给出的原因。前端统一经 `frontend/src/api.ts` 的 `apiGet`、`apiSend`（失败抛 `ApiError`，`status` 与原响应体都在上面），不要自己裸调 `fetch` 解析。
+Failure responses are JSON too. Clients must check the HTTP status before using the body as a result: a write request on a read-only replica returns `409` and an error JSON, and treating it as a success object clears the selection and reloads, so the user just sees the items come back unchanged. When bulk actions and detail feedback fail, keep the current selection and show the reason given in `error`. The frontend always goes through `apiGet` and `apiSend` in `frontend/src/api.ts` (on failure they throw `ApiError`, which carries `status` and the original response body). Don't call `fetch` directly and parse it yourself.
 
-`401` 不一定是 JSON：页面路由未登录时跳登录页，图片等页面资产返回纯文本提示。
+`401` isn't always JSON: page routes redirect to the sign-in page when not signed in, and page assets such as images return a plain-text message.
 
-### 分页与游标
+### Pagination and cursors
 
-列表端点各自定义分页参数，常见的是这三种：
+Each list endpoint defines its own pagination parameters. These three are common:
 
-| 方式 | 参数与返回 | 例子 |
+| Method | Parameters and return | Examples |
 | --- | --- | --- |
-| 偏移分页 | `limit`、`offset`；越界或格式不对时收回允许范围。返回 `items`、`has_more`，多数另带 `total` | `/api/items`、`/api/index`、`/api/follow/tags`、`/api/tag-management` |
-| 下一页偏移 | `offset`；返回 `next_offset`，没有下一页时为空 | `/api/media-directory` |
-| 游标 | 「最近完成」往前翻用 `before_finished_at` 加 `before_id`，两个必须成对出现，且不能和 `status`、`task_key` 筛选混用 | `/api/tasks` |
+| Offset pagination | `limit`, `offset`; out-of-range or malformed values are clamped to the allowed range. Returns `items`, `has_more`, and most also return `total` | `/api/items`, `/api/index`, `/api/follow/tags`, `/api/tag-management` |
+| Next-page offset | `offset`; returns `next_offset`, which is empty when there's no next page | `/api/media-directory` |
+| Cursor | Paging back through "Recently completed" uses `before_finished_at` plus `before_id`; both must appear together and can't be combined with the `status` or `task_key` filters | `/api/tasks` |
 
-`/api/items` 带 `count=0` 时不算总数，只返回 `has_more`；带 `summary_only=1` 时只返回同一筛选下的 `total`、`bytes` 和 `work_total`。馆藏网格先取 `count=0` 的首屏，再单独取统计和后续条目。
+With `count=0`, `/api/items` doesn't count the total and returns only `has_more`; with `summary_only=1`, it returns only `total`, `bytes`, and `work_total` for the same filter. The collection grid first fetches the first screen with `count=0`, then fetches statistics and later entries separately.
 
-需要跨页保持一致的导出用内容摘要：`/api/library-processing/issues` 返回 `revision`，读后续页时传回首页的摘要；同一任务追加、恢复或替换记录后再读会被拒绝，避免拼出混合结果。
+Exports that need to stay consistent across pages use a content digest: `/api/library-processing/issues` returns `revision`, and when reading later pages you pass back the first page's digest. Reading again after the same job appends, restores, or replaces records is rejected, so mixed results can't be stitched together.
 
-### 轮询
+### Polling
 
-每个页面只常驻一处轻量检查 `GET /api/result-updates`，返回结果版本 `result_versions`、入库通知 `ingest_notices`、有没有任务 `busy`，以及在排在跑的任务 `running_tasks`（每个 `task_key` 一项 `{task_key, run_id, status}`，按 `task_key` 排序）。页面有任务时每 5 秒、闲着每 10 秒读一次，失败时逐次拉长间隔，最长 30 秒。其余页面读这份缓存决定要不要开始读自己的任务进度，闲着时不各自轮询。
+Each page keeps only one lightweight check resident, `GET /api/result-updates`, which returns the result versions `result_versions`, ingest notices `ingest_notices`, whether any task exists `busy`, and the queued and running tasks `running_tasks` (one `{task_key, run_id, status}` item per `task_key`, sorted by `task_key`). The page reads it every 5 seconds when there are tasks and every 10 seconds when idle, and lengthens the interval on each failure, up to 30 seconds. Other pages read this cache to decide whether to start reading their own task progress; they don't poll separately when idle.
 
-## 端点
+## Endpoints
 
-下表按领域列出常用端点，用途只写一句；参数与返回形状以处理器为准。
+The tables below list common endpoints by area, with a one-sentence purpose each; the handlers are the authority on parameters and return shapes.
 
-### 馆藏与详情
+### Collection and details
 
-| 方法 | 路径 | 用途 |
+| Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/api/items` | 馆藏列表与统计，支持全部馆藏筛选参数 |
-| GET | `/api/item` | 单个资产详情 |
-| GET | `/api/facets` | 侧栏筛选的分面计数 |
-| GET | `/api/parts`、`/api/editions` | 分卷组、版本组 |
-| GET | `/api/libraries` | 媒体库列表：`id`、`name`、`icon`、`folders`、`metered` 与根目录身份 |
-| GET | `/api/sources` | 媒体来源与根目录状态 |
-| GET | `/api/index` | 人物、厂牌、系列、标签等名册 |
-| GET | `/api/entity`、`/api/photos` | 实体资料与图集；接受 `kind` 加 `id`，也接受 `kind` 加 `name` |
-| POST | `/api/item-edit` | 编辑资产资料，带字段修订检查 |
-| POST | `/api/item-tag` | 增删资产标签 |
-| POST | `/api/batch` | 批量处置（含回收站标记的还原） |
-| POST | `/api/entity-merge`、`/api/entity-alias`、`/api/entity-name` | 合并实体、改别名、改名 |
-| GET、POST | `/api/playlists`、`/api/playlist` | 播放列表 |
-| POST | `/api/play`、`/api/activity`、`/api/watch-later`、`/api/feedback` | 播放与个人记录 |
-| POST | `/api/reveal` | 在运行 Peach 的电脑上打开文件位置；没有桌面环境时返回服务端位置与资产 ID |
+| GET | `/api/items` | Collection list and statistics; supports all collection filter parameters |
+| GET | `/api/item` | Details of a single asset |
+| GET | `/api/facets` | Facet counts for the sidebar filters |
+| GET | `/api/parts`, `/api/editions` | Part groups and edition groups |
+| GET | `/api/libraries` | Library list: `id`, `name`, `icon`, `folders`, `metered`, and root identities |
+| GET | `/api/sources` | Media sources and root status |
+| GET | `/api/index` | Rosters of people, studios, series, tags, and so on |
+| GET | `/api/entity`, `/api/photos` | Entity profiles and photo galleries; accepts `kind` plus `id`, or `kind` plus `name` |
+| POST | `/api/item-edit` | Edit asset metadata, with field revision checks |
+| POST | `/api/item-tag` | Add or remove asset tags |
+| POST | `/api/batch` | Bulk actions (including restoring trash marks) |
+| POST | `/api/entity-merge`, `/api/entity-alias`, `/api/entity-name` | Merge entities, change aliases, rename |
+| GET, POST | `/api/playlists`, `/api/playlist` | Playlists |
+| POST | `/api/play`, `/api/activity`, `/api/watch-later`, `/api/feedback` | Playback and personal records |
+| POST | `/api/reveal` | Open the file location on the computer running Peach; without a desktop environment, returns the server-side location and asset ID |
 
-馆藏查询的 `library` 是持久 `library_id`，未知 ID 得到空结果。`/api/items` 和 `/api/item` 的资产带 `root_id`、`library_id`，版本和分卷仍用各自的资产 ID。`/api/sources` 的来源行在 `roots` 里给出每个根目录的 `root_id`、`library_id`、状态和检测时间；`offline_roots` 列出确认离线的根目录，`offline` 只在全部根目录离线时出现。媒体访问因离线失败时，响应也带对应 `root_id`。
+The `library` in collection queries is the persistent `library_id`; an unknown ID gives empty results. Assets from `/api/items` and `/api/item` carry `root_id` and `library_id`; editions and parts still use their own asset IDs. Source rows from `/api/sources` give each root's `root_id`, `library_id`, status, and check time in `roots`; `offline_roots` lists roots confirmed offline, and `offline` appears only when all roots are offline. When media access fails because a root is offline, the response also carries the corresponding `root_id`.
 
-### 文件浏览
+### File browsing
 
-| 方法 | 路径 | 用途 |
+| Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/api/media-directory` | 列出媒体根或某个目录 |
-| POST | `/api/media-directory` | 新建目录、重命名、移动、移入或还原文件回收站 |
-| GET | `/api/media-directory/trash` | 汇总各媒体根的文件回收站与馆藏回收站标记 |
+| GET | `/api/media-directory` | List media roots or a directory |
+| POST | `/api/media-directory` | Create directories, rename, move, move to or restore from the file trash |
+| GET | `/api/media-directory/trash` | Summarize the file trash of each media root and the collection trash marks |
 
-- 不带参数时列出已配置并映射的媒体根，不探测挂载；Windows 下已配置为网盘来源的盘符根可直接浏览，系统盘根被排除。
-- 参数：`root` 是持久根 ID，`relative` 是根内相对目录，`offset` 是分页位置；`asset` 按数据库定位父目录与文件，优先于调用方给的目录。带 `sort` 时整个目录排序后再分页，文件夹在前，排序键为 `name`、`type`、`size`、`modified`、`created`、`duration`、`resolution`；`dir` 指定方向，`q` 按名称筛选，`column_filters` 是列筛选，`limit` 每页条数最多 500。
-- 返回 `roots`、`root`、`relative`、`directories`、`files`、`offset`、`next_offset`、可空的 `read_only`，以及 `total` 和列分面计数。条目带名称和可空的 `modified_at`、`created_at`（Unix 秒），文件另带可空的 `size`（字节）与 `asset_id`；已登记的文件附数据库里的 `duration`、`width`、`height`。`state` 取 `roots`、`ready`、`unmapped`、`denied`、`missing`、`timeout`、`unreachable`；定位时带 `focus_name`，无映射时保留 `last_path`。
-- 读目录不打开媒体内容、不写数据库或文件；绝对路径、越出父级和越界的符号链接一律拒绝。写操作只在同一个已配置媒体根内进行，不覆盖目标，受只读副本限制；移动已登记的文件会更新它在数据库里的路径并保留资产 ID。批量操作逐项返回结果，未完成的项保留可重试状态。
-- 文件回收站在原媒体根上隔离文件并记住原位置。已隔离的文件在汇总里只出现一次；文件经 `POST /api/media-directory` 按原媒体根和记录 ID 还原，馆藏回收站标记经 `POST /api/batch` 还原。
+- Without parameters, it lists configured and mapped media roots without probing mounts. On Windows, drive roots configured as cloud drive sources can be browsed directly; the system drive root is excluded.
+- Parameters: `root` is the persistent root ID, `relative` is the relative directory within the root, and `offset` is the pagination position; `asset` locates the parent directory and file from the database and takes precedence over the directory the caller gives. With `sort`, the whole directory is sorted before paging, with folders first; sort keys are `name`, `type`, `size`, `modified`, `created`, `duration`, `resolution`. `dir` sets the direction, `q` filters by name, `column_filters` holds column filters, and `limit` is entries per page, at most 500.
+- Returns `roots`, `root`, `relative`, `directories`, `files`, `offset`, `next_offset`, a nullable `read_only`, plus `total` and column facet counts. Entries carry a name and nullable `modified_at` and `created_at` (Unix seconds); files additionally carry a nullable `size` (bytes) and `asset_id`, and registered files get `duration`, `width`, and `height` from the database. `state` is one of `roots`, `ready`, `unmapped`, `denied`, `missing`, `timeout`, `unreachable`; locating carries `focus_name`, and when unmapped, `last_path` is kept.
+- Reading a directory doesn't open media content or write to the database or files; absolute paths, escaping the parent, and out-of-bounds symlinks are always rejected. Write operations happen only within the same configured media root, never overwrite the target, and are subject to the read-only replica restriction; moving a registered file updates its path in the database and keeps the asset ID. Bulk operations return per-item results, and unfinished items keep a retryable state.
+- The file trash isolates files on the original media root and remembers their original location. An isolated file appears only once in the summary; files are restored through `POST /api/media-directory` by original media root and record ID, and collection trash marks are restored through `POST /api/batch`.
 
-### 播放、字幕与预览
+### Playback, subtitles, and previews
 
-| 方法 | 路径 | 用途 |
+| Method | Path | Purpose |
 | --- | --- | --- |
-| GET、HEAD | `/stream` | 播放本地或网盘媒体，支持 Range |
-| GET | `/api/stream-plan` | 是否改走 HLS 及其片段计划 |
-| POST | `/api/stream-cancel` | 结束一个播放会话，停掉它的转码 |
-| GET | `/api/player/recent` | 最近播放、续播位置与卡片资料，不缓存 |
-| GET、PUT | `/api/subtitles/memory` | 读取、保存某个视频的字幕选择 |
-| GET | `/api/assets/{id}/subtitles` | 列出资产可用的字幕 |
-| GET、HEAD | `/api/assets/{id}/subtitles/{index}` | 读取一条字幕，转成 WebVTT |
-| POST | `/api/subtitles/convert` | 把上传的字幕转成 WebVTT |
-| GET | `/api/subtitles/search` | 按界面语言搜索在线字幕 |
-| GET | `/api/timeline` | 时间轴预览的索引 |
-| GET、HEAD | `/timeline` | 时间轴预览的一帧 |
-| POST | `/api/external-playback`、`/api/local-playback` | 生成外部播放器地址；在运行 Peach 的电脑上用本机播放器打开 |
+| GET, HEAD | `/stream` | Play local or cloud drive media, with Range support |
+| GET | `/api/stream-plan` | Whether to switch to HLS, and its segment plan |
+| POST | `/api/stream-cancel` | End a playback session and stop its transcoding |
+| GET | `/api/player/recent` | Recent playback, resume positions, and card data; not cached |
+| GET, PUT | `/api/subtitles/memory` | Read or save the subtitle choice for a video |
+| GET | `/api/assets/{id}/subtitles` | List the subtitles available for an asset |
+| GET, HEAD | `/api/assets/{id}/subtitles/{index}` | Read one subtitle, converted to WebVTT |
+| POST | `/api/subtitles/convert` | Convert an uploaded subtitle to WebVTT |
+| GET | `/api/subtitles/search` | Search online subtitles by UI language |
+| GET | `/api/timeline` | Index of timeline previews |
+| GET, HEAD | `/timeline` | One frame of a timeline preview |
+| POST | `/api/external-playback`, `/api/local-playback` | Generate an external player URL; open with the local player on the computer running Peach |
 
-- `/api/subtitles/memory?video=` 的 `video` 写成 `item:<资产 ID>` 或 `follow:<帖子 ID>:<main 或媒体序号>`。`PUT` 的 `selected` 是轨道键，`null` 表示关闭；可附 `track: {key, name, text}` 保存转换后的 WebVTT。读取返回 `selected` 和 `tracks: [{key, name, src}]`，字幕内容经 `src` 读取。视频标识无效返回 400，视频或字幕不存在返回 404。
-- `/api/assets/{id}/subtitles` 合并已登记的字幕与视频同目录下即时发现的配对字幕，按路径去重，不进子目录，不写数据库。返回的 `id` 按文件名稳定，`legacy_id` 用来恢复已保存的登记轨道选择。`src` 里的 `track` 参数绑定文件身份，目录内容变化不改变取到的字幕；文件消失或身份无效返回 404。支持 SRT、ASS、SSA、VTT，单个文件读取上限 4 MiB；未获授权的媒体目录不参与发现。
-- `/api/timeline?id=<资产 ID>` 对已有的外部预览返回 `source`、`frames`、`estimated`、`cues`：`cues` 每项为 `[开始秒数, 结束秒数]`，`interval` 为 0，`columns`、`rows` 为 1；只有 JPG、按默认间隔估算出来的预览标 `estimated: true`。Peach 自己的缓存返回固定间隔与拼图尺寸。同时有自有缓存时，外部预览的索引还带 `fallback`。
-- `/timeline?id=<资产 ID>&s=<帧号>&source=<来源>` 返回裁好的 JPEG；自有缓存的 `source` 为 `peach`，`s` 是拼图编号。支持 `HEAD`、`ETag` 与私有缓存复验。预览格式见 [视频预览](VIDEO_PREVIEWS.md)。
+- The `video` in `/api/subtitles/memory?video=` is written as `item:<asset ID>` or `follow:<post ID>:<main or media index>`. The `selected` of `PUT` is a track key, and `null` means off; you can attach `track: {key, name, text}` to save converted WebVTT. Reading returns `selected` and `tracks: [{key, name, src}]`, and subtitle content is read through `src`. An invalid video identifier returns 400; a missing video or subtitle returns 404.
+- `/api/assets/{id}/subtitles` merges registered subtitles with matching subtitles discovered on the fly in the video's directory, deduplicated by path, without entering subdirectories or writing to the database. The returned `id` is stable by file name, and `legacy_id` is used to restore a saved choice of a registered track. The `track` parameter in `src` is bound to the file identity, so directory changes don't change which subtitle is fetched; a vanished file or invalid identity returns 404. SRT, ASS, SSA, and VTT are supported, with a 4 MiB read limit per file; media directories without authorization don't take part in discovery.
+- For an existing external preview, `/api/timeline?id=<asset ID>` returns `source`, `frames`, `estimated`, `cues`: each `cues` item is `[start seconds, end seconds]`, `interval` is 0, and `columns` and `rows` are 1; only JPG previews estimated at the default interval are marked `estimated: true`. Peach's own cache returns a fixed interval and sprite sheet size. When Peach's own cache also exists, the external preview index also carries `fallback`.
+- `/timeline?id=<asset ID>&s=<frame number>&source=<source>` returns a cropped JPEG; for Peach's own cache, `source` is `peach` and `s` is the sprite sheet number. It supports `HEAD`, `ETag`, and private cache revalidation. For the preview format, see [Video previews](VIDEO_PREVIEWS.md).
 
-### 关注、想要与 JAV
+### Follow, Wanted, and JAV
 
-| 方法 | 路径 | 用途 |
+| Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/api/follow` | 关注更新列表 |
-| GET | `/api/follow/tags`、`/api/follow/authors` | 在线标签、作者 |
-| POST | `/api/follow/source`、`/api/follow/creator` | 管理关注来源与创作者 |
-| POST | `/api/follow/tag` | 给关注条目增删或恢复标签 |
-| GET、POST | `/api/feeds`、`/api/feeds/source` | 订阅源 |
-| GET、POST | `/api/wants` | 「想要」清单 |
-| GET | `/api/wants/magnets` | 为「想要」的作品查磁力 |
-| GET | `/api/jav/detail`、`/api/jav/resources`、`/api/jav/reviews` | 库外作品详情、资源与评论 |
-| GET | `/api/jav/releases`、`/api/jav/discoveries`、`/api/jav/catalog` | 新作、探索、在线目录 |
-| GET | `/api/resources/search` | 按番号搜资源 |
-| GET、POST | `/api/downloads` | 下载任务列表与提交 |
-| POST | `/api/downloads/postprocess` | 重试入库后的整理 |
+| GET | `/api/follow` | Follow update list |
+| GET | `/api/follow/tags`, `/api/follow/authors` | Online tags and authors |
+| POST | `/api/follow/source`, `/api/follow/creator` | Manage follow sources and creators |
+| POST | `/api/follow/tag` | Add, remove, or restore tags on followed entries |
+| GET, POST | `/api/feeds`, `/api/feeds/source` | Feeds |
+| GET, POST | `/api/wants` | "Wanted" list |
+| GET | `/api/wants/magnets` | Look up magnets for "Wanted" works |
+| GET | `/api/jav/detail`, `/api/jav/resources`, `/api/jav/reviews` | Details, resources, and reviews of works outside the library |
+| GET | `/api/jav/releases`, `/api/jav/discoveries`, `/api/jav/catalog` | New releases, discovery, online catalog |
+| GET | `/api/resources/search` | Search resources by code (release ID) |
+| GET, POST | `/api/downloads` | Download task list and submission |
+| POST | `/api/downloads/postprocess` | Retry organizing after import |
 
-- `/api/wants/magnets` 与 `/api/jav/resources` 接受 `retry_source`：只能是上次返回的可重试来源之一，返回合并后的资源和失败状态。`/api/jav/detail` 的 `part=preview` 只刷新预告，`part=metadata&refresh=1` 只刷新资料。
-- `POST /api/follow/tag` 接受 `id`、`operation`（`add`、`remove`、`restore`）和 `tag`，返回当前条目及其作品组。`remove` 保存单条隐藏，`restore` 撤销来源标签的隐藏。标签名 1 至 80 个字符，不含逗号或控制字符；每条内容最多 100 个手动标签。内容响应带 `custom_tags` 和 `blocked_tags`，来源资料保留原词。
+- `/api/wants/magnets` and `/api/jav/resources` accept `retry_source`: it must be one of the retryable sources returned last time, and the response returns merged resources and failure status. In `/api/jav/detail`, `part=preview` refreshes only the trailer, and `part=metadata&refresh=1` refreshes only the metadata.
+- `POST /api/follow/tag` accepts `id`, `operation` (`add`, `remove`, `restore`), and `tag`, and returns the current entry and its work group. `remove` saves a single-entry hide, and `restore` undoes the hiding of a source tag. Tag names are 1 to 80 characters, without commas or control characters; each item has at most 100 manual tags. Content responses carry `custom_tags` and `blocked_tags`, and source metadata keeps the original terms.
 
-### 用户脚本
+### Userscript
 
-用户脚本端点都用专用令牌（见上文「认证与权限」），返回带 `Cache-Control: no-store`。
+Userscript endpoints all use the dedicated token (see "Authentication and permissions" above), and responses carry `Cache-Control: no-store`.
 
-| 方法 | 路径 | 用途 |
+| Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/api/jav-browser` | 单个番号的状态 |
-| POST | `/api/jav-browser` | 加入下载队列 |
-| GET | `/api/jav-browser/identify` | 批量查询页面上番号的 Peach 状态 |
-| GET | `/api/jav-browser/active` | 进行中与最近结束的任务 |
-| POST | `/api/jav-browser/dismiss` | 确认已结束的任务 |
-| POST | `/api/jav-browser/postprocess` | 重试这个番号失败的整理 |
-| POST | `/api/jav-browser/want` | 登记进「想要」 |
-| GET、POST | `/api/jav-browser/performer` | 认出女优页对应的人物，开关她的「订阅新作」 |
-| GET | `/api/jav-browser/updates` | 运行版本、发行版与脚本版本快照 |
-| POST | `/api/jav-browser/errors` | 写入脚本的请求失败记录 |
-| GET、POST | `/api/configuration/jav-browser` | 本机配对设置（本机管理） |
+| GET | `/api/jav-browser` | Status of a single code |
+| POST | `/api/jav-browser` | Add to the download queue |
+| GET | `/api/jav-browser/identify` | Look up the Peach status of codes on the page in bulk |
+| GET | `/api/jav-browser/active` | Running and recently ended tasks |
+| POST | `/api/jav-browser/dismiss` | Acknowledge ended tasks |
+| POST | `/api/jav-browser/postprocess` | Retry failed organizing for this code |
+| POST | `/api/jav-browser/want` | Add to "Wanted" |
+| GET, POST | `/api/jav-browser/performer` | Identify the person behind an actress page, and toggle her "Subscribe to new releases" |
+| GET | `/api/jav-browser/updates` | Snapshot of the running version, release, and script version |
+| POST | `/api/jav-browser/errors` | Write the script's request failure records |
+| GET, POST | `/api/configuration/jav-browser` | Local pairing settings (local administration) |
 
-- **加入**：只校验本机配置并保存队列，网盘能力探测与提交在后台进行，状态查询不等远端提交。状态里可选的 `download` 只投影任务状态、标签、当前阶段 `phase`、下载进度、整理状态与更新时间；下载进度取后台最近一次网盘对账，阶段取任务里程碑。连接异常时保留最近一次确认的阶段，没要求整理的显示跳过。
-- **自动重试**：等待期间状态带 `retry_at`（ISO-8601 UTC）、`retry_attempt`、`retry_limit`，任务仍算进行中；用尽后带 `retry_exhausted: true`，保留失败与手动入口。重试规则见 [浏览器添加 JAV](../guide/JAV_BROWSER.md)。
-- **无资源**：直连来源都答复了仍没有可下载的磁力才记为无资源；有来源没查成时资源搜索接口用 `unfetched_sources` 列出它们。
-- **进行中列表**：`active` 不需要番号，一次返回所有进行中的任务，含浏览器队列里排队或搜索中的番号，以及各入口提交、带番号、仍在下载或整理的下载任务。最近 10 分钟内结束的任务带终态留在列表里；由浏览器添加的结束后一直保留到在脚本里确认，别处提交的只留 10 分钟。结束项带 `ended_key`（任务编号或番号加结束时间）与 `dismissed`，确认过的仍列 10 分钟。每项与单个状态同一结构，最多 200 项。没生成下载任务的「未找到资源」与搜索失败也保留到确认。
-- **确认**：`{"keys": [...]}` 逐条确认 `ended_key`，`{"all": true}` 确认此刻之前结束的全部结果，返回新的任务列表。确认只记已读，不影响进行中的任务；任务再次结束时按新的结束时间重新列出。已读记录存在本机状态目录的 `jav-browser-ended.json`，各窗口与重启后共用。
-- **想要**：`POST /api/jav-browser/want` 接收 `{"code": "..."}`，返回状态结构并带 `want: {phase, created}`。单个状态与 `identify` 带 `want`：未登记为 `null`，否则是清单上的阶段（`searching`、`unreleased`、`given_up`、`acquired`）。决策见 [ADR-0161](../adr/0161-browser-add-registers-wants.md)。
-- **重试整理**：`POST /api/jav-browser/postprocess` 接收 `{"code": "..."}`，与任务中心的「重试整理」同一入口；没有失败的整理时返回 400。
-- **女优页订阅**：`GET /api/jav-browser/performer?source_url=…&names=…` 与 `POST`（正文 `{"source_url": "…", "names": [...], "enabled": true}`）都返回 `{name, entity_id, following, avatar?}`。支持 JavDB 演员页、DMM 女优片单与 MISSAV 女优页。认人先看页面编号的持有者，再按名字认正名或唯一别名；编号无人持有时新建人物并绑上编号。只有名字时，同名不止一位、搜不到或 JavDB 冷却中返回 400 与原因。未订阅的 MISSAV 女优页另带 `selection_url`，脚本据此打开已填好艺名的订阅搜索页。规则见 [ADR-0143](../adr/0143-userscript-performer-pages-subscribe.md)。
-- **错误记录**：`POST /api/jav-browser/errors` 只收白名单字段（发生时间、事件标识、脚本版本、站点标识、番号、操作类型、耗时、HTTP 状态），不含令牌、账号、完整来源地址、页面正文或原始异常。每批最多 10 条，服务端每分钟最多收 20 条并按事件标识去重，只写本机 `errors-*.log`，随诊断报告导出。
-- **版本**：`/api/jav-browser/updates` 不需要番号，返回运行与发行版、脚本版本快照，不暴露修复明细。
+- **Add**: validates only the local configuration and saves the queue; cloud drive capability probing and submission happen in the background, and status queries don't wait for remote submission. The optional `download` in the status projects only the task status, labels, current stage `phase`, download progress, organizing status, and update time; download progress comes from the most recent cloud drive reconciliation in the background, and the stage comes from task milestones. When the connection fails, the last confirmed stage is kept; tasks that didn't request organizing show it as skipped.
+- **Automatic retry**: while waiting, the status carries `retry_at` (ISO-8601 UTC), `retry_attempt`, and `retry_limit`, and the task still counts as running; after retries run out, it carries `retry_exhausted: true` and keeps the failure and the manual entry point. For retry rules, see [Add JAV from the browser](../guide/JAV_BROWSER.md).
+- **No resources**: a task is recorded as having no resources only when all direct sources answered and there's still no downloadable magnet; when some sources couldn't be queried, the resource search endpoint lists them in `unfetched_sources`.
+- **Running list**: `active` needs no code and returns all running tasks at once, including codes queued or searching in the browser queue, and download tasks submitted from any entry point that carry a code and are still downloading or organizing. Tasks that ended in the last 10 minutes stay in the list with their final state; tasks added from the browser stay until acknowledged in the script, and those submitted elsewhere stay only 10 minutes. Ended items carry `ended_key` (task ID, or code plus end time) and `dismissed`; acknowledged items are still listed for 10 minutes. Each item has the same structure as a single status, at most 200 items. "No resources found" and search failures that didn't create a download task are also kept until acknowledged.
+- **Acknowledge**: `{"keys": [...]}` acknowledges `ended_key` items one by one, and `{"all": true}` acknowledges all results that ended before this moment; it returns the new task list. Acknowledging only marks results as read and doesn't affect running tasks; when a task ends again, it's listed again with the new end time. Read records are stored in `jav-browser-ended.json` in the local state directory, shared across windows and restarts.
+- **Wanted**: `POST /api/jav-browser/want` receives `{"code": "..."}` and returns the status structure with `want: {phase, created}`. A single status and `identify` carry `want`: `null` when not registered, otherwise the stage in the list (`searching`, `unreleased`, `given_up`, `acquired`). For the decision, see [ADR-0161](../adr/0161-browser-add-registers-wants.md).
+- **Retry organizing**: `POST /api/jav-browser/postprocess` receives `{"code": "..."}` and shares the entry point with "Retry organizing after import" in Tasks; when there's no failed organizing, it returns 400.
+- **Actress page subscription**: `GET /api/jav-browser/performer?source_url=…&names=…` and `POST` (body `{"source_url": "…", "names": [...], "enabled": true}`) both return `{name, entity_id, following, avatar?}`. Supported pages are JavDB actor pages, DMM actress filmographies, and MISSAV actress pages. To identify the person, it first looks at who holds the page's ID, then matches names against canonical names or unique aliases; when no one holds the ID, it creates a new person and binds the ID. With only names, when more than one person has the same name, nothing is found, or JavDB is in cooldown, it returns 400 with the reason. Unsubscribed MISSAV actress pages also carry `selection_url`, which the script uses to open the subscription search page with the stage name filled in. For the rules, see [ADR-0143](../adr/0143-userscript-performer-pages-subscribe.md).
+- **Error records**: `POST /api/jav-browser/errors` accepts only allowlisted fields (time of occurrence, event identifier, script version, site identifier, code, operation type, duration, HTTP status), without tokens, accounts, full source URLs, page bodies, or raw exceptions. Each batch has at most 10 entries; the server accepts at most 20 per minute, deduplicated by event identifier, writes them only to the local `errors-*.log`, and exports them with the diagnostic report.
+- **Version**: `/api/jav-browser/updates` needs no code and returns a snapshot of the running and release versions and the script version, without exposing fix details.
 
-### 标签与复核
+### Tags and review
 
-| 方法 | 路径 | 用途 |
+| Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/api/tag-management` | 标签词表：ID、名称、分类、别名、资源数、隐藏状态与重复组 |
-| POST | `/api/tag-management/preview` | 只读预览改名、合并、隐藏、屏蔽的计划 |
-| POST | `/api/tag-management` | 带预览的 `token` 执行写入 |
-| GET | `/api/review` | 复核队列 |
-| POST | `/api/review/decision` | 提交复核结论 |
-| GET | `/api/review/auto-landings` | 列出仍在的自动写入 |
-| POST | `/api/review/auto-landings/revert` | 撤回选中的自动写入 |
+| GET | `/api/tag-management` | Tag vocabulary: ID, name, category, aliases, resource count, hidden state, and duplicate groups |
+| POST | `/api/tag-management/preview` | Read-only preview of a rename, merge, hide, or block plan |
+| POST | `/api/tag-management` | Run the write with the `token` from the preview |
+| GET | `/api/review` | Review queue |
+| POST | `/api/review/decision` | Submit a review decision |
+| GET | `/api/review/auto-landings` | List automatic writes that are still in place |
+| POST | `/api/review/auto-landings/revert` | Revert the selected automatic writes |
 
-- **标签管理**：写入只接受预览返回的 `token`，数据变化后计划失效，须重新预览。在线词表用 `scope=online`，在线标签 ID 是稳定的来源词键，本地标签 ID 是实体 ID；在线支持 `block`、`unblock`，返回的标签带 `blocked`。写入检查外键变化，拒绝本次操作新增的关联违规。
-- **标签分页**：不带 `limit` 时返回完整的 `items` 和 `duplicate_groups`；带 `limit` 时分页，参数为 `scope`（`local` 默认、`online`）、`limit`（1 至 600，无效时 20）、`offset`、`q`（名称与别名，统一字符宽度、空白和大小写）、`category`（空或 `all` 为全部）、`state`（`active` 默认、`hidden`、`blocked`，屏蔽优先于隐藏）、`view`（`cloud` 按资源数倒序默认，`alphabet` 按名称）。返回当前页 `items`、筛选后的 `total`、`has_more`、实际 `limit` 和 `offset`；`categories` 是当前搜索和状态下的分类计数，不随所选分类缩小；`duplicate_groups` 只对本地给出完整重复组。搜索、状态、分类和排序都在分页之前，超出末页时 `items` 为空、`total` 照给。`/api/index?kind=tags` 与 `/api/follow/tags?types=all` 也返回筛选后的完整标签数 `total`。
-- **撤回自动写入**：`GET /api/review/auto-landings` 逐条列出 [ADR-0139](../adr/0139-verification-differences-settle-by-rule.md) 两条规则仍在生效的自动写入（作品、封面地址、写入的字段与值、写入前的值或补上的标签、规则与时间）。带 `items=<决定键>`（换行分隔）时只读返回要改回的值、要删的标签、写入后已被改过或删除因而不动的作品，以及计划摘要 `token`。`POST …/revert` 接收 `items` 与 `token`，在写锁里重算计划，对不上返回 400 要求重新预览；对上后先备份数据库再撤回，返回备份文件名与未改动的作品。列表里没有的决定键一律拒绝，只读副本拒绝撤回（[ADR-0141](../adr/0141-review-page-reverts-settlement-writes.md)）。其他自动写入来源用 `scripts/revert_auto_landing.py` 撤回。
+- **Tag management**: writes accept only the `token` returned by the preview; when data changes, the plan becomes invalid and you must preview again. The online vocabulary uses `scope=online`; online tag IDs are stable source term keys, and local tag IDs are entity IDs. Online supports `block` and `unblock`, and returned tags carry `blocked`. Writes check foreign key changes and reject association violations newly introduced by the operation.
+- **Tag pagination**: without `limit`, it returns the complete `items` and `duplicate_groups`; with `limit`, it paginates, with parameters `scope` (`local` by default, `online`), `limit` (1 to 600, 20 when invalid), `offset`, `q` (name and aliases, normalized for character width, whitespace, and case), `category` (empty or `all` for all), `state` (`active` by default, `hidden`, `blocked`; blocked takes precedence over hidden), and `view` (`cloud` sorted by resource count descending by default, `alphabet` by name). It returns the current page's `items`, the filtered `total`, `has_more`, and the actual `limit` and `offset`; `categories` are category counts under the current search and state, and don't shrink with the selected category; `duplicate_groups` gives complete duplicate groups for local tags only. Search, state, category, and sorting all happen before pagination; past the last page, `items` is empty and `total` is still given. `/api/index?kind=tags` and `/api/follow/tags?types=all` also return the filtered complete tag count `total`.
+- **Revert automatic writes**: `GET /api/review/auto-landings` lists, one by one, automatic writes still in effect under the two rules of [ADR-0139](../adr/0139-verification-differences-settle-by-rule.md) (work, cover URL, written field and value, the value before the write or the added tag, rule, and time). With `items=<decision key>` (newline-separated), it returns, read-only, the values to change back, the tags to delete, the works that were changed or deleted after the write and so won't be touched, and a plan digest `token`. `POST …/revert` receives `items` and `token` and recomputes the plan under the write lock; if they don't match, it returns 400 asking for a new preview. If they match, it backs up the database first and then reverts, returning the backup file name and the works left unchanged. Decision keys not in the list are always rejected, and read-only replicas refuse to revert ([ADR-0141](../adr/0141-review-page-reverts-settlement-writes.md)). Revert automatic writes from other sources with `scripts/revert_auto_landing.py`.
 
-### 任务与后台
+### Tasks and background
 
-| 方法 | 路径 | 用途 |
+| Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/api/result-updates` | 全站轻量检查，见上文「轮询」 |
-| GET | `/api/tasks` | 任务中心：在跑、跳过、最近完成 |
-| GET | `/api/tasks/{run_id}` | 一轮任务的详情 |
-| POST | `/api/tasks/{run_id}/control` | 暂停、继续、取消 |
-| GET、POST | `/api/library-processing` | 馆藏处理的状态与控制 |
-| GET | `/api/library-processing/issues` | 馆藏处理的问题记录，分页见上文 |
-| POST | `/api/scraping/check-all` | 检查全部来源连接 |
-| GET | `/api/background-issues` | 待处理事项 |
-| GET | `/api/notification-context` | 通知中心的配置建议与启动诊断摘要 |
+| GET | `/api/result-updates` | Site-wide lightweight check; see "Polling" above |
+| GET | `/api/tasks` | Tasks: running, skipped, recently completed |
+| GET | `/api/tasks/{run_id}` | Details of one task run |
+| POST | `/api/tasks/{run_id}/control` | Pause, resume, cancel |
+| GET, POST | `/api/library-processing` | Status and control of library processing |
+| GET | `/api/library-processing/issues` | Issue records of library processing; pagination as above |
+| POST | `/api/scraping/check-all` | Check connections to all sources |
+| GET | `/api/background-issues` | Pending items |
+| GET | `/api/notification-context` | Configuration suggestions and startup diagnostic summary for the notification center |
 
-- `POST /api/library-processing` 按 `job_id` 暂停、继续、取消或归档结束提示。`stopping` 仍占着当前范围，`cancelled` 不自动恢复。`scope=new` 在启动时解析成固定的资产集合，不能和 `asset_ids` 或失败重试混用。状态只返回新入库数量，不下发内部处理路径。
-- `POST /api/scraping/check-all` 带 `retry_failed: true` 时只重检上一轮没取到的网络与 HTTP 目标，其余结果保留；登录和冷却问题走各自的恢复入口。
-- 顶栏通知中心用 `/api/background-issues` 的待处理事项和 `/api/result-updates` 的入库通知，展开后才读 `/api/player/recent`。`/api/notification-context` 的配置建议与诊断摘要只给运行 Peach 那台电脑上的客户端，不缓存。
+- `POST /api/library-processing` pauses, resumes, cancels, or archives the end notice by `job_id`. `stopping` still occupies the current scope, and `cancelled` doesn't resume automatically. `scope=new` resolves to a fixed set of assets at startup and can't be combined with `asset_ids` or failure retries. Status returns only the count of newly imported items and doesn't expose internal processing paths.
+- With `retry_failed: true`, `POST /api/scraping/check-all` rechecks only the network and HTTP targets that weren't reached in the previous round, keeping other results; sign-in and cooldown problems go through their own recovery entry points.
+- The notification center in the top bar uses pending items from `/api/background-issues` and ingest notices from `/api/result-updates`, and reads `/api/player/recent` only after it's expanded. The configuration suggestions and diagnostic summary from `/api/notification-context` are given only to clients on the computer running Peach, and aren't cached.
 
-### 配置
+### Configuration
 
-以下端点都要求本机管理，写请求另要求同源，除非单独说明。
+The following endpoints all require local administration, and write requests also require same origin, unless stated otherwise.
 
-| 方法 | 路径 | 用途 |
+| Method | Path | Purpose |
 | --- | --- | --- |
-| GET、POST | `/api/configuration` | 读取、保存配置 |
-| GET、POST | `/api/configuration/startup` | 开机启动与系统快捷方式 |
-| GET | `/api/configuration/storage` | 存储状态 |
-| POST | `/api/configuration/storage/measure`、`…/clean`、`…/policy` | 统计占用、按类别清理、保存容量保护 |
-| GET | `/api/configuration/storage/external-cache` | 只读 CloudDrive 缓存目录 |
-| POST | `/api/configuration/storage/relocate` | 迁移数据目录 |
-| GET、POST | `/api/configuration/ledger-backups`、`…/backup`、`…/restore` | 数据库备份与恢复 |
-| GET、POST | `/api/configuration/downloads/qbittorrent/check` | 检查 qBittorrent 连接 |
-| GET、POST | `/api/configuration/cloud-proxies` | CloudDrive 账号的 API 与数据代理 |
-| POST | `/api/configuration/smb/test` | 测试 SMB 共享 |
-| GET、POST | `/api/configuration/community-sharing` | 社区共享的参与状态 |
-| GET | `/api/configuration/updates` | 更新检查结果 |
-| POST | `/api/configuration/docker-update` | Docker 一键更新 |
-| POST | `/api/configuration/upgrade-repairs/retry` | 重试升级后修复的失败项 |
-| GET | `/api/configuration/upgrade-repairs/review` | 下载修复复核记录（JSON） |
-| POST | `/api/configuration/access` | 访问方式与密码 |
-| POST | `/api/configuration/access/first` | Docker 首次访问设置 |
-| POST | `/api/configuration/access/token/rotate` | 更换访问口令 |
-| GET | `/api/configuration/certificate` | 本机 CA 的指纹、到期日与手机下载二维码 |
-| GET | `/api/configuration/certificate/peach-local-ca.crt` | 下载本机 CA 公开证书 |
-| GET | `/api/client-updates` | 运行版本、更新、修复与启动迁移状态 |
+| GET, POST | `/api/configuration` | Read and save configuration |
+| GET, POST | `/api/configuration/startup` | Launch at startup and system shortcuts |
+| GET | `/api/configuration/storage` | Storage status |
+| POST | `/api/configuration/storage/measure`, `…/clean`, `…/policy` | Measure usage, clean by category, save capacity protection |
+| GET | `/api/configuration/storage/external-cache` | Read-only CloudDrive cache directory |
+| POST | `/api/configuration/storage/relocate` | Move the data directory |
+| GET, POST | `/api/configuration/ledger-backups`, `…/backup`, `…/restore` | Database backup and restore |
+| GET, POST | `/api/configuration/downloads/qbittorrent/check` | Check the qBittorrent connection |
+| GET, POST | `/api/configuration/cloud-proxies` | API and data proxies for CloudDrive accounts |
+| POST | `/api/configuration/smb/test` | Test an SMB share |
+| GET, POST | `/api/configuration/community-sharing` | Participation status of community sharing |
+| GET | `/api/configuration/updates` | Update check results |
+| POST | `/api/configuration/docker-update` | One-click Docker update |
+| POST | `/api/configuration/upgrade-repairs/retry` | Retry failed items of post-upgrade repairs |
+| GET | `/api/configuration/upgrade-repairs/review` | Download repair review records (JSON) |
+| POST | `/api/configuration/access` | Access method and password |
+| POST | `/api/configuration/access/first` | Docker first-access setup |
+| POST | `/api/configuration/access/token/rotate` | Rotate the access token |
+| GET | `/api/configuration/certificate` | Fingerprint, expiry date, and phone download QR code of the local CA |
+| GET | `/api/configuration/certificate/peach-local-ca.crt` | Download the local CA's public certificate |
+| GET | `/api/client-updates` | Running version, updates, repairs, and startup migration status |
 
-- **分区读取**：`GET /api/configuration` 的可选区域各自读取，失败的区域省略，在 `section_errors[区域键]` 给出 `title`、`message`、`error_id`，其余字段照常返回。`include_startup=0` 略过系统快捷方式的读取，设置页由此先出页面，打开「应用与维护」时再读 `/api/configuration/startup`；不带这个参数时仍包含 `startup`。
-- **媒体库**：配置与首次设置里的媒体行接受 `root_id`、`library_id`；新增媒体库用新的 ID，同名不合并。既有根目录改实际位置必须附 `change_mode: "relocate"`，保留原数据库路径前缀；添加另一个目录时省略根目录身份。同一 `library_id` 的各行名称与图标必须一致。非法路径、归属或身份按字段错误返回，不写配置。
-- **下载**：`downloads.problems` 列出地址、凭据与渠道探测的问题，`downloads.config` 保留可修正的已保存地址与有效偏好。写入下载配置时严格校验地址，非法端口返回 400，设置文件与凭据保持原样。`downloads.qbittorrent` 只返回用户名、密码是否已保存，不回密码；检查端点只登录并读版本和默认保存目录，不提交任务。
-- **存储**：容量数值是整数 GiB，`0` 表示用自动的磁盘保留值或不设总量上限；`enabled` 是容量保护总开关，默认开启。外部缓存目录只读，Peach 不删除它；未配置、远程地址、权限不足或路径不可读返回 400。字段或目录无效返回 400，跨站请求返回 403，统计或清理已在运行时返回 409。规则见 [运行与配置](../deploy/OPERATIONS.md)。
-- **CloudDrive 代理**：`GET` 返回已添加媒体库对应的账号、API 与数据代理、未匹配的媒体库和账号修订号，不回显代理密码；没填 CloudDrive2 地址时返回空列表与 `configured: false`。`POST` 接受账号 `id`、`revision` 和本次修改的 `api`、`data`，写回 CloudDrive 后返回该账号当前状态，修订号对不上返回 409。
-- **SMB 测试**：接受共享地址与连接字段，验证只读目录访问，返回 `readable` 和最多 500 个可进入的子目录名。地址无效 400，无读取权限 403，共享不可达 502；不回显密码，配置读取只给账号、加密要求与密码是否已保存。
-- **社区共享**：`GET` 返回馆藏研究 `library` 与公开资料 `metadata` 两类的实际状态。开启时 `POST {enabled: true, consent: true, library: {token, schema}, metadata: {token, schema}}`，两份凭据都有效才保存；关闭只需 `{enabled: false}`。响应带两类状态和 `failed` 列表，保存失败时能看出哪一类仍在参与。两份凭据分别由各自的预览端点生成。
-- **Docker 一键更新**（[ADR-0140](../adr/0140-docker-one-click-update-via-watchtower.md)）：容器里的 `/api/configuration/updates` 在 Docker Hub 的版本号标签与 `edge` 指向同一镜像之前返回 `state: pending`；有新镜像时多一个 `one_click`，其 `available` 表示镜像标签是 `edge`、令牌已生成且探测得到 Watchtower，不可用时 `reason` 说明原因，没启用 Watchtower 时为空。`POST /api/configuration/docker-update` 请 Watchtower 异步拉取并重建容器，返回 202 与 `state: updating`；条件不满足、Watchtower 拒绝令牌或正忙返回 409。非 Docker 部署返回 404，从不回传令牌。
-- **首次访问设置**（[ADR-0149](../adr/0149-docker-first-access-setup.md)）：`/api/configuration/access/first` 只用于已完成首次设置、还没有访问策略的 Docker 部署，不要求登录。正文 `{mode, password, confirmation, next}`，`mode` 为 `password` 或 `open`；成功后写入访问策略，返回站内地址 `url`，设了密码时同时下发会话 Cookie。非 Docker 返回 404，已有策略返回 409；来源不是本机或私有网络、带代理转发头或不同源时返回 403；密码问题按 `errors.password`、`errors.confirmation` 返回 400。
-- **更换口令**：运行中的服务立即改用新口令。口令由 `--token`、`PEACH_TOKEN` 指定，或这次启动没有口令时返回 409，访问设置读不出时也返回 409。新口令 `token` 只在这一次响应里出现（`Cache-Control: no-store`），另有访问方式 `mode` 和被登出的其他设备数 `signed_out`。配置读取的 `api_token` 只给 `rotatable`、`reason`、`paired`，不回显口令。
-- **证书**：`/api/configuration/certificate` 返回本机 CA 的 SHA-256 `fingerprint`、到期日 `not_after`、下载路径与二维码：`phone_url` 是带 10 分钟签名的下载地址，`qr` 是模块矩阵。没有 HTTPS 服务或没有 CA 时返回 404，配置读取里的 `certificate` 为 null。`peach-local-ca.crt` 只下发 CA 的公开证书，任何私钥都不经过它；带有效签名 `k` 时不需要登录，签名无效或过期返回 403，不带签名时要求登录。
-- **客户端更新状态**：`/api/client-updates` 要求登录（不要求本机），返回运行版本与构建标记、发行版检查结果、安装状态、用户脚本版本、自动修复状态和启动迁移状态（进行中带阶段 `stage`，备份阶段另带百分比 `progress`），不触发外部检查。修复重试与复核记录限本机；没有复核记录时返回 404。
+- **Per-section reads**: the optional sections of `GET /api/configuration` are read separately. A section that fails is omitted, and `section_errors[section key]` gives its `title`, `message`, and `error_id`, while the other fields return as usual. `include_startup=0` skips reading system shortcuts, so the settings page renders first and reads `/api/configuration/startup` only when "Maintenance" is opened; without this parameter, `startup` is still included.
+- **Libraries**: media rows in configuration and first-run setup accept `root_id` and `library_id`. A new library uses a new ID, and libraries with the same name aren't merged. Changing the actual location of an existing root must include `change_mode: "relocate"`, which keeps the original database path prefix; omit the root identity when adding another directory. All rows with the same `library_id` must have the same name and icon. Invalid paths, ownership, or identities return field errors without writing configuration.
+- **Downloads**: `downloads.problems` lists problems with addresses, credentials, and channel probing, and `downloads.config` keeps the saved addresses that can be corrected and the effective preferences. When writing download configuration, addresses are strictly validated; an invalid port returns 400, and the settings file and credentials stay as they were. `downloads.qbittorrent` returns only the user name and whether a password is saved, never the password; the check endpoint only signs in and reads the version and default save directory, without submitting tasks.
+- **Storage**: capacity values are integer GiB, and `0` means using the automatic disk reserve or no total limit; `enabled` is the master switch for capacity protection, on by default. The external cache directory is read-only, and Peach doesn't delete it; unconfigured, remote addresses, insufficient permissions, or unreadable paths return 400. Invalid fields or directories return 400, cross-site requests return 403, and measuring or cleaning while already running returns 409. For the rules, see [Running and configuration](../deploy/OPERATIONS.md).
+- **CloudDrive proxies**: `GET` returns the accounts that correspond to added libraries, their API and data proxies, unmatched libraries, and account revision numbers, without echoing proxy passwords; when no CloudDrive2 address is filled in, it returns an empty list and `configured: false`. `POST` accepts the account `id`, `revision`, and the `api` and `data` being changed, writes them back to CloudDrive, and returns the account's current status; a mismatched revision returns 409.
+- **SMB test**: accepts the share address and connection fields, verifies read-only directory access, and returns `readable` and at most 500 enterable subdirectory names. An invalid address returns 400, no read permission returns 403, and an unreachable share returns 502. It doesn't echo passwords, and configuration reads give only the account, encryption requirement, and whether a password is saved.
+- **Community sharing**: `GET` returns the actual status of both categories, collection research `library` and public metadata `metadata`. To turn it on, `POST {enabled: true, consent: true, library: {token, schema}, metadata: {token, schema}}`; it saves only when both credentials are valid. Turning it off needs only `{enabled: false}`. The response carries the status of both categories and a `failed` list, so when saving fails you can see which category is still participating. Each of the two credentials is generated by its own preview endpoint.
+- **One-click Docker update** ([ADR-0140](../adr/0140-docker-one-click-update-via-watchtower.md)): inside a container, `/api/configuration/updates` returns `state: pending` until the version tag and `edge` on Docker Hub point to the same image. When a new image exists, there's an additional `one_click`, whose `available` means the image tag is `edge`, the token has been generated, and Watchtower can be detected; when unavailable, `reason` explains why, and it's empty when Watchtower isn't enabled. `POST /api/configuration/docker-update` asks Watchtower to pull and recreate the container asynchronously, returning 202 and `state: updating`; unmet conditions, or Watchtower rejecting the token or being busy, return 409. Non-Docker deployments return 404, and the token is never returned.
+- **First-access setup** ([ADR-0149](../adr/0149-docker-first-access-setup.md)): `/api/configuration/access/first` is only for Docker deployments that have completed first-run setup but don't have an access policy yet, and doesn't require sign-in. The body is `{mode, password, confirmation, next}`, with `mode` set to `password` or `open`. On success, it writes the access policy and returns the in-site URL `url`; when a password is set, it also issues the session cookie. Non-Docker returns 404, and an existing policy returns 409. An origin that isn't local or a private network, proxy forwarding headers, or a different origin return 403; password problems return 400 under `errors.password` and `errors.confirmation`.
+- **Rotate token**: the running server switches to the new token immediately. When the token is set by `--token` or `PEACH_TOKEN`, or this startup has no token, it returns 409; it also returns 409 when access settings can't be read. The new token `token` appears only in this one response (`Cache-Control: no-store`), along with the access mode `mode` and the number of other devices signed out `signed_out`. The `api_token` in configuration reads gives only `rotatable`, `reason`, and `paired`, and doesn't echo the token.
+- **Certificate**: `/api/configuration/certificate` returns the local CA's SHA-256 `fingerprint`, expiry date `not_after`, download path, and QR code: `phone_url` is a download URL with a 10-minute signature, and `qr` is the module matrix. Without an HTTPS server or a CA, it returns 404, and `certificate` in configuration reads is null. `peach-local-ca.crt` serves only the CA's public certificate, and no private key ever goes through it. With a valid signature `k`, it doesn't require sign-in; an invalid or expired signature returns 403, and without a signature it requires sign-in.
+- **Client update status**: `/api/client-updates` requires sign-in (not local access), and returns the running version and build marker, release check results, install status, userscript version, automatic repair status, and startup migration status (in progress, it carries the stage `stage`, and the backup stage also carries a percentage `progress`), without triggering external checks. Repair retries and review records are local only; without review records, it returns 404.
 
 ### AI
 
-| 方法 | 路径 | 用途 |
+| Method | Path | Purpose |
 | --- | --- | --- |
-| GET、POST | `/api/ai-library/connections` | AI 服务连接 |
-| POST | `/api/ai-library/connections/verify`、`…/models` | 验证连接、读取模型目录（只读） |
-| POST | `/api/ai-library/openai/oauth` | 发起 ChatGPT 订阅授权 |
-| GET、POST | `/api/ai-library/prompts`、`/api/ai-library/custom-tasks` | 任务提示词与自定义任务 |
-| POST | `/api/ai-library/search-plan` | 把自然语言转成筛选条件 |
-| GET、POST | `/api/ai-library/assets/{asset_id}` | 读取作品的 AI 结果；发起翻译或标签任务 |
-| POST | `/api/ai-library/assets/{asset_id}/approve` | 采纳候选 |
-| GET | `/api/ai-library/usage` | Peach 记录的请求与 token，按日期和服务汇总 |
-| GET | `/api/ai-library/account-usage` | 服务商账户用量 |
+| GET, POST | `/api/ai-library/connections` | AI service connections |
+| POST | `/api/ai-library/connections/verify`, `…/models` | Verify a connection, read the model catalog (read-only) |
+| POST | `/api/ai-library/openai/oauth` | Start ChatGPT subscription authorization |
+| GET, POST | `/api/ai-library/prompts`, `/api/ai-library/custom-tasks` | Task prompts and custom tasks |
+| POST | `/api/ai-library/search-plan` | Turn natural language into filter conditions |
+| GET, POST | `/api/ai-library/assets/{asset_id}` | Read a work's AI results; start a translation or tagging task |
+| POST | `/api/ai-library/assets/{asset_id}/approve` | Accept a candidate |
+| GET | `/api/ai-library/usage` | Requests and tokens recorded by Peach, summarized by date and service |
+| GET | `/api/ai-library/account-usage` | Provider account usage |
 
-组织用量由服务端用环境变量 `OPENAI_ADMIN_KEY` 或 `ANTHROPIC_ADMIN_KEY` 读取；DeepSeek 用已连接的 API Key 读当前余额；ChatGPT 订阅额度只能在官方用量页查看。连接与任务的设计见 [ADR-0180](../adr/0180-ai-library-tasks-and-official-connections.md)。
+The server reads organization usage with the environment variable `OPENAI_ADMIN_KEY` or `ANTHROPIC_ADMIN_KEY`; DeepSeek reads the current balance with the connected API key; ChatGPT subscription quota can be viewed only on the official usage page. For the design of connections and tasks, see [ADR-0180](../adr/0180-ai-library-tasks-and-official-connections.md).
 
-## 媒体端点的响应头
+## Response headers of media endpoints
 
-`/stream`、`/follow-stream`、封面、图片等媒体端点不属于 JSON 约定，各自返回媒体内容。共同的安全规则：
+Media endpoints such as `/stream`, `/follow-stream`, covers, and images don't follow the JSON conventions; each returns media content. Shared security rules:
 
-- 远程媒体代理拒绝 HTML、SVG、XML 和未声明类型的内容；普通媒体与 HLS 清单使用被动响应策略。旧的磁盘缓存同样校验类型，缓存字节可以复用，浏览器须回源复验。
-- 图像响应及其 304 带 CSP `sandbox` 与 `nosniff`。
-- 浏览器第一次取得当前媒体策略下的 HTML 页面时，收到只清缓存的 `Clear-Site-Data`；策略 Cookie 防止反复清理，登录和偏好不受影响。不支持这个响应头的浏览器需要手动清理旧的站点缓存。
+- The remote media proxy rejects HTML, SVG, XML, and content with no declared type; ordinary media and HLS playlists use a passive response policy. Old disk caches are also type-checked; cached bytes can be reused, but the browser must revalidate with the origin.
+- Image responses and their 304s carry CSP `sandbox` and `nosniff`.
+- The first time a browser gets an HTML page under the current media policy, it receives a cache-only `Clear-Site-Data`; a policy cookie prevents repeated clearing, and sign-in and preferences aren't affected. Browsers that don't support this response header need to clear old site caches manually.

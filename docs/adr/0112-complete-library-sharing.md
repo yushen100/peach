@@ -1,20 +1,24 @@
-# ADR-0112：明确同意的完整馆藏与口味明细
+<!-- translated-from: docs/zh-CN/adr/0112-complete-library-sharing.md sha256:4f357b1de66e -->
 
-- 状态：已采纳
-- 日期：2026-10-18
-- 被修订：[ADR-0175](0175-community-sharing-participation.md)（设置页交互：共建计划使用一个参与入口）
-- 相关：ADR-0109、ADR-0110
+# ADR-0112: Complete collection and taste details with explicit consent
 
-## 决策
+**English** · [简体中文](../zh-CN/adr/0112-complete-library-sharing.md)
 
-群体研究保留作品编号、标签、人物、创作者、厂牌、系列、媒体类型、时长、评分、喜欢状态和观看汇总，以及七类偏好的名称、强度和证据来源类别。所有维度使用现有口味模型，不随机化或删减成分类统计。字段版本为 `3`，授权须明确对应本契约。
+- Status: Accepted
+- Date: 2026-10-18
+- Revised by: [ADR-0175](0175-community-sharing-participation.md) (settings page interaction: the community program uses a single participation entry)
+- Related: ADR-0109, ADR-0110
 
-研究默认关闭，与技术诊断共用「数据上传」分区，开关独立且始终可见。设置页列明全部字段、生成本机预览，并要求主动确认同意。同意后收起字段、预览和同意框，保留预览入口。安装器提供默认不勾选的独立明细上传项；主动选择后显示完整字段与接收说明页，继续表示同意，返回可取消选择。辅助进程只保存选择。静默安装保留已有选择。
+## Decision
 
-不发送账号、设备或安装标识、内部行号、文件名、路径、标题、媒体、网址、搜索词或逐条浏览与观看时间线。完整明细仍可能跨次关联或与外部信息匹配，Sentry 会接触连接 IP；去标识不构成匿名或不可关联保证。本契约接受该边界；界面中的「匿名处理」仅指移除直接标识，完整明细的字段和关联能力不因此改变。见 [NIST IR 8053](https://csrc.nist.gov/Pubs/ir/8053/Final)。
+Population research keeps video IDs, tags, people, creators, labels, series, media type, duration, ratings, like status, and viewing summaries, as well as the names, strengths, and evidence source categories of seven kinds of preferences. All dimensions use the existing taste model and aren't randomized or reduced to category statistics. The field version is `3`, and consent must explicitly correspond to this contract.
 
-## 传输与代价
+Research is off by default and shares the "Data upload" section with technical diagnostics, with its own switch that's always visible. The settings page lists all fields, generates a local preview, and requires active confirmation of consent. After consent, the fields, preview, and consent box collapse, and the preview entry stays. The installer offers a separate details upload option that's unchecked by default; after it's actively selected, a page with the complete fields and receiving notes is shown, continuing means consent, and going back can cancel the selection. The helper process only saves the choice. A silent install keeps the existing choice.
 
-快照使用独立 Sentry 项目的内存 gzip 附件，每 UTC 自然周最多尝试一份。gzip 无损保留所有 JSON 字段，原始 JSON 上限 100 MiB、压缩附件上限 18 MiB；超过任一上限则整份拒绝，不上传截断片段。Sentry 文档给出的请求上限为压缩后 20 MB，附件上限为每事件解压后 100 MB，客户端保留请求开销余量；SDK 后台发送前复查授权版本、字段和附件大小。详见[诊断核验](../dev/DIAGNOSTICS_INTERNALS.md#馆藏与口味群体研究)。
+Accounts, device or install identifiers, internal row numbers, file names, paths, titles, media, URLs, search terms, and per-item browsing and viewing timelines aren't sent. Complete details may still be linked across sends or matched with outside information, and Sentry sees the connecting IP; de-identification doesn't guarantee anonymity or unlinkability. This contract accepts that boundary; "anonymized" in the interface only means direct identifiers are removed, and it doesn't change the fields or linkability of the complete details. See [NIST IR 8053](https://csrc.nist.gov/Pubs/ir/8053/Final).
 
-预览与后台采集不写真实 ledger、偏好缓存或浏览偏好缓存。大预览在页面显示前 24,000 个字符，并提供完整本机 JSON 下载。完整预览与 gzip 附件保留敏感偏好，下载文件应由使用者管理。关闭停止后续发送，已经接收的数据无法经本机开关撤回。
+## Transport and cost
+
+Snapshots use an in-memory gzip attachment in a separate Sentry project, with at most one attempt per UTC calendar week. gzip losslessly keeps all JSON fields; the raw JSON limit is 100 MiB and the compressed attachment limit is 18 MiB, and exceeding either limit refuses the whole snapshot without uploading a truncated piece. Sentry's documentation gives a request limit of 20 MB compressed and an attachment limit of 100 MB uncompressed per event, and the client leaves headroom for request overhead; the SDK rechecks the consent version, fields, and attachment size before sending in the background. For details, see [Diagnostics implementation](../dev/DIAGNOSTICS_INTERNALS.md#collection-and-taste-population-research).
+
+Previews and background collection don't write the real ledger, the preference cache, or the browsing preference cache. A large preview shows the first 24,000 characters on the page and offers a download of the complete local JSON. The complete preview and the gzip attachment keep sensitive preferences, and downloaded files should be managed by whoever uses them. Turning it off stops later sends, and data already received can't be withdrawn through the local switch.

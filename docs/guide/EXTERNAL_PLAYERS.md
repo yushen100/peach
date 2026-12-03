@@ -1,82 +1,86 @@
-# 外部播放器与 VR
+<!-- translated-from: docs/zh-CN/guide/EXTERNAL_PLAYERS.md sha256:14dba9c089e9 -->
 
-本文写给想用本机播放器、手机播放器或 VR 播放器看 Peach 馆藏的使用者：怎样从作品详情打开外部播放器，哪些播放器能回传观看进度，网络播放地址和 M3U 怎么用。末尾一节补充网页播放器的倍速、旋转和画中画。转码与播放设置见[运行与维护](../deploy/OPERATIONS.md#播放与转码)。
+# External players and VR
 
-## 本地播放器
+**English** · [简体中文](../zh-CN/guide/EXTERNAL_PLAYERS.md)
 
-在运行 Peach 的 Windows 或 macOS 电脑上打开作品详情，在详情上方选择「系统默认播放器」或检测到的播放器，再点同一行的「打开」。播放器直接打开原始媒体文件，网页播放在打开成功后暂停。
+This document is for people who want to watch their Peach collection in a local player, a phone player, or a VR player. It covers how to open an external player from a video's details, which players report watch progress back, and how to use the stream URL and M3U. The last section covers playback speed, rotation, and picture-in-picture in the web player. For transcoding and playback settings, see [Operations](../deploy/OPERATIONS.md#playback-and-transcoding).
 
-| 系统 | 检测哪些播放器 |
+## Local players
+
+On the Windows or macOS computer running Peach, open a video's details. At the top of the details, choose **System default player** or a detected player, then click **Open** on the same row. The player opens the original media file directly, and web playback pauses once the player opens successfully.
+
+| System | Players detected |
 | --- | --- |
-| Windows | PATH 和常见安装目录中的 PotPlayer、VLC、mpv |
-| macOS | 系统与用户应用目录中的 IINA、VLC、mpv |
+| Windows | PotPlayer, VLC, and mpv in PATH and common installation directories |
+| macOS | IINA, VLC, and mpv in the system and user Applications folders |
 
-- 菜单只列出当前部署支持、并且检测到已安装的程序，以及系统默认播放器。选择保存在当前浏览器。
-- 本地打开只在运行 Peach 的电脑上直接访问网页时可用；经反向代理或从其他设备访问时会被拒绝。Docker 和无桌面部署不会启动宿主机或容器里的应用。
-- Peach 只打开媒体库里这部作品的文件，网页不能指定任意程序或文件路径。
-- STRM 作品和 Peach 直连 SMB 共享中的视频使用网络播放，即使在运行 Peach 的桌面电脑上，也提供客户端播放器协议、M3U 和网络地址。已记住的本机播放器有同名协议时会自动选中。
+- The menu lists only programs that the current deployment supports and that are detected as installed, plus the system default player. Your choice is saved in the current browser.
+- Opening locally works only when you access the web page directly on the computer running Peach. It is rejected through a reverse proxy or from another device. Docker and headless deployments don't launch apps on the host or in the container.
+- Peach opens only this video's files in the library. The web page can't specify an arbitrary program or file path.
+- STRM items and videos on SMB shares connected directly to Peach use network playback, even on the computer running Peach. You can use a client player link, an M3U playlist, or the stream URL. If a saved local player has a corresponding link scheme, Peach selects it automatically.
 
-同一个选择器还提供网络播放地址和 M3U 播放列表，供 Docker 和远程访问使用，见[网络播放](#网络播放)。在 Windows 上下载 M3U 后，可以用系统默认播放器打开，或通过系统的「打开方式」选择播放器。播放器需要支持对应的媒体格式、网络地址和 Peach 证书。
+The same selector also offers the stream URL and an M3U playlist for Docker and remote access; see [Network playback](#network-playback). On Windows, after you download the M3U, you can open it with the system default player or choose a player with the system's "Open with". The player must support the media format, network URLs, and the Peach certificate.
 
-## 观看进度回传
+## Watch progress reporting
 
-从详情选 mpv、VLC（Windows）或 IINA、mpv（macOS）打开时，Peach 跟踪这次播放，把观看记录写进与网页播放器相同的记录里：播放次数、最近播放时间、累计观看时长、跳转次数和看到的位置，放完记为看完。每 30 秒和播放器退出时各写一次。系统默认播放器和 PotPlayer 不回传进度。
+When you open a video from its details in mpv or VLC (Windows), or in IINA or mpv (macOS), Peach tracks that playback and writes it to the same watch history as the web player: play count, last played time, total watch time, number of seeks, and the position reached. Playing to the end marks the video as watched. Peach writes every 30 seconds and once when the player exits. The system default player and PotPlayer don't report progress.
 
-- 播放器退出、断开、换成别的文件、mpv 进入空闲或 VLC 停止时，结束跟踪。停下时离片尾不到 3 秒，或 mpv 报告文件放完，都按看完记录。
-- 同时最多跟踪 4 个播放器，每个最长 12 小时；启动后 15 秒内连不上播放器的进度接口就放弃。
-- 连不上、读失败或播放器异常退出时只是不记录，不提示；已经看过的部分照常写入。Peach 关闭前先写下正在跟踪的播放。
-- VLC 开启了「只允许一个实例」并已在运行时，新打开的文件交给已有窗口，这次播放不记录。
+- Tracking ends when the player exits, disconnects, switches to another file, mpv goes idle, or VLC stops. If playback stops less than 3 seconds from the end, or mpv reports the file finished, it is recorded as watched.
+- Up to 4 players can be tracked at the same time, each for up to 12 hours. If Peach can't connect to the player's progress interface within 15 seconds of launch, it gives up.
+- If the connection fails, a read fails, or the player exits abnormally, nothing is recorded and no message appears; the part already watched is still written. Before Peach shuts down, it writes the playback it is tracking.
+- If VLC has "Allow only one instance" turned on and is already running, the new file goes to the existing window, and that playback isn't recorded.
 
-详情、关注、小窗、播放墙和沉浸播放共用当前浏览器的续播位置，没有本机记录时才用观看记录里的位置。在这个浏览器里看过的作品，外部播放器写入的位置不会改变网页续播点。
+Details, Following, the mini player, the video wall, and immersive playback share the resume position stored in the current browser. The position from the watch history is used only when there is no local record. For videos you have watched in this browser, positions written by an external player don't change the web resume point.
 
-## 网络播放
+## Network playback
 
-本地或已挂载视频的作品详情共用一行播放器选择和「打开」按钮。选网络播放方式后点「打开」，生成限时链接：
+For videos stored locally or on a mounted drive, the details share one row with a player selector and an **Open** button. Choose a network playback option, then click **Open** to generate a time-limited link:
 
-| 选项 | 使用方式 |
+| Option | How to use it |
 | --- | --- |
-| M3U 播放列表 | 下载 `.m3u`，用支持网络地址的外部播放器打开 |
-| 网络播放地址 / VR | 生成地址并显示，供 VR 等播放器复制使用 |
-| 按平台列出的播放器 | 用链接协议把同一个限时地址交给这台设备上的播放器 |
+| M3U playlist | Download the `.m3u` and open it in an external player that supports network URLs |
+| Stream URL / VR | Generates and shows the URL for VR and other players to copy |
+| Players listed by platform | Hands the same time-limited URL to a player on this device through a link scheme |
 
-在手机、平板和远程访问的电脑上，菜单按浏览器判断的平台，多列几项可以用链接调起的播放器；运行 Peach 的电脑上已检测到的同名播放器只列本机那一项。
+On phones, tablets, and remotely accessed computers, the menu uses the platform reported by the browser and lists a few more players that a link can launch. On the computer running Peach, a detected player with the same name is listed only once, as the local entry.
 
-| 平台 | 播放器与链接写法 |
+| Platform | Players and link format |
 | --- | --- |
-| Android | 系统选择播放器、VLC、MX Player：`intent://<主机/路径?查询>#Intent;scheme=https;type=video/*;package=…;end` |
-| iOS / iPadOS | VLC（`vlc-x-callback://x-callback-url/stream?url=…`）、Infuse（`infuse://x-callback-url/play?url=…`）、nPlayer（`nplayer-<地址>`） |
-| macOS | IINA（`iina://weblink?url=…`）、VLC（`vlc://<地址>`）、Infuse |
-| Windows | PotPlayer（`potplayer://<地址>`）、VLC（`vlc://<地址>`） |
-| Linux | VLC（`vlc://<地址>`） |
+| Android | System player chooser, VLC, MX Player: `intent://<host/path?query>#Intent;scheme=https;type=video/*;package=…;end` |
+| iOS / iPadOS | VLC (`vlc-x-callback://x-callback-url/stream?url=…`), Infuse (`infuse://x-callback-url/play?url=…`), nPlayer (`nplayer-<URL>`) |
+| macOS | IINA (`iina://weblink?url=…`), VLC (`vlc://<URL>`), Infuse |
+| Windows | PotPlayer (`potplayer://<URL>`), VLC (`vlc://<URL>`) |
+| Linux | VLC (`vlc://<URL>`) |
 
-浏览器不报告链接有没有被接住：没装对应播放器时点了没有反应，网络播放地址照常显示，可以复制给其他播放器。`vlc://` 要求 VLC 已注册这个协议，Windows 版默认安装不一定注册。用链接调起的播放器不回传观看进度。
+Browsers don't report whether a link was handled: if the player isn't installed, clicking does nothing. The stream URL is still shown, and you can copy it to another player. `vlc://` requires VLC to have registered that scheme, which the default Windows installation doesn't always do. Players launched through a link don't report watch progress.
 
-使用条件与限制：
+Requirements and limits:
 
-- 另一台设备要能访问当前的 Peach 地址。在电脑上用 `localhost` 打开 Peach 时生成的地址，手机访问不了。
-- 地址按你打开 Peach 时用的地址生成；通过 Cloudflare 隧道访问时，M3U 里写的是隧道入口。
-- HTTPS 用 Peach 自签证书时，外部设备也要信任这张证书，见[网络访问](../deploy/NETWORK_ACCESS.md)。
-- 播放链接有效期 6 小时，Peach 重启后失效。链接只能读取选中的这部作品，不包含本机盘符路径或长期登录凭据。
-- 传输原始文件，支持 HTTP Range 拖动；解码能力和 VR 投影方式由外部播放器决定。
-- 生成链接和打开播放器不算观看记录，也不能证明播放器已经开始播放。
-- 播放器程序不随 Peach 分发，请自行安装。
+- The other device must be able to reach the current Peach address. A URL generated while you opened Peach at `localhost` on a computer can't be reached from a phone.
+- The URL is built from the address you used to open Peach. When you access Peach through a Cloudflare tunnel, the M3U contains the tunnel address.
+- If HTTPS uses Peach's self-signed certificate, the external device must also trust that certificate. See [Network access](../deploy/NETWORK_ACCESS.md).
+- Playback links are valid for 6 hours and stop working when Peach restarts. A link can read only the selected video and contains no local drive paths or long-term sign-in credentials.
+- The original file is streamed, with HTTP Range support for seeking. Decoding capabilities and VR projection are up to the external player.
+- Generating a link and opening a player don't count as watch history, and they don't prove the player has started playing.
+- Player programs don't ship with Peach. Install them yourself.
 
-## 网页播放器的倍速、旋转与画中画
+## Playback speed, rotation, and picture-in-picture in the web player
 
-### 键盘临时倍速
+### Temporary speed-up from the keyboard
 
-视频播放时按住右方向键约 350 毫秒，进入临时 2 倍速，松开恢复按下前的速度；原速度高于 2 倍时保持原速度。短按右键在松开时前进一次，沿用跳转秒数设置。长按不会反复跳进度，也不改变保存的倍速偏好。
+While a video is playing, hold the Right Arrow key for about 350 milliseconds to switch to a temporary 2x speed. Release it to return to the speed you had before. If the original speed was above 2x, it stays at the original speed. A short press of Right Arrow skips forward once on release, using your seek-step setting. Holding the key doesn't keep skipping, and it doesn't change your saved speed preference.
 
-暂停、切换视频、关闭播放器、页面隐藏或窗口失焦时退出临时倍速。文本输入、菜单和音量滑块保留自己的键盘操作。详情、小窗和沉浸播放都这样；系统画中画的独立窗口不保证把按键交给网页。
+The temporary speed ends when you pause, switch videos, close the player, hide the page, or the window loses focus. Text inputs, menus, and the volume slider keep their own keyboard behavior. This works the same in details, the mini player, and immersive playback. The separate system picture-in-picture window isn't guaranteed to pass keys to the web page.
 
-### 画面旋转
+### Rotation
 
-手机和平板点全屏后，播放器在浏览器允许时自动请求横屏；退出全屏或关闭播放器时释放方向锁定，恢复系统的方向设置。普通页面播放和影院模式不锁定方向。浏览器不支持或拒绝方向锁定时仍可以全屏播放，这时手动旋转设备即可。横屏请求不会裁切视频，也不会存成这部视频的画面旋转设置。
+On phones and tablets, when you tap full screen, the player requests landscape orientation if the browser allows it. When you exit full screen or close the player, it releases the orientation lock and restores the system orientation setting. Normal in-page playback and theater mode don't lock orientation. If the browser doesn't support or refuses the orientation lock, you can still play in full screen and rotate the device yourself. The landscape request doesn't crop the video and isn't saved as this video's rotation setting.
 
-播放器「设置 → 画面旋转」提供 0°、90°、180°、270°，0° 恢复原始方向。画面保持比例并适配播放器，控制条保持正向；切换清晰度、影院模式和全屏时继续适配。旋转只影响网页画面，不修改媒体文件或外部播放器设置。
+The player's **Settings → Rotation** offers 0°, 90°, 180°, and 270°; 0° restores the original orientation. The picture keeps its aspect ratio and fits the player, and the control bar stays upright. It keeps fitting when you switch quality, theater mode, or full screen. Rotation affects only the picture on the web page. It doesn't modify the media file or external player settings.
 
-旋转、播放速度、字幕选择与字幕外观按视频保存在服务端，详情、小窗和沉浸播放共用，刷新、重新打开或更换浏览器后都能恢复。设成 0°、正常速度或关闭字幕也会保存，各部视频互不影响。这些设置和字幕内容存放在数据目录的 `state/player-subtitles/<视频标识>/`，Windows、macOS 和 Docker 都一样；Docker 需要持久挂载数据目录。保存这些设置不修改媒体库数据库。浏览器里已保存的字幕外观，作为还没有外观记录的视频的初始值。
+Rotation, playback speed, subtitle selection, and subtitle appearance are saved on the server per video and shared by details, the mini player, and immersive playback. They are restored after you refresh, reopen, or switch browsers. Setting 0°, normal speed, or subtitles off is also saved, and each video is independent. These settings and subtitle content are stored in `state/player-subtitles/<video ID>/` in the data directory, the same on Windows, macOS, and Docker; with Docker, the data directory needs a persistent mount. Saving these settings doesn't modify the library database. A subtitle appearance already saved in the browser is used as the initial value for videos that don't have an appearance record yet.
 
-### 画中画
+### Picture-in-picture
 
-画中画入口在支持该功能的浏览器里固定显示，媒体加载期间不可用。浏览器明确拒绝画中画时，入口保留不可用的原因。浏览器声明支持，也不保证系统窗口一定能创建，限制见 [Picture-in-Picture API](https://developer.mozilla.org/en-US/docs/Web/API/HTMLVideoElement/requestPictureInPicture)。
+The picture-in-picture button is always shown in browsers that support it, and it is unavailable while media is loading. If the browser explicitly refuses picture-in-picture, the button stays and shows why it is unavailable. Even when a browser declares support, the system window isn't guaranteed to be created; for the limits, see [Picture-in-Picture API](https://developer.mozilla.org/en-US/docs/Web/API/HTMLVideoElement/requestPictureInPicture).

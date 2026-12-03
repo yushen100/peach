@@ -1,24 +1,28 @@
-# ADR-0122：种子中文名与头像图库准备
+<!-- translated-from: docs/zh-CN/adr/0122-seed-performer-names-and-gallery-preparation.md sha256:9af128798339 -->
 
-- 状态：已采纳
-- 日期：2026-10-24
-- 修订：[ADR-0075](0075-seed-pack-refreshes-its-own-rows-and-lands-after-scans.md)（种子消费范围）
-- 修订：[ADR-0052](0052-entity-results-land-when-evidence-is-sufficient.md)（自动改规范名的前置条件）
+# ADR-0122: Seed Chinese names and avatar gallery preparation
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0122-seed-performer-names-and-gallery-preparation.md)
 
-安装包包含已维护的中文人物名与 Gfriends 读取能力。普通扫描需要完整消费这些能力，不能依赖维护者运行本地脚本或打开换头像窗口。人物名字与头像均须保护用户选择，并能区分外部资料缺失和本次取证失败。
+- Status: Accepted
+- Date: 2026-10-24
+- Revises: [ADR-0075](0075-seed-pack-refreshes-its-own-rows-and-lands-after-scans.md) (the scope of seed consumption)
+- Revises: [ADR-0052](0052-entity-results-land-when-evidence-is-sufficient.md) (preconditions for automatically changing canonical names)
 
-## 决策
+## Context
 
-种子导入对人物身份锚点、规范名、别名及站上编号取命中并集，只有唯一命中才导入。种子规范名为中文汉字、当前规范名是种子中置信度至少 0.9 的登记别名、目标名称没有被其他人物占用时，采用种子规范名。非登记自定义名称、人工选择、来源冲突和重复实体保持原样；不合并实体，不推测假名译名。
+The installer includes maintained Chinese person names and the ability to read Gfriends. Ordinary scans need to consume these capabilities fully, without depending on the maintainer running local scripts or opening the change-avatar window. Both person names and avatars must protect the user's choices and be able to tell missing external data apart from a failure to gather evidence in this run.
 
-自动名称更新使用现有统一名称与作品署名同步实现，保存原名、原名称偏好、来源和时间，原名保留为别名。种子后继先在内存副本计算改名计划，有改名才用既有 SQLite 备份入口保存整本账本，再执行写事务。备份失败则任务失败。`revert_auto_landing.py` 按种子来源和批次还原仍归该批次拥有的名称快照与作品署名；后续人工选择不撤回。原名称被其他实体占用时，撤回事务失败。名称规则修订进入种子后继键，使已导入同版数据的安装也能消费名称规则。
+## Decision
 
-头像自动任务和换头像接口共用应用实例内的索引刷新器，复用统一采集出口、原子缓存和失败退避。自动任务等待索引准备后再找图；窗口读取刷新状态并在当前弹层更新候选，刷新结束或失败后停止轮询。无索引且下载失败不记为已完成取证；已有索引可作为离线回退。图库内容摘要进入人物头像任务指纹，索引内容变化可使未解决的人物重新派发。索引过期时至少派一位仍需补图的人物准备索引；相同内容的保鲜刷新不整批重派。
+Seed import takes the union of hits on person identity anchors, canonical names, aliases, and site IDs, and imports only when there's a unique hit. The seed canonical name is adopted when it's in Chinese characters, the current canonical name is a registered alias in the seed with confidence of at least 0.9, and the target name isn't taken by another person. Unregistered custom names, manual choices, source conflicts, and duplicate entities stay as they are; entities aren't merged, and transliterations of kana names aren't guessed.
 
-元数据导入后的官方人物头像使用独立阶段的有界传输预算，复用代理设置、来源冷却和共享请求间隔。预算或来源暂停时停止该阶段，保留已安装图片和可重试问题。
+Automatic name updates use the existing unified name and video byline sync implementation, saving the original name, the original name preference, the source, and the time, and keeping the original name as an alias. The seed follow-up first computes the rename plan on an in-memory copy; only when there are renames does it save the whole ledger through the existing SQLite backup entry point, and then run the write transaction. If the backup fails, the task fails. `revert_auto_landing.py` restores, by seed source and batch, the name snapshots and video bylines still owned by that batch; later manual choices aren't withdrawn. When the original name is taken by another entity, the withdrawal transaction fails. Revisions to the name rules go into the seed follow-up key, so installs that already imported the same version's data can also consume the name rules.
 
-## 验证
+The automatic avatar task and the change-avatar API share an index refresher within the app instance, reusing the unified collection egress, atomic caching, and failure backoff. The automatic task waits for the index to be ready before looking for images; the window reads the refresh state and updates candidates in the current popover, and stops polling when the refresh finishes or fails. With no index and a failed download, evidence gathering isn't recorded as complete; an existing index can be used as an offline fallback. The gallery content digest goes into the person avatar task fingerprint, so changes in index content can dispatch unresolved people again. When the index expires, at least one person who still needs an image is dispatched to prepare the index; freshness refreshes with identical content don't redispatch the whole batch.
 
-使用临时账本、固定来源响应和图片缓存覆盖种子匹配、规范名与署名同步、人工保护、冲突、备份、幂等与撤回。索引覆盖首次准备、失败退避、内容变化重派以及无索引失败不结算；窗口覆盖当前弹层更新及轮询终止。无需新增依赖或修改数据库结构。
+Official person avatars after metadata import use a bounded transfer budget in a separate stage, reusing proxy settings, source cooldown, and the shared request interval. When the budget runs out or a source pauses, the stage stops, keeping installed images and retryable issues.
+
+## Verification
+
+Temporary ledgers, fixed source responses, and an image cache cover seed matching, canonical name and byline sync, manual protection, conflicts, backups, idempotency, and withdrawal. Index tests cover first-time preparation, failure backoff, redispatch on content change, and no settlement on failure without an index; window tests cover updating the current popover and stopping polling. No new dependencies or database structure changes are needed.

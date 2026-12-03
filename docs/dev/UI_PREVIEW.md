@@ -1,45 +1,49 @@
-# 界面验收预览
+<!-- translated-from: docs/zh-CN/dev/UI_PREVIEW.md sha256:a8d56a585721 -->
 
-本文件讲怎么起一份交给人看的界面验收预览：准备真实小样本、启动前核验来源、提供普通版与文案编辑版链接。读者是交付界面改动的维护者与智能体。界面该怎么做见 [设计准则](DESIGN_GUIDELINES.md) 与 [界面组件契约](UI_COMPONENT_CONTRACTS.md)，控件与 BoardUI 的对照见 [BoardUI 对照](BOARD_UI.md)；预览确认与测试授权的先后由 [界面技能](../../.claude/skills/peach-web-ui/SKILL.md) 规定，这里不重复。
+# Interface acceptance preview
 
-用户可见的验收预览使用真实账本（见 [术语表](GLOSSARY.md)）的小样本独立副本，保留原有作品、人物及关联关系，复用已有图像缓存。隔离自动化测试的夹具不作为验收预览，也不进入演示站的数据来源。样本的生成与启动入口由维护者在本机登记，不在仓库中；未取得真实样本时说明缺少的来源并补入真实记录，不用合成作品、伪造姓名或拼装关系替代。
+**English** · [简体中文](../zh-CN/dev/UI_PREVIEW.md)
 
-## 准备样本
+This document explains how to start an interface acceptance preview for people to look at: prepare a real small sample, verify the source before starting, and provide links to a normal version and a copy-editing version. It is for maintainers and agents delivering interface changes. For how the interface should be built, see [Design guidelines](DESIGN_GUIDELINES.md) and [Interface component contracts](UI_COMPONENT_CONTRACTS.md); for the mapping between controls and BoardUI, see [BoardUI mapping](BOARD_UI.md). The order of preview confirmation and test authorization is set by the [interface skill](../../.claude/skills/peach-web-ui/SKILL.md) and isn't repeated here.
 
-样本是一个独立的数据根，含 `database/ledger.db` 与指向原账本的 `sample-manifest.json`（`source` 写原账本路径，`counts` 写各表行数）。
+User-visible acceptance previews use a standalone copy of a small sample of the real ledger (see the [Glossary](GLOSSARY.md)), keeping the original videos, people, and their relationships, and reusing the existing image cache. Fixtures from isolated automated tests are not acceptance previews and don't go into the demo site's data sources either. The entry points for generating the sample and starting the preview are registered locally by the maintainer, not in the repository. When a real sample isn't obtained, state which source is missing and add real records; don't substitute synthetic videos, fake names, or assembled relationships.
 
-样本覆盖清单按实际记录列出横屏、竖屏、图片、音频、压缩包、其它资源、多出演者、长标题、稍后看、已观看、评分、回收站、文件失联、播放队列与播放列表。新作发现及想要记录所引用的封面和人物身份也要保留，不能只按馆藏资产复制缓存。来源已有而样本缺失的资源从原数据补齐；来源本身未取得的图片保留真实缺图状态，并在清单标明。没有真实记录的类型列为未覆盖，不拼装数据代替。
+## Prepare the sample
 
-样本快照与当前原账本出现真实字段变化时，重新从原账本抽取，保持事实完整，不手改样本字段凑场景。
+The sample is a standalone data directory containing `database/ledger.db` and a `sample-manifest.json` pointing to the original ledger (`source` holds the original ledger path, and `counts` holds the row count of each table).
 
-## 启动前核验来源
+The sample coverage list enumerates, from actual records: landscape, portrait, images, audio, archives, other resources, multiple performers, long titles, watch later, watched, ratings, trash, missing files, play queues, and playlists. Covers and person identities referenced by new-release discovery and Wanted records must also be kept; don't copy the cache only by collection assets. Resources the source has but the sample lacks are filled in from the original data; images that the source itself didn't obtain keep their real missing state and are marked in the list. Types with no real records are listed as not covered, and no data is assembled to stand in for them.
 
-在预览监听端口之前运行：
+When the sample snapshot and the current original ledger show real field changes, re-extract from the original ledger to keep the facts complete; don't hand-edit sample fields to fit a scenario.
+
+## Verify the source before starting
+
+Run this before the preview starts listening on a port:
 
 ```text
-python scripts/check_ui_preview.py --source-data <原数据根> --sample-data <样本数据根> --output <报告路径>
+python scripts/check_ui_preview.py --source-data <original data directory> --sample-data <sample data directory> --output <report path>
 ```
 
-`--output` 可选，给出时把报告另存一份，路径放在仓库外。脚本以 SQLite `mode=ro` 打开原账本与样本，不修改任一数据库，依次检查：
+`--output` is optional; when given, the report is also saved to that path, which goes outside the repository. The script opens the original ledger and the sample with SQLite `mode=ro`, modifies neither database, and checks the following in order:
 
-- 样本数据根与原数据根互不包含；`sample-manifest.json` 存在且 `source` 指向原账本。
-- 样本中的作品与人物逐行在原账本中存在，作品身份与标题字段、人物身份字段与原账本一致；作品与人物的关联都来自原账本；清单计数与实际行数一致。
-- 头像、封面、海报、标志与照片缓存的原路径与文件摘要。头像和封面的响应式缩略图由应用从缓存原图派生，实际裁切与显示另做视觉核验。
+- The sample data directory and the original data directory don't contain each other; `sample-manifest.json` exists, and `source` points to the original ledger.
+- Every video and person in the sample exists row by row in the original ledger, with video identity and title fields and person identity fields matching the original ledger; relationships between videos and people all come from the original ledger; the manifest counts match the actual row counts.
+- Original paths and file digests of the avatar, cover, poster, logo, and photo caches. Responsive thumbnails of avatars and covers are derived by the app from the cached originals, and actual cropping and display are verified visually separately.
 
-任一项不通过时输出 `{"ok": false, "error": …}` 并以退出码 2 结束，停止启动与交付。通过时输出 `kind` 为 `real-ledger-subset` 的报告，包含各表计数、缓存图像数与样本内容摘要。报告只证明数据来源；头像、封面、列表、详情与目标交互仍要在浏览器查看实际像素和状态，启动成功与 `/healthz` 正常都不能代替视觉核验。
+If any check fails, the script outputs `{"ok": false, "error": …}` and exits with code 2, and starting and delivery stop. On success, it outputs a report whose `kind` is `real-ledger-subset`, containing per-table counts, the number of cached images, and a summary of the sample contents. The report only proves the data source; avatars, covers, lists, details, and the target interactions still need to be checked in the browser for actual pixels and states. A successful start and a healthy `/healthz` can't replace visual verification.
 
-## 运行与交付
+## Run and deliver
 
-提供可访问的预览，并说明使用的真实样本与已查看的场景。原账本、原媒体与凭据保持独立；预览拦截业务修改请求，关闭后台调度、账本同步、mDNS 与详情自动播放。测试、生产切换与发布结果分别报告，不以预览代替已生效的结论。
+Provide an accessible preview, and state which real sample was used and which scenarios you have viewed. The original ledger, original media, and credentials stay separate; the preview intercepts business modification requests and turns off background scheduling, ledger sync, mDNS, and auto-play in details. Report tests, production switchover, and release results separately; a preview doesn't stand in for a conclusion that something has taken effect.
 
-## 文案编辑版
+## Copy-editing version
 
-交给用户的每个页面预览同时提供普通版和文案编辑版，普通版在前，包括首次设置、登录、错误页、主界面、新路由与演示站。普通版移除 `edit` 参数；编辑版在无查询参数时加 `?edit`，已有查询参数时加 `&edit`。两份链接都保留其它查询参数和片段。
+Every page preview handed to the user comes with both a normal version and a copy-editing version, normal version first, including first-time setup, sign-in, error pages, the main interface, new routes, and the demo site. The normal version removes the `edit` parameter; the editing version adds `?edit` when there are no query parameters and `&edit` when there already are. Both links keep other query parameters and fragments.
 
-编辑版复用 [源码环境的改字工具](RUNTIME_INTERNALS.md#源码环境的改字工具) 的核心、适配器和保存接口。主界面的注入不会自动覆盖首次设置等独立页面壳；目标页面缺少接入时，在当前界面任务中补齐共用入口。不把参数存在当成已启用，也不另造一套编辑器。
+The editing version reuses the core, adapters, and save interface of the [copy editing tool in the source environment](RUNTIME_INTERNALS.md#copy-editing-tool-in-source-environments). Injection into the main interface doesn't automatically cover standalone page shells such as first-time setup; when a target page lacks the integration, add the shared entry as part of the current interface task. Don't treat the presence of the parameter as enabled, and don't build a separate editor.
 
-源码预览的页面、`PROJECT_ROOT`、文案来源、备份和构建产物必须指向本任务的隔离工作树。预览仍拦截业务写入，只向本机同源编辑器放行 `POST /dev/copy-save` 与 `POST /dev/copy-apply`，沿用认证、来源摘要校验与备份。Python 文案的重载只针对本任务的预览进程，不交给生产托盘。演示站沿用浏览器草稿，不宣称已写回源码。
+The pages, `PROJECT_ROOT`, copy sources, backups, and build output of a source preview must point to this task's isolated worktree. The preview still intercepts business writes, and only lets through `POST /dev/copy-save` and `POST /dev/copy-apply` to the local same-origin editor, keeping authentication, source digest verification, and backups. Reloading Python copy applies only to this task's preview process and isn't handed to the production tray. The demo site keeps browser drafts and doesn't claim to have written back to source.
 
-提供预览前，在目标页面确认「文案编辑」浮条、悬停范围、原位输入和取消操作可用。首次接入或保存流程变化时，用隔离的临时源码副本核对保存、构建或重载、刷新后生效及 `edit` 参数保留；同一工作树和入口的有效证据可复用。核对后恢复临时文案，保留用户修改。未取得某项能力时说明具体页面和错误，不宣称可编辑预览已就绪。
+Before providing the preview, confirm on the target page that the "Copy editing" floating bar, hover range, in-place input, and cancel all work. On first integration or when the save flow changes, use an isolated temporary copy of the source to check saving, building or reloading, taking effect after refresh, and keeping the `edit` parameter; valid evidence from the same worktree and entry can be reused. After checking, restore the temporary copy and keep the user's changes. When a capability isn't obtained, state the specific page and error, and don't claim the editable preview is ready.
 
-布局验收和控件操作使用普通查看状态；文案编辑版可通过「暂停编辑」操作页面。编辑器的工具栏、悬停范围和来源选择跟随当前模态弹层，弹层关闭后回到页面，并为页面底部的选择操作条让出空间。编辑器产生的源码修改纳入当前任务的 diff、回归和集成，不写真实账本，不改生产配置。
+Layout acceptance and control operation use the normal viewing state; in the copy-editing version, you can operate the page with "Pause editing". The editor's toolbar, hover range, and source selection follow the current modal overlay, return to the page once the overlay closes, and make room for the selection action bar at the bottom of the page. Source changes produced by the editor are included in the current task's diff, regression, and integration; they don't write to the real ledger or change production configuration.

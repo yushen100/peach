@@ -1,24 +1,28 @@
-# ADR-0169 JavDB 资源接口要求登录时读取作品页
+<!-- translated-from: docs/zh-CN/adr/0169-javdb-resource-page-fallback.md sha256:9ef51b2e8895 -->
 
-- 状态：已采纳
-- 日期：2026-11-17
-- 修订：[ADR-0160](0160-javdb-scraping-falls-back-to-detail-pages.md)（资源接口假设：资源接口要求登录时读取作品页）
-- 关系：沿用 [ADR-0166](0166-javdb-background-reads-are-anonymous.md) 的账号使用范围与 [ADR-0168](0168-no-single-source-for-outside-works.md) 的多来源资源查询
+# ADR-0169: Read the video page when the JavDB resource API requires sign-in
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0169-javdb-resource-page-fallback.md)
 
-公开磁链接口在 HTTP 200 响应中返回 `JWTVerificationError`。同一作品的网页可以正常读取，并明确区分已有磁链和暂无分享。原实现只为搜索和作品资料提供网页后备，因此将磁链查询记成来源失败。
+- Status: Accepted
+- Date: 2026-11-17
+- Revises: [ADR-0160](0160-javdb-scraping-falls-back-to-detail-pages.md) (the resource API assumption: read the video page when the resource API requires sign-in)
+- Relations: Keeps the account usage scope of [ADR-0166](0166-javdb-background-reads-are-anonymous.md) and the multi-source resource query of [ADR-0168](0168-no-single-source-for-outside-works.md)
 
-## 决策
+## Context
 
-磁链接口要求登录且调用方提供网页读取器时，核对作品页番号后读取磁链区与有界评论。复用历史资源解析、现有传输、请求预算、主机间隔与来源冷却，同一轮复用已读取的页面。
+The public magnet link API returns `JWTVerificationError` inside an HTTP 200 response. The web page for the same video can be read normally and clearly distinguishes between existing magnet links and nothing shared yet. The original implementation only provided a web fallback for search and video metadata, so magnet link queries were recorded as source failures.
 
-用户打开的想要资源面板加入已有账号请求清单。后台任务继续按 ADR-0166 处理。网页明确表示暂无磁链时返回正常空结果。来源拒绝、结构无法识别与评论读取失败保留错误状态，并标明对应来源。
+## Decision
 
-多来源资源页返回实际取得的来源页地址。想要卡片顶部按来源展示站名按钮，包含 favicon 与外链。已核对番号的 JavBus 作品页可以确认该页磁链的归属，种子名称的论坛前缀与尾标不再造成未命中。
+When the magnet link API requires sign-in and the caller provides a web page reader, the code on the video page is checked, and then the magnet link section and a bounded number of comments are read. Historical resource parsing, the existing transport, request budget, host interval, and source cooldown are reused, and pages already read are reused within the same round.
 
-已取得的正片磁链经现有想要查找结算入口记为 `found`。页面通过写接口同步结果，后台查找也先结算缓存中的既有命中。查询 GET 保持只读。
+The Wanted resource panel the user opens joins the existing list of account requests. Background tasks continue to follow ADR-0166. When the web page clearly says there are no magnet links yet, a normal empty result is returned. Source refusals, unrecognizable structure, and failed comment reads keep their error status and name the source involved.
 
-## 升级
+The multi-source resource page returns the source page URLs actually obtained. The top of a Wanted card shows a site-name button for each source, with a favicon and an external link. A JavBus video page whose code has been checked can confirm which video that page's magnet links belong to, so forum prefixes and trailing tags in torrent names no longer cause misses.
 
-旧版部分失败缓存保留磁链证据并标记过期，下一次查询重新取数。已有命中自动解除暂时放弃并清零未命中计数。接口恢复与来源错误均按当前请求表达。
+Main-feature magnet links that were obtained are recorded as `found` through the existing settlement entry point of Wanted lookups. The page syncs the result through the write endpoint, and background lookups also settle existing hits in the cache first. The query GET stays read-only.
+
+## Upgrade
+
+Partially failed caches from older versions keep their magnet link evidence and are marked expired, so the next query fetches again. Existing hits automatically lift On hold and reset the miss count. Both API recovery and source errors are expressed according to the current request.

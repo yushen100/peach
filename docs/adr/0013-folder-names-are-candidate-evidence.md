@@ -1,30 +1,30 @@
-# ADR-0013：目录名只作为创作者候选证据
+<!-- translated-from: docs/zh-CN/adr/0013-folder-names-are-candidate-evidence.md sha256:31c67413e015 -->
 
-- 状态：已采纳
-- 日期：2026-08-15
+# ADR-0013: Directory names are only candidate evidence for creators
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0013-folder-names-are-candidate-evidence.md)
 
-旧导入器曾把目录组件直接写入 `asset.creator`，再由规范实体迁移以
-`source='legacy:asset'`、`confidence=0.8` 投影为创作者关系。实际目录同时包含精心整理的
-创作者目录、集合目录、发布站目录和为流量取的标题。例如「足交仙人」是集合名，文件水印和
-文件名共同指向 `suzuq`；`B:\MVP\捅主任\TokyoDolls` 也不能因为上层目录就归给捅主任。
+- Status: Accepted
+- Date: 2026-08-15
 
-## 决策
+## Context
 
-- 新扫描器不从目录自动建立创作者真相。
-- 目录组件只生成候选；持久归属至少需要水印、番号、发行元数据、公开链接或用户确认之一。
-- 用户确认和文件级证据使用独立 `source`、置信度和证据摘要，不覆盖成模糊的 `legacy:asset`。
-- 批量纠正只处理边界明确的路径子树；其余历史关系逐项导出 CSV 复核，不按目录整体重写。
-- 兼容字段 `asset.creator` 必须由规范关系重新投影，不能和 `asset_entity` 分叉。
+The old importer wrote directory components directly into `asset.creator`, and the canonical entity migration then projected them into creator relationships with `source='legacy:asset'` and `confidence=0.8`. In practice, the directories include carefully organized creator directories, collection directories, publishing-site directories, and titles chosen to attract traffic. For example, "足交仙人" is a collection name, while the file watermarks and file names both point to `suzuq`; and `B:\MVP\捅主任\TokyoDolls` can't be attributed to 捅主任 just because of the parent directory.
 
-## 被否决的方案
+## Decision
 
-- 认为所有 `创作者\名字` 或同名目录都天然可靠。
-- 因发现一处错误而清空同名创作者的全部作品。
-- 用人脸识别替代水印、番号和发行来源证据。
+- The new scanner doesn't automatically establish creator truth from directories.
+- Directory components only generate candidates; persistent attribution needs at least one of: a watermark, a code, release metadata, a public link, or user confirmation.
+- User confirmation and file-level evidence use their own `source`, confidence, and evidence summary, and aren't overwritten into the vague `legacy:asset`.
+- Batch corrections only handle path subtrees with clear boundaries; the remaining historical relationships are exported item by item to CSV for review, not rewritten wholesale by directory.
+- The compatibility field `asset.creator` must be re-projected from the canonical relationships and must not diverge from `asset_entity`.
 
-## 后果
+## Rejected alternatives
 
-旧数据需要一次较大的复核队列，但不会继续扩大。自动化速度略慢于目录直写，换来可解释、
-可撤销且不会把集合名传播成创作者级标签的身份判定流程。
+- Treating every `创作者\名字` directory or every directory with the same name as inherently reliable.
+- Clearing all videos of a creator with the same name because one error was found.
+- Using face recognition instead of evidence from watermarks, codes, and release sources.
+
+## Consequences
+
+The old data needs one fairly large review queue, but it won't keep growing. Automation is a little slower than writing directly from directories; in exchange, the identity decision process is explainable, reversible, and doesn't spread collection names into creator-level tags.

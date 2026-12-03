@@ -1,6 +1,6 @@
 /* 首启页的三条请求：取题目、提交、让这台电脑弹文件夹对话框。
  *
- * 页面包不带主界面的请求封装与 Query 缓存，这里直接用 `fetch`。形态见 `docs/dev/RUNTIME_INTERNALS.md`
+ * 页面包不带主界面的请求封装与 Query 缓存，这里直接用 `fetch`。形态见 `docs/zh-CN/dev/RUNTIME_INTERNALS.md`
  * 「首次设置」：错误正文是 `{error, errors?}`，`errors` 按题目 key 给，媒体目录那一项是
  * 与行对应的列表，整表不成立时是只有一句话的列表。服务端给的文字都配了 code（同形的 `error_codes` 等），
  * 这里一律换成当前语言再交给页面。 */

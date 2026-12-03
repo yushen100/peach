@@ -1,60 +1,64 @@
-# 目录浏览
+<!-- translated-from: docs/zh-CN/guide/DIRECTORY_BROWSING.md sha256:6a06bc5b8572 -->
 
-本文写给想按文件夹浏览馆藏、或让某个文件夹自动归到人物、厂牌、创作者的使用者：怎样打开文件夹模式，怎样设置目录用途，规则对新文件和已有作品有什么影响。移动或改名媒体文件用数据管理里的「整理」，不在本文。末尾附作品区的卡片／列表显示和从收藏播放。
+# Directory browsing
 
-## 打开文件夹模式
+**English** · [简体中文](../zh-CN/guide/DIRECTORY_BROWSING.md)
 
-首页和资料页作品区的「文件夹模式」开关打开目录树和面包屑。目录树按媒体库配置中的顶层目录分组，展示数据库里已登记的目录，保留原目录名与层级。资料页的目录筛选与当前人物、厂牌、创作者或标签范围相交；关闭开关时，页面的其他筛选保留。
+This document is for people who want to browse their collection by folder, or have a folder automatically credited to a person, label, or creator. It covers how to turn on directory mode, how to set a directory's purpose, and how the rules affect new files and existing videos. To move or rename media files, use **Organize** in **Library tools**; that isn't covered here. At the end are the card and list views in the video area, and playing from Favorites.
 
-目录树读取 Peach 数据库里的路径，挂载离线时仍可浏览已登记的内容。还没扫描的文件和空目录不显示，需要先入库；路径只表示文件放在哪里。
+## Turn on directory mode
 
-## 找内容
+The **Directory mode** switch in the video area of the home page and profile pages shows a directory tree and breadcrumbs. The tree is grouped by the top-level directories in the library configuration and shows the directories registered in the database, keeping the original directory names and hierarchy. On a profile page, the directory filter intersects with the current person, label, creator, or tag scope. When you turn the switch off, the page's other filters are kept.
 
-- 点目录名称进入该范围，点箭头展开子目录。面包屑可以返回上层目录，「全部文件夹」回到媒体库根列表。
-- 「包含子文件夹」决定作品列表是否包含下层目录的作品。
-- 桌面上目录树在正文左侧；空间不够时，通过面包屑旁的目录按钮打开弹层。
-- 子文件夹入口默认显示前 12 个，超过时提供「展开全部」和「收起文件夹」；进入另一个目录时恢复收起。
-- 目录位置写进地址栏，刷新和浏览器返回都能恢复。
-- 搜索、标签、没看过、稍后看、已标记、排序、卡片版式和作品详情与馆藏首页相同。
+The directory tree reads paths from the Peach database, so you can still browse registered content while a mount is offline. Files that haven't been scanned yet and empty directories aren't shown; import them first. A path only indicates where a file is stored.
 
-## 设置目录用途
+## Find content
 
-选中目录后，点面包屑右侧的「设置目录用途」。
+- Click a directory name to enter that scope, and click the arrow to expand its subdirectories. Use the breadcrumbs to go back up, and **All directories** to return to the library root list.
+- **Include subdirectories** controls whether the video list includes videos from lower-level directories.
+- On desktop, the directory tree is to the left of the content. When there isn't enough space, open it as a popover with the directory button next to the breadcrumbs.
+- Subdirectory entries show the first 12 by default. If there are more, **Expand all** and **Collapse directories** appear. Entering another directory collapses them again.
+- The directory location is written to the address bar, so refreshing and the browser's Back button restore it.
+- Search, tags, Unwatched, Watch later, Flagged, sorting, card layout, and video details work the same as on the collection home page.
 
-| 用途 | 保存的内容 |
+## Set a directory's purpose
+
+After you select a directory, click **Set directory purpose** to the right of the breadcrumbs.
+
+| Purpose | What is saved |
 | --- | --- |
-| 个人分类 | 目录范围与分类用途 |
-| 人物 | 作品与人物的关联 |
-| 创作者／账号 | 作品与创作者账号的关联 |
-| 卖家 | 作品与账号的关联，以及你确认的卖家用途 |
-| 厂牌 | 作品与厂牌的关联 |
+| Personal category | The directory scope and its category purpose |
+| People | Credits linking videos to the person |
+| Creator / account | Credits linking videos to the creator account |
+| Seller | Credits linking videos to the account, plus the seller purpose you confirmed |
+| Label | Credits linking videos to the label |
 
-关联类用途要输入名称。名称是已有人物、厂牌或账号的正式名称或唯一别名时，直接对应到它；有歧义时要求输入正式名称。新名称会在你确认目录用途时新建资料。
+Purposes that create credits require a name. If the name is the official name or a unique alias of an existing person, label, or account, it maps directly to that entry. If it is ambiguous, you are asked for the official name. A new name creates a new profile when you confirm the directory purpose.
 
-1. 选好「应用到子文件夹」和「新文件沿用此规则」。
-2. 点「预览影响」，查看当前范围、可应用数量和与已有归属的冲突。改了任一选项都要重新预览。
-3. 确认范围后点「保存目录用途」。
+1. Choose **Apply to subdirectories** and **Apply to new files**.
+2. Click **Preview changes** to see the current scope, how many items it can apply to, and conflicts with existing credits. If you change any option, preview again.
+3. After you confirm the scope, click **Save directory purpose**.
 
-你逐件确认过的归属、文件上单独设置的不同归属，以及你手动排除的归属，都会保留，规则只应用到其余内容。规则有冲突时，目录标题下方提供查看入口；在详情和目录用途弹层里可以分别查看作品和冲突原因。
+Credits you confirmed item by item, different credits set on individual files, and credits you manually excluded are all kept; the rule applies only to the rest. If the rule has conflicts, a link to view them appears below the directory title. You can see the affected videos and the reasons for conflicts in the details and in the directory purpose dialog.
 
-## 新文件与移除规则
+## New files and removing rules
 
-「新文件沿用此规则」只作用于以后登记的文件。扫描时按最近一层匹配的目录规则判断归属；子目录的个人分类规则可以截断上层规则的继承。没启用时，扫描只登记路径和文件信息。
+**Apply to new files** only affects files registered later. During a scan, credits are decided by the nearest matching directory rule; a personal category rule in a subdirectory can stop inheritance from rules above it. If it isn't turned on, a scan registers only the path and file information.
 
-「移除规则」撤回这条目录规则建立的关联。其他来源建立的关联、之后的逐件编辑和媒体文件都保留。人物、创作者、卖家或厂牌的资料页仍是同一份资料。
+**Remove rule** withdraws the credits created by this directory rule. Credits created by other sources, later item-by-item edits, and the media files are all kept. The profile pages for the person, creator, seller, or label remain the same profile.
 
-目录浏览与设置归属都不移动、不重命名媒体文件。目录名只作为身份线索，边界见 [ADR-0013](../adr/0013-folder-names-are-candidate-evidence.md)。
+Neither directory browsing nor setting credits moves or renames media files. Directory names are used only as identity clues; for the boundaries, see [ADR-0013](../adr/0013-folder-names-are-candidate-evidence.md).
 
-## 卡片与列表
+## Cards and list
 
-作品区右侧的「卡片 / 列表」切换显示方式，首页与资料页共用，选择保存在 Peach 里，所有设备共用。列表展示封面、名称、归属、时长、体积和观看次数；窄屏把时长和体积收在名称下方。
+The **Cards / List** switch on the right side of the video area changes the display. The home page and profile pages share it, and your choice is saved in Peach and shared by all devices. The list shows the cover, name, credits, duration, size, and play count. On narrow screens, duration and size are shown under the name.
 
-- 列表默认每页 20 部，可选 10、20、50、100 部。翻页或调整每页条数后，页面回到表格顶部。
-- 顶部的发行时间、评分、时长等排序按钮，与列表排序菜单和列标题共用当前排序；排序作用于整个筛选结果。
-- 全选只选本页，已选作品跨页保留，底部批量操作作用于全部已选作品。
-- 从详情返回时，保留同一筛选范围内的页码和排序。
-- 计数与操作按钮在同一行，宽度不够时整行横向滚动，计数和按钮保持完整宽度。
+- The list shows 20 videos per page by default; you can choose 10, 20, 50, or 100. After you change pages or the page size, the page returns to the top of the table.
+- The sort buttons at the top, such as release date, rating, and duration, share the current sort with the list's sort menu and column headers. Sorting applies to the whole filtered result.
+- Select all selects only the current page. Selected videos stay selected across pages, and the batch actions at the bottom apply to all selected videos.
+- When you return from details, the page number and sort within the same filter scope are kept.
+- The count and the action buttons share one row. When the row isn't wide enough, it scrolls horizontally, and the count and buttons keep their full width.
 
-## 从收藏播放
+## Play from Favorites
 
-在「我的收藏 → 保存的筛选」里点「播放」，Peach 按当前条件和排序取馆藏视频，在作品详情打开播放队列，最多载入前 200 个匹配视频。每次从收藏打开都重新计算结果；同一次播放沿用打开时的队列。
+In **Favorites → Saved filters**, click **Play**. Peach takes the collection videos that match the current conditions and sort, and opens a play queue in the video details with at most the first 200 matching videos. The result is recalculated each time you open it from Favorites; a single playback session keeps the queue it had when it opened.

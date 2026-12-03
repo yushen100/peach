@@ -1,107 +1,111 @@
-# macOS 安装包
+<!-- translated-from: docs/zh-CN/deploy/INSTALL_MACOS.md sha256:0396939ace9c -->
 
-本文写给在 Mac 上使用 Peach 安装包（DMG）的人，按顺序讲下载安装、第一次打开、菜单栏、更新、卸载和异常退出后的自动恢复。日常使用与维护见 [日常使用与维护](OPERATIONS.md)，从其他设备打开见 [网络访问](NETWORK_ACCESS.md)，从源码运行见 [从源码运行](INSTALL_SOURCE.md)。安装包的构建方法写给维护者，见 [构建](../maintain/BUILDING.md)。
+# macOS installer
 
-## 安装与首次打开
+**English** · [简体中文](../zh-CN/deploy/INSTALL_MACOS.md)
 
-1. 从 [GitHub Releases](https://github.com/peach-mitao/peach/releases) 下载与这台 Mac 架构匹配的 DMG：Apple Silicon 选 `arm64`，Intel 选 `x86_64`。
-2. 打开 DMG，把 `Peach.app` 拖进「应用程序」（Applications）。测试结束后推出已挂载的安装镜像，日常只保留「应用程序」里的那一份。
-3. 解除隔离标记（见下一节），再打开 Peach。
-4. 浏览器打开首次设置页，按 [首次设置页](OPERATIONS.md#首次设置页) 完成设置。
+This page is for anyone using the Peach installer (DMG) on a Mac. It walks through downloading and installing, opening Peach for the first time, the menu bar, updates, uninstalling, and automatic recovery after an unexpected exit. For everyday use and maintenance, see [Everyday use and maintenance](OPERATIONS.md). To open Peach from other devices, see [Network access](NETWORK_ACCESS.md). To run from source, see [Run from source](INSTALL_SOURCE.md). How the installer is built is written for maintainers; see [Building](../maintain/BUILDING.md).
 
-安装包内含 FFmpeg、untrunc、人脸模型和 cloudflared，不依赖 Homebrew，不用另装。DMG 只分发应用，不安装任何系统服务。
+## Install and open for the first time
 
-数据默认保存在 `~/Library/Application Support/Peach/peach-data`，可以用环境变量 `PEACH_DATA_ROOT` 指定独立目录。
+1. From [GitHub Releases](https://github.com/peach-mitao/peach/releases), download the DMG that matches your Mac's architecture: `arm64` for Apple Silicon, `x86_64` for Intel.
+2. Open the DMG and drag `Peach.app` into **Applications**. When you're done, eject the mounted installer image, and keep only the copy in **Applications** for everyday use.
+3. Remove the quarantine flag (see the next section), then open Peach.
+4. Your browser opens the first-time setup page. Complete it by following [First-time setup page](OPERATIONS.md#first-time-setup-page).
 
-### 提示「Peach 已损坏，无法打开」
+The installer includes FFmpeg, untrunc, the face models, and cloudflared. It doesn't depend on Homebrew, and you don't need to install anything else. The DMG only distributes the app and doesn't install any system services.
 
-安装包使用本地 ad-hoc 签名，没有 Developer ID 签名和 Apple 公证。从浏览器或聊天软件下载后，文件带有隔离属性，较新的 macOS 会提示「Peach 已损坏，无法打开」，「隐私与安全性」里也不出现「仍要打开」。
+Data is stored by default in `~/Library/Application Support/Peach/peach-data`. You can set a separate folder with the environment variable `PEACH_DATA_ROOT`.
 
-拖入「应用程序」后，在「终端」里执行下面的命令，再打开应用：
+### "Peach is damaged and can't be opened"
+
+The installer uses a local ad-hoc signature, without a Developer ID signature or Apple notarization. When you download it through a browser or a chat app, the file gets a quarantine attribute. Recent versions of macOS then say "Peach is damaged and can't be opened", and **Open Anyway** doesn't appear in **Privacy & Security**.
+
+After you drag the app into **Applications**, run the following command in **Terminal**, then open the app:
 
 ```sh
 sudo /usr/bin/xattr -rd com.apple.quarantine "/Applications/Peach.app"
 ```
 
-提示输入密码时，输入这台 Mac 的登录密码，输入过程中屏幕不显示字符。
+When prompted for a password, enter this Mac's login password. The screen shows no characters while you type.
 
-- 这条命令只移除 Peach 的隔离标记。
-- 手动拖入新版本后要再运行一次；经应用内更新安装的新版本不需要。
-- 命令写全路径 `/usr/bin/xattr`，避开 Python 包装的同名命令；`sudo` 用来处理应用不归当前用户所有的情况。
+- This command removes the quarantine flag from Peach only.
+- After you drag in a new version by hand, run it again. New versions installed through in-app updates don't need it.
+- The command uses the full path `/usr/bin/xattr` to avoid a Python wrapper with the same name. `sudo` handles the case where the app isn't owned by the current user.
 
-### 首次设置页没有出现
+### The first-time setup page doesn't appear
 
-首次设置页只在数据目录里没有 `config.toml` 时出现。这台 Mac 之前装过 Peach 时，应用沿用原有设置直接打开首页。要重新设置，先退出 Peach，把整个 `peach-data` 目录移到别处，再打开 Peach。
+The first-time setup page appears only when there is no `config.toml` in the data directory. If Peach was installed on this Mac before, the app keeps the existing settings and opens the home page directly. To set it up again, quit Peach, move the whole `peach-data` folder somewhere else, then open Peach.
 
-## 菜单栏
+## Menu bar
 
-首次设置完成后，从菜单栏打开 Peach，或在访达里再次打开正在运行的 Peach，都会在系统默认浏览器里打开。菜单栏提供「打开 Peach」、状态子菜单、「重启服务」「查看日志」「导出诊断报告」「版本与更新」和「退出 Peach」。还没完成首次设置时，第一项是「重新打开设置页」。
+After first-time setup, opening Peach from the menu bar, or opening the running Peach again from Finder, opens it in your default browser. The menu bar offers **Open Peach**, a status submenu, **Restart services**, **View logs**, **Export diagnostics report**, **Version and updates**, and **Quit Peach**. If first-time setup isn't complete yet, the first item is **Reopen setup**.
 
-状态一行只显示简短状态和提醒数量，展开后可以逐行查看各个服务和媒体来源；长地址和路径会缩略，子菜单里的「查看完整配置」打开配置页。提醒消失后，随下一轮健康检查更新。
+The status line shows only a short status and the number of alerts. Expand it to see each service and media source on its own line; long addresses and paths are shortened, and **View all settings** in the submenu opens Settings. After an alert goes away, the menu updates with the next health check.
 
-点「反馈」时，支持标签页捕获的浏览器会请求共享当前标签页；无法捕获时，Peach 生成当前页面的截图。
+When you click **Feedback**, browsers that support tab capture ask to share the current tab; when capture isn't available, Peach takes a screenshot of the current page.
 
-## 更新
+## Update
 
-### 应用内更新
+### In-app updates
 
-菜单栏「版本与更新」>「检查更新」会：
+**Version and updates** > **Check for updates** in the menu bar:
 
-1. 下载本机架构的新版本，并核对发布签名。
-2. 征得你确认后，先让后台任务保存进度、停掉 Peach 拉起的服务，再退出 Peach。
-3. 替换应用、移除新应用的隔离标记，然后重新打开。
+1. Downloads the new version for this Mac's architecture and verifies the release signature.
+2. After you confirm, has background tasks save their progress, stops the services Peach started, and quits Peach.
+3. Replaces the app, removes the quarantine flag from the new app, and reopens it.
 
-配置页「自动更新」的开关与「检查频率」同步到这个定时检查。Peach 只自动检查，不自动下载安装。
+The **Auto-update** switch and **Check frequency** in Settings are synced to this scheduled check. Peach only checks automatically; it doesn't download and install automatically.
 
-开启了[两台电脑之间的复制](CONFIGURATION.md#两台电脑之间的复制)、这台 Mac 是只读的一台，而新版本带有本机还没应用的数据库结构变化时，应用内更新不会安装，并用通知说明要先更新负责写入的那台。
+If [replication between two computers](CONFIGURATION.md#replication-between-two-computers) is on, this Mac is the read-only one, and the new version includes database schema changes that this Mac hasn't applied yet, the in-app update doesn't install. A notification explains that you need to update the computer that does the writing first.
 
-0.53.0 及更早的版本没有应用内更新，只能按下一节手动替换。
+Versions 0.53.0 and earlier have no in-app updates; replace the app by hand as described in the next section.
 
-### 手动替换
+### Replace by hand
 
-配置页「检查更新」只认本机架构的 DMG，有新版本时给出这个 DMG 的下载按钮。下载后同样拖入「应用程序」覆盖旧版本，数据目录与设置保留；然后按[上一节](#提示peach-已损坏无法打开)重新解除隔离标记。
+**Check for updates** in Settings recognizes only the DMG for this Mac's architecture and, when a new version is available, shows a download button for that DMG. After downloading, drag it into **Applications** to replace the old version in the same way; the data directory and settings are kept. Then remove the quarantine flag again as described in [the section above](#peach-is-damaged-and-cant-be-opened).
 
-## 卸载
+## Uninstall
 
-1. 在配置页关闭「开机自启」，从菜单栏「退出 Peach」。
-2. 把「应用程序」里的 Peach 移到废纸篓。
-3. 需要完全卸载时，再删除配置页「应用与维护 → 卸载 Peach」列出的数据目录。
+1. In Settings, turn off **Startup**, then choose **Quit Peach** from the menu bar.
+2. Move Peach from **Applications** to the Trash.
+3. For a full uninstall, also delete the data directory listed under **Maintenance > Uninstall Peach** in Settings.
 
-原始媒体文件不在数据目录里，卸载不会动它们。
+Original media files aren't in the data directory, so uninstalling doesn't touch them.
 
-## 异常退出后的自动恢复
+## Automatic recovery after an unexpected exit
 
-在配置页打开「开机自启」后，菜单栏 Peach 由 macOS 的 launchd 管理：崩溃或被强制退出时自动重新打开，正常退出时不会。
+After you turn on **Startup** in Settings, the menu bar Peach is managed by macOS launchd: it reopens automatically after a crash or a force quit, but not after a normal quit.
 
-| 退出方式 | 会不会自动重开 |
+| How Peach exits | Reopens automatically? |
 | --- | --- |
-| 菜单「退出 Peach」 | 不会 |
-| 注销、关机 | 不会 |
-| 已有一个 Peach 在运行 | 不会 |
-| 设置文件无效、数据库迁移失败等启动失败，原因写进数据目录的 `logs/tray.log` | 不会 |
-| 崩溃 | 会 |
-| 在「活动监视器」里强制退出，或用 `kill` 结束 | 会 |
+| **Quit Peach** from the menu | No |
+| Log out or shut down | No |
+| Another Peach is already running | No |
+| Startup failure, such as an invalid settings file or a failed database migration; the reason is written to `logs/tray.log` in the data directory | No |
+| Crash | Yes |
+| Force quit in **Activity Monitor**, or ended with `kill` | Yes |
 
-- 首次设置还没完成时，菜单栏照常运行，规则同上。
-- 菜单操作里出错时会弹出错误面板：选「继续」照常运行，选「退出」不会触发自动重开。
-- 运行满 30 秒后崩溃会立即重开；刚启动 30 秒内反复崩溃时，每 30 秒最多重开一次，不限次数。
-- 重开后沿用启动项原来的设置：「只启动托盘，不打开网页」关着时会再打开一次浏览器。
-- Peach 的后台服务随菜单栏一起结束，重开的菜单栏会重新启动它们。
+- If first-time setup isn't complete yet, the menu bar runs as usual and the same rules apply.
+- If a menu action fails, an error panel appears: choose **Continue** to keep running, or **Quit**, which doesn't trigger an automatic reopen.
+- A crash after Peach has been running for 30 seconds reopens it immediately. If it keeps crashing within 30 seconds of starting, it reopens at most once every 30 seconds, with no limit on the number of times.
+- After reopening, the original startup settings apply: if **Start only the tray, without opening the web app** is off, the browser opens again.
+- Peach's background services end together with the menu bar, and the reopened menu bar starts them again.
 
-自动恢复只覆盖由 launchd 启动的那一次：
+Automatic recovery covers only an instance that launchd started:
 
-- 开机自启关闭时，没有自动恢复。
-- 在「应用程序」里双击 `Peach.app` 打开的，不归 launchd 管理，崩溃后要手动重开。登录时由开机自启打开的那一次有恢复；从菜单退出后再双击打开，到下次登录前都没有恢复。
+- If **Startup** is off, there is no automatic recovery.
+- If you open `Peach.app` by double-clicking it in **Applications**, it isn't managed by launchd and you need to reopen it by hand after a crash. The instance opened by **Startup** at login has recovery. If you quit from the menu and then double-click to open it again, there is no recovery until the next login.
 
-要彻底停止，用菜单「退出 Peach」，或在终端运行：
+To stop it completely, choose **Quit Peach** from the menu, or run this in Terminal:
 
 ```sh
 launchctl bootout gui/$(id -u)/io.github.longmeidao.peach.tray
 ```
 
-### 让启动项设置立即生效
+### Apply startup item settings immediately
 
-launchd 使用登录时载入的启动项。升级后第一次启动时，已开启的旧启动项会自动补上自动恢复所需的设置；在配置页保存「开机自启」也会重写启动项。两种方式都在下次登录生效。要立即生效，先从菜单退出，再运行：
+launchd uses the startup item loaded at login. The first time Peach starts after an upgrade, an old startup item that is already on gets the settings needed for automatic recovery added automatically. Saving **Startup** in Settings also rewrites the startup item. Either way, the change takes effect at the next login. To apply it immediately, quit from the menu first, then run:
 
 ```sh
 launchctl bootout gui/$(id -u)/io.github.longmeidao.peach.tray

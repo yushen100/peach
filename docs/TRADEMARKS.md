@@ -1,47 +1,51 @@
-# 名称与标识
+<!-- translated-from: docs/zh-CN/TRADEMARKS.md sha256:529bb0b06b07 -->
 
-这份政策说明 Peach 的名称与图标可以怎么用，写给想分发、修改或介绍 Peach 的人。它只适用于名称与图标，不收窄 AGPL-3.0-or-later 对代码的授权。英文版见 [docs/en/TRADEMARKS.md](en/TRADEMARKS.md)。
+# Name and logo
 
-## 适用范围
+**English** · [简体中文](zh-CN/TRADEMARKS.md)
 
-本政策中的「Peach 标识」包括：
+The Peach source code is licensed under AGPL-3.0-or-later; that license covers copyright in the code and grants no rights to the Peach name or logo. This policy covers the name and logo only and does not narrow what the AGPL lets you do with the code. You may redistribute unmodified Peach under its name, and refer to Peach by name in articles, reviews and tutorials. A modified version that you distribute or offer as a network service must use its own name and icon; it may say it is "based on Peach" or "a fork of Peach" but must not suggest that the Peach project made, endorses or sponsors it. Do not use the Peach name, logo, repository or website in advertising, affiliate links or paid recommendations. The owners of the Peach organization on GitHub (`peach-mitao`) manage the name and logo; contributors keep copyright in their contributions but gain no rights to the name or logo. "Peach" is not a registered trademark. Ask in a GitHub issue when unsure.
 
-- 名称「Peach」，用于称呼本软件或与之相似的软件时；
-- 桃子图标，包括 `resources/` 下的 `peach-logo*.png`、`peach.ico`、`peach.icns`，以及应用界面和官网上的同一图形；
-- GitHub 组织 Peach 的账号名 `peach-mitao` 与域名 `peach.video`。
+## Scope
 
-标识由 GitHub 组织 [Peach](https://github.com/peach-mitao)（账号 `peach-mitao`）的所有者管理，并代表 Peach 项目解释本政策。「Peach」目前未注册商标。贡献代码的人对自己的贡献保留版权，但不因此取得名称和标识的权利。
+In this policy, the "Peach marks" are:
 
-## 与源码许可证的关系
+- The name "Peach", when used to refer to this software or to similar software;
+- The peach icon, including `peach-logo*.png`, `peach.ico`, and `peach.icns` under `resources/`, and the same graphic in the app and on the website;
+- The account name `peach-mitao` of the Peach GitHub organization and the domain `peach.video`.
 
-源码许可证仍是 [AGPL-3.0-or-later](../LICENSE)，本政策不对代码附加限制，也不影响任何人依 AGPL 已经取得的权利。换掉名称和图标后，代码照常可以复制、修改、分发、商用或作为网络服务运行，源码提供义务按 AGPL 执行。
+The marks are managed by the owners of the GitHub organization [Peach](https://github.com/peach-mitao) (account `peach-mitao`), who also interpret this policy on behalf of the Peach project. "Peach" is not currently a registered trademark. People who contribute code keep copyright in their contributions but don't gain any rights to the name or marks by doing so.
 
-图标文件随源码分发，用于构建未修改的 Peach。它们的使用按本政策，不因位于仓库中就适用 AGPL。
+## Relationship to the source code license
 
-## 无需许可的用法
+The source code license remains [AGPL-3.0-or-later](../LICENSE). This policy adds no restrictions to the code and doesn't affect any rights that anyone already has under the AGPL. Once the name and icon are replaced, the code can still be copied, modified, distributed, used commercially, or run as a network service, and the obligation to provide source applies as the AGPL requires.
 
-- 原样分发未修改的 Peach 源码或官方发行包，保留名称与图标。
-- 只为适配某个平台或软件仓库而打包、不改动功能的版本，可以沿用名称，并在说明中写明打包方。
-- 在文章、教程、评测和对比中用名称指称本项目，并链接[官方仓库](https://github.com/peach-mitao/peach)。
-- 衍生版本说明来源，例如「基于 Peach」「Peach 的分支」，写法不比自己的名称更醒目。
+The icon files are distributed with the source code so that unmodified Peach can be built. Their use is governed by this policy; being in the repository doesn't put them under the AGPL.
 
-## 需要改名的情况
+## Uses that need no permission
 
-修改功能、界面或默认行为后对外分发，或作为网络服务提供给他人使用时：
+- Redistributing unmodified Peach source code or official release packages as-is, keeping the name and icon.
+- Packaging that only adapts Peach to a platform or software repository without changing features may keep the name, as long as the description names the packager.
+- Using the name to refer to this project in articles, tutorials, reviews, and comparisons, with a link to the [official repository](https://github.com/peach-mitao/peach).
+- Derivative versions stating their origin, for example "based on Peach" or "a fork of Peach", as long as this wording isn't more prominent than their own name.
 
-- 使用自己的名称和图标，名称中不含「Peach」，也不使用容易混淆的写法；
-- 不暗示由 Peach 项目发布、认可或赞助，例如不写「Peach 官方版」「Peach 推荐」；
-- 更新检查、下载链接和问题反馈指向自己的仓库，不让使用者把衍生版本的问题报到 Peach。
+## When you must rename
 
-## 推广与商业使用
+If you distribute a version with modified features, interface, or default behavior, or offer it to others as a network service:
 
-- Peach 名称、图标、官方仓库和官网不用于广告、推广返利链接或付费推荐，也不用来让人以为 Peach 推荐了某项产品或服务。
-- 衍生版本改名后在自己名下推广，属于该版本自己的事，不受本政策约束；但推广内容不能借用 Peach 的名称和图标。
+- Use your own name and icon. The name must not contain "Peach" or use a confusingly similar spelling.
+- Don't imply that it is published, endorsed, or sponsored by the Peach project, for example by writing "official Peach edition" or "recommended by Peach".
+- Point update checks, download links, and issue reporting to your own repository, so that users don't report problems with the derivative version to Peach.
 
-## 询问与处理
+## Promotion and commercial use
 
-拿不准的用法，在[官方仓库](https://github.com/peach-mitao/peach/issues)开 issue 询问。发现冒用时也可以在 issue 中报告，附上链接。
+- The Peach name, icon, official repository, and website aren't used in advertising, affiliate links, or paid recommendations, and aren't used to make people think Peach recommends a product or service.
+- How a renamed derivative version promotes itself under its own name is its own business and isn't covered by this policy, but its promotion must not borrow the Peach name or icon.
 
-组织所有者可以要求不符合本政策的项目改名或移除标识。
+## Questions and enforcement
 
-本政策自 2026-10-28 起适用。
+If you're unsure about a use, open an issue in the [official repository](https://github.com/peach-mitao/peach/issues) and ask. You can also report misuse in an issue, with a link.
+
+The organization owners may ask projects that don't comply with this policy to rename or remove the marks.
+
+This policy applies from 2026-10-28.

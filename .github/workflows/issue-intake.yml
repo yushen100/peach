@@ -1,4 +1,4 @@
-name: Issue 模板检查
+name: Issue template check
 
 on:
   issues:

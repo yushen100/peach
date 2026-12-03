@@ -1,82 +1,86 @@
-# ADR-0043：amane 刮削站点以薄桥子进程接入
+<!-- translated-from: docs/zh-CN/adr/0043-amane-sites-via-thin-bridge-subprocess.md sha256:747986443ee1 -->
 
-- 状态：已采纳
-- 日期：2026-09-22
-- 被修订：[ADR-0125](0125-packaged-scraping-runtime.md)（决策三在桌面与 Docker 分发中的运行环境定位；源码部署仍使用数据目录的独立 venv）
-- 被修订：[ADR-0060](0060-fc2-archives-behind-cloudflare-take-the-browser-cookie.md)（「移除 fc2ppvdb」一节：旧域 fc2ppvdb.com 仍判已关，新域 fc2ppv-db.com 由 Peach 自写解析器接回）
+# ADR-0043: amane scraping sites connect through a thin bridge subprocess
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0043-amane-sites-via-thin-bridge-subprocess.md)
 
-`sqzw-x/amane`（GPL-3.0）接了二十多个 JAV 影片站的解析器，其中 fc2club、freejavbt、airav、
-avsox 是 Peach 自己没有且站点可达的。2026-09-22 的 POC（[docs/reference-snapshots/amane-crawlers-poc.md](../reference-snapshots/amane-crawlers-poc.md)）
-证实它的爬虫层能脱离 FastAPI 与 AppRuntime 手工构造并跑通真实番号，但也量出了三道墙：它要求
-Python 3.14、依赖全用 `>=` 下限，并进 Peach 主 venv 会撞上「精确固定版本」的门槛并把 Peach 的
-下限从 3.12 抬上去；它的聚合层会连带 SQLAlchemy 与配置层；它的 `observability.invoke_source`
-把失败原因吞进 Recorder，返回值里只剩站点名。
+- Status: Accepted
+- Date: 2026-09-22
+- Revised by: [ADR-0125](0125-packaged-scraping-runtime.md) (where decision 3's runtime environment lives in desktop and Docker distributions; source deployments still use the separate venv in the data directory)
+- Revised by: [ADR-0060](0060-fc2-archives-behind-cloudflare-take-the-browser-cookie.md) (the "Remove fc2ppvdb" section: the old domain fc2ppvdb.com is still considered shut down, and the new domain fc2ppv-db.com is brought back by a parser Peach writes itself)
 
-## 决策
+## Context
 
-Python 支持范围以主清单为准，最低与默认版本为 3.14。独立桥继续按自己的锁复现传递依赖，
-隔离上游数据库和聚合层；Python 版本一致不改变进程边界和 Peach 的来源结算归属。
+`sqzw-x/amane` (GPL-3.0) has parsers for more than twenty JAV video sites, of which fc2club, freejavbt, airav, and
+avsox are ones Peach doesn't have and whose sites are reachable. The 2026-09-22 POC ([docs/reference-snapshots/amane-crawlers-poc.md](../reference-snapshots/amane-crawlers-poc.md))
+confirmed that its crawler layer can be constructed by hand apart from FastAPI and AppRuntime and run successfully against real codes, but it also measured three walls: it requires
+Python 3.14 and declares all dependencies with `>=` lower bounds, so merging it into Peach's main venv would hit the "exactly pinned versions" gate and raise Peach's
+lower bound from 3.12; its aggregation layer pulls in SQLAlchemy and the configuration layer; and its `observability.invoke_source`
+swallows failure reasons into the Recorder, leaving only the site name in the return value.
 
-**一、桥是一个子进程，形状同 Javinizer-Go。** `tools/amane-bridge/bridge.py` 一次跑完：
-`--number <番号> --sites a,b --language jp --output json`，stdout 只有一行 JSON，退出码分
-「至少一站取到」「问的站都说没有」「没取到且有站出错」「参数错」四档。无端口、无状态、无常驻。
-Peach 一侧 `peach.metadata_amane.AmaneBridge` 起它、读那一行、按站拆成 payload 与失败，和
-`JavinizerGoProvider` 是同一种东西。
+## Decision
 
-**二、只用爬虫层与网络层，自己 catch `SourceError`。** 桥只 import `amane.crawlers.sites.<站>`、
-`amane.crawlers.http` 与 `amane.net.*`，不碰 `amane.aggregate`，也不经 `invoke_source`。
-上游 `FailureReason` 那 16 档原样写进 JSON；Peach 一侧把它们映到 `MetadataProviderError` 已有的
-`auth` / `unavailable` / `not_found` 三档，细档留在新加的 `detail` 里给冷却用：`rate_limited`
-走 429 那一档，`cloudflare_*` 与 `ip_banned` 走 403 那一档翻倍，写的是 `scraping_access` 同一份
-冷却记录。不加新的冷却档。
+The supported Python range follows the main manifest, with 3.14 as both the minimum and the default. The separate bridge keeps reproducing its transitive dependencies from its own lock,
+isolating the upstream database and aggregation layer; matching Python versions don't change the process boundary or Peach's ownership of source settlement.
 
-**三、运行环境是数据目录里一个独立 venv，按锁重建。** `tools/amane-bridge/pyproject.toml` 唯一
-的直接依赖是 amane 的一个 40 位 sha，`uv.lock` 钉住整棵传递依赖；venv 建在
-`<数据根>/tools/amane-bridge/.venv`，由设置页「来源和凭证」里那张卡一键 `uv sync --locked`
-重建（首次约 98 MB）。它不并进主 `pyproject.toml`，依赖策略测试为它登记了替代门槛：只此一条
-依赖、必须是完整 sha、锁与清单一致、桥脚本只 import 标准库、amane 与 structlog。
+**1. The bridge is a subprocess, shaped like Javinizer-Go.** `tools/amane-bridge/bridge.py` runs to completion in one go:
+`--number <code> --sites a,b --language jp --output json`; stdout has only one line of JSON, and the exit code has four levels:
+"at least one site got a result", "every site asked said none", "nothing obtained and some site errored", and "bad arguments". No port, no state, nothing resident.
+On Peach's side, `peach.metadata_amane.AmaneBridge` starts it, reads that line, and splits it per site into payloads and failures; it's the same kind of thing as
+`JavinizerGoProvider`.
 
-**四、升级是人做的事。** 设置页只显示钉住的 sha 与上游最新 release 的 tag（只读 GitHub API，
-取不到写「未取得」），不自动跟上游：改 sha 前要读上游 diff 确认站点解析器的字段语义没变，再
-同批更新锁、[docs/REUSE.md](../../THIRD_PARTY_NOTICES.md#upstream-used-across-a-process-boundary) 与映射表。Dependabot 推不动 git sha 钉，所以桥不进 Dependabot。
+**2. Only the crawler and network layers are used, and the bridge catches `SourceError` itself.** The bridge only imports `amane.crawlers.sites.<site>`,
+`amane.crawlers.http`, and `amane.net.*`; it doesn't touch `amane.aggregate` and doesn't go through `invoke_source`.
+Upstream's 16 levels of `FailureReason` are written into the JSON as is; Peach's side maps them to the three existing levels of `MetadataProviderError`,
+`auth` / `unavailable` / `not_found`, and keeps the finer level in a new `detail` field for cooldown: `rate_limited`
+takes the 429 level, and `cloudflare_*` and `ip_banned` take the 403 level with doubling, writing the same cooldown record
+as `scraping_access`. No new cooldown level is added.
 
-**五、聚合留在 Peach。** 一站一份 payload 按 Javinizer-Go 快照的键名交出去（`maker`、`label`、
-`actresses[].japanese_name`、`genres`），身份由 `identifies_code` 核，分歧由 `metadata_policy` /
-ADR-0038 结算。amane 的字段合并逻辑不复制。
+**3. The runtime environment is a separate venv in the data directory, rebuilt from the lock.** The only
+direct dependency in `tools/amane-bridge/pyproject.toml` is a 40-character sha of amane, and `uv.lock` pins the entire transitive dependency tree; the venv is built in
+`<data root>/tools/amane-bridge/.venv`, and the card under **Sources** on the settings page rebuilds it with one click via `uv sync --locked`
+(about 98 MB the first time). It isn't merged into the main `pyproject.toml`; the dependency policy test registers a substitute gate for it: exactly this one
+dependency, which must be a full sha, the lock must match the manifest, and the bridge script may only import the standard library, amane, and structlog.
 
-**六、默认链只在 Peach 没有对应解析器的位置接。** FC2 链在 JavArchive 之后、javdb 之前插
-fc2club；无码链末尾接 avsox；有码与素人链不变，freejavbt 与 airav 只能由用户整条
-覆盖时点名。javdb / javbus / dmm 这些 Peach 已有的不经桥换：两条路径答同一站，分歧没人会去看。
-经桥的几站合成一档 `amane`，一次子进程并发问完，不占综合索引那一档的互证名额。
+**4. Upgrading is something a person does.** The settings page only shows the pinned sha and the tag of upstream's latest release (read-only GitHub API;
+when it can't be fetched, it shows "not obtained"), and doesn't follow upstream automatically: before changing the sha, read the upstream diff to confirm the field semantics of the site parsers haven't changed, then
+update the lock, [docs/REUSE.md](../../THIRD_PARTY_NOTICES.md#upstream-used-across-a-process-boundary), and the mapping table in the same batch. Dependabot can't bump a git sha pin, so the bridge isn't in Dependabot.
 
-## 被否决的方案
+**5. Aggregation stays in Peach.** Each site's payload is handed over with the key names of Javinizer-Go snapshots (`maker`, `label`,
+`actresses[].japanese_name`, `genres`), identity is checked by `identifies_code`, and disagreements are settled by `metadata_policy` /
+ADR-0038. amane's field merging logic isn't copied.
 
-- **进程内 import amane。** Python 版本、依赖钉法与 SQLAlchemy 三道墙都在；一次上游升级就是
-  一次 Peach 依赖树重解。
-- **跑 amane 自己的 FastAPI。** 多一个端口、一份配置、一个常驻进程和一套它的数据库；Peach 要的
-  只是「给番号、回字段」。
-- **经 `aggregate` 拿合并后的结果。** 失败原因不进返回值，一站被封只会表现成「没有」；聚合
-  规则也和 ADR-0038 冲突。
-- **自动跟随上游最新 tag。** 站点改版的修复和字段语义的变化混在同一次升级里，没人读过 diff 就
-  换掉，候选里多出来的错值要等复核时才发现。
-- **在 Peach 里重写这四个站的解析器。** 复用优先（`peach-reuse-first`）：上游有人在维护，Peach
-  只需要一道进程边界。
+**6. The default chains only connect it where Peach has no corresponding parser.** In the FC2 chain, fc2club is inserted after JavArchive and before javdb;
+avsox is appended to the end of the uncensored chain; the censored and amateur chains are unchanged, and freejavbt and airav can only be named when the user overrides
+an entire chain. Sites Peach already has, such as javdb / javbus / dmm, aren't switched to the bridge: with two paths answering for the same site, nobody would look at their disagreements.
+The sites going through the bridge are combined into one `amane` tier, asked concurrently in a single subprocess, and don't take up the mutual-corroboration slots of the aggregate index tier.
 
-## 后果
+## Rejected alternatives
 
-- 新目录 `tools/amane-bridge/`（清单、锁、脚本）；新模块 `peach.metadata_amane`；`MetadataProviderError`
-  多一个 `detail`；`scraping_access` 多三个冷却读写入口；来源链多一档 `amane`。
-- 设置页多一张卡、三条端点（`/api/scraping/amane-bridge` 与它的 `check`、`rebuild`）、一个后台任务。
-- amane 为 GPL-3.0，Peach 为 AGPL-3.0-or-later，两者以进程边界相接；随 Peach 分发的只有清单、锁
-  与桥脚本，不含 amane 源码，amane 由用户机器上的 uv 按锁下载。登记在 [docs/REUSE.md](../../THIRD_PARTY_NOTICES.md#upstream-used-across-a-process-boundary)。
-- 每次子进程有约 0.6～1 秒的 import 开销（`amane.crawlers` 的包 `__init__` 连带 SQLAlchemy），
-  接受它换来不改上游一行。
-- amane 的 `WebClient` 以 `verify=False` 发请求；这一路取回的是公开页面的文字与图片地址，不带
-  凭据，Peach 自己的 httpx 那一路不受影响。
+- **Import amane in-process.** All three walls remain (Python version, dependency pinning style, and SQLAlchemy); every upstream upgrade would mean
+  re-resolving Peach's dependency tree.
+- **Run amane's own FastAPI.** One more port, one more configuration, one more resident process, and its own database; all Peach wants
+  is "give a code, get fields back".
+- **Get merged results through `aggregate`.** Failure reasons don't make it into the return value, so a blocked site would only show up as "none"; the aggregation
+  rules also conflict with ADR-0038.
+- **Automatically follow upstream's latest tag.** Fixes for site redesigns and changes in field semantics would be mixed into the same upgrade; swapping it in without anyone reading the diff
+  means wrong values added to the candidates would only be found during review.
+- **Rewrite these four sites' parsers in Peach.** Reuse comes first (`peach-reuse-first`): upstream is maintained by people, and Peach
+  only needs a process boundary.
 
-## 修订：移除 fc2ppvdb（2026-09-22）
+## Consequences
 
-fc2ppvdb 从开放站表、FC2 链与桥的站表中移除：当日实测三个商品号都回 HTTP 526（站方 Cloudflare 源站证书故障），用户判定该站已不可访问。 <!-- copy-lint-disable-line -->
-经桥的站只剩 fc2club、freejavbt、airav、avsox 四站；站点恢复后要接回来，按本 ADR「四」的升级流程同批改站表、链与 [docs/REUSE.md](../../THIRD_PARTY_NOTICES.md#upstream-used-across-a-process-boundary)。
+- New directory `tools/amane-bridge/` (manifest, lock, script); new module `peach.metadata_amane`; `MetadataProviderError`
+  gains a `detail`; `scraping_access` gains three cooldown read and write entry points; the source chain gains an `amane` tier.
+- The settings page gains a card, three endpoints (`/api/scraping/amane-bridge` and its `check` and `rebuild`), and a background task.
+- amane is GPL-3.0 and Peach is AGPL-3.0-or-later, and the two meet at a process boundary; what's distributed with Peach is only the manifest, lock,
+  and bridge script, not amane's source code, and amane is downloaded from the lock by uv on the user's machine. This is registered in [docs/REUSE.md](../../THIRD_PARTY_NOTICES.md#upstream-used-across-a-process-boundary).
+- Each subprocess has about 0.6–1 seconds of import overhead (the package `__init__` of `amane.crawlers` pulls in SQLAlchemy),
+  accepted in exchange for not changing a single line of upstream.
+- amane's `WebClient` sends requests with `verify=False`; what this path fetches is text and image URLs from public pages, without
+  credentials, and Peach's own httpx path is unaffected.
+
+## Amendment: remove fc2ppvdb (2026-09-22)
+
+fc2ppvdb is removed from the open site table, the FC2 chain, and the bridge's site table: a test that day returned HTTP 526 for all three product numbers (a fault in the site's Cloudflare origin certificate), and the user judged the site no longer reachable. <!-- copy-lint-disable-line -->
+Only four sites remain on the bridge: fc2club, freejavbt, airav, and avsox; to bring the site back after it recovers, follow the upgrade process in point 4 of this ADR and change the site table, the chains, and [docs/REUSE.md](../../THIRD_PARTY_NOTICES.md#upstream-used-across-a-process-boundary) in the same batch.

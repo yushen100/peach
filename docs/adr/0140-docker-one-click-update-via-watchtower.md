@@ -1,66 +1,70 @@
-# ADR-0140：Docker 部署经可选 Watchtower 在页面里一键更新
+<!-- translated-from: docs/zh-CN/adr/0140-docker-one-click-update-via-watchtower.md sha256:3dbbd979aac3 -->
 
-- 状态：已采纳
-- 日期：2026-11-04
-- 关系：沿用 [ADR-0121](0121-release-rehearsal-and-atomic-publication.md) 的「`edge` 只指向已完整发布的版本」与 [ADR-0126](0126-upgrade-effective-repairs.md) 的启动时备份并迁移；Windows 独立包的应用内更新不变
+# ADR-0140: Docker deployments update in one click from the page through optional Watchtower
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0140-docker-one-click-update-via-watchtower.md)
 
-配置页「检查更新」在容器里只列出宿主机上的 `docker compose pull`、`docker compose up -d` 两步。用户问能不能在 Peach 里直接一键更新。
+- Status: Accepted
+- Date: 2026-11-04
+- Relations: Keeps "`edge` only points to fully published versions" from [ADR-0121](0121-release-rehearsal-and-atomic-publication.md) and backup plus migration at startup from [ADR-0126](0126-upgrade-effective-repairs.md); in-app updates of the Windows standalone package are unchanged
 
-容器换不掉自己：拉镜像、停旧容器、按原配置建新容器，都要 Docker Engine 的 API。容器里的 Peach 要么自己拿到这套 API，要么请一个拿着它的旁挂容器代办。
+## Context
 
-开工前要查清的一点：`docs/deploy/DOCKER.md` 写着「Docker 启动入口不会自动迁移已有数据库」。这句已经过期。`peach.server.initialize()` 自 ADR-0126 起，已配置的写入端在起服务前运行 `peach migrate upgrade --yes`：有待执行迁移时先把账本备份成同目录的 `ledger.pre-migrate-<时间>.db`，再逐个迁移，每个迁移在自己的事务里提交；失败时进程以非零退出，服务不启动。手动两步更新和一键更新走的是同一个启动入口，一键更新不需要另设迁移入口。
+In a container, "Check for updates" on the configuration page only lists two steps to run on the host: `docker compose pull` and `docker compose up -d`. The user asked whether Peach could update in one click directly.
 
-## 候选
+A container can't replace itself: pulling the image, stopping the old container, and creating a new one with the original configuration all need the Docker Engine API. Peach in the container either gets that API itself, or asks a sidecar container that holds it to do the job.
 
-| 路线 | 做法 | 结论 |
+One thing had to be checked before starting: `docs/deploy/DOCKER.md` said "the Docker startup entry point doesn't automatically migrate an existing database." That sentence is out of date. Since ADR-0126, `peach.server.initialize()` runs `peach migrate upgrade --yes` on a configured primary computer before starting the service: when migrations are pending, it first backs up the ledger to `ledger.pre-migrate-<time>.db` in the same directory, then migrates one at a time, each migration committing in its own transaction; on failure, the process exits non-zero and the service doesn't start. The manual two-step update and the one-click update go through the same startup entry point, so the one-click update doesn't need a separate migration entry point.
+
+## Candidates
+
+| Route | Approach | Conclusion |
 | --- | --- | --- |
-| 可选 Watchtower 旁挂 | `compose.yaml` 的 `watchtower` profile 起 [`nickfedor/watchtower:1.24.0`](https://github.com/nicholas-fedor/watchtower)（Apache-2.0，原 `containrrr/watchtower` 已于 2025-12 归档）；Peach 调它的 HTTP API | 采纳 |
-| Peach 容器挂 `/var/run/docker.sock` | Peach 自己调 Docker API 拉镜像、重建自己 | 拒绝 |
-| 自写更新旁挂 | 写一个小容器专做拉取与重建 | 拒绝，与 Watchtower 重复，还要自己维护容器重建的全部细节 |
+| Optional Watchtower sidecar | The `watchtower` profile in `compose.yaml` starts [`nickfedor/watchtower:1.24.0`](https://github.com/nicholas-fedor/watchtower) (Apache-2.0; the original `containrrr/watchtower` was archived in 2025-12); Peach calls its HTTP API | Adopted |
+| Mount `/var/run/docker.sock` in the Peach container | Peach calls the Docker API itself to pull the image and recreate itself | Rejected |
+| A self-written update sidecar | Write a small container that only pulls and recreates | Rejected; duplicates Watchtower and means maintaining every detail of container recreation ourselves |
 
-拒绝挂 Docker socket 的理由：能访问 socket 就能以宿主 root 起任意容器、挂任意目录，等于把宿主机交给 Peach 进程。Peach 跑着刮削、浏览器页面解析与第三方站点内容，是整个部署里暴露面最大的进程；一次远程代码执行就会升级成宿主机沦陷。Watchtower 同样拿着 socket，但它不碰外部内容，只开一个要令牌的更新接口，也不对宿主机发布端口。
+Why mounting the Docker socket was rejected: access to the socket means being able to start any container as host root and mount any directory, which amounts to handing the host to the Peach process. Peach runs scraping, browser page parsing, and third-party site content, so it's the process with the largest exposure in the whole deployment; a single remote code execution would escalate into a compromised host. Watchtower also holds the socket, but it doesn't touch outside content, only opens an update endpoint that requires a token, and doesn't publish ports to the host.
 
-## 决策
+## Decision
 
-**一、Watchtower 只管 Peach，只在请求时更新。** profile 里的 Watchtower 设：
+**1. Watchtower manages only Peach and updates only on request.** The Watchtower in the profile sets:
 
-- `WATCHTOWER_HTTP_API_ENDPOINTS=update`：只开 `POST /v1/update`。开了 HTTP API 后默认不再定时轮询，更新只在用户点击时发生。旧的 `--http-api-update` 在 1.23 已标为弃用。
-- `WATCHTOWER_LABEL_ENABLE=true`，Peach 服务带 `com.centurylinklabs.watchtower.enable=true` 标签：同一台宿主机上的其他容器不受影响。
-- `WATCHTOWER_HTTP_API_TOKEN=/peach-update/watchtower-token`：令牌文件来自 `peach-update` 卷（见决策五），Watchtower 启动时发现这是已存在的文件就读其内容（`internal/flags/flags.go` 的 `getSecretFromFile`）。
-- 不发布端口。Peach 在同一 compose 网络里经 `http://watchtower:8080` 访问。
-- `depends_on` 等 Peach 健康后才启动，保证读令牌时文件已经写好。
-- `WATCHTOWER_CLEANUP=true`：换下的旧镜像随 `edge` 移走变成无标签镜像，留着只占 NAS 磁盘，改回旧标签也用不上它。回滚按版本号标签从 Docker Hub 重新拉取。
+- `WATCHTOWER_HTTP_API_ENDPOINTS=update`: only `POST /v1/update` is opened. Once the HTTP API is on, scheduled polling is off by default, so updates only happen when the user clicks. The old `--http-api-update` was deprecated in 1.23.
+- `WATCHTOWER_LABEL_ENABLE=true`, with the Peach service carrying the label `com.centurylinklabs.watchtower.enable=true`: other containers on the same host aren't affected.
+- `WATCHTOWER_HTTP_API_TOKEN=/peach-update/watchtower-token`: the token file comes from the `peach-update` volume (see decision 5); when Watchtower starts and finds this is an existing file, it reads the content (`getSecretFromFile` in `internal/flags/flags.go`).
+- No ports are published. Peach reaches it at `http://watchtower:8080` on the same compose network.
+- `depends_on` waits until Peach is healthy before starting, so the file is already written when the token is read.
+- `WATCHTOWER_CLEANUP=true`: the replaced old image becomes untagged once `edge` moves, so keeping it only takes NAS disk space, and switching back to an old tag doesn't use it either. Rollback pulls again from Docker Hub by version tag.
 
-停 Peach 容器时 Watchtower 用容器自己的停止超时（`pkg/container/container_source.go` 读 `Config.StopTimeout`），即 compose 的 `stop_grace_period: 75s`，与手动 `docker compose up -d` 一致。
+When stopping the Peach container, Watchtower uses the container's own stop timeout (`pkg/container/container_source.go` reads `Config.StopTimeout`), which is compose's `stop_grace_period: 75s`, the same as a manual `docker compose up -d`.
 
-**二、一键更新的开放条件。** 「一键更新」主按钮同时满足以下条件才出现，否则保留两步命令：
+**2. When the one-click update is available.** The **Update now** primary button appears only when all of the following hold; otherwise the two-step commands stay:
 
-1. 运行在官方镜像里（`PEACH_DISTRIBUTION=docker`）；
-2. 镜像标签是 `edge`。compose 把 `PEACH_IMAGE_TAG: ${PEACH_VERSION:-edge}` 传进容器。Watchtower 只会把容器换到同一标签的新镜像；`.env` 把 `PEACH_VERSION` 固定成版本号时，一键更新拉回来的还是那个版本，所以这时给两步命令，并提示先改 `.env`。容器里没有这个变量多半是旧 compose，提示换 compose 文件；
-3. 令牌文件已生成；
-4. 同一网络里探测得到 `http://watchtower:8080`（任何 HTTP 响应都算，探测不带令牌）；解析不出来就是没启用 profile，照常给两步命令，并说明怎样启用；
-5. 镜像仓库已有新版镜像（见决策三）。
+1. Running in the official image (`PEACH_DISTRIBUTION=docker`);
+2. The image tag is `edge`. Compose passes `PEACH_IMAGE_TAG: ${PEACH_VERSION:-edge}` into the container. Watchtower only replaces a container with a new image of the same tag; when `.env` pins `PEACH_VERSION` to a version number, a one-click update would pull that same version again, so the two-step commands are given instead, with a prompt to change `.env` first. If the container lacks this variable, it's most likely an old compose file, and the prompt is to replace the compose file;
+3. The token file has been generated;
+4. `http://watchtower:8080` can be probed on the same network (any HTTP response counts, and the probe carries no token); if it can't be resolved, the profile isn't enabled, so the two-step commands are given as usual, with instructions on how to enable it;
+5. The image registry already has the new image (see decision 3).
 
-用户不填任何设置，配置页也没有相应的表单。
+The user fills in no settings, and the configuration page has no form for this.
 
-有待执行迁移不作为关闭条件：容器起来时启动入口会先备份再迁移，与手动更新相同。
+Pending migrations aren't a reason to turn it off: when the container starts, the startup entry point backs up and then migrates, the same as a manual update.
 
-**三、容器里的「有新版」以镜像仓库为准。** 版本号仍取 GitHub Release 与下载镜像站，取最高版本后再匿名读 Docker Hub `longmeidao/peach`：向 `auth.docker.io` 取 `repository:longmeidao/peach:pull` 的匿名令牌，`HEAD` 版本号标签与 `edge` 的 manifest，两者的 `Docker-Content-Digest` 一致才算有新版。Release 已建、镜像还没推送的空窗里报「镜像尚未发布」，不给更新入口。做法参照 [JavBoss `internal/update/container.go`](https://github.com/Solr159/JavBoss/blob/main/internal/update/container.go)（GPL-3.0，只参照协议用法，未复制代码）：不跟随重定向，令牌不发往别的主机；`Accept` 同时列出 OCI 与 Docker 的 index、manifest 类型，两个标签用同一组协商；只读 manifest 摘要，不下载镜像层。Peach 已从 Release 得到目标版本，不需要 JavBoss 那样分页读 `tags/list`。2026-11-04 实测 `HEAD` 响应带 `ratelimit-remaining` 但不扣匿名拉取额度。
+**3. In a container, "new version available" is decided by the image registry.** The version number still comes from GitHub Releases and the download mirror; after taking the highest version, Peach reads Docker Hub `longmeidao/peach` anonymously: it gets an anonymous token for `repository:longmeidao/peach:pull` from `auth.docker.io`, sends `HEAD` for the manifests of the version tag and `edge`, and counts a new version only when the two `Docker-Content-Digest` values match. In the window after the Release is created but before the image is pushed, it reports "The Peach {{version}} image isn't published yet. Check again later." and offers no update entry. The approach follows [JavBoss `internal/update/container.go`](https://github.com/Solr159/JavBoss/blob/main/internal/update/container.go) (GPL-3.0; only the protocol usage was referenced, no code was copied): redirects aren't followed, and the token isn't sent to other hosts; `Accept` lists both the OCI and Docker index and manifest types, and both tags use the same negotiation; only manifest digests are read, and no image layers are downloaded. Peach already has the target version from the Release, so it doesn't need to page through `tags/list` as JavBoss does. Tested on 2026-11-04: the `HEAD` response carries `ratelimit-remaining` but doesn't consume the anonymous pull quota.
 
-**四、触发走异步。** Peach 调 `POST /v1/update?async=true`，带 `Authorization: Bearer <令牌>`，收到 202 即返回。同步调用时 Watchtower 会在请求中途停掉 Peach 容器，响应回不来。之后配置页轮询 `/api/client-updates`，运行版本变化后提示刷新页面；15 分钟内没有变化就报告未完成，并给出查看 Watchtower 日志的命令。Watchtower 正在执行另一次更新时回 429，页面照原文提示稍后重试。
+**4. Triggering is asynchronous.** Peach calls `POST /v1/update?async=true` with `Authorization: Bearer <token>` and returns on receiving 202. With a synchronous call, Watchtower would stop the Peach container in the middle of the request, and the response would never come back. The configuration page then polls `/api/client-updates`, and once the running version changes, it prompts to refresh the page; if nothing changes within 15 minutes, it reports the update as incomplete and gives the command to view the Watchtower logs. When Watchtower is already running another update, it returns 429, and the page passes the message through, suggesting a retry later.
 
-**五、令牌由 Peach 生成，放在单独的卷里，接口不回传。** 官方镜像里有交给 UID 1000 的 `/update` 目录（`PEACH_UPDATE_DIR`），compose 在这里挂 `peach-update` 命名卷；空卷首次挂载时 Docker 照搬目录属主。`peach.server` 起服务前在里面生成 `watchtower-token`（32 字节随机，权限 600），已有就不动，之后不轮换。Watchtower 只读挂同一个卷，看不到 `/data`；用户把 `/data` 改成宿主机目录也不影响它。
+**5. Peach generates the token, keeps it in a separate volume, and never returns it through the API.** The official image has an `/update` directory (`PEACH_UPDATE_DIR`) owned by UID 1000, where compose mounts the `peach-update` named volume; when an empty volume is first mounted, Docker copies the directory owner. Before starting the service, `peach.server` generates `watchtower-token` in it (32 random bytes, permission 600), leaves it alone if it already exists, and never rotates it afterward. Watchtower mounts the same volume read-only and can't see `/data`; changing `/data` to a host directory doesn't affect it.
 
-不用 compose secrets 文件在两个容器间共享：2026-11-04 实测，服务引用的 secrets 文件不存在时 `docker compose up` 不报错，而是把该路径建成目录。给 Peach 也挂这个 secret，没启用 Watchtower 的部署会多出一个目录，日后再生成令牌文件就会失败。
+Compose secrets files aren't used to share it between the two containers: tested on 2026-11-04, when a secrets file referenced by a service doesn't exist, `docker compose up` doesn't report an error but creates that path as a directory. If Peach also mounted this secret, deployments without Watchtower would get an extra directory, and generating the token file later would fail.
 
-Watchtower 只在启动时读令牌。宿主机重启后两个容器同时拉起，文件早已在卷里；万一对不上（例如有人删了卷里的文件），Peach 调更新接口会收到 401，页面提示运行 `docker compose restart watchtower`。
+Watchtower only reads the token at startup. After a host reboot, both containers start together and the file is already in the volume; if they ever get out of sync (for example someone deletes the file in the volume), Peach gets 401 from the update endpoint, and the page prompts to run `docker compose restart watchtower`.
 
-## 后果
+## Consequences
 
-- 启用一键更新要多跑一个拿着 Docker socket 的容器。默认 compose 不起它，`docs/deploy/DOCKER.md` 写清启用步骤与这项风险。没启用的部署只多一个装着令牌文件的小卷。
-- 迁移失败沿用启动入口的已知边界：迁移进程限时 180 秒，超时或失败时容器退出，`restart: unless-stopped` 会反复重启，每次重启都会再备份一份账本。回滚旧版镜像前必须先用迁移前的备份替换账本，旧版本拒绝写入它不认识的结构。这两点写进文档，本 ADR 不改启动入口。
-- Watchtower 不做健康检查回退。新容器起不来时，用户在宿主机上看 `docker compose logs`，按文档回滚。
-- 只核对 `linux/amd64` 单架构镜像的摘要；以后发布多架构 index 时，两个标签仍指向同一个 index，判据不变。
-- 2026-11-04 起的实测范围与结果记在 `docs/deploy/DOCKER.md`「更新与范围」。
+- Enabling one-click updates means running one more container that holds the Docker socket. The default compose doesn't start it, and `docs/deploy/DOCKER.md` spells out the steps to enable it and this risk. Deployments that don't enable it only get one extra small volume holding the token file.
+- Migration failures keep the known boundary of the startup entry point: the migration process has a 180-second limit, and on timeout or failure the container exits, `restart: unless-stopped` restarts it repeatedly, and each restart backs up the ledger again. Before rolling back to an old image, the ledger must first be replaced with the pre-migration backup, because old versions refuse to write schemas they don't recognize. These two points go into the documentation; this ADR doesn't change the startup entry point.
+- Watchtower doesn't roll back on failed health checks. When the new container won't start, the user looks at `docker compose logs` on the host and rolls back following the documentation.
+- Only digests of the single-architecture `linux/amd64` image are checked; when multi-architecture indexes are published later, both tags will still point to the same index, and the criterion stays the same.
+- The scope and results of testing from 2026-11-04 on are recorded in "Updates and scope" in `docs/deploy/DOCKER.md`.

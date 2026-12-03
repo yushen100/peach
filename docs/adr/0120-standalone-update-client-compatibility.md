@@ -1,33 +1,37 @@
-# ADR-0120：独立包更新对旧客户端的兼容门槛
+<!-- translated-from: docs/zh-CN/adr/0120-standalone-update-client-compatibility.md sha256:15dab0ac759a -->
 
-- 状态：已采纳
-- 日期：2026-10-24
-- 关系：补充 [ADR-0012](0012-version-and-update-boundary.md) 的更新边界与 [ADR-0119](0119-mainline-changed-scope-release-full-suite.md) 的发布门槛
+# ADR-0120: Compatibility gate for old clients in standalone package updates
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0120-standalone-update-client-compatibility.md)
 
-独立 Windows 包的在线更新由已装版本自己的代码完成：`release_updates.check` 读 `releases.json` 选包，选中应用更新包时由 `update_packages.read_manifest` 读包里的 `update-manifest.json`，再按清单复用或下载各工具包。这段代码装在用户机器上，发版时改不了。
+- Status: Accepted
+- Date: 2026-10-24
+- Relations: Supplements the update boundary of [ADR-0012](0012-version-and-update-boundary.md) and the release gate of [ADR-0119](0119-mainline-changed-scope-release-full-suite.md)
 
-0.42.0 到 0.47.3 的 `read_manifest` 要求清单里的工具集合与它认得的完全相等。0.48.0 往清单里加了人脸模型，这批客户端下载完 108 MB 的更新包后一律报「更新包工具清单无效」，只能手动装完整包。0.48.0 起的读法允许多出工具，但仍要求它认得的工具一个不少：哪天删掉一个工具，0.48.x 会以同样方式卡住。发布流程里没有任何一步拿旧客户端的代码去读新包，问题要等用户点了更新才暴露。
+## Context
 
-## 决策
+Online updates of the standalone Windows package are carried out by the installed version's own code: `release_updates.check` reads `releases.json` to choose a package, and when an app update package is chosen, `update_packages.read_manifest` reads the `update-manifest.json` inside it, then reuses or downloads each tool package according to the manifest. This code is installed on the user's machine and can't be changed at release time.
 
-**一、清单按交集读。** 客户端只准备自己认得、清单里也有的工具：清单多出的工具不下载，清单少了的工具视为新版本不再需要。旧客户端不认得的新工具装好后要由运行时自己补齐，这类工具登记在 `update_packages.SELF_PROVISIONED`（目前是人脸模型，缺失时由 `face_models` 下载）。
+From 0.42.0 to 0.47.3, `read_manifest` required the tool set in the manifest to be exactly equal to the one it knew. 0.48.0 added face models to the manifest, and after downloading the 108 MB update package, all these clients reported "The update package tool manifest is invalid" and could only install the full package by hand. From 0.48.0 on, reading allows extra tools but still requires every tool it knows to be present: if a tool is ever removed, 0.48.x would get stuck the same way. No step in the release process had old client code read the new package, so the problem only surfaced once users clicked update.
 
-**二、应用更新包用不了就改下完整包。** `release_updates.check` 同时给出同版本完整包的地址、大小与摘要。应用更新包的清单读不了、格式不认得或工具包校验失败时，`standalone_update.prepare` 改下完整包解压到同一个暂存目录。完整包自带全部工具，不经清单，所以以后清单格式再怎么变，这一版起的客户端都还有一条能走通的路。
+## Decision
 
-**三、发布门槛：旧版本的更新代码原样读新版本。** `scripts/update_compat.py` 对每个不早于 `OLDEST_CLIENT`、早于本版的版本标签，用 `git archive` 取出那一版的 `src/peach`，在独立进程里只导入那一版的 `release_updates` 与 `update_packages`，把网络换成本次的发布条目，核对三件事：
+**1. The manifest is read as an intersection.** The client only prepares tools it knows that are also in the manifest: extra tools in the manifest aren't downloaded, and tools missing from the manifest are treated as no longer needed by the new version. New tools that old clients don't know have to be filled in by the runtime itself after installation; such tools are registered in `update_packages.SELF_PROVISIONED` (currently the face models, downloaded by `face_models` when missing).
 
-1. 检查结果是有更新，并选中本版；
-2. 选中应用更新包时，读得了本版的工具清单；
-3. 清单里那一版不认得的工具都登记在 `SELF_PROVISIONED`。
+**2. When the app update package can't be used, download the full package instead.** `release_updates.check` also provides the address, size, and digest of the full package for the same version. When the app update package's manifest can't be read, its format isn't recognized, or a tool package fails verification, `standalone_update.prepare` downloads the full package instead and extracts it into the same staging directory. The full package carries all tools and doesn't go through the manifest, so however the manifest format changes later, clients from this version on always have a path that works.
 
-有一个版本过不了就拒绝。门槛跑两处：`tests/test_standalone_update.py` 用打包代码合成的制品跑，改动在提交阶段就被拦下；标签流水线的 `build-windows` 在拆包后用真实制品再跑一遍，在任何文件上传之前。检出必须带发布标签，取不到旧版本标签时门槛失败，不跳过。
+**3. Release gate: old versions' update code reads the new version as is.** For each version tag no earlier than `OLDEST_CLIENT` and earlier than this version, `scripts/update_compat.py` uses `git archive` to extract that version's `src/peach`, imports only that version's `release_updates` and `update_packages` in a separate process, replaces the network with this release's entries, and checks three things:
 
-**四、放弃旧客户端要显式改下限。** `OLDEST_CLIENT` 定为 0.48.0：0.47.3 及更早的版本要求工具集合完全相等，与 0.48 起的清单无法同时满足，只能手动装一次完整包。以后确需放弃一批客户端时，改这个常量，并在变更日志里写明受影响的版本与手动升级方法。
+1. The check result is that an update is available, and this version is chosen;
+2. When the app update package is chosen, this version's tool manifest can be read;
+3. Every tool in the manifest that the old version doesn't know is registered in `SELF_PROVISIONED`.
 
-## 已拒绝方案
+If any version fails, the release is refused. The gate runs in two places: `tests/test_standalone_update.py` runs it on artifacts synthesized from the packaging code, so changes are stopped at commit time; `build-windows` in the tag pipeline runs it again on the real artifacts after unpacking, before any file is uploaded. The checkout must include release tags; when old version tags can't be obtained, the gate fails instead of skipping.
 
-- **冻结清单的 `tools` 为最初三项，新工具另起一个键**：0.48.x 要求人脸模型在 `tools` 里，0.47.x 要求 `tools` 恰好三项，同一份清单两边无法同时满足；冻结只是把卡住的人从一批换成另一批。
-- **只在文档里约定「清单只增不减」**：这次的问题正是约定不在任何门槛里；`update_compat.py` 把约定写成拒绝。
-- **在标签流水线里装上一版的独立包、实际跑一次升级**：能多覆盖替换与迁移阶段，但旧客户端把检查地址写死为公开下载入口，没有可指向待发布制品的开关；取证成本高，留待替换阶段出现兼容问题时再做。替换阶段的助手由已装版本复制自身执行，新版本只提供暂存目录的内容，与清单无关。
+**4. Dropping old clients requires explicitly changing the lower bound.** `OLDEST_CLIENT` is set to 0.48.0: 0.47.3 and earlier require the tool set to be exactly equal, which can't be satisfied together with manifests from 0.48 on, so they can only install the full package by hand once. When a batch of clients really needs to be dropped later, change this constant and state the affected versions and the manual upgrade method in the changelog.
+
+## Rejected alternatives
+
+- **Freeze the manifest's `tools` at the original three entries and add new tools under another key**: 0.48.x requires the face models to be in `tools`, while 0.47.x requires `tools` to have exactly three entries, so one manifest can't satisfy both; freezing would only shift who gets stuck from one batch to another.
+- **Only agree in documentation that "the manifest only grows"**: the problem this time was exactly that the convention wasn't in any gate; `update_compat.py` turns the convention into a refusal.
+- **Install the previous version's standalone package in the tag pipeline and actually run an upgrade**: this would also cover the replacement and migration stages, but old clients hard-code the check address as the public download entry, with no switch to point to unreleased artifacts. Gathering that evidence is costly, so it's left until a compatibility problem appears in the replacement stage. The helper in the replacement stage is a copy of the installed version running itself; the new version only provides the contents of the staging directory and has nothing to do with the manifest.

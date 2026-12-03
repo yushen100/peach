@@ -1,38 +1,37 @@
-# ADR-0006：外部元数据批处理边界
+<!-- translated-from: docs/zh-CN/adr/0006-external-metadata-batch-boundary.md sha256:14308f5c5626 -->
 
-- 状态：已采纳
-- 日期：2026-08-14
-- 被修订：[ADR-0044](0044-scraping-stack-converges-to-two.md)（「默认查询适配器」与 `REGISTERED_SOURCES` 登记位：登记改到 `SOURCE_SPECS`，链的成员由 `metadata_routes.ROUTES` 决定）
+# ADR-0006: External metadata batch boundary
 
-## 背景
+**English** · [简体中文](../zh-CN/adr/0006-external-metadata-batch-boundary.md)
 
-Peach 需要在线补充番号的 performer、studio、series 和内容分类，但外部站点协议、限流和可用性不稳定，返回结果也不能直接成为 ledger 真相。
+- Status: Accepted
+- Date: 2026-08-14
+- Revised by: [ADR-0044](0044-scraping-stack-converges-to-two.md) ("default query adapter" and the `REGISTERED_SOURCES` registration point: registration moves to `SOURCE_SPECS`, and chain membership is decided by `metadata_routes.ROUTES`)
 
-## 决策
+## Context
 
-- 外部元数据作为显式、可恢复的批处理能力，不进入 Web 请求热路径或应用启动流程。
-- 只向已声明来源发送标准化番号；不发送本地文件路径、文件名、媒体内容、播放行为或凭据。
-- 抓取先写逐来源原始 JSON 和可续跑的字段候选 CSV；只有 `/review` 对具体来源值的显式批准才写 ledger，不保留整批 `--apply` 后门。
-- 写入同时包含 source/confidence/provenance，并双写规范 `entity`/`asset_entity` 与当前 UI 兼容投影。
-- 默认查询适配器已从「Javinizer-Go v1.5.1 单来源 JSON CLI」改为多来源白名单（2026-08-29
-  补记）：来源必须显式登记才能进入抓取计划，登记位在 `src/peach/metadata_policy.py` 的
-  `REGISTERED_SOURCES`：r18dev、libredmm、dmm、javlibrary、javdb、javbus、jav321、mgstage、
-  tokyohot、aventertainment、caribbeancom、dlgetchu、fc2、javstash，并按 official／
-  official_mirror／community 分级；新增来源走同一位点的显式登记。Peach 自己聚合来源、
-  规范化字段、保存证据和执行批准，绝不调用其 organizer 或让来源工具持有 Peach 数据库。
-- P0 字段覆盖演员、厂牌、系列、发行日期和内容标签；发行时间只落 `YYYY-MM-DD`，官方/官方镜像 tag 来源排在社区来源前，仍须逐项批准。
-- 对 403/429/503 做来源级冷却；HTML 来源视为易变 adapter，失败不得阻塞 Peach。
-- 导入脚本本身无副作用，网络和真实数据库操作只发生在 `main()` 的显式命令路径。
+Peach needs to look up performers, studios, series, and content categories for codes online, but the protocols, rate limits, and availability of external sites are unstable, and the results they return can't become ledger truth directly.
 
-## 被否决的方案
+## Decision
 
-- 页面打开时同步刮削。
-- 未复核即覆盖人工字段。
-- 把文件路径、完整文件名或媒体上传给第三方做匹配。
-- 把易变 HTML 结构当作核心领域协议。
+- External metadata is an explicit, resumable batch capability; it doesn't enter the hot path of web requests or the application startup flow.
+- Only standardized codes are sent to declared sources; local file paths, file names, media content, playback behavior, and credentials are never sent.
+- Scraping first writes per-source raw JSON and a resumable CSV of field candidates; only an explicit approval of a specific source value in `/review` writes to the ledger, and no whole-batch `--apply` back door is kept.
+- Writes include source/confidence/provenance and write both the canonical `entity`/`asset_entity` and the compatibility projection the current UI uses.
+- The default query adapter has changed from "Javinizer-Go v1.5.1 single-source JSON CLI" to a multi-source allowlist (added 2026-08-29): a source must be registered explicitly before it can enter the scraping plan. The registration point is `REGISTERED_SOURCES` in `src/peach/metadata_policy.py`: r18dev, libredmm, dmm, javlibrary, javdb, javbus, jav321, mgstage, tokyohot, aventertainment, caribbeancom, dlgetchu, fc2, and javstash, graded as official / official_mirror / community. New sources are registered explicitly at the same point. Peach aggregates sources, normalizes fields, stores evidence, and carries out approvals itself; it never calls their organizer or lets a source tool hold Peach's database.
+- P0 fields cover actresses, labels, series, release date, and content tags. The release time is stored only as `YYYY-MM-DD`; official and official-mirror tag sources rank ahead of community sources, and each item still needs approval.
+- Responses of 403/429/503 put the source into a per-source cooldown; HTML sources are treated as volatile adapters, and their failures must not block Peach.
+- The import script itself has no side effects; network and real database operations happen only on the explicit command path in `main()`.
 
-## 影响
+## Rejected alternatives
 
-元数据到达存在延迟，并需维护来源解析器；换来的是可追溯、可重跑、可限速和可逐源替换，外部故障不会影响本地播放。
+- Scraping synchronously when a page opens.
+- Overwriting manually set fields without review.
+- Uploading file paths, full file names, or media to third parties for matching.
+- Treating volatile HTML structure as a core domain protocol.
 
-「默认查询适配器」与 `REGISTERED_SOURCES` 登记位那一条被 ADR-0044 取代：来源级别登记在 `metadata_policy.SOURCE_SPECS`，链的成员由 `metadata_routes.ROUTES` 决定，Javinizer-Go 已退场。 <!-- copy-lint-disable-line -->
+## Impact
+
+Metadata arrives with a delay, and the source parsers need maintenance; in return, results are traceable, rerunnable, rate-limited, and replaceable source by source, and external failures don't affect local playback.
+
+The item about the "default query adapter" and the `REGISTERED_SOURCES` registration point has been superseded by ADR-0044: per-source registration lives in `metadata_policy.SOURCE_SPECS`, chain membership is decided by `metadata_routes.ROUTES`, and Javinizer-Go has been retired. <!-- copy-lint-disable-line -->

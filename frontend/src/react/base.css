@@ -58,7 +58,7 @@
   --icon-lead: calc(var(--text-body-medium--line-height, 1.25rem) + var(--text-caption-1-regular--line-height, 1rem));
 }
 
-/* 控件高度四档，用法见 `docs/dev/DESIGN_GUIDELINES.md` 第 11 节；遗留壳 `web/css/01-base.css` 的 `:root` 同名同值。 */
+/* 控件高度四档，用法见 `docs/zh-CN/dev/DESIGN_GUIDELINES.md` 第 11 节；遗留壳 `web/css/01-base.css` 的 `:root` 同名同值。 */
 :root {
   --control-h-inline: 28px; /* 行内档：标签、标签删除、标题旁的小工具 */
   --control-h-compact: 32px; /* 紧凑档：行操作、卡片悬浮动作、卡内次级操作、筛选条 */

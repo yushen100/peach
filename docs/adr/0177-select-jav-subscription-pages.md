@@ -1,13 +1,17 @@
-# ADR-0177：在 JAV 订阅搜索结果中按来源页选择
+<!-- translated-from: docs/zh-CN/adr/0177-select-jav-subscription-pages.md sha256:8da6a5ebcca9 -->
 
-- 状态：已采纳
-- 日期：2026-11-24
-- 关系：补充 ADR-0083 的演员卡选择，约束 ADR-0135 的 DMM 自动补订范围。
+# ADR-0177: Select by source page in JAV subscription search results
 
-## 决策
+**English** · [简体中文](../zh-CN/adr/0177-select-jav-subscription-pages.md)
 
-- 在同一张结果表中选择 JavDB、DMM 的在线结果及账本中已关联的页面。已启用的行显示勾选状态，暂停的行可以重新选择。
-- DMM 复用 FANZA 目录的关键词查询，从商品出演表中取名字匹配的艺人编号，再按编号去重。同一份查询使用原名、日文字形、部分已关联的 DMM 页名和唯一命中的 JavDB 卡片所列艺名。两站分别报告查询失败。DMM 返回目录里有匹配出演记录的艺名，范围受目录及单页上限影响。
-- 搜索页通过 `follow-pages` 传两种来源的编号。DMM 编号必须已关联到查询命中的艺人，或出现在本次搜索签发的短期凭证中。服务端重新核对各编号的归属，拒绝跨艺人混选，并在同一事务中登记和启用所选页面。勾选前的搜索不改账本。
-- 按页订阅记为艺人的手动选择，定时拉取遵循已启用的来源。偏好存于实体的 `user_feed_page_selection`，随实体合并保留，且不需要账本迁移。
-- 人物页开关和旧客户端仍可按人订阅。执行按人订阅时启用所有已关联页面，并允许定时检查补入后来取得的 DMM 编号。
+- Status: Accepted
+- Date: 2026-11-24
+- Relations: Supplements the actress card selection of ADR-0083, and constrains the scope of DMM automatic subscription filling in ADR-0135.
+
+## Decision
+
+- Online results from JavDB and DMM, and pages already linked in the ledger, are selected in the same results table. Enabled rows show as checked, and paused rows can be selected again.
+- DMM reuses the keyword query of the FANZA catalog, takes the IDs of performers whose names match from the product's cast table, and then deduplicates by ID. The same query uses the original name, Japanese character forms, the names of some already linked DMM pages, and the stage names listed on a JavDB card that is the only match. The two sites report query failures separately. DMM returns stage names that have matching cast records in the catalog, and the scope is affected by the catalog and the per-page limit.
+- The search page passes IDs from both sources through `follow-pages`. A DMM ID must already be linked to the performer the query matched, or appear in the short-lived credential issued by this search. The server checks the ownership of each ID again, refuses mixed selections across performers, and registers and enables the selected pages in the same transaction. Searching before anything is checked doesn't change the ledger.
+- Per-page subscriptions are recorded as the performer's manual selection, and scheduled fetching follows the enabled sources. The preference is stored in the entity's `user_feed_page_selection`, kept through entity merges, and needs no ledger migration.
+- The switch on the person page and older clients can still subscribe per person. Subscribing per person enables all linked pages, and allows scheduled checks to add DMM IDs obtained later.

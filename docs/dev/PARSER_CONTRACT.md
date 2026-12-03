@@ -1,99 +1,103 @@
-# 写一个来源解析器
+<!-- translated-from: docs/zh-CN/dev/PARSER_CONTRACT.md sha256:a35b22665b00 -->
 
-这份文档给要新接或修改一个资料站的贡献者看：解析器的接口形状、返回什么、失败怎么分类、限流与封禁归谁管、在哪登记、哪些测试守着，以及已接入各站的取页要点与常见坑。来源链问哪几站、按什么顺序、何时停见 [来源链如何运作](SCRAPING_INTERNALS.md)；使用者视角的来源总表见 [支持的来源](../guide/SOURCES.md)；番号识别与人物身份见 [名称、身份与番号](IDENTITY.md)。术语见 [术语表](GLOSSARY.md)。
+# Writing a source parser
 
-## 接口形状
+**English** · [简体中文](../zh-CN/dev/PARSER_CONTRACT.md)
 
-自写解析器与经 amane 桥的站套同一个接口（`src/peach/sources/base.py`，[ADR-0044](../adr/0044-scraping-stack-converges-to-two.md)）。新接一个站就照这个形状写，一个站一个模块、一个类：
+This document is for contributors who add or change a metadata site. It covers the parser's interface shape, what it returns, how failures are classified, who owns rate limiting and bans, where to register a site, which tests guard it, and the fetching notes and common pitfalls of each site already integrated. For which sites the source chain asks, in what order, and when it stops, see [How the source chain works](SCRAPING_INTERNALS.md). For the user-facing source overview, see [Supported sources](../guide/SOURCES.md). For code (release ID) recognition and person identity, see [Names, identity, and codes](IDENTITY.md). For terms, see the [Glossary](GLOSSARY.md).
 
-- `fetch(code, session=)` 取到这个番号的作品页。要先搜索的站在这里搜；找不到抛 `SourceFailure(NOT_FOUND)`。
-- `parse(page, code)` 从作品页读出一份 `SiteRecord`。页面结构对不上抛 `PARSE_ERROR`，落到登录页或年龄门抛 `AUTH_REQUIRED`。
-- `query()` 把两步串起来；`records()` 交出这一站对这个番号的全部记录，多数站就是 `query()` 那一条。同一部作品在站上有几条独立页面时（例如 JavArchive 的多位转存者），子类逐条交出。
-- 覆写 `query()` 或 `records()` 时，同样包在 `holding(session)` 里。
-- 取页用 `Session.get()`；只收 POST 的接口用 `Session.post()`。两者共用重试、预算与 HTTP 分档。
+## Interface shape
 
-站名、界面名、解析器名、主域与图床、请求间隔、是否带 Cookie、页面大小上限和所属档位都写在模块级的 `SiteConfig` 里，经构造函数注入，测试要换域名或上限时传一份别的进来。配置是数据，站的类不带常量。
+Self-written parsers and sites served through the amane bridge share one interface (`src/peach/sources/base.py`, [ADR-0044](../adr/0044-scraping-stack-converges-to-two.md)). To add a site, follow this shape, with one module and one class per site:
 
-测试只喂 `parse` 一张页面就能覆盖解析，不必起假传输。
+- `fetch(code, session=)` gets the work page for this code. Sites that need a search first run it here. If nothing is found, raise `SourceFailure(NOT_FOUND)`.
+- `parse(page, code)` reads one `SiteRecord` from the work page. If the page structure doesn't match, raise `PARSE_ERROR`. If the fetch lands on a login page or an age gate, raise `AUTH_REQUIRED`.
+- `query()` chains the two steps. `records()` yields every record this site has for the code; for most sites that is the single record from `query()`. When the same work has several independent pages on the site (for example, the multiple re-uploaders on JavArchive), the subclass yields them one by one.
+- If you override `query()` or `records()`, wrap them in `holding(session)` as well.
+- Fetch pages with `Session.get()`. For endpoints that accept only POST, use `Session.post()`. Both share retries, budgets, and HTTP classification.
 
-## 记录与失败分类
+The site name, display name, parser name, primary domain and image hosts, request interval, whether to send cookies, page size limit, and stage are all set in a module-level `SiteConfig`, which is injected through the constructor. When a test needs a different domain or limit, pass in a different config. Configuration is data; site classes don't carry constants.
 
-返回只有一种 `SiteRecord`：标题、演员、厂牌、`label`、系列、导演、发行日、时长（分钟）、标签、封面地址与置信度，站上没有的留空。`tags` 为 `None` 表示这一站不给标签，空元组表示给了但为空；只有这一站才有的键放进 `extra`，原样并入快照。`payload()` 把记录投影成来源快照那份 dict，候选、来源链结算、封面层与数据库读到的形状因此与站无关。`code` 写站上读回的番号写法，不是问的那个，身份核对拿它比。
+Tests can cover parsing by feeding `parse` a single page, without a fake transport.
 
-失败只有一张 `FailureReason` 表，共 13 档：
+## Records and failure classification
 
-| 细档 | 含义 | 归到 | 整站冷却 |
+There is only one return type, `SiteRecord`: title, cast, label (`studio`), `label`, series, director, release date, runtime (minutes), tags, cover URL, and confidence. Fields the site doesn't have stay empty. `tags` set to `None` means this site doesn't provide tags; an empty tuple means it provides them but there are none. Keys that only this site has go into `extra` and are merged into the snapshot as is. `payload()` projects the record into the source snapshot dict, so the shape that candidates, source chain settlement, the cover layer, and the database read doesn't depend on the site. `code` holds the code as written on the site, not the code that was asked for; identity checks compare against it.
+
+There is only one failure table, `FailureReason`, with 13 reasons:
+
+| Reason | Meaning | Kind | Site-wide cooldown |
 | --- | --- | --- | --- |
-| `cloudflare_challenge` | Cloudflare 验证页或拦截页 | `auth` | 按 403 那一档 |
-| `ip_banned` | 出口 IP 被站方封禁 | `auth` | 按 403 那一档 |
-| `geo_restricted` | 站方按地区拒绝这个出口 | `auth` | 固定一档，不翻倍 |
-| `account_suspended` | 登录账号被站方临时停用 | `auth` | 按页面写的恢复时刻 |
-| `auth_required` | 登录墙、年龄门或 401/403，换一份 Cookie 才能继续 | `auth` | 否 |
-| `not_found` | 站上没有（404 或搜索无命中） | `not_found` | 否 |
-| `gone` | 站上有过、已下架（410 或下架页） | `not_found` | 否 |
-| `no_usable_metadata` | 请求成功却没读出可用资料 | `not_found` | 否 |
-| `parse_error` | 页面在、结构对不上（站点改版），不可重试 | `unavailable` | 否 |
-| `rate_limited` | 429 或站方明说的限流 | `unavailable` | 按 429 那一档 |
-| `timeout` | 超时 | `unavailable` | 否 |
-| `server_error` | 5xx | `unavailable` | 否 |
-| `network` | DNS、TLS、连接被重置 | `unavailable` | 否 |
+| `cloudflare_challenge` | Cloudflare challenge or block page | `auth` | At the 403 tier |
+| `ip_banned` | The site banned the exit IP | `auth` | At the 403 tier |
+| `geo_restricted` | The site rejects this exit by region | `auth` | One fixed tier, no doubling |
+| `account_suspended` | The site temporarily suspended the signed-in account | `auth` | Until the recovery time stated on the page |
+| `auth_required` | Login wall, age gate, or 401/403; continuing needs a different cookie | `auth` | No |
+| `not_found` | The site doesn't have it (404 or no search hit) | `not_found` | No |
+| `gone` | The site had it, but it was taken down (410 or a takedown page) | `not_found` | No |
+| `no_usable_metadata` | The request succeeded but no usable metadata was read | `not_found` | No |
+| `parse_error` | The page exists but its structure doesn't match (site redesign); not retryable | `unavailable` | No |
+| `rate_limited` | 429 or rate limiting the site states explicitly | `unavailable` | At the 429 tier |
+| `timeout` | Timeout | `unavailable` | No |
+| `server_error` | 5xx | `unavailable` | No |
+| `network` | DNS, TLS, or connection reset | `unavailable` | No |
 
-`REASON_KINDS` 把细档映到 `MetadataProviderError` 的 `auth`、`unavailable`、`not_found` 三档；`COOLDOWN_ACTIONS` 规定哪几档要把整站写进冷却记录。`parse_error` 是 `PERMANENT_REASONS` 里唯一的一档。amane 上游的 reason 经 `metadata_amane.AMANE_REASONS` 一对一翻成这张表的细档，上游原样的说法留在 `detail` 里供冷却与快照回溯。
+`REASON_KINDS` maps each reason to one of the three `MetadataProviderError` kinds: `auth`, `unavailable`, and `not_found`. `COOLDOWN_ACTIONS` defines which reasons write the whole site into the cooldown record. `parse_error` is the only reason in `PERMANENT_REASONS`. Upstream amane reasons are translated one-to-one into reasons in this table through `metadata_amane.AMANE_REASONS`; the original upstream wording stays in `detail` so cooldowns and snapshots can be traced back.
 
-写解析器时的分档规则：
+Classification rules when you write a parser:
 
-- 404、搜索无命中、站上的番号与问的不一致而能判定为别的作品：`not_found`。
-- 同一番号对到几部不同作品、或站上的标识（`content_id`、`sku`、`MovieID`）与页面对不上：`parse_error`，不要猜一部。
-- 站方回 200 的验证页、拒绝页：在解析器里认出来交对应细档，不能读成「这页解不出东西」或「站上没有」，那样会把这部片冻进「没有」的记忆。
+- A 404, no search hit, or a code on the site that differs from the one asked for and can be identified as another work: `not_found`.
+- One code that matches several different works, or a site identifier (`content_id`, `sku`, `MovieID`) that doesn't match the page: `parse_error`. Don't guess one work.
+- A challenge page or refusal page that the site returns with status 200: recognize it in the parser and raise the matching reason. Don't read it as "nothing can be parsed from this page" or "the site doesn't have it", because that freezes the work into the "not there" memory.
 
-## 冷却与传输层
+## Cooldown and the transport layer
 
-每个站的限流与封禁表现只在传输层（`scraping_access.SourceTransport`）一处决定，解析器不自己 sleep、不自己记冷却：
+Each site's rate limiting and ban behavior is decided in exactly one place, the transport layer (`scraping_access.SourceTransport`). Parsers don't sleep and don't record cooldowns on their own:
 
-- `holding()` 把 `_fetch` 抛出的 HTTP 分档翻成 `SourceFailure`；`COOLDOWN_ACTIONS` 里的细档交给会话传输链上的 `SourceTransport.hold` 写冷却记录。amane 桥经 `metadata_amane.cooldown_action` 写同一份记录。
-- 冷却期（`SourcePaused`）、动作预算（`DeadlineExceeded`）与连接失败由传输层抛出，`holding()` 原样放过。解析器不要捕获它们，也不要把它们改写成 `not_found`。
-- 传输层直接认出回 200 的拒绝说明页（`sources.base.refusal_page`、`account_suspension`）：地区限制固定停一档、不翻倍，出口封禁按 403 翻倍，账号停用按页面写的恢复时刻停。判据与 amane 一致，另加 JavDB 对日本出口的版权说明页。
-- 冷却记录带 `via`：HTTP 客户端攒下的冷却在切到浏览器时作废，反之亦然（[ADR-0065](../adr/0065-cloudflare-sources-load-in-the-local-browser.md)）。
-- 冷却时长、首停与上限的取值在 `scraping_access`（`FIRST_BLOCKED_PAUSE`、`SOURCES[...]['blocked_pause']`），不在文档里复述。
+- `holding()` translates the HTTP classes raised by `_fetch` into `SourceFailure`. Reasons in `COOLDOWN_ACTIONS` are handed to `SourceTransport.hold` on the session's transport chain, which writes the cooldown record. The amane bridge writes the same record through `metadata_amane.cooldown_action`.
+- The transport layer raises cooldowns (`SourcePaused`), action budgets (`DeadlineExceeded`), and connection failures, and `holding()` lets them through unchanged. Parsers must not catch them or rewrite them as `not_found`.
+- The transport layer directly recognizes refusal pages returned with status 200 (`sources.base.refusal_page`, `account_suspension`). A regional restriction pauses for one fixed tier without doubling; an exit ban doubles at the 403 tier; an account suspension pauses until the recovery time stated on the page. The criteria match amane's, plus JavDB's copyright notice page for Japanese exits.
+- Cooldown records carry `via`. Cooldowns accumulated by the HTTP client are discarded when the site switches to the browser, and the other way around ([ADR-0065](../adr/0065-cloudflare-sources-load-in-the-local-browser.md)).
+- Cooldown durations, first pauses, and caps are defined in `scraping_access` (`FIRST_BLOCKED_PAUSE`, `SOURCES[...]['blocked_pause']`) and are not repeated in the docs.
 
-### 浏览器取页
+### Browser fetching
 
-在 Cloudflare JS 验证后面的站由本机浏览器取页（`peach.browser_transport`，[ADR-0065](../adr/0065-cloudflare-sources-load-in-the-local-browser.md)、[ADR-0171](../adr/0171-scraping-browser-window-or-headless.md)）。在 `scraping_access.SOURCES` 里登记：
+Sites behind a Cloudflare JS challenge are fetched by the local browser (`peach.browser_transport`, [ADR-0065](../adr/0065-cloudflare-sources-load-in-the-local-browser.md), [ADR-0171](../adr/0171-scraping-browser-window-or-headless.md)). Register them in `scraping_access.SOURCES`:
 
-- `browser`：一开始就走浏览器（FC2PPV-DB、JAVten）。httpx 与模拟 Chrome 指纹的 curl_cffi 都回 403；`cf_clearance` 绑着解题那台浏览器的 User-Agent 与出口，而且很快过期，所以 Cookie 只是没有浏览器时的后备。
-- `browser_fallback`：先走 HTTP 客户端，回 403、429 或验证页时由浏览器取同一页验证；浏览器取到正常页后这一站在本机固定走浏览器，HTTP 客户端攒下的冷却清掉（minnano-av）。
-- `browser_gate`：浏览器落到年龄确认页时替人点那颗按钮（FC2PPV-DB）。
+- `browser`: use the browser from the start (FC2PPV-DB, JAVten). Both httpx and curl_cffi with an emulated Chrome fingerprint get 403. `cf_clearance` is tied to the User-Agent and exit of the browser that solved the challenge, and it expires quickly, so cookies are only a fallback when there's no browser.
+- `browser_fallback`: start with the HTTP client. When it gets a 403, a 429, or a challenge page, the browser fetches the same page to verify. Once the browser gets a normal page, this site always uses the browser on this computer, and the cooldowns accumulated by the HTTP client are cleared (minnano-av).
+- `browser_gate`: when the browser lands on an age confirmation page, it clicks the button for the user (FC2PPV-DB).
 
-浏览器取页的规则：
+Rules for browser fetching:
 
-1. 落到验证页先等它自己过；持续一段时间仍未过，清掉该站 Cookie 重载一次，再等自动时限。
-2. 保留窗口模式下，还没过就在 `/healthz` 的浏览器提醒里登记这一站，再等人点；窗口留在屏幕外、不抢前台。同一站等过一次没人点，之后不再等，直到哪次页面正常打开。无窗口模式没有这一步。
-3. 仍没过就清空验证页，按 403 那一档整站冷却，来源链照常往下走。
-4. 不是验证页、却在 timeout 内没打开的页，按连接失败重试。
-5. 窗口模式下等人点验证的时间不算进这部片的动作预算。
-6. 没有可驱动的浏览器（`find_browser` 返回 `None`，包括无显示器的 Linux）时走 HTTP：整站 UA 要与用户的 Chrome 一致，用用户贴的 Cookie。HTTP 层把同主机的明文跳转升回 https 再带 Cookie。
+1. When the browser lands on a challenge page, it first waits for the challenge to pass on its own. If it still hasn't passed after a while, it clears the site's cookies, reloads once, and waits for the automatic time limit again.
+2. In window mode, if the challenge still hasn't passed, the site is registered in the browser notice of `/healthz` and the browser waits for a person to click. The window stays off screen and doesn't take focus. If a site has waited once and nobody clicked, it doesn't wait again until a page opens normally. Headless mode has no such step.
+3. If the challenge still hasn't passed, the challenge page is cleared, the whole site cools down at the 403 tier, and the source chain moves on as usual.
+4. A page that isn't a challenge page but doesn't open within the timeout is retried as a connection failure.
+5. In window mode, time spent waiting for a person to click the challenge doesn't count against the work's action budget.
+6. When there's no browser to drive (`find_browser` returns `None`, including Linux without a display), fetching uses HTTP. The whole site's UA must match the user's Chrome, and the cookies the user pasted are used. The HTTP layer upgrades plaintext redirects on the same host back to https before sending cookies.
 
-`PEACH_BROWSER` 环境变量可以指定浏览器可执行文件。
+The `PEACH_BROWSER` environment variable can point to a browser executable.
 
-### 出网客户端
+### Outbound clients
 
-`tests/test_outbound_proxy_policy.py` 扫描 `src/peach` 的每个客户端构造：要么展开 Peach 代理设置，要么写明 `trust_env=False`（回环、局域网服务与注入的传输）；裸 `urlopen`、不带 `ProxyHandler` 的 `build_opener` 和裸名导入的客户端一律拒收。`trust_env=False` 指向的是不是本机或局域网，扫描器判断不了，由评审核对。
+`tests/test_outbound_proxy_policy.py` scans every client construction in `src/peach`. Each one must either expand Peach's proxy settings or state `trust_env=False` (loopback, LAN services, and injected transports). Bare `urlopen`, `build_opener` without `ProxyHandler`, and clients imported by bare name are all rejected. The scanner can't tell whether a `trust_env=False` target is really local or on the LAN; reviewers check that.
 
-## 登记与守护测试
+## Registration and guard tests
 
-- 自写站登记在 `src/peach/sources/__init__.py` 的 `SITE_SOURCES`；经桥的站登记在 `metadata_amane` 的 `OFFICIAL_SITES` 或 `COMMUNITY_SITES`。每个站只有一个归属，自写解析器已经答的站不经桥再问（[ADR-0048](../adr/0048-each-site-has-one-owner-amane-makers-in-official-stage.md)）。
-- 同一站在 `SiteConfig`、`metadata_policy.SOURCE_SPECS`、`library_processing.SOURCE_LABELS`、`PROVIDER_NAMES`、`SOURCE_INTERVALS` 与 `scraping_access.SOURCES` 里的几行必须一致，由 `tests/test_metadata_sources.py` 守住。
-- 进哪条来源链、排第几在 `metadata_routes.ROUTES`，见 [来源链如何运作](SCRAPING_INTERNALS.md)；由 `tests/test_metadata_routes.py` 守住。
-- 冷却与传输行为由 `tests/test_scraping_access.py`、`tests/test_browser_transport.py` 守住；amane 桥由 `tests/test_metadata_amane.py`、`tests/test_metadata_amane_bridge.py` 守住。
-- 「管理 → 来源和凭证」页的分组在 `frontend/src/react/scraping/scraping-page.tsx` 的 `SOURCE_GROUPS`，没列进分组的来源落在「其他来源」。
+- Self-written sites are registered in `SITE_SOURCES` in `src/peach/sources/__init__.py`. Bridged sites are registered in `OFFICIAL_SITES` or `COMMUNITY_SITES` in `metadata_amane`. Each site has exactly one owner; a site that a self-written parser already answers isn't asked again through the bridge ([ADR-0048](../adr/0048-each-site-has-one-owner-amane-makers-in-official-stage.md)).
+- A site's rows in `SiteConfig`, `metadata_policy.SOURCE_SPECS`, `library_processing.SOURCE_LABELS`, `PROVIDER_NAMES`, `SOURCE_INTERVALS`, and `scraping_access.SOURCES` must agree. `tests/test_metadata_sources.py` guards this.
+- Which source chain a site joins and its position are set in `metadata_routes.ROUTES`; see [How the source chain works](SCRAPING_INTERNALS.md). `tests/test_metadata_routes.py` guards this.
+- Cooldown and transport behavior are guarded by `tests/test_scraping_access.py` and `tests/test_browser_transport.py`. The amane bridge is guarded by `tests/test_metadata_amane.py` and `tests/test_metadata_amane_bridge.py`.
+- Groups on the **Manage → Sources** page are defined in `SOURCE_GROUPS` in `frontend/src/react/scraping/scraping-page.tsx`. Sources not listed in any group fall into **Other sources**.
 
-### 已登记的站
+### Registered sites
 
-| 站 | 模块 | 档位 |
+| Site | Module | Stage |
 | --- | --- | --- |
 | r18.dev | `sources/r18dev.py` | `official_mirror` |
 | DMM / FANZA | `sources/dmm.py` | `official` |
-| 一本道 | `sources/onepondo.py` | `official` |
+| 一本道 (1pondo) | `sources/onepondo.py` | `official` |
 | FC2 | `sources/fc2.py` | `official` |
 | FC2CMADB | `sources/fc2cmadb.py` | `community` |
 | FC2PPV-DB | `sources/fc2ppvdb.py` | `community` |
@@ -102,115 +106,115 @@
 | AVBase | `sources/avbase.py` | `community` |
 | JavBus | `sources/javbus.py` | `community` |
 | javdb | `sources/javdb.py` | `community` |
-| 素人系総合 Wiki、av_neme、av_name | `sources/seesaa.py` | `community` |
-| makers、Prestige、FALENO、DAHLIA、MGStage | `metadata_amane.py`（经桥） | `official` |
-| FC2Club、FreeJavBT、AIRAV、AVSOX | `metadata_amane.py`（经桥） | `amane` |
+| 素人系総合 Wiki, av_neme, av_name | `sources/seesaa.py` | `community` |
+| makers, Prestige, FALENO, DAHLIA, MGStage | `metadata_amane.py` (bridged) | `official` |
+| FC2Club, FreeJavBT, AIRAV, AVSOX | `metadata_amane.py` (bridged) | `amane` |
 
-档位以 `SiteConfig.stage` 与 `SOURCE_SPECS` 为准，上表只作索引。
+`SiteConfig.stage` and `SOURCE_SPECS` are authoritative for stages; the table above is only an index.
 
-## 各站要点
+## Site notes
 
 ### JavBus
 
-- 年龄门归 `auth_required`；404 与番号对不上归 `not_found`。
-- 共享来源传输发送 `Accept-Language: zh-CN,zh;q=0.9`，连接检查、作品资料和封面请求共用这一语言偏好。请求头不代替年龄确认。
+- The age gate is `auth_required`. A 404 or a mismatched code is `not_found`.
+- The shared source transport sends `Accept-Language: zh-CN,zh;q=0.9`; connection checks, work metadata, and cover requests all share this language preference. The request header doesn't replace age confirmation.
 
 ### javdb
 
-- 刮削登记的是 `JavDBPublicSource`：匿名接口搜索与详情两跳，解析器名 `javdb-api`（[ADR-0144](../adr/0144-javdb-scraping-uses-the-anonymous-api.md)）。类别经 `javdb_genres` 按 id 换回详情页原词。搜索无命中归 `not_found`，同番号多个作品归 `parse_error`。
-- 接口冷却或未取得时改读详情页，解析器名 `javdb-page`（[ADR-0160](../adr/0160-javdb-scraping-falls-back-to-detail-pages.md)）；缺失、歧义与预算仍按接口的结论。
-- 详情页解析 `JavDBSource` 也供视频预览：登录页归 `auth_required`，详情页番号与搜索结果不一致归 `parse_error`。
-- 后台取页默认不带登录 Cookie，只有收到明确登录墙才在 `with_account()` 里用已保存的会话重试一次（[ADR-0166](../adr/0166-javdb-background-reads-are-anonymous.md)、[ADR-0176](../adr/0176-javdb-attended-login-and-account-fallback.md)）。不要在解析器里自己带 Cookie。
-- 接口主机、签名与主机级冷却在 `javdb_public`（[ADR-0148](../adr/0148-javdb-api-host-and-signature-fallback.md)）。
+- Scraping registers `JavDBPublicSource`: two hops, search and detail, through the anonymous API, with the parser name `javdb-api` ([ADR-0144](../adr/0144-javdb-scraping-uses-the-anonymous-api.md)). Genres are mapped back by id to the detail page's original wording through `javdb_genres`. No search hit is `not_found`; several works for the same code is `parse_error`.
+- When the API is cooling down or not obtained, the parser reads the detail page instead, with the parser name `javdb-page` ([ADR-0160](../adr/0160-javdb-scraping-falls-back-to-detail-pages.md)). Missing results, ambiguity, and budgets still follow the API's conclusion.
+- The detail page parser `JavDBSource` also serves video previews: a login page is `auth_required`, and a detail page code that differs from the search result is `parse_error`.
+- Background fetches don't send login cookies by default. Only when an explicit login wall comes back does it retry once inside `with_account()` with the saved session ([ADR-0166](../adr/0166-javdb-background-reads-are-anonymous.md), [ADR-0176](../adr/0176-javdb-attended-login-and-account-fallback.md)). Don't add cookies yourself in the parser.
+- API hosts, signatures, and per-host cooldowns are in `javdb_public` ([ADR-0148](../adr/0148-javdb-api-host-and-signature-fallback.md)).
 
 ### AVBase
 
-- 搜索页一跳，从 `__NEXT_DATA__` 里挑出本作与它自己的商品条目。
-- 搜索无命中归 `not_found`；回 200 的 Cloudflare 验证页归 `cloudflare_challenge`，经 `holding()` 整站冷却；别的结构对不上归 `parse_error`。
-- 不给时长，`runtime` 留空。
+- One hop to the search page, picking this work and its own product entries out of `__NEXT_DATA__`.
+- No search hit is `not_found`. A Cloudflare challenge page returned with status 200 is `cloudflare_challenge` and cools the whole site down through `holding()`. Any other structural mismatch is `parse_error`.
+- It doesn't provide runtime, so `runtime` stays empty.
 
 ### r18.dev
 
-- 作品 JSON 与 combined 页两跳；日文写法、女优头像模板与 genre 的日文原词都在这一站里。
-- `content_id` 对不上归 `parse_error`。
-- combined 页的 `gallery[].image_full` 是有码样张的第二来源（[ADR-0168](../adr/0168-no-single-source-for-outside-works.md)）。
+- Two hops, the work JSON and the combined page. Japanese spellings, the actress avatar template, and the original Japanese genre wording all come from this site.
+- A `content_id` mismatch is `parse_error`.
+- `gallery[].image_full` on the combined page is the second source for censored sample images ([ADR-0168](../adr/0168-no-single-source-for-outside-works.md)).
 
 ### DMM / FANZA
 
-DMM 自己的 GraphQL 目录（[ADR-0059](../adr/0059-dmm-graphql-backs-up-r18dev-on-the-censored-chain.md)），补 r18.dev 漏收的那部分，当月新片常见 r18.dev 没有而 DMM 有。
+DMM's own GraphQL catalog ([ADR-0059](../adr/0059-dmm-graphql-backs-up-r18dev-on-the-censored-chain.md)) fills in what r18.dev misses; new releases of the current month are often on DMM but not yet on r18.dev.
 
-- 接口只收 POST，走 `Session.post`；不需要日本出口，没有年龄门。
-- 一到三跳：cid 先按 `{字母}{五位数字}` 猜，猜不中再搜；搜索结果只收字母段与数字都对得上的，再用 `makerContentId` 核身份。
-- `ppvContent` 为 null 与搜索无命中归 `not_found`；回的不是 JSON 或接口拒绝查询（只有 `errors`）归 `parse_error`。
-- `makerReleasedAt` 是发售日，以 UTC 写日本时间零点，换成日本时间再取日期。
-- 厂牌是日文名，靠别名表归一到已有厂牌。
-- Prestige 不在 FANZA 上，MGStage 素人号不在这份目录上，所以它只在有码链。
+- The API accepts only POST and goes through `Session.post`. It doesn't need a Japanese exit and has no age gate.
+- One to three hops: first guess the cid as `{letters}{five digits}`; if that misses, search. Only search results whose letter segment and number both match are accepted, and identity is then checked with `makerContentId`.
+- A null `ppvContent` and no search hit are `not_found`. A response that isn't JSON, or an API that refuses the query (only `errors`), is `parse_error`.
+- `makerReleasedAt` is the release date, written in UTC as midnight Japan time. Convert it to Japan time before taking the date.
+- Labels come as Japanese names and are normalized to existing labels through the alias table.
+- Prestige isn't on FANZA, and MGStage amateur codes aren't in this catalog, so it's only on the censored chain.
 
-### 一本道
+### 一本道 (1pondo)
 
-- 一本道的前端读的是一份公开 JSON（`www.1pondo.tv/dyn/phpauto/movie_details/movie_id/<id>.json`），不解析 HTML，不要凭据；一跳给标题、说明、女优（日文与罗马字）、系列、发行日、时长和站内标签。
-- 认不出作品号、404 与 `MovieID` 对不上归 `not_found`；回的不是 JSON 归 `parse_error`。下架作品直接 404。
-- 封面只有站点自己那张 16:9 剧照；`thum_b.jpg` 是列表缩略图。两张都不是竖版封套，取大的那张，按官方图对待。
-- 问不问由来源链按本机证据决定，解析器不做这个判断，见 [来源链如何运作](SCRAPING_INTERNALS.md)。
+- The 一本道 frontend reads a public JSON file (`www.1pondo.tv/dyn/phpauto/movie_details/movie_id/<id>.json`). No HTML parsing and no credentials. One hop gives the title, description, actresses (Japanese and romanized), series, release date, runtime, and site tags.
+- An unrecognized work number, a 404, or a `MovieID` mismatch is `not_found`. A response that isn't JSON is `parse_error`. Removed works return a 404 directly.
+- The only cover is the site's own 16:9 still; `thum_b.jpg` is the list thumbnail. Neither is a portrait jacket. Take the larger one and treat it as an official image.
+- Whether to ask is decided by the source chain from local evidence, not by the parser. See [How the source chain works](SCRAPING_INTERNALS.md).
 
-### FC2 商品页
+### FC2 product pages
 
-- `adult.contents.fc2.com/article/<video_id>/`，不要凭据。资料在 `ld+json` 的 Product 里，一跳给标题、说明、卖家、商品标签、时长、販売日和封面原图。
-- **要核 `sku`**：站上的商品号会被复用给别的投稿。下架页仍回 200，只是不带 Product，归 `not_found`，不算抓取失败。
-- 番号、时长、原件地址与占位图判定是 FC2 几站共用的函数，放在这个模块。
+- `adult.contents.fc2.com/article/<video_id>/`, no credentials. The metadata is in the Product object in `ld+json`. One hop gives the title, description, seller, product tags, runtime, 販売日 (sale date), and original cover image.
+- **Check `sku`**: the site reuses product numbers for other uploads. A takedown page still returns 200, just without a Product; it is `not_found`, not a fetch failure.
+- The functions shared by the FC2 sites for codes, runtime, original file URLs, and placeholder image detection live in this module.
 
 ### FC2CMADB
 
-- `fc2cmadb.com/articles/<video_id>`，Laravel + Inertia，props 树在 `application/json` 里。留着下架作品的同一批字段和原图。标题与标签由站方用户维护，按社区来源登记。
-- 女優栏是 Inertia 的延迟 prop，首屏 HTML 里没有：作品页之后在 `query()` 里带这一页自报的握手版本号点名 `actresses` 再问一跳，那一跳失败按没有女优交回。响应里另附一串曾用名，只取正名。
-- 女優栏在浏览器里只对登录用户显示，采集带上用户配的登录 Cookie。
-- 有时给的是 `contents-thumbnail*.fc2.com/w276/` 包装过的地址，拆掉包装取原件。没有商品图的条目挂的是站内相对地址的 `no-image.jpg` 占位图，解析时就判成没有图。
-- 评论区的演员、等价与合集解析也在这里，`scripts/fetch_fc2_metadata.py` 从这里取。
+- `fc2cmadb.com/articles/<video_id>`, Laravel + Inertia, with the props tree in `application/json`. It keeps the same fields and original images for removed works. Titles and tags are maintained by site users, so it's registered as a community source.
+- The 女優 (actress) field is an Inertia deferred prop and isn't in the first-screen HTML. After the work page, `query()` makes one more hop that names `actresses` and carries the handshake version this page reports. If that hop fails, the result is returned with no actresses. The response also includes a list of former names; only the main name is taken.
+- In the browser, the 女優 field is shown only to signed-in users, so fetching sends the login cookie the user configured.
+- Sometimes the site gives an address wrapped as `contents-thumbnail*.fc2.com/w276/`; strip the wrapper to get the original. Entries without a product image carry a `no-image.jpg` placeholder at a relative site address, which parsing already treats as no image.
+- Parsing of cast, equivalence, and compilations from the comment section is also here; `scripts/fetch_fc2_metadata.py` takes it from here.
 
 ### FC2PPV-DB
 
-- `fc2ppv-db.com/ja/videos/<video_id>`，Next.js 服务端渲染，一跳。经本机浏览器取页，第一次进站落年龄确认页由 `browser_gate` 处理。
-- `<h1>` 里认不出番号（含站方回 200 的 404 页）归 `not_found`；Cloudflare 验证页归 `cloudflare_challenge`。
-- 女优只在出演女優块里取，按片中人整理、写日文原名。时长只在 `<meta name="description">` 末尾。「流出」标记进 `extra['leaked']`。
-- 不交封面：站上那张是 360×360 的缩略图。
+- `fc2ppv-db.com/ja/videos/<video_id>`, Next.js server rendering, one hop. Pages are fetched through the local browser; the age confirmation page on first entry is handled by `browser_gate`.
+- A code that can't be recognized in `<h1>` (including the site's 404 page returned with status 200) is `not_found`. A Cloudflare challenge page is `cloudflare_challenge`.
+- Actresses are taken only from the 出演女優 (featured actresses) block, organized by who appears in the video and written with their original Japanese names. Runtime appears only at the end of `<meta name="description">`. The 流出 (leaked) marker goes into `extra['leaked']`.
+- It doesn't provide a cover: the image on the site is a 360×360 thumbnail.
 
 ### JAVten
 
-- 作品地址拼不出来，先问 `/search?kw=<video_id>`：单命中时站方直接跳作品页，多命中挑 `id<video_id>` 那一条。经本机浏览器取页。
-- 站上的中文是机器翻译，只收日文原页：落到 `/tw/` 等译文页时解析器认出后再取日文原页；`og:url` 带 `/tw/`、`/en/`、`/ko/` 归 `parse_error`。`h1.fc2-id` 对不上归 `not_found`。
-- 给日文标题、标签、卖家名、时长（description）与販売日（`videos:published_time`）。封面是 `og:image` 与 fancybox 两处的 FC2 存储原件地址，与发行方商品页是同一个文件，下架后可能已删，由封面层量过才知道。
+- The work address can't be constructed, so first ask `/search?kw=<video_id>`. With a single hit, the site redirects straight to the work page; with several hits, pick the `id<video_id>` one. Pages are fetched through the local browser.
+- The Chinese on the site is machine translation, so only the original Japanese page is accepted. If a fetch lands on a translated page such as `/tw/`, the parser recognizes it and fetches the original Japanese page. An `og:url` containing `/tw/`, `/en/`, or `/ko/` is `parse_error`. An `h1.fc2-id` mismatch is `not_found`.
+- It gives the Japanese title, tags, seller name, runtime (description), and 販売日 (sale date, `videos:published_time`). The cover is the original FC2 storage file referenced in both `og:image` and fancybox; it's the same file as on the publisher's product page and may have been deleted after a takedown. Only the cover layer knows after measuring it.
 
 ### JavArchive
 
-- 作品地址里夹着站内文章号和标题，拼不出来：先问 `/search?q=<番号>` 再取作品页。商品号按数字边界比，`4137487` 不能命中 `41374870`。地址里的标题有的已编码、有的是原字，拼之前统一编一遍。
-- 搜索结果只有标题和缩略图，标签、发行日、时长和封面只在作品页，这一跳省不得。卖家、商品说明和演员栏站上没有；正文里转载的网盘链接一概不取。
-- 同一商品常有几位转存者各发一条，先后没有质量含义：`records()` 把搜索命中的每一条各交一份记录，某一条 404 或对不上就跳过。
-- 封面在 `img.javstore.net` 上，**认位置不认文件名**：`div.fisrst_sc` 里那张排前，schema.org 的 `image` 排后；`_s.jpg` 结尾的是多帧拼图，排除。文件名只用来否：名字里五到七位的独立数字段都不是本番号时，那是别的作品的图（`is_cross_product_cover`）。GIF 多是预览动画，下载后一律不收。
-- `robots.txt` 全站放行。
+- The work address contains the site's article number and the title, so it can't be constructed. First ask `/search?q=<code>`, then fetch the work page. Product numbers are compared on digit boundaries: `4137487` must not match `41374870`. Titles in the address are sometimes encoded and sometimes raw; encode them consistently before building the address.
+- Search results have only a title and a thumbnail. Tags, release date, runtime, and cover are only on the work page, so this hop can't be skipped. The site has no seller, product description, or cast field. Cloud storage links reposted in the body are never taken.
+- The same product often has one post from each of several re-uploaders, and their order says nothing about quality. `records()` yields one record for each search hit and skips any that 404 or don't match.
+- Covers are on `img.javstore.net`. **Identify them by position, not file name**: the image inside `div.fisrst_sc` comes first and the schema.org `image` comes after it. Images ending in `_s.jpg` are multi-frame contact sheets and are excluded. File names are only used to rule images out: if no standalone five-to-seven-digit number in the name is this code's number, the image belongs to another work (`is_cross_product_cover`). GIFs are mostly preview animations and are always rejected after download.
+- `robots.txt` allows the whole site.
 
-### Seesaa 的三个 Wiki
+### The three Seesaa wikis
 
-素人系総合 Wiki、av_neme、av_name 共用 `sources/seesaa.py`，两个认人 Wiki 共用 `NameWikiSource`。前两个在素人链上（[ADR-0145](../adr/0145-amateur-chain-asks-the-name-wikis-for-the-cast.md)），av_name 只由 `scripts/scrape_codes.py --sources` 点名。
+素人系総合 Wiki (general amateur wiki), av_neme, and av_name share `sources/seesaa.py`, and the two identity wikis share `NameWikiSource`. The first two are on the amateur chain ([ADR-0145](../adr/0145-amateur-chain-asks-the-name-wikis-for-the-cast.md)); av_name is only named by `scripts/scrape_codes.py --sources`.
 
-- 一页作品表几十上百行，`rows()` 把每一行各读成一份记录；实例记着读过的表，后面的番号先在那里找，找不到才走站内搜索、人物页与厂牌页。
-- 取页层是 `WikiPages`（页缓存、本批请求限额、撞墙停网），不经 `SourceTransport`，所以不在 `scraping_access.SOURCES` 里，「来源和凭证」页也没有它的卡片。
-- 失败沿用自己的分档（`budget`、`blocked`、`size_limit`、`redirect`、`ambiguous`、`incomplete_search`），不折成 `FailureReason`。搜索范围内没找到是可重试的 `incomplete_search`：没问到不等于站上没有，不能冻成 `not_found`。
-- 番号按作品表的 `NO` 列精确回配。两个认人 Wiki 的站内搜索是全文子串匹配，`AR-101` 会带回 `GAR-101`、`STAR-101`，靠精确回配挡掉。
-- `ACTRESS` 链接的显示名是出演候选，链接目标只当身份核验线索。EUC-JP 页面按来源编码解码。名单里带 `？`、`▲`、`--`、没有人物页的名字或写坏的空链接时，整份只留原文证据；几张表说法不一报 `ambiguous`。
-- `TITLE`、`RELEASE` 出标题与日期候选；`SUBTITLE` 不冒充完整标题。两个认人 Wiki 只出演员候选，标题、日期与素人名义只进 `wiki_evidence`。
-- 封面 URL、人物页链接、备注和跨平台编号只留在原始快照与候选证据里；不下载图片，不自动合并人物或作品。
-- 页面结构细节写在模块 docstring。Seesaa 上的几个 Wiki 由不同维护者编辑，不能因为同在一个平台就当成互相独立的印证。维护者批量取证的参数见 [维护者采集脚本](../maintain/HARVESTS.md)。
+- One page holds a works table of dozens to hundreds of rows, and `rows()` reads each row as its own record. The instance remembers the tables it has read; later codes are looked up there first, and only if they aren't found does it use site search, person pages, and label pages.
+- The fetching layer is `WikiPages` (page cache, request quota for this batch, stopping the network on hitting the wall). It doesn't go through `SourceTransport`, so it isn't in `scraping_access.SOURCES` and has no card on the **Sources** page.
+- Failures keep their own classes (`budget`, `blocked`, `size_limit`, `redirect`, `ambiguous`, `incomplete_search`) and aren't folded into `FailureReason`. Not finding a code within the search scope is the retryable `incomplete_search`: not having asked doesn't mean the site doesn't have it, so it must not be frozen as `not_found`.
+- Codes are matched back exactly against the `NO` column of the works table. Site search on the two identity wikis is a full-text substring match, so `AR-101` brings back `GAR-101` and `STAR-101`; exact matching filters those out.
+- The display names of `ACTRESS` links are cast candidates, and link targets are only clues for verifying identity. EUC-JP pages are decoded with the source encoding. If the list contains `？`, `▲`, `--`, names without a person page, or broken empty links, only the original text is kept as evidence for the whole list. If several tables disagree, it reports `ambiguous`.
+- `TITLE` and `RELEASE` produce title and date candidates; `SUBTITLE` doesn't pose as the full title. The two identity wikis produce only cast candidates; titles, dates, and amateur aliases go only into `wiki_evidence`.
+- Cover URLs, person page links, notes, and cross-platform numbers stay only in raw snapshots and candidate evidence. Images aren't downloaded, and people and works aren't merged automatically.
+- Page structure details are in the module docstring. The wikis on Seesaa are edited by different maintainers, so being on the same platform doesn't make them independent corroboration of each other. For parameters maintainers use for bulk evidence gathering, see [Maintainer harvest scripts](../maintain/HARVESTS.md).
 
-### 经 amane 桥的站
+### Sites through the amane bridge
 
-- 官方档（`OFFICIAL_SITES`，档位 `official`）：`makers`（amane 的片商官网表）、Prestige、FALENO、DAHLIA、MGStage。`http_error` 带 401/403 经 `contract_reason` 归 `auth_required`；地区限制也归 `auth` 一档、整站按 403 冷却，不冻进「没有」的记忆。
-- Prestige 回的日期是 MGS 配信开始日，不是发行日，只记在 `extra['delivery_date']`，发行日留给 r18.dev。
-- 社区档（`COMMUNITY_SITES`，档位 `amane`）：AVSOX，以及只能由整条替换点名的 FC2Club、FreeJavBT、AIRAV。AVSOX 与 FreeJavBT 的日期式番号必须连分隔符一起匹配；AVSOX 的下划线日期号还要本机厂牌与来源厂牌一致，证据不足记身份未确认。
-- `SITE_CONFIGS` 只持有站名、界面名与档位，主域与 Cookie 由 amane 管。桥的协议与运行环境见 [来源链如何运作](SCRAPING_INTERNALS.md#经-amane-桥的站)。
-- dmm、giga、kin8 不进官方档（[ADR-0048](../adr/0048-each-site-has-one-owner-amane-makers-in-official-stage.md)）。fc2ppv-db.com 由自写解析器负责（[ADR-0060](../adr/0060-fc2-archives-behind-cloudflare-take-the-browser-cookie.md)），不经桥。
+- Official stage (`OFFICIAL_SITES`, stage `official`): `makers` (amane's table of studio websites), Prestige, FALENO, DAHLIA, and MGStage. An `http_error` with 401/403 is classified as `auth_required` through `contract_reason`. Regional restrictions also fall into the `auth` kind and cool the whole site down at the 403 tier, without being frozen into the "not there" memory.
+- The date Prestige returns is the MGS distribution start date, not the release date. It's recorded only in `extra['delivery_date']`; the release date is left to r18.dev.
+- Community stage (`COMMUNITY_SITES`, stage `amane`): AVSOX, plus FC2Club, FreeJavBT, and AIRAV, which can only be named by replacing a whole chain. Date-style codes on AVSOX and FreeJavBT must match including the separator. AVSOX underscore date codes also require the local label to match the source label; with insufficient evidence, identity is recorded as unconfirmed.
+- `SITE_CONFIGS` holds only the site name, display name, and stage; amane manages primary domains and cookies. For the bridge protocol and runtime environment, see [How the source chain works](SCRAPING_INTERNALS.md#sites-through-the-amane-bridge).
+- dmm, giga, and kin8 aren't in the official stage ([ADR-0048](../adr/0048-each-site-has-one-owner-amane-makers-in-official-stage.md)). fc2ppv-db.com is handled by a self-written parser ([ADR-0060](../adr/0060-fc2-archives-behind-cloudflare-take-the-browser-cookie.md)) and doesn't go through the bridge.
 
-## 解析夹具与采集脚本的页缓存
+## Parser fixtures and the harvest script page cache
 
-- **解析夹具必须取自真实页面。** 照着记忆重画的夹具只能证明代码和记忆一致：页面里一个紧跟的 `</b>` 就能让正则在测试里全绿、线上一个字段都取不到。改了取页方式或解析结果，按 [来源录制回放](TESTING.md#来源录制回放) 用 `scripts/record_source_fixtures.py` 重录，`tests/test_metadata_replay.py` 离线回放。
-- 维护者采集脚本的整页缓存与限速走 `peach.page_cache.Site`（按 URL 哈希存盘，`cookies` 用来带过年龄门）。判据改一行就要重跑，缓存在手才能走离线数据、不再打外站。
-- 传输错误（TLS 中断、连接重置）由 `Site` 自己退让重试，采集脚本不必各写一遍；一次抖动不能打死整批。HTTP 状态码不重试：404 重试几次仍是 404，只会白花流量。
+- **Parser fixtures must come from real pages.** A fixture redrawn from memory only proves that the code agrees with your memory: one immediately following `</b>` in the page can make a regex pass every test while extracting no field at all in production. If you change how a page is fetched or what parsing returns, re-record with `scripts/record_source_fixtures.py` as described in [Source recording and replay](TESTING.md#source-recording-and-replay), and replay offline with `tests/test_metadata_replay.py`.
+- Whole-page caching and rate limiting for maintainer harvest scripts go through `peach.page_cache.Site` (stored on disk by URL hash; `cookies` is used to get past age gates). Changing one line of a criterion means rerunning, and only with the cache in hand can you work from offline data without hitting outside sites again.
+- `Site` itself backs off and retries transport errors (TLS interruptions, connection resets), so harvest scripts don't each have to implement it; one blip must not kill a whole batch. HTTP status codes aren't retried: retrying a 404 a few times still gives a 404 and only wastes traffic.

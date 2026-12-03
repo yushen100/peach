@@ -1,4 +1,4 @@
-name: Docker Hub 概览同步
+name: Docker Hub overview sync
 
 on:
   push:

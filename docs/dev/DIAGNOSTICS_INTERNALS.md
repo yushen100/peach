@@ -1,274 +1,278 @@
-# 诊断实现
+<!-- translated-from: docs/zh-CN/dev/DIAGNOSTICS_INTERNALS.md sha256:91495a0986d3 -->
 
-这份文档写给修改 Peach 诊断、日志、远程上报与遥测代码的贡献者：证据在哪里产生、诊断 ZIP 的格式与上限、启动诊断、远程诊断与遥测必须遵守的实现约束，以及哪些故障发送、哪些只留本机。用户看到的开关、发送范围与本机记录见[诊断与数据分享](../guide/DIAGNOSTICS.md)；导出步骤见[故障排查](../guide/TROUBLESHOOTING.md)；接收端配置与查询见[遥测与反馈后台](../maintain/TELEMETRY_BACKEND.md)。项目术语见[术语表](GLOSSARY.md)。
+# Diagnostics implementation
 
-决策见 [ADR-0109](../adr/0109-opt-in-diagnostics-and-population-research.md)（可选诊断与群体研究）、[ADR-0110](../adr/0110-recommended-diagnostics-choice.md)（推荐的诊断选项）、[ADR-0132](../adr/0132-diagnostics-counts-via-logs-and-sessions.md)（计数走日志与会话）、[ADR-0157](../adr/0157-diagnostic-instances-and-research-receipts.md)（实例标识与研究回执）、[ADR-0158](../adr/0158-environment-conditions-are-counted.md)（环境条件只计数）。
+**English** · [简体中文](../zh-CN/dev/DIAGNOSTICS_INTERNALS.md)
 
-## 输出与分类
+This document is for contributors who change Peach's diagnostics, logging, remote reporting, and telemetry code: where evidence is produced, the format and limits of the diagnostic ZIP, the implementation constraints that startup diagnostics, remote diagnostics, and telemetry must follow, and which faults are sent and which stay on the local computer. For the switches users see, what gets sent, and local records, see [Diagnostics and data sharing](../guide/DIAGNOSTICS.md); for export steps, see [Troubleshooting](../guide/TROUBLESHOOTING.md); for receiver configuration and queries, see [Telemetry and feedback backend](../maintain/TELEMETRY_BACKEND.md). For project terms, see the [Glossary](GLOSSARY.md).
 
-所有出口共用同一套采集和分类函数，各出口只按用途取字段，不自行重新识别同一故障：
+For the decisions, see [ADR-0109](../adr/0109-opt-in-diagnostics-and-population-research.md) (opt-in diagnostics and population research), [ADR-0110](../adr/0110-recommended-diagnostics-choice.md) (the recommended diagnostics choice), [ADR-0132](../adr/0132-diagnostics-counts-via-logs-and-sessions.md) (counts via logs and sessions), [ADR-0157](../adr/0157-diagnostic-instances-and-research-receipts.md) (instance identifiers and research receipts), and [ADR-0158](../adr/0158-environment-conditions-are-counted.md) (environment conditions are only counted).
 
-- `reporting_identity`：程序、构建与主机量级。
-- `diagnostic_exceptions`：异常链的结构化错误码和媒体故障类别。
-- `diagnostic_context`：规范浏览器、播放和运行状态。
+## Outputs and classification
 
-| 输出 | 范围 |
+All outputs share the same collection and classification functions. Each output only takes the fields it needs for its purpose and doesn't reclassify the same fault on its own:
+
+- `reporting_identity`: program, build, and host scale.
+- `diagnostic_exceptions`: structured error codes for exception chains and media failure categories.
+- `diagnostic_context`: normalized browser, playback, and runtime state.
+
+| Output | Scope |
 | --- | --- |
-| 本机日志 | 脱敏异常链、错误码、浏览器与播放现场、请求到达和响应媒体类型 |
-| 诊断 ZIP | 从本机日志和当前运行状态汇总有界证据；保留采集失败与未取得状态 |
-| 远程技术诊断 | 只投影已声明的代码位置、构建身份、结构化错误码与固定故障类别；详细浏览器和播放现场只在本机 |
-| 版本统计、群体研究、功能统计 | 复用程序和构建身份，分别遵守各自的字段、开关与频率规则 |
+| Local logs | Redacted exception chains, error codes, browser and playback context, request arrival, and response media types |
+| Diagnostic ZIP | Bounded evidence gathered from local logs and the current runtime state; keeps collection failures and "not obtained" states |
+| Remote technical diagnostics | Only projects declared code locations, build identity, structured error codes, and fixed failure categories; detailed browser and playback context stays local |
+| Version statistics, population research, feature usage statistics | Reuse the program and build identity, and each follows its own rules for fields, switches, and frequency |
 
-正常取消、缓存回退、来源未命中和任务互斥保留各自状态，不当作故障。
+Normal cancellations, cache fallbacks, source misses, and task mutual exclusion keep their own states and aren't treated as faults.
 
-## 证据链
+## Evidence chain
 
-| 环节 | 持久证据 |
+| Stage | Persistent evidence |
 | --- | --- |
-| 启动、CLI、托盘 | 配置及可选依赖加载前安装异常钩子；主线程、后台线程、unraisable、asyncio 和 warning／error 日志写入 `errors-<PID>.log`，Python 可捕获的原生崩溃栈写入 `crash-<PID>.log`；日志目录不可写时使用系统临时目录下的 `Peach/logs`。Windows 独立包启动失败的记录包含失败的 API 名称和系统错误码 |
-| HTTP 请求 | 未处理异常与 HTTP 5xx 记录 traceback、方法、路由模板、状态码和 `error_id`；响应头 `X-Peach-Error-ID` 与记录关联；请求参数、正文和鉴权头不采集。接口以 400 拒收页面操作时，原因写入 `errors-*.log` 的 `http-request` 记录，只留本机 |
-| 后台任务 | 异常记录任务键、job／run 编号、线程与 traceback；显式返回失败的操作记录失败消息；暂停、互斥和取消沿用任务协议 |
-| 抽帧、拼图、探测 | 保留退出码、超时、采样位置、时长、工具来源、色彩重试和有界 stderr；`media-probe`、`preview`、`frame-capture`、`frame-tile` 与 `library-preview` 覆盖各入口 |
-| 图片有效性 | Pillow 完整解码确认图片；纯色小 JPEG 可用，残片、非零退出和陈旧输出不算生成成功 |
-| 外部来源、下载 | 授权、限流、冷却与未命中使用来源自己的状态；意外失败使用异常日志和任务[回执](GLOSSARY.md)；ZIP 包含来源健康状态与时间，来源响应原文留在本机 |
-| 关注检查、媒体代理 | `follow-check` 与 `follow-media` 事件记录来源、条目编号、失败阶段、操作和可用的上游状态码；媒体事件区分帖子来源与资源来源。地址、凭据和私人路径脱敏，不记录上游响应正文，不扩大远程字段 |
-| 更新与回滚 | 安装、回滚失败保留 traceback；ZIP 包含启动准备、更新状态、源码更新日志、托盘重启日志及近期迁移日志 |
-| 隧道 | ZIP 包含 `cloudflare-tunnel.log` 与脱敏运行状态 |
-| 浏览器 | 保存消息、堆栈、脚本文件名、行列、页面与浏览器标识；查询参数不进入页面字段 |
-| 媒体工具 | 报告检查实际版本、可执行性及 AV1 软件解码器；工具失败保留错误分类（缺失媒体、权限、磁盘余量、无效媒体、解码器不可用），路径脱敏不影响分类；`/healthz` 只做轻量路径检查，不执行外部工具 |
+| Startup, CLI, tray | Exception hooks are installed before configuration and optional dependencies load. The main thread, background threads, unraisable exceptions, asyncio, and warning/error logs are written to `errors-<PID>.log`, and native crash stacks that Python can capture are written to `crash-<PID>.log`. If the log directory isn't writable, `Peach/logs` under the system temporary directory is used. Startup failure records for the Windows standalone package include the name of the failed API and the system error code |
+| HTTP requests | Unhandled exceptions and HTTP 5xx record the traceback, method, route template, status code, and `error_id`; the `X-Peach-Error-ID` response header links to the record. Request parameters, bodies, and authentication headers aren't collected. When an endpoint rejects a page action with 400, the reason is written to an `http-request` record in `errors-*.log` and stays local |
+| Background tasks | Exceptions record the task key, job/run number, thread, and traceback; operations that explicitly return failure record the failure message; pause, mutual exclusion, and cancellation follow the task protocol |
+| Frame extraction, tiling, probes | Keep exit code, timeout, sample position, duration, tool origin, color retries, and bounded stderr; `media-probe`, `preview`, `frame-capture`, `frame-tile`, and `library-preview` cover the entry points |
+| Image validity | Pillow fully decodes the image to confirm it; small solid-color JPEGs are acceptable, while fragments, non-zero exits, and stale output don't count as successful generation |
+| External sources, downloads | Authorization, rate limiting, cooldown, and misses use the source's own states; unexpected failures use exception logs and task [receipts](GLOSSARY.md). The ZIP includes source health status and time; raw source responses stay local |
+| Follow checks, media proxy | `follow-check` and `follow-media` events record the source, item ID, failure stage, operation, and the upstream status code when available; media events distinguish the post's source from the resource's source. URLs, credentials, and private paths are redacted, upstream response bodies aren't recorded, and remote fields aren't expanded |
+| Updates and rollback | Install and rollback failures keep the traceback; the ZIP includes startup preparation, update state, source update logs, tray restart logs, and recent migration logs |
+| Tunnel | The ZIP includes `cloudflare-tunnel.log` and redacted runtime state |
+| Browser | Saves the message, stack, script file name, line and column, page, and browser identity; query parameters don't go into page fields |
+| Media tools | The report checks the actual version, executability, and the AV1 software decoder. Tool failures keep their error classification (missing media, permissions, free disk space, invalid media, decoder unavailable), and path redaction doesn't affect classification. `/healthz` only does a lightweight path check and doesn't run external tools |
 
-完整的馆藏处理问题清单位于 `state/library-processing-<job_id>.issues.jsonl`。错误发生时必须实际记录底层证据：通用问题清单不能还原被丢弃的 FFmpeg 错误，没有原始记录的失败只能重试取证。
+The complete list of library processing issues is in `state/library-processing-<job_id>.issues.jsonl`. When an error happens, the underlying evidence must actually be recorded: a generic issue list can't recover a discarded FFmpeg error, and a failure without its original record can only be retried to gather evidence.
 
-### 浏览器错误接口
+### Browser error endpoint
 
-`POST /api/diagnostics/client-error` 要求同源；运行 Peach 的本机（含首次设置页与登录页）可直接上报，其他设备须登录。请求体上限 16 KiB。同一份浏览器环境每分钟记录一次，环境快照独立于每分钟 20 条错误的预算，频繁刷新不会占用错误名额。主动取消请求的 `AbortError` 不发起记录。
+`POST /api/diagnostics/client-error` requires same origin. The local computer running Peach (including the first-run setup page and the sign-in page) can report directly; other devices must be signed in. The request body limit is 16 KiB. The same browser environment is recorded once per minute; the environment snapshot is separate from the budget of 20 errors per minute, so frequent refreshes don't use up error slots. An `AbortError` from an intentionally canceled request doesn't create a record.
 
-### 写请求的来源核对
+### Origin check for write requests
 
-写请求以浏览器标注的 `Sec-Fetch-Site: same-origin` 为准，`cross-site` 一律拒绝，其余比较 `Origin` 与本机或隧道地址。比较不一致时，不论是否放行，都向 `errors-*.log` 写一条 `origin-mismatch`：协议、主机类别（回环、私网、公网或主机名）、端口与逐项是否一致、`Sec-Fetch-*`、转发头是否出现与 User-Agent；不记 `Origin` 和 Host 原文。同一形态每分钟只记一条。
+Write requests rely on the browser-set `Sec-Fetch-Site: same-origin`; `cross-site` is always rejected, and anything else compares `Origin` with the local or tunnel address. When the comparison doesn't match, whether or not the request is allowed, an `origin-mismatch` record is written to `errors-*.log`: protocol, host category (loopback, private network, public network, or host name), port and whether each part matches, `Sec-Fetch-*`, whether forwarding headers are present, and the User-Agent. The raw `Origin` and Host aren't recorded. Only one record is written per shape per minute.
 
-### 时区与访问日志
+### Time zones and access logs
 
-- 日志 `at` 使用 UTC。`server_timezone` 记录服务主机的时区名称、UTC 偏移及带偏移的本地时间；浏览器的 `timezone` 和 `utc_offset_minutes` 独立记录访问设备。偏移以 UTC 以东为正，UTC+8 为 `480`。不能用服务主机时区代替客户端时区；时区名称未取得时保留偏移、本地时间和读取失败状态，不填推测值。
-- 访问日志保留已知媒体路由、API 路由、HTTP 版本与状态码；URL 查询串整体移除，未知路径隐藏。`206` 只表示范围响应已发出，不证明浏览器完成解码。
+- The log field `at` uses UTC. `server_timezone` records the service host's time zone name, UTC offset, and local time with offset; the browser's `timezone` and `utc_offset_minutes` record the accessing device separately. Offsets are positive east of UTC, so UTC+8 is `480`. Don't substitute the service host's time zone for the client's. When the time zone name is not obtained, keep the offset, local time, and read failure state, and don't fill in a guessed value.
+- Access logs keep known media routes, API routes, HTTP version, and status code; the entire URL query string is removed and unknown paths are hidden. `206` only means a range response was sent; it doesn't prove the browser finished decoding.
 
-## 诊断 ZIP
+## Diagnostic ZIP
 
-`src/peach/support_bundle.py` 生成 ZIP；`src/peach/diagnostics.py` 统一生成 `peach doctor` 与本机 API 的检查报告。
+`src/peach/support_bundle.py` generates the ZIP; `src/peach/diagnostics.py` generates the check report for both `peach doctor` and the local API.
 
-### 生成方式
+### How it's generated
 
-| 入口 | 行为 |
+| Entry point | Behavior |
 | --- | --- |
-| `GET /api/diagnostics/bundle` | 直接返回常规日志与诊断摘要 |
-| `GET`／`POST /api/diagnostics/exports` | 后台生成诊断报告或刮削记录；进度按实际读取的候选与来源快照显示 |
-| `POST /api/diagnostics/exports/{job_id}/cancel` | 取消，清理未完成产物 |
-| `GET /api/diagnostics/exports/{job_id}/download` | 只接受当前已完成任务的标识 |
+| `GET /api/diagnostics/bundle` | Returns regular logs and the diagnostic summary directly |
+| `GET`/`POST /api/diagnostics/exports` | Generates a diagnostic report or fetch log in the background; progress is shown from the candidates and source snapshots actually read |
+| `POST /api/diagnostics/exports/{job_id}/cancel` | Cancels and cleans up unfinished output |
+| `GET /api/diagnostics/exports/{job_id}/download` | Only accepts the identifier of the currently completed task |
 
-- 接口沿用登录与本机管理检查，写请求核对同源。桌面部署只允许本机下载；Docker 部署允许已登录的私有网络客户端，拒绝代理转发。
-- 后台任务状态为 `idle`、`running`、`cancelling`、`complete`、`cancelled` 或 `failed`。生成与 ZIP 合并分块写入临时文件；重新生成会回收同一管理器的上一份产物；服务重启后需要重新生成。
-- 普通诊断报告自动合并压缩后不超过 100 MiB 的详细刮削记录，超限时保留摘要并提示按番号单独导出。刮削记录可填最多 20 个番号，留空读取近期作品，包含来源字段、候选、当前归属与复核决定，只读现存资料。自动错误取证只附刮削摘要。
-- Windows 独立包的 `Peach.exe --diagnostic-report [目标文件]` 与源码的 `python -m peach.support_bundle [目标文件]` 不启动服务直接保存报告，已有文件不覆盖。
+- The endpoints keep the sign-in and local administration checks, and write requests check same origin. Desktop deployments only allow local downloads; Docker deployments allow signed-in clients on private networks and reject proxy forwarding.
+- The background task state is `idle`, `running`, `cancelling`, `complete`, `cancelled`, or `failed`. Generation and ZIP merging write to temporary files in chunks; regenerating reclaims the previous output of the same manager; after a service restart, you need to generate again.
+- A regular diagnostic report automatically merges the detailed fetch log if it is no larger than 100 MiB compressed; above that limit, it keeps the summary and suggests exporting by code separately. A fetch log accepts up to 20 codes, or reads recent videos if left empty. It includes source fields, candidates, current ownership, and review decisions, and only reads existing metadata. Automatic error evidence only attaches the fetch summary.
+- `Peach.exe --diagnostic-report [target file]` in the Windows standalone package and `python -m peach.support_bundle [target file]` from source save the report directly without starting the service, and don't overwrite existing files.
 
-### 目录结构
+### Directory structure
 
-- `report.json`：系统和版本信息、检查结果、媒体工具能力、来源健康摘要、启动诊断及文件收集回执。Windows 上 `runtime.windows_browsing` 记系统代理开关、是否绕过本机地址和默认浏览器的程序标识，不记代理地址；`recent_origin_mismatches` 列出最近 8 次来源核对不一致时的请求形态。
-- `logs/<目录序号>/`：托盘、服务、重启、首次扫描、源码更新、隧道、错误及崩溃日志；固定日志包含近期自然月分段。
-- `processing/`：馆藏处理状态与近期问题清单、启动准备、自动更新、独立包更新及隧道状态。
-- `updates/`：近期更新迁移日志。
-- `covers/`：发现页逐番号的封面处理结果（`feed-cover-attempts/<番号>.json`）与资料任务状态；资料缓存本身留在本机。
-- `scraping/`：来源摘要，以及符合合并上限的字段候选、归属和来源快照。
+- `report.json`: system and version information, check results, media tool capabilities, source health summary, startup diagnostics, and file collection receipts. On Windows, `runtime.windows_browsing` records the system proxy switch, whether local addresses are bypassed, and the program identifier of the default browser, but not the proxy address; `recent_origin_mismatches` lists the request shapes of the 8 most recent origin check mismatches.
+- `logs/<directory number>/`: tray, service, restart, first scan, source update, tunnel, error, and crash logs; fixed logs include recent calendar-month segments.
+- `processing/`: library processing state and recent issue lists, startup preparation, automatic updates, standalone package updates, and tunnel state.
+- `updates/`: recent update migration logs.
+- `covers/`: per-code cover processing results from the discovery page (`feed-cover-attempts/<code>.json`) and metadata task state; the metadata cache itself stays local.
+- `scraping/`: source summaries, plus field candidates, ownership, and source snapshots that fit within the merge limit.
 
-### 读取上限
+### Read limits
 
-- 每个日志文件读取尾部最多 96 KiB；错误日志最多 8 份、崩溃日志最多 4 份、处理问题清单最多 8 份、迁移日志最多 2 份、封面处理结果按修改时间取最近 500 份。日志保存时长沿用「保留期限」设置与自然月分段。
-- JSON 状态文件最多完整读取 16 MiB，解析后按字段脱敏。每个文件导出最多 96 KiB；需要缩减时先保留任务标识、状态、阶段和计数，再纳入步骤、问题预览与其他字段。缩减后集合最多保留前 20 项，文本最多 4000 字符，嵌套最多 8 层；放不下时继续减少集合项数。
-- JSONL 问题清单读取尾部 96 KiB，只导出能完整解析的近期记录；截断的首条、损坏记录和脱敏后超过大小上限的记录不导出。正在写入的残行不进入报告。
-- 截断和读取失败进入收集回执，单个不可读文件不影响其他证据。
+- Each log file reads at most the last 96 KiB. At most 8 error logs, 4 crash logs, 8 processing issue lists, and 2 migration logs are read, and cover processing results take the most recent 500 by modification time. Log retention follows the "Retention" setting and calendar-month segments.
+- JSON state files are read in full up to 16 MiB and redacted by field after parsing. Each file exports at most 96 KiB. When it needs to shrink, the task identifier, state, stage, and counts are kept first, then steps, issue previews, and other fields are added. After shrinking, collections keep at most the first 20 items, text at most 4000 characters, and nesting at most 8 levels; if it still doesn't fit, the number of collection items keeps shrinking.
+- JSONL issue lists read the last 96 KiB and only export recent records that parse completely; a truncated first record, corrupted records, and records that exceed the size limit after redaction aren't exported. Partial lines still being written don't enter the report.
+- Truncation and read failures go into the collection receipt; a single unreadable file doesn't affect other evidence.
 
-`report.json` 的 `logs` 清单记录各文件的 `source_bytes`、`exported_bytes`、`status` 与 `truncated`。JSON 字段缩减标记 `projected`，并记录未纳入的顶层字段数 `omitted_fields`、前 64 个顶层字段中集合的原始数量 `collection_counts`；顶层数组使用 `collection_count`。JSONL 使用 `skipped_records` 记录读取范围内未导出的记录数，截断的首条不计入。下表状态只记清单，不生成空文件。
+The `logs` list in `report.json` records `source_bytes`, `exported_bytes`, `status`, and `truncated` for each file. JSON field shrinking is marked `projected`, and records the number of top-level fields left out, `omitted_fields`, and the original sizes of collections among the first 64 top-level fields, `collection_counts`; top-level arrays use `collection_count`. JSONL uses `skipped_records` for the number of records within the read range that weren't exported, not counting a truncated first record. The states in the table below are only recorded in the list; no empty files are generated.
 
-| 清单状态 | 含义 |
+| List state | Meaning |
 | --- | --- |
-| `included` | 已导出有效内容；是否缩减另见 `truncated` 和 `projected` |
-| `empty_json`／`empty_jsonl` | JSON 为空白内容，或 JSONL 为零字节 |
-| `unreadable_json`／`invalid_json_shape` | JSON 无法解析，或顶层不是对象、数组 |
-| `json_size_limit`／`json_depth_limit` | JSON 超出完整读取上限，或解析、脱敏时嵌套过深 |
-| `json_projection_limit` | 字段缩减后仍无法在上限内保留有效内容 |
-| `no_complete_records` | JSONL 读取范围内没有可导出的完整记录 |
+| `included` | Valid content was exported; see `truncated` and `projected` for whether it was shrunk |
+| `empty_json`/`empty_jsonl` | The JSON is blank, or the JSONL is zero bytes |
+| `unreadable_json`/`invalid_json_shape` | The JSON can't be parsed, or its top level isn't an object or array |
+| `json_size_limit`/`json_depth_limit` | The JSON exceeds the full read limit, or nesting is too deep during parsing or redaction |
+| `json_projection_limit` | Valid content still can't fit within the limit after field shrinking |
+| `no_complete_records` | There are no complete exportable records within the JSONL read range |
 
-### 脱敏
+### Redaction
 
-- ZIP 不包含数据库、配置文件、私钥、登录 Cookie 或媒体文件。
-- 路径、网址、地址、凭据字段及命令行凭据值脱敏，字典键同样脱敏：`<资产编号>:<路径>` 形态的键保留编号前缀，脱敏后同名的键追加 `#2` 等序号；处理记录中的媒体名称与 `path` 字段整值隐藏，只保留资产编号，不带出库清单。
-- 不包含本机故障聚合样本或研究明细；包含远程传输回执。
-- 故障注入测试的默认日志写在测试进程的临时目录。
+- The ZIP doesn't include the database, configuration files, private keys, sign-in cookies, or media files.
+- Paths, URLs, addresses, credential fields, and credential values on command lines are redacted, and so are dictionary keys: keys of the form `<asset ID>:<path>` keep the ID prefix, and keys that become identical after redaction get a suffix such as `#2`. Media names and `path` fields in processing records are hidden entirely, keeping only the asset ID, so no library inventory leaks out.
+- It doesn't include local fault aggregation samples or research details; it does include remote transmission receipts.
+- The default logs for fault injection tests are written to the test process's temporary directory.
 
-### 本机诊断快照
+### Local diagnostic snapshot
 
-系统诊断页下载时携带当前浏览器快照；托盘和 CLI 导出从近期错误日志提取已记录的浏览器与播放上下文。未记录的浏览器环境标为 `unavailable`，不能据此判断浏览器或编码不受支持。
+Downloading from the Diagnostics page carries the current browser snapshot; tray and CLI exports extract recorded browser and playback context from recent error logs. Browser environments that weren't recorded are marked `unavailable`, which can't be used to conclude that a browser or encoding is unsupported.
 
-| 范围 | 字段 |
+| Scope | Fields |
 | --- | --- |
-| 程序与系统 | 程序版本、分发方式、冻结构建提交与时间、源码检出的提交、Python、系统版本与 Windows 版本类型、架构、进程关系、逻辑核数、内存档位、活动线程数、SQLite 和关键运行依赖版本。源码提交不证明运行中的进程已加载该版本 |
-| 配置与存储 | 监听地址类别与端口、托管方式、同步和隧道开关、代理环境是否存在、数据盘总量与余量、运行目录存在状态、媒体预览和播放加速偏好 |
-| 浏览器 | User-Agent、客户端提示的品牌、完整版本、平台版本与架构、语言、时区、安全上下文、联网状态、Cookie 与本地存储可用性、视口、像素比、触控点、逻辑核数、内存档位和可读取的 WebGL 厂商与渲染器；详细客户端提示最多等一秒，受限或不支持时保留原因 |
-| 播放能力 | 原生 `canPlayType()` 和 MSE 对 H.264、HEVC、AV1、VP9、AAC、AC-3、Opus 的声明；MediaSource 和 MediaCapabilities 是否存在。能力声明不证明具体媒体能解码 |
-| 播放失败 | 原生错误码与原因、网络和就绪状态、播放位置、时长、尺寸、缓冲区、播放设置、源协议、同源状态，以及最近八次媒体请求的状态、耗时与字节数 |
-| 服务端播放 | 媒体请求到达记录、Range、播放方案、响应实际声明的媒体类型、已缓存的编码与像素格式、时长、文件世代、硬件策略和已有探测结果；诊断不另读媒体或触发转码 |
-| 检查与任务 | 数据库及迁移状态、访问保护、端口状态、近期失败任务编号与时间、脱敏挂载状态、来源健康状态及处理、更新和交付回执 |
+| Program and system | Program version, distribution method, frozen build commit and time, source checkout commit, Python, OS version and Windows edition type, architecture, process relationships, logical core count, memory tier, active thread count, and versions of SQLite and key runtime dependencies. A source commit doesn't prove that the running process has loaded that version |
+| Configuration and storage | Listen address category and port, hosting method, sync and tunnel switches, whether a proxy environment exists, data disk total and free space, presence of runtime directories, and media preview and playback acceleration preferences |
+| Browser | User-Agent, client hint brands, full version, platform version and architecture, language, time zone, secure context, online status, cookie and local storage availability, viewport, pixel ratio, touch points, logical core count, memory tier, and readable WebGL vendor and renderer; detailed client hints wait at most one second, and when restricted or unsupported the reason is kept |
+| Playback capabilities | Declarations from native `canPlayType()` and MSE for H.264, HEVC, AV1, VP9, AAC, AC-3, and Opus; whether MediaSource and MediaCapabilities exist. Capability declarations don't prove that specific media can be decoded |
+| Playback failures | Native error code and reason, network and ready state, playback position, duration, dimensions, buffer, playback settings, source protocol, same-origin status, and the status, duration, and bytes of the last eight media requests |
+| Server-side playback | Media request arrival records, Range, playback plan, the media type actually declared in the response, cached codec and pixel format, duration, file generation, hardware policy, and existing probe results; diagnostics don't read media separately or trigger transcoding |
+| Checks and tasks | Database and migration state, access protection, port state, recent failed task IDs and times, redacted mount state, source health state, and processing, update, and delivery receipts |
 
-浏览器和播放上下文只写本机日志，不进入远程上报。记录有字段白名单和大小上限，汇总最多八份浏览器快照和二十条播放记录。没有完成的请求不出现在 Resource Timing 中，要结合服务端到达记录判断。工具不可用、存储读取失败、能力 API 不支持与尚未探测分别保留状态。
+Browser and playback context is only written to local logs and never goes into remote reporting. Records have a field allowlist and a size limit, and the summary holds at most eight browser snapshots and twenty playback records. Requests that didn't complete don't appear in Resource Timing, so you need to combine them with server-side arrival records. Tool unavailable, storage read failure, capability API unsupported, and not yet probed each keep a separate state.
 
-## 启动诊断
+## Startup diagnostics
 
-`src/peach/startup_diagnostics.py` 记录各启动阶段、耗时和首轮挂载检查计数。启动失败、中断、超过 30 秒或探测到挂载异常时保留记录；托盘异常退出后的自动恢复、应用更新后验证和脚本请求的启动也保留结果。普通的成功启动不替换上一次诊断。记录保存在当前实例，`report.json` 包含同一份状态、阶段和计数。
+`src/peach/startup_diagnostics.py` records each startup stage, its duration, and the counts from the first mount check. A record is kept when startup fails, is interrupted, takes longer than 30 seconds, or detects a mount problem; results are also kept for automatic recovery after the tray exits abnormally, verification after an app update, and startups requested by scripts. An ordinary successful startup doesn't replace the previous diagnostic. Records are stored in the current instance, and `report.json` includes the same state, stages, and counts.
 
-脚本和工作流在发现需要复现的问题，或本轮确实要验证启动时，可请求保留下次启动的结果：
+When a script or workflow finds a problem that needs to be reproduced, or this round really needs to verify startup, it can request that the result of the next startup be kept:
 
-- `peach doctor --startup-diagnostics workflow_probe`；同一参数还接受 `restart_recovery`、`update_verification`，以及只读的 `status`。
-- 启动命令的环境传入 `PEACH_STARTUP_DIAGNOSTIC_REASON=workflow_probe`。
-- Python 中调用 `startup_diagnostics.request(state_dir, "workflow_probe")`。
+- `peach doctor --startup-diagnostics workflow_probe`; the same option also accepts `restart_recovery`, `update_verification`, and the read-only `status`.
+- Pass `PEACH_STARTUP_DIAGNOSTIC_REASON=workflow_probe` in the environment of the startup command.
+- In Python, call `startup_diagnostics.request(state_dir, "workflow_probe")`.
 
-## 远程诊断的实现约束
+## Implementation constraints for remote diagnostics
 
-### 选择与标识
+### Choice and identifiers
 
-- 选择保存在 `state/remote-reporting.json`，不写数据库。没有记录时两项默认开启；已保存的关闭持续生效；损坏或只开启一项的记录一律不发送。
-- 运行中开启诊断后立即启动后台检查，无需重启；关闭或重新选择后，排队事件按同意代际拒收，未提交的聚合被清除。缺少可用传输器时，本机回执明确为 `failed`，不长期停在 `queued`。
-- 开启后生成随机 `diagnostic_instance`，保存在选择文件，用于关联日联系、错误事件与计数日志；关闭时删除，再开启生成新值。研究使用独立的 `research_instance`。
-- 默认诊断不包含研究实例标识、馆藏、容量或播放活动。
+- The choice is saved in `state/remote-reporting.json`, not in the database. Without a record, both options default to on; a saved off keeps taking effect; a corrupted record, or one with only one option on, never sends.
+- Turning diagnostics on while running starts the background check immediately without a restart. After turning it off or choosing again, queued events are rejected by consent generation and uncommitted aggregates are cleared. When no usable transport is available, the local receipt is explicitly `failed` rather than staying at `queued` indefinitely.
+- Turning it on generates a random `diagnostic_instance`, saved in the choice file, which links daily check-ins, error events, and count logs; it is deleted when turned off, and a new value is generated when turned on again. Research uses a separate `research_instance`.
+- Default diagnostics don't include the research instance identifier, the collection, storage, or playback activity.
 
-### 事件字段
+### Event fields
 
-- `purpose` 区分 `version-statistics`、`technical-diagnostics` 与研究通道的 `population-research`。
-- `environment` 只接受 `production`、`development`、`test`。独立包与普通源码部署默认 `production`，Git [工作树](GLOSSARY.md)默认 `development`，可用 `PEACH_REPORTING_ENVIRONMENT` 指定。`runtime` 为 `packaged` 或 `source`；`dist` 使用构建提交号；不发送本机目录、主机名或自由文本标识。
-- 浏览器故障另带 `client_browser`、`client_browser_major` 和 `client_os`，分别是品牌、主要版本与系统大类。
-- 异常链按 Sentry 的原因在前、外层在后保存，每层保留自己的帧。框架帧只接受 `asyncio`、`anyio`、`starlette`、`httpx`、`sqlite3`、`urllib3`，只投影模块与代码位置；日志入口仍要求包含 Peach 帧。
-- SQLite 故障附带整数错误码与 `SQLITE_*` 错误名；能确定时附缺表、缺列、锁定、只读、损坏或无法打开的固定类别，不含 SQL、表名、列名或错误原文。
-- 媒体故障在路径脱敏前提取固定类别，子进程异常携带的 stderr 也参与分类。
-- 同一异常实例及同一 traceback 被多个取证入口观察时只计一次；同一实例重新抛出形成新 traceback 时仍计数。浏览器没有 stack 但提供正式包文件名和正整数行列时也可定位；缺少这些证据的泛化错误留在本机。
+- `purpose` distinguishes `version-statistics`, `technical-diagnostics`, and the research channel's `population-research`.
+- `environment` only accepts `production`, `development`, and `test`. The standalone package and ordinary source deployments default to `production`, and Git [worktrees](GLOSSARY.md) default to `development`; you can set it with `PEACH_REPORTING_ENVIRONMENT`. `runtime` is `packaged` or `source`; `dist` uses the build commit; local directories, host names, and free-text identifiers are never sent.
+- Browser faults also carry `client_browser`, `client_browser_major`, and `client_os`: the brand, major version, and OS family.
+- Exception chains are stored the Sentry way, cause first and outer exception last, with each layer keeping its own frames. Framework frames are only accepted from `asyncio`, `anyio`, `starlette`, `httpx`, `sqlite3`, and `urllib3`, and only the module and code location are projected; log entries still require a Peach frame.
+- SQLite faults carry the integer error code and the `SQLITE_*` error name; when it can be determined, they carry a fixed category such as missing table, missing column, locked, read-only, corrupted, or can't open, without SQL, table names, column names, or the raw error text.
+- Media faults extract a fixed category before path redaction, and the stderr carried by subprocess exceptions also takes part in classification.
+- When the same exception instance with the same traceback is observed by several evidence entry points, it is counted once; when the same instance is re-raised and forms a new traceback, it is counted again. A browser error without a stack can still be located if it provides an official bundle file name and positive integer line and column; generic errors missing this evidence stay local.
 
-### 计数与额度
+### Counts and quotas
 
-`src/peach/diagnostic_frequency.py` 管理诊断键、额度和计数，常量以代码为准。
+`src/peach/diagnostic_frequency.py` manages diagnostic keys, quotas, and counts; the code is authoritative for the constants.
 
-- `diagnostic_key` 由脱敏技术字段计算，包含版本，排除 HTTP 错误编号与技术实例标识，所以相同代码故障可跨实例对应。
-- 新诊断键在额度内立即上传一条定位事件；全部发生次数每 6 小时、跨 UTC 日或正常退出时合并成计数日志。日志带 `count_schema=2`，`occurrence_count` 为整数增量，`occurrence_day` 为实际发生的 UTC 日期；`code_location`（`文件:函数`）与 `code_line` 取被捕获异常里最内层的 Peach 栈帧，没有时不带。
-- 每机每天最多登记 20 个新诊断键、上传 5 条首次事件；额度不足的首次事件推迟到后续检查或次日，统计日期保持实际发生日。超出 20 个的新键改用只到代码位置的粗样本登记为只计数；只计数的新键每天最多 100 个。环境条件不占 20 个名额，先在进程内累计，60 秒定时检查或正常退出时并入聚合文件。
-- 托盘与子服务共用文件锁及聚合文件 `state/remote-reporting-frequency.json`，保存技术样本、首次事件是否已上传、当日累计数和已提交数；不读取历史日志。诊断键连续 7 个 UTC 日未再发生即过期，再次发生时重新上传一条事件。
-- 首次事件与计数日志先在聚合文件里记为已发送，写入成功后才交给 SDK；聚合文件写不进去时（例如磁盘已满）这一轮什么都不发，避免把每次发生都当作首次重发。SDK 队列拒收计数时，当日次数退回待提交；跨日拒收和明确的整批限流保留计数与原发生日，至少 6 小时后再提交。无法确认接收结果的连接失败不补传，避免重复计数。
-- 写回失败、服务端丢弃、强制退出、锁争用或超过保留上限都可能造成统计缺口；每日额度、关闭上传、断网和筛选也会造成观测缺失。
-- 版本统计每机每 UTC 日最多一条日志和一条日联系会话汇总，启动时与常驻进程后台周期尝试；内存取最近的常见容量档，Docker 的系统版本取自内核。
+- `diagnostic_key` is computed from redacted technical fields and includes the version, but excludes HTTP error IDs and technical instance identifiers, so the same code fault matches across instances.
+- A new diagnostic key uploads one locating event immediately within the quota. All occurrences are merged into a count log every 6 hours, when the UTC day changes, or on normal exit. The log carries `count_schema=2`; `occurrence_count` is an integer increment and `occurrence_day` is the actual UTC date of occurrence. `code_location` (`file:function`) and `code_line` come from the innermost Peach stack frame in the captured exception, and are omitted when there is none.
+- Each machine registers at most 20 new diagnostic keys and uploads at most 5 first events per day. First events beyond the quota are postponed to a later check or the next day, while the statistics date stays the actual day of occurrence. New keys beyond 20 are registered as count-only using a coarse sample down to the code location; at most 100 count-only new keys per day. Environment conditions don't take up the 20 slots: they accumulate in process first and are merged into the aggregate file at the 60-second timed check or on normal exit.
+- The tray and child services share a file lock and the aggregate file `state/remote-reporting-frequency.json`, which stores technical samples, whether first events have been uploaded, the day's cumulative count, and the committed count; historical logs aren't read. A diagnostic key expires after 7 consecutive UTC days without recurring, and uploads one event again if it recurs.
+- First events and count logs are first marked as sent in the aggregate file and handed to the SDK only after the write succeeds. If the aggregate file can't be written (for example, the disk is full), nothing is sent this round, so that each occurrence isn't resent as a first event. When the SDK queue rejects counts, the day's occurrences return to pending; rejections across a day boundary and explicit whole-batch rate limiting keep the counts and the original day of occurrence, and are resubmitted after at least 6 hours. Connection failures whose receipt can't be confirmed aren't retransmitted, to avoid double counting.
+- Write-back failures, server-side drops, forced exits, lock contention, or exceeding retention limits can all cause gaps in the statistics; daily quotas, turning uploads off, network outages, and filtering also cause missing observations.
+- Version statistics send at most one log and one daily check-in session summary per machine per UTC day, attempted at startup and periodically in the background of resident processes. Memory takes the nearest common capacity tier, and Docker's OS version comes from the kernel.
 
-### 投递回执
+### Delivery receipts
 
-`state/remote-reporting-delivery.json` 保存各技术用途最后一批的本机回执，配置 API 的 `remote_reporting.delivery` 提供同样的脱敏状态。定位事件用 `errors` 回执，计数日志用 `counts` 回执，分别记录。
+`state/remote-reporting-delivery.json` stores the local receipt for the last batch of each technical purpose, and `remote_reporting.delivery` in the configuration API provides the same redacted state. Locating events use the `errors` receipt and count logs use the `counts` receipt, recorded separately.
 
-| 状态 | 含义 |
+| State | Meaning |
 | --- | --- |
-| `queued` | 准备入队 |
-| `accepted` | 传输取得 HTTP 2xx，不保证接收端长期保留 |
-| `failed` | 明确拒绝，或本机队列、限流阻断 |
-| `unknown` | 未取得可靠结果；网络异常也可能发生在接收之后。HTTP 2xx 同时带限流头时按未知处理 |
+| `queued` | About to be enqueued |
+| `accepted` | The transport got HTTP 2xx; this doesn't guarantee the receiver keeps it long term |
+| `failed` | Explicitly rejected, or blocked by the local queue or rate limiting |
+| `unknown` | No reliable result was obtained; a network error may also happen after receipt. HTTP 2xx with rate limit headers is treated as unknown |
 
-回执不保存服务端正文、请求网址或载荷；旧事件与旧同意版本的回执不能覆盖当前记录。设置页只显示最近发送日期，排队或失败不覆盖此前日期。
+Receipts don't store the server response body, request URL, or payload; receipts from old events and old consent versions can't overwrite the current record. The settings page only shows the most recent send date, and queued or failed states don't overwrite an earlier date.
 
-### SDK 与传输
+### SDK and transport
 
-- 使用固定版官方 `sentry-sdk`。没有 DSN 时不创建客户端。SDK 自动框架集成、自带的日志与会话采集、性能追踪和指标全部关闭，并显式关闭用户、请求、源文件上下文及局部变量采集；SDK 内部日志不进入远程钩子。
-- 版本统计、计数日志与会话汇总由 Peach 用 SDK 的 `Envelope`、`Item` 与 `PayloadRef` 组装，经同一传输发送。计数走日志而不是指标，是因为日志条目能带上与错误事件相同的诊断键和白名单标签。
-- 传输层窄覆盖 `HttpTransport._send_envelope`，真正发送前复查本机同意版本并移除本机传输元数据；`reporting_transport` 复用 `_handle_response`、`_handle_request_error` 与队列丢弃回调取得 HTTP 状态。这些都是固定版本的内部接口：**升级 `sentry-sdk` 必须通过真实 SDK 信封与模拟 HTTP 回归。**
-- 两条 Sentry 通道都禁止底层 HTTP 重试与重定向，保持有限发送次数和 DSN 接收范围。
-- 安装辅助进程，以及独立包读取媒体时拉起的 `media-read`、`local-image` 子进程只在本机取证，不初始化远程客户端；读取失败由父进程归类。
+- Peach uses a pinned version of the official `sentry-sdk`. Without a DSN, no client is created. The SDK's automatic framework integrations, its own log and session collection, performance tracing, and metrics are all turned off, and collection of user, request, source file context, and local variables is explicitly turned off; the SDK's internal logs don't go into the remote hook.
+- Version statistics, count logs, and session summaries are assembled by Peach with the SDK's `Envelope`, `Item`, and `PayloadRef`, and sent through the same transport. Counts go through logs instead of metrics because log entries can carry the same diagnostic key and allowlisted tags as error events.
+- The transport layer narrowly overrides `HttpTransport._send_envelope`: right before sending, it rechecks the local consent version and removes local transport metadata. `reporting_transport` reuses `_handle_response`, `_handle_request_error`, and the queue drop callback to get the HTTP status. These are all internal interfaces of the pinned version: **upgrading `sentry-sdk` must pass regression tests with real SDK envelopes and simulated HTTP.**
+- Both Sentry channels disable underlying HTTP retries and redirects, keeping a bounded number of sends and the DSN's receiving scope.
+- Install helper processes, and the `media-read` and `local-image` subprocesses that the standalone package launches to read media, only gather evidence locally and don't initialize a remote client; read failures are classified by the parent process.
 
-### 测试隔离
+### Test isolation
 
-- 标准测试入口关闭本进程遥测，并向子进程传递 `PEACH_REPORTING_TEST_MODE=1`，在最终 HTTP 请求边界阻止所有通道真实外发；内存接收端仍可验证最终载荷。
-- 回归使用临时 Peach 数据目录和 SDK 内存接收端。
-- 桌面制品验收在临时数据目录显式关闭版本统计与错误上传，并在首启提交中保持关闭，避免合成测试进入正式遥测。
+- The standard test entry point turns off telemetry for its own process and passes `PEACH_REPORTING_TEST_MODE=1` to subprocesses, which blocks real outbound traffic on every channel at the final HTTP request boundary; an in-memory receiver can still verify the final payload.
+- Regression tests use a temporary Peach data directory and the SDK's in-memory receiver.
+- Desktop artifact acceptance explicitly turns off version statistics and error uploads in a temporary data directory and keeps them off in the first-run submission, so synthetic tests don't enter production telemetry.
 
-### Windows 连接收尾
+### Windows connection teardown
 
-Windows Proactor 的连接重置收尾（`winerror` 10054、10022）和 accept 前客户端已断开（`winerror` 64）只写本机记录，不远程上报。accept 失败后 `peach serve` 按原地址重新监听；重新绑定失败时以 `classification=accept-listener-lost` 上报并让服务有序退出，由托盘重新拉起。这部分依赖 CPython 3.14 asyncio Proactor 的私有对象协议（`_sock`、`_server._detach`、`_called_connection_lost` 等）：**升级 Python 时须用真实 socket 和 `asyncio.Server` 验证资源关闭、重复关闭与收尾失败。** 识别条件以 `src/peach/` 中的处理器代码为准。
+Connection reset teardown in the Windows Proactor (`winerror` 10054, 10022) and clients that disconnected before accept (`winerror` 64) only write local records and aren't reported remotely. After an accept failure, `peach serve` listens again on the original address; if rebinding fails, it reports with `classification=accept-listener-lost` and exits the service in an orderly way, and the tray starts it again. This part depends on the private object protocol of the CPython 3.14 asyncio Proactor (`_sock`, `_server._detach`, `_called_connection_lost`, and so on): **when you upgrade Python, verify resource closing, double closing, and teardown failures with real sockets and `asyncio.Server`.** The handler code in `src/peach/` is authoritative for the recognition conditions.
 
-## 远程错误筛选
+## Remote error filtering
 
-筛选依据结构化状态和实际异常继承关系，不按错误原文、任意同名类或所有网络异常统一过滤。覆盖异常钩子、日志、后台任务、来源、HTTP、媒体、浏览器、启动与更新入口。
+Filtering is based on structured state and the actual exception inheritance, not on raw error text, arbitrary classes with the same name, or a blanket filter on all network exceptions. It covers the exception hooks, logs, background tasks, sources, HTTP, media, browser, startup, and update entry points.
 
-| 状态 | 本机与远程处理 |
+| State | Local and remote handling |
 | --- | --- |
-| 任务取消、暂停、互斥、计费与磁盘策略限制 | 保留本机异常和任务回执，不占错误上传额度；文件锁等待超时同样按互斥处理 |
-| SQLite 磁盘与锁 | `SQLITE_IOERR*`、`SQLITE_FULL` 属于磁盘或文件系统条件，`SQLITE_BUSY`、`SQLITE_LOCKED` 是会重试的锁争用，均只计数（`sqlite_io`、`disk_full`、`sqlite_busy`）；其余 SQLite 错误继续上报 |
-| 来源冷却、动作预算、授权、未命中、明确的临时故障 | 复用来源异常与分类，保留本机状态；来源解析错误和未知失败继续上报 |
-| HTTP 客户端错误 | 识别直接状态码、httpx 响应及 urllib `HTTPError`；4xx 留在本机，未分类的 5xx 继续上报；`0` 不作为 HTTP 状态码。httpx 连接与读取超时属于来源暂不可用，留在本机 |
-| 路由主动返回的上游不可用 | 路由以 `HTTPException` 主动返回的 502、503、504 留在本机；未处理异常形成的 500 继续上报 |
-| warning 与重试日志 | 低于 error 的日志留在本机；error／critical 携带 Peach 栈时上报 |
-| 媒体输入与环境条件 | 坏媒体（含工具报 `Invalid argument`）、读写错误（`Input/output error`、`EIO`）、媒体所在的盘或网络卷掉线（`ENXIO`、`ENODEV`、`ENOTCONN`、`ESTALE` 等）、输入缺失（含 SMB 共享上的文件）、权限、空间与媒体工具或读取子进程超时只计数，类别为 `invalid_media`、`io_error`、`media_volume`、`missing_media`、`permission_denied`、`disk_full`、`timeout`；读取方超时离开后子进程写回失败不算故障；工具执行文件缺失、解码器能力缺失和未知技术错误继续上报；预览前置条件保留提示和可重试问题项 |
-| 整片转码 | `TranscodeUnavailable` 携带最后一次尝试的有界工具证据与退出码，保留进程启动异常链；远程只发结构化退出码与已识别的 `media_failure` 类别。主动取消只留本机，超时和已识别的媒体输入条件只计数 |
-| 浏览器取消与扩展 | 主动取消的 `AbortError` 不发起记录；后端收到该类型仍只写本机；扩展 URL 帧不上传，Peach 带构建参数的脚本帧保留行列位置 |
-| 客户端中途断开 | 文件响应收到断连后停止发送；Starlette 的 `ClientDisconnect` 留在本机，不当作服务端故障 |
-| 启动、CLI、托盘、更新与回滚 | 未处理的技术故障继续上报；安装辅助进程只在本机诊断 |
-| SDK、无堆栈日志与不透明浏览器错误 | 不递归上报 SDK 自身问题；无法取得 Peach 代码位置的日志和浏览器错误只留本机 |
-| 系统文件夹对话框 | 平台不支持时保留本机状态；支持的平台上启动失败进入技术诊断 |
+| Task cancellation, pause, mutual exclusion, billing and disk policy limits | Keep the local exception and task receipt without using the error upload quota; file lock wait timeouts are treated as mutual exclusion too |
+| SQLite disk and locks | `SQLITE_IOERR*` and `SQLITE_FULL` are disk or file system conditions, and `SQLITE_BUSY` and `SQLITE_LOCKED` are lock contention that gets retried; all are only counted (`sqlite_io`, `disk_full`, `sqlite_busy`). Other SQLite errors are still reported |
+| Source cooldown, action budget, authorization, misses, explicit temporary failures | Reuse source exceptions and classification and keep local state; source parse errors and unknown failures are still reported |
+| HTTP client errors | Recognize direct status codes, httpx responses, and urllib `HTTPError`; 4xx stays local and unclassified 5xx is still reported; `0` isn't treated as an HTTP status code. httpx connect and read timeouts mean the source is temporarily unavailable and stay local |
+| Upstream unavailable returned deliberately by a route | 502, 503, and 504 that a route returns deliberately with `HTTPException` stay local; 500 from an unhandled exception is still reported |
+| Warnings and retry logs | Logs below error stay local; error/critical with a Peach stack are reported |
+| Media input and environment conditions | Bad media (including tools reporting `Invalid argument`), read/write errors (`Input/output error`, `EIO`), the disk or network volume holding the media going offline (`ENXIO`, `ENODEV`, `ENOTCONN`, `ESTALE`, and so on), missing input (including files on SMB shares), permissions, space, and timeouts of media tools or read subprocesses are only counted, with categories `invalid_media`, `io_error`, `media_volume`, `missing_media`, `permission_denied`, `disk_full`, and `timeout`. A subprocess write-back failure after the reader timed out and left doesn't count as a fault. A missing tool executable, missing decoder capability, and unknown technical errors are still reported; preview prerequisites keep their hints and retryable issue items |
+| Whole-file transcoding | `TranscodeUnavailable` carries bounded tool evidence and the exit code from the last attempt, and keeps the process start exception chain; remotely, only the structured exit code and the recognized `media_failure` category are sent. Deliberate cancellation stays local, and timeouts and recognized media input conditions are only counted |
+| Browser cancellation and extensions | An `AbortError` from deliberate cancellation doesn't create a record; if the backend receives that type, it still only writes locally. Extension URL frames aren't uploaded; Peach script frames with build parameters keep their line and column positions |
+| Client disconnects midway | File responses stop sending after a disconnect; Starlette's `ClientDisconnect` stays local and isn't treated as a server fault |
+| Startup, CLI, tray, updates and rollback | Unhandled technical faults are still reported; install helper processes only diagnose locally |
+| SDK, logs without stacks, and opaque browser errors | Problems in the SDK itself aren't reported recursively; logs and browser errors without a Peach code location stay local |
+| System folder dialog | When the platform doesn't support it, local state is kept; on supported platforms, a launch failure goes into technical diagnostics |
 
-只计数的环境条件计数日志带固定 `condition` 类别与代码位置，不带错误码、路径或原文。后台任务的纯文本失败回执留在本机；有异常链的意外失败可以发送。
+Count logs for count-only environment conditions carry a fixed `condition` category and code location, without error codes, paths, or raw text. Plain-text failure receipts of background tasks stay local; unexpected failures with an exception chain can be sent.
 
-## 功能使用统计
+## Feature usage statistics
 
-`src/peach/product_usage.py` 与 `src/peach/posthog_reporting.py` 实现，计数口径见[用户文档](../guide/DIAGNOSTICS.md#功能使用统计)。
+Implemented by `src/peach/product_usage.py` and `src/peach/posthog_reporting.py`; for how things are counted, see the [user documentation](../guide/DIAGNOSTICS.md#feature-usage-statistics).
 
-- 本机按结果产生的 UTC 日、版本和功能聚合尝试、成功和失败次数；完整处理选择两个阶段时，两项都记同一个任务终态。
-- PostHog 每组接收一条 `peach_feature_usage` 事件，含统计日期、版本、运行环境、功能与次数；事件使用独立随机安装标识，关闭人物档案与 IP 地理推断。
-- 未结束的一天继续在本机累积，待发送数据最多覆盖过去七天。回执区分全部接收、部分接收、失败和未取得；结果未知时不重发。
+- The local computer aggregates attempts, successes, and failures by the UTC day the result occurs, version, and feature. When full processing selects both stages, both record the same task end state.
+- PostHog receives one `peach_feature_usage` event per group, containing the statistics date, version, runtime environment, feature, and counts. The event uses a separate random install identifier, with person profiles and IP geolocation turned off.
+- A day that hasn't ended keeps accumulating locally, and pending data covers at most the past seven days. Receipts distinguish fully accepted, partially accepted, failed, and not obtained; when the result is unknown, nothing is resent.
 
-## 馆藏与口味群体研究
+## Collection and taste population research
 
-`src/peach/library_sharing.py`（同意、传输与回执）与 `library_research`（本机投影）实现。上传格式由 `SCHEMA` 标记，同意范围由 `CONSENT_SCHEMA` 标记，当前值以代码为准。扩大数据类别或用途时提升 `CONSENT_SCHEMA` 并重新取得同意；格式调整及现有范围内的字段收紧沿用已保存的选择。投影边界见 [ADR-0112](../adr/0112-complete-library-sharing.md) 与 [ADR-0113](../adr/0113-population-library-projection.md)。
+Implemented by `src/peach/library_sharing.py` (consent, transport, and receipts) and `library_research` (local projection). The upload format is marked by `SCHEMA` and the consent scope by `CONSENT_SCHEMA`; the code is authoritative for the current values. When you expand data categories or purposes, bump `CONSENT_SCHEMA` and obtain consent again; format adjustments and narrowing fields within the existing scope keep the saved choice. For the projection boundaries, see [ADR-0112](../adr/0112-complete-library-sharing.md) and [ADR-0113](../adr/0113-population-library-projection.md).
 
-### 同意与预览
+### Consent and preview
 
-- 服务端校验当前进程生成、10 分钟内有效的一次性预览凭据、同意值与字段版本。
-- 大预览在代码块展示前 24,000 个字符，可复制或下载完整本机 JSON。同意后收起预览说明、数据预览和同意框，预览入口仍可重新打开。
-- 预览与后台采集只读数据库，不读取浏览历史、书签，也不写偏好缓存。
+- The server validates a one-time preview credential generated by the current process and valid for 10 minutes, the consent value, and the field version.
+- A large preview shows the first 24,000 characters in a code block, and you can copy or download the complete local JSON. After consent, the preview description, data preview, and consent box collapse, and the preview entry can still be reopened.
+- Preview and background collection only read the database; they don't read browsing history or bookmarks, and don't write the preference cache.
 
-### 上传格式
+### Upload format
 
-附件 `peach-library-taste.json.gz` 无损压缩以下 JSON：
+The attachment `peach-library-taste.json.gz` losslessly compresses the following JSON:
 
-- `schema`、`peach`、`period`：字段版本、Peach 版本和 UTC 自然周。
-- `library`：每个规范作品编号一条；存在用户信号时附评分、喜欢、不喜欢或已看、稍后看、累计播放次数、观看比例与手动标签。无反馈作品只发编号，供跨部署统计收藏覆盖；无编号条目不进逐作品列表。
-- `preferences`：出演者、创作者、厂牌、系列、手动标签、五年发行年代段与时长段，均在本机分组。每组包含 `name`，以及存在对应馆藏时的 `works`（有编号去重作品）和 `uncoded`（无编号条目）；两种范围分别包含 `collected`、`liked`、`disliked`、`watched` 与 `ratings`（0–100 分评分到数量的直方图），不得相加当成作品数。主动收藏的[实体](GLOSSARY.md)另有 `favorite: true`。明确登记的男优不参与人物偏好。时长段 `0`–`3` 分别为小于 30 分钟、30–90 分钟、90–150 分钟、150 分钟及以上。
-- `coverage`：`active_files`、`coded_files`、`coded_works`、`uncoded_items`。
-- `capacity`：只从本机容量日聚合读取近 7 天、30 天的实际观测天数、数据与缓存的当前占用和峰值、已观察到的正增长量、缓存清理量（自动与手动实际清理字节，不含备份和日志），以及播放活跃天数和活动记录覆盖天数。单位为字节，未取得值为 `null`；没有比较样本时正增长量为 `null`，不把第一次取得的容量当作增长。播放活跃只来自馆藏或关注页的明确播放开始；首次播放记录之前的日期不计活动覆盖，缺失记录不补成 30 天。
+- `schema`, `peach`, `period`: field version, Peach version, and UTC calendar week.
+- `library`: one entry per canonical video ID. When user signals exist, it carries rating, like, dislike or watched, watch later, cumulative play count, watch ratio, and manual tags. Videos without feedback send only the ID, for counting collection coverage across deployments; entries without an ID don't enter the per-video list.
+- `preferences`: performers, creators, labels, series, manual tags, five-year release periods, and duration bands, all grouped locally. Each group contains `name`, plus, where corresponding collection items exist, `works` (deduplicated videos with IDs) and `uncoded` (entries without IDs). Each of the two scopes contains `collected`, `liked`, `disliked`, `watched`, and `ratings` (a histogram mapping 0–100 ratings to counts), which must not be added together as a video count. [Entities](GLOSSARY.md) the user actively favorited also get `favorite: true`. Explicitly registered male actors don't take part in person preferences. Duration bands `0`–`3` are under 30 minutes, 30–90 minutes, 90–150 minutes, and 150 minutes or more.
+- `coverage`: `active_files`, `coded_files`, `coded_works`, `uncoded_items`.
+- `capacity`: read only from the local daily storage aggregates for the last 7 and 30 days: the number of days actually observed, current and peak usage of data and cache, observed positive growth, cache cleanup volume (bytes actually cleaned up automatically and manually, excluding backups and logs), plus playback active days and the number of days covered by activity records. Units are bytes, and values not obtained are `null`. Without a comparison sample, positive growth is `null`; the first storage value obtained isn't treated as growth. Playback activity comes only from explicit playback starts in the collection or follow pages. Dates before the first playback record don't count toward activity coverage, and missing records aren't filled in as 30 days.
 
-合并规则：
+Merge rules:
 
-- 手动标签取可见 `web-user` 证据和主动收藏标签，限定为 `genre_taxonomy.CONTENT_GENRES` 的规范内容名称；自定义备注留在本机。
-- 同编号各文件合为一部作品：喜欢和稍后看取任一文件的选择，播放次数累加，观看比例取已保存观看比例、最远播放位置与累计播放时长比例中的最大值并限制到 1，反馈取时间最新的明确标记。
-- 评分沿用 0–100 分，空值和 0 不计；不同副本的不同有效评分取均值，每部作品每次快照只贡献一份评分。
-- 标签和规范名称中的网址、绝对路径与凭据样式经过脱敏。`research_instance` 作为事件标签，不加入逐作品列表。
+- Manual tags take visible `web-user` evidence and actively favorited tags, limited to the canonical content names in `genre_taxonomy.CONTENT_GENRES`; custom notes stay local.
+- Files with the same ID merge into one video: like and watch later take the choice from any file; play counts add up; the watch ratio takes the largest of the saved watch ratio, the furthest playback position, and the cumulative playback duration ratio, capped at 1; feedback takes the most recent explicit mark.
+- Ratings stay on the 0–100 scale, and empty values and 0 don't count. Different valid ratings on different copies are averaged, and each video contributes only one rating per snapshot.
+- URLs, absolute paths, and credential-like strings in tags and canonical names are redacted. `research_instance` is an event tag and isn't added to the per-video list.
 
-### 发送规则
+### Sending rules
 
-- 只有有效同意与独立接收端同时存在时，后台才读取馆藏明细并初始化研究传输。
-- 快照须包含公共编号作品、偏好分组或已取得的容量／播放活动聚合；没有可分析内容时记为 `waiting-data`，每小时重新检查，不占周发送机会。收集、压缩或入队前失败可以重新准备。
-- 每机每 UTC 自然周最多通过一次最终发送检查，跨进程用同一文件锁预约；重新选择同意不重置周限次。实际发送后无论明确失败还是结果未知，本周停止发送，也不补传历史快照。
-- 原始 JSON 上限 100 MiB，gzip 附件上限 18 MiB，任一超限整份拒绝。gzip 头不含源文件名和生成时间。传输只接受固定用途事件、固定文件名附件与字段白名单，后台真正发送前复查同意版本。
-- 关闭让排队记录失效；关闭时只保留事先明示的一次最小关闭状态发送资格。研究上传失败不会递归成为技术诊断上报。
+- Only when valid consent and a separate receiver both exist does the background read collection details and initialize the research transport.
+- A snapshot must include publicly coded videos, preference groups, or storage/playback activity aggregates that have been obtained. If there's nothing to analyze, it's recorded as `waiting-data` and rechecked every hour without using the weekly send opportunity. Failures before collection, compression, or enqueueing can be prepared again.
+- Each machine passes the final send check at most once per UTC calendar week, reserved across processes with the same file lock; choosing consent again doesn't reset the weekly limit. Once actually sent, whether it explicitly fails or the result is unknown, sending stops for that week, and historical snapshots aren't backfilled.
+- The raw JSON limit is 100 MiB and the gzip attachment limit is 18 MiB; exceeding either rejects the whole snapshot. The gzip header contains neither the source file name nor the generation time. The transport only accepts fixed-purpose events, fixed-name attachments, and allowlisted fields, and the background rechecks the consent version right before actually sending.
+- Turning it off invalidates queued records; when turning off, only the eligibility for one minimal, previously disclosed off-state send is kept. Research upload failures never recursively become technical diagnostic reports.
 
-### 本机状态文件
+### Local state files
 
-| 文件 | 内容 |
+| File | Content |
 | --- | --- |
-| `state/library-sharing-attempt.json` | 快照回执：`waiting-data`、`queued`、`accepted`、`failed`、`unknown`、`blocked`；`attempted` 表示是否已通过最终发送检查。当前授权与 UTC 周的回执经设置 API 的 `last_attempt` 提供，含 `snapshot_id`、原始与 gzip 字节数和有界失败原因 |
-| `state/research-participation.json` | 参与状态：稳定日志编号、排队代际、是否已通过发送检查、上次投递回执。历史损坏显示 `failed`，没有记录显示 `not-attempted` |
-| `state/capacity-history.json` | 最多 90 个 UTC 日的容量数值、实际清理量及播放活跃日；损坏与不存在分别表达为 `failed` 与 `unavailable`，不清空原记录或把失败值替换成零 |
+| `state/library-sharing-attempt.json` | Snapshot receipt: `waiting-data`, `queued`, `accepted`, `failed`, `unknown`, `blocked`; `attempted` indicates whether the final send check has been passed. The receipt for the current consent and UTC week is provided through `last_attempt` in the settings API, including `snapshot_id`, raw and gzip byte counts, and a bounded failure reason |
+| `state/research-participation.json` | Participation state: stable log ID, queue generation, whether the send check has been passed, and the last delivery receipt. A historically corrupted record shows `failed`, and no record shows `not-attempted` |
+| `state/capacity-history.json` | Storage values for up to 90 UTC days, actual cleanup volume, and playback active days; corrupted and missing are expressed as `failed` and `unavailable` respectively, without clearing the original record or replacing failed values with zero |
 
-容量采样复用分享服务的后台循环，只在有效同意下、当日样本不完整时统计数据与缓存的物理分配量，不读媒体正文，不占用请求中的容量检查；数据与缓存当日均取得后 `sample_due` 返回无需完整采样。研究记录未取得不阻止磁盘余量保护。
+Storage sampling reuses the sharing service's background loop. Only under valid consent, and only when the day's sample is incomplete, does it count the physical allocation of data and cache; it doesn't read media content or take part in the storage checks inside requests. Once both data and cache have been obtained for the day, `sample_due` returns that no full sample is needed. A research record that is not obtained doesn't block free disk space protection.
 
-参与状态使用研究项目的 Sentry `log` 条目，不创建每日错误事件或附件。启用当日的状态占用当日一次联系机会，之后每 UTC 日最多联系一次。日志属性限定为 `purpose=population-research-participation`、字段与程序版本、实例标识、状态、UTC 日期与周、最近尝试联系时间及日志编号。关闭时本机保存一条最小待发送状态（随机研究标识、状态类别、字段及程序版本、UTC 日期和联系时间），后台实际尝试一次后停发。检查前排队失败可沿用相同日志编号重新排队；已尝试但失败或结果未知不在当日补传。关闭再开启会替换研究标识，旧授权队列和迟到回执不能改变新授权状态。
+Participation state uses Sentry `log` entries in the research project and doesn't create daily error events or attachments. The state on the day it's turned on uses that day's single check-in opportunity, and after that it checks in at most once per UTC day. Log attributes are limited to `purpose=population-research-participation`, field and program versions, instance identifier, state, UTC date and week, the time of the last attempted check-in, and the log ID. When turned off, the local computer saves one minimal pending state (random research identifier, state category, field and program versions, UTC date, and check-in time), and stops sending after the background actually attempts it once. A queueing failure before the check can be requeued with the same log ID; an attempt that failed or whose result is unknown isn't retransmitted on the same day. Turning it off and on again replaces the research identifier, and the old consent's queue and late receipts can't change the new consent state.
 
-## 浏览器 source maps
+## Browser source maps
 
-正式前端构建在 `build/sentry/browser/` 生成 JavaScript、source maps 与确定性 Debug ID；公开 `web/dist` 只包含正式 JS／CSS，页面路由不分发 maps，构建插件禁用遥测和自动上传。上传由维护者在发版时执行，见[遥测与反馈后台](../maintain/TELEMETRY_BACKEND.md#上传浏览器-source-maps)。
+The production frontend build generates JavaScript, source maps, and deterministic Debug IDs in `build/sentry/browser/`. The public `web/dist` only contains production JS/CSS, page routes don't serve maps, and the build plugin has telemetry and automatic upload disabled. Maintainers upload them when releasing; see [Telemetry and feedback backend](../maintain/TELEMETRY_BACKEND.md#uploading-browser-source-maps).
