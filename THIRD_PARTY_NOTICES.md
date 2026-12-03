@@ -1,4 +1,4 @@
-<!-- translated-from: THIRD_PARTY_NOTICES.zh-CN.md sha256:b6aa563cbbb1 -->
+<!-- translated-from: THIRD_PARTY_NOTICES.zh-CN.md sha256:2a5eb96cbc27 -->
 
 # Third-party notices
 
@@ -252,7 +252,7 @@ Peach consulted these projects for protocols, data models or algorithms at pinne
 | Javinizer-Go | MIT | DMM cover mapping, FC2 fields, organizer boundaries; historical snapshots | [javinizer/javinizer-go](https://github.com/javinizer/javinizer-go) |
 | MetaTube SDK | Apache-2.0 | Source identity and field model, main-face clustering | [metatube-community/metatube-sdk-go](https://github.com/metatube-community/metatube-sdk-go) |
 | MDCx | GPL-3.0 | Prestige API and JavDB protocol facts | [sqzw-x/mdcx](https://github.com/sqzw-x/mdcx) |
-| SakuraMedia and sakuramediabe | GPL-3.0 at the revisions consulted | Diagnostics layout, Torznab handling, subtitle pairing, cover geometry | [tinypinglite/sakuramediabe](https://github.com/tinypinglite/sakuramediabe) |
+| SakuraMedia and sakuramediabe | GPL-3.0 for the revisions consulted in September 2026, PolyForm Noncommercial 1.0.0 for those consulted in October; no longer tracked | Diagnostics layout, Torznab handling, subtitle pairing, cover geometry, stalled download rechecks, kept duplicate groups | [tinypinglite/sakuramediabe](https://github.com/tinypinglite/sakuramediabe) |
 | NeoAVDC | MIT | Release code edge cases, subtitle file pairing, cover geometry | [haoo999/NeoAVDC](https://github.com/haoo999/NeoAVDC) |
 | gallery-dl | GPL-2.0 | XenForo, Iwara, Rule34 and Paheal protocol evidence | [mikf/gallery-dl](https://github.com/mikf/gallery-dl) |
 | yt-dlp | Unlicense | Iwara listing model; the Unlicense file signature algorithm is reused | [yt-dlp/yt-dlp](https://github.com/yt-dlp/yt-dlp) |

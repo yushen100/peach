@@ -2,6 +2,10 @@
 
 各节分别记录复核日期（Asia/Taipei）。本文件是人工复核笔记，不登记为可覆盖的上游快照；原文字节、哈希与 revision 见 [来源登记](../reference-sources.json)。
 
+## 2026-12-03 移除 SakuraMedia 参考来源
+
+应作者要求（#980），SakuraMedia 与 SakuraMediaBE 不再登记为定期跟踪来源，两份 README 快照已删除。下文的历史复核条目保留为当时的判断记录。
+
 ## 2026-11-25 稳定依赖与参考复核
 
 - 更新 grpcio、PyObjC 的 Cocoa 与 Vision，以及 lucide-static、i18next、Sentry Vite 插件和 Oxc 工具。Sentry 插件已声明 glob 14，前端移除旧覆盖。
