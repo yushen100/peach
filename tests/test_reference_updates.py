@@ -164,7 +164,7 @@ class ReferenceUpdateTests(unittest.TestCase):
              "readme-yingku",
              "readme-openaver", "readme-amane",
              "readme-stash", "readme-metatube", "readme-mdcx",
-             "readme-sakuramediabe", "readme-sakuramedia", "readme-neoavdc",
+             "readme-neoavdc",
              "readme-javboss", "readme-javdex", "readme-javm", "readme-mdcz",
              "readme-javinizer-go", "readme-ammds-doc", "readme-ammds-docker",
              "readme-javranking-extension", "readme-cuelume",

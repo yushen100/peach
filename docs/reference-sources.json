@@ -812,45 +812,6 @@
       ]
     },
     {
-      "id": "readme-sakuramediabe",
-      "cadence": "quarterly",
-      "name": "SakuraMedia 后端说明",
-      "url": "https://raw.githubusercontent.com/tinypinglite/sakuramediabe/main/README.md",
-      "snapshot": "docs/reference-snapshots/upstream/readme-sakuramediabe.md",
-      "checked_on": "2026-11-25",
-      "sha256": "fa4b1308666ebdab60028242ac87d1c9ef656289e7f8812fddc7551af8e1e0e6",
-      "git": {
-        "repository": "https://github.com/tinypinglite/sakuramediabe.git",
-        "ref": "refs/heads/main",
-        "revision": "e98cbd211b4f186d2a1dc01e4322bc22de42e3ba"
-      },
-      "role": "SakuraMedia 后端（GPL-3.0）只作行为与算法边界证据，不引入代码：字幕同目录纯番号配对、封套左右分割点的对称判据（Peach 不采用对称判据，见 jav_poster_crop）、「想要」与关注分开、记录比文件重要、被并实体留指针，以及推荐权重、Torznab 客户端、自动下载判据、时刻合集、遥测与图片打包。",
-      "consumers": [
-        "THIRD_PARTY_NOTICES.md",
-        "src/peach/jav_poster_crop.py",
-        "src/peach/wants.py"
-      ]
-    },
-    {
-      "id": "readme-sakuramedia",
-      "cadence": "quarterly",
-      "name": "SakuraMedia 客户端说明",
-      "url": "https://raw.githubusercontent.com/tinypinglite/sakuramedia/main/README.md",
-      "snapshot": "docs/reference-snapshots/upstream/readme-sakuramedia.md",
-      "checked_on": "2026-11-25",
-      "sha256": "6a1aa3ac008f08d919e58f6fdc8ceca35b1af325aa384e137f28181516290f89",
-      "git": {
-        "repository": "https://github.com/tinypinglite/sakuramedia.git",
-        "ref": "refs/heads/main",
-        "revision": "448360a783ddbff8337333906c41357c0c663915"
-      },
-      "role": "README 的主图、折叠截图与安装导航；诊断提示、播放交互和多端客户端仅作产品行为证据，不复制源码、文案或功能承诺。",
-      "consumers": [
-        "README.md",
-        "README.zh-CN.md"
-      ]
-    },
-    {
       "id": "readme-neoavdc",
       "cadence": "quarterly",
       "name": "NeoAVDC 说明",
