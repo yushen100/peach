@@ -155,7 +155,7 @@ uv sync --locked --extra build --extra macos --no-cache --reinstall-package watc
 - 媒体工具源码可以通过 `PEACH_SOURCE_CACHE_BASE` 指定 HTTPS 缓存入口，按 `<SHA-256>/<归档名>` 定位文件；Release 工作流使用发布桶的 `_sources/` 前缀。维护者填充缓存前须核对锁文件里的原始 SHA-256，缓存计入桶容量预算。缓存下载失败时尝试锁定的上游地址；任一来源哈希不符立即拒绝，不能放宽清单。
 - 媒体工具的构建缓存身份绑定固定源码、构建脚本、工具链、平台与架构；缓存未取得或校验不符时重新构建。缓存不代替独立的制品验收。
 - amane 运行时由 `scripts/build_amane_runtime.py` 按桥的 `uv.lock` 在独立环境里构建，复用主锁固定的 PyInstaller 生成运行目录。构建执行 `--self-check`，离线载入运行时与全部 Peach 开放站点类；站点能否连通仍需实际网络。目录里的 `manifest.json` 记录版本、完整 revision 和可执行文件相对路径。GPL-3.0 许可证、来源说明、amane 完整对应源码和 certifi 的固定源码随运行目录分发。amane 运行时属于应用必需资源，不随可选工具拆分。
-- 第三方组件的许可汇总见 [THIRD_PARTY_NOTICES.md](../../../THIRD_PARTY_NOTICES.md)。
+- 第三方组件的许可汇总见 [THIRD_PARTY_NOTICES.zh-CN.md](../../../THIRD_PARTY_NOTICES.zh-CN.md)。
 
 ## 冒烟检查
 

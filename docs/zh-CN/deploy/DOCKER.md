@@ -203,7 +203,7 @@ local = '/media'
 - cloudflared 和 untrunc 在 amd64、arm64 镜像中均可用。cloudflared 是 Cloudflare 官方发布的 Linux 程序，构建时按架构校验 SHA-256，Apache-2.0 许可证在 `/usr/local/share/doc/cloudflared/LICENSE`。untrunc 用于修复 MP4 索引，对应源码、许可证与重建脚本在 `/usr/local/share/doc/untrunc`。已有部署拉取新镜像并重建容器即可使用。[官方发行记录](https://github.com/cloudflare/cloudflared/releases/tag/2026.9.0)
 - OpenCV 和头像取景与比对用的人脸模型（YuNet 为 MIT，SFace 为 Apache-2.0，许可证在同一目录），位于 `/app/tools/face-models`，由 `PEACH_FACE_MODELS` 指向，容器不联网也能用。
 - 刮削运行环境 amane，位于 `/app/amane-runtime`，由 `PEACH_AMANE_RUNTIME` 定位。全新 `/data` 卷可直接使用刮削站点，首次运行不用安装依赖；站点请求走所选的连接方式。版本由 [`tools/amane-bridge/uv.lock`](../../../tools/amane-bridge/uv.lock) 固定，目录里的 `manifest.json` 记录版本与固定 revision。来源能否连上需要在部署环境检查。运行环境损坏时，重新拉取镜像并重建容器，保留 `/data` 卷。
-- 该目录同时带 GPL-3.0 许可证、来源说明和 `amane-corresponding-source.zip`（amane 完整源码、Peach 桥、锁文件、构建入口和 certifi 固定源码）。其他第三方组件见 [第三方声明](../../../THIRD_PARTY_NOTICES.md)。
+- 该目录同时带 GPL-3.0 许可证、来源说明和 `amane-corresponding-source.zip`（amane 完整源码、Peach 桥、锁文件、构建入口和 certifi 固定源码）。其他第三方组件见 [第三方声明](../../../THIRD_PARTY_NOTICES.zh-CN.md)。
 
 Linux 容器不读取用户电脑上的浏览历史，也不包含交互式浏览器；需要在本机浏览器里完成验证的来源，在这种部署里不可用。
 

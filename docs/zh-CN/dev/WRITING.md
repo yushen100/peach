@@ -16,7 +16,7 @@ Peach 使用 [seiso](https://github.com/scarletkc/seiso) 检查 Markdown 的职�
 | `docs/maintain/` | 维护者 | 发版、构建、分诊、看板、采集脚本、后台 |
 | `docs/adr/` | 贡献者 | 决策记录，按编号命名，索引在 `docs/adr/README.md` |
 
-仓库根目录另有几份入口：[README](../../../README.md)（产品用途、安装入口、文档导航，中英两版）、[参与 Peach](../../../CONTRIBUTING.zh-CN.md)（贡献者怎么开 issue、提 PR）、[`SECURITY.zh-CN.md`](../../../SECURITY.zh-CN.md)、[变更日志](../../../CHANGELOG.md)、`THIRD_PARTY_NOTICES.md`，以及写给智能体的 [`AGENTS.md`](../../../AGENTS.md)。
+仓库根目录另有几份入口：[README](../../../README.md)（产品用途、安装入口、文档导航，中英两版）、[参与 Peach](../../../CONTRIBUTING.zh-CN.md)（贡献者怎么开 issue、提 PR）、[`SECURITY.zh-CN.md`](../../../SECURITY.zh-CN.md)、[变更日志](../../../CHANGELOG.md)、[第三方声明](../../../THIRD_PARTY_NOTICES.zh-CN.md)（中英两版），以及写给智能体的 [`AGENTS.md`](../../../AGENTS.md)。
 
 按内容性质决定放在哪里：
 
@@ -31,7 +31,7 @@ Peach 使用 [seiso](https://github.com/scarletkc/seiso) 检查 Markdown 的职�
 | 验收与实测（某次测了什么、数值、样本数） | PR 描述与测试记录；文档只写仍在使用的判据和复现方法 |
 | 维护者流程（分诊、发版、签名、采集） | `docs/maintain/` |
 | 历史（已删除的实现、事故经过、弃用的做法） | [变更日志](../../../CHANGELOG.md)、ADR 的状态行与 Git 历史 |
-| 第三方许可 | 根目录 `THIRD_PARTY_NOTICES.md`，许可全文在 `resources/licenses/` 与 `docs/licenses/` |
+| 第三方许可 | 根目录 `THIRD_PARTY_NOTICES.zh-CN.md` 与英文版 `THIRD_PARTY_NOTICES.md`，许可全文在 `resources/licenses/` 与 `docs/licenses/` |
 | 社区署名 | 以 Git 提交作者与发布说明为准；部分采纳的补丁记在 [`docs/maintain/ADOPTED_PATCHES.md`](../maintain/ADOPTED_PATCHES.md) |
 | 尚未完成的工作 | [公开路线图](https://github.com/orgs/peach-mitao/projects/7) |
 
@@ -72,7 +72,7 @@ README 保留开始使用所需的信息。保留现有章节锚点；移动内�
 | `CONTRIBUTING.zh-CN.md`、`SECURITY.zh-CN.md` | 仓库根的 `CONTRIBUTING.md`、`SECURITY.md` |
 | `README.zh-CN.md` | `README.md`，维护方式见 [README 维护](../maintain/README_MAINTENANCE.md) |
 
-只有一种语言的：`docs/reference-snapshots/` 保持上游原文；`THIRD_PARTY_NOTICES.md` 与 `docs/dockerhub/README.md` 只有英文；`CHANGELOG.md` 每条自带中英两半；`AGENTS.md`、技能和贴着代码的出处记录（`ORIGIN.md`、`resources/` 下的素材说明）只有中文，它们由脚本和测试按中文维护。
+只有一种语言的：`docs/reference-snapshots/` 保持上游原文；`docs/dockerhub/README.md` 只有英文；`CHANGELOG.md` 每条自带中英两半；`AGENTS.md`、技能和贴着代码的出处记录（`ORIGIN.md`、`resources/` 下的素材说明）只有中文，它们由脚本和测试按中文维护。
 
 英文版的写法：
 

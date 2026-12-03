@@ -30,7 +30,7 @@ path = "CONTRIBUTING*.md"
 kind = "howto"
 
 [[kinds]]
-path = "THIRD_PARTY_NOTICES.md"
+path = "THIRD_PARTY_NOTICES*.md"
 kind = "reference"
 
 [[kinds]]

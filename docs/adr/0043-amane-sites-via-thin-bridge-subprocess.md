@@ -1,4 +1,4 @@
-<!-- translated-from: docs/zh-CN/adr/0043-amane-sites-via-thin-bridge-subprocess.md sha256:747986443ee1 -->
+<!-- translated-from: docs/zh-CN/adr/0043-amane-sites-via-thin-bridge-subprocess.md sha256:193a871e2633 -->
 
 # ADR-0043: amane scraping sites connect through a thin bridge subprocess
 

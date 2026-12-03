@@ -27,7 +27,7 @@
 
 - BoardUI 免费源码按官网声明的 MIT 条款使用，许可原文在 `web/vendor/boardui-LICENSE.txt`，复制范围与条目哈希见 `frontend/src/react/boardui/ORIGIN.md`。
 - Remix Icon 按包内的 Remix Icon License 登记（`web/vendor/remixicon-LICENSE.txt`、`web/vendor/remixicon-ORIGIN.md`）；官网所写的 Apache 2.0 不代替实际包许可证。
-- 全部第三方组件与许可的总表见仓库根 [`THIRD_PARTY_NOTICES.md`](../../../THIRD_PARTY_NOTICES.md)。
+- 全部第三方组件与许可的总表见仓库根 [`THIRD_PARTY_NOTICES.zh-CN.md`](../../../THIRD_PARTY_NOTICES.zh-CN.md)。
 
 ## 控件对照表
 

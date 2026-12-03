@@ -1,4 +1,4 @@
-<!-- translated-from: docs/zh-CN/maintain/BUILDING.md sha256:82e7121c939a -->
+<!-- translated-from: docs/zh-CN/maintain/BUILDING.md sha256:623841817f3d -->
 
 # Building installers
 

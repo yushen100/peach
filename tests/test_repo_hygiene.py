@@ -629,8 +629,9 @@ ADR_INDEX_NAME = "README.md"
 
 #: 英文版头部的来源声明：中文源路径加中文源内容 SHA-256 的前 12 位。
 TRANSLATED_FROM = re.compile(r"^<!-- translated-from: (\S+) sha256:([0-9a-f]{12}) -->$", re.MULTILINE)
-#: 根目录里默认文件是英文、中文另存 `.zh-CN.md` 的社区文件（README 的两版由 `test_readme_contracts.py` 核对）。
-ROOT_TRANSLATIONS = {"CONTRIBUTING.md": "CONTRIBUTING.zh-CN.md", "SECURITY.md": "SECURITY.zh-CN.md"}
+#: 根目录里默认文件是英文、中文另存 `.zh-CN.md` 的文件（README 的两版由 `test_readme_contracts.py` 核对）。
+ROOT_TRANSLATIONS = {"CONTRIBUTING.md": "CONTRIBUTING.zh-CN.md", "SECURITY.md": "SECURITY.zh-CN.md",
+                     "THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.zh-CN.md"}
 #: `docs/` 里中英成对的部分：顶层的两份入口，以及按读者分的目录加 ADR。
 PAIRED_TOP_LEVEL = ("README.md", "TRADEMARKS.md")
 PAIRED_DIRECTORIES = (*READER_DIRECTORIES, "adr")
@@ -707,8 +708,7 @@ class TranslationFreshnessTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as raw:
             repo = pathlib.Path(raw).resolve()
             for name in ("docs/zh-CN/README.md", "docs/zh-CN/adr/README.md", "docs/zh-CN/guide/A.md",
-                         "docs/zh-CN/deploy/B.md", "docs/zh-CN/maintain/C.md",
-                         "CONTRIBUTING.zh-CN.md", "SECURITY.zh-CN.md"):
+                         "docs/zh-CN/deploy/B.md", "docs/zh-CN/maintain/C.md", *ROOT_TRANSLATIONS.values()):
                 (repo / name).parent.mkdir(parents=True, exist_ok=True)
                 (repo / name).write_bytes("# 标题\n\n正文\n".encode("utf-8"))
             for english, source in _translation_pairs(repo).items():

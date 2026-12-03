@@ -250,7 +250,7 @@ npm --prefix frontend run build:agentation   # 在要用它的那份检出里构
 - `frontend/package.json`：构建、运行与测试依赖。
 - 仓库根 `package.json`：只登记手工 vendor 到 `web/vendor/` 或内联进 `web/index.html` 的包，由 `npm run vendor:web` 同步、`npm run check:vendor` 检查。构建依赖不许混进去（`tests/test_dependency_policy.py` 检查）。
 
-依赖准入规则见 [依赖政策](DEPENDENCY_POLICY.md)，许可信息见仓库根 [THIRD_PARTY_NOTICES.md](../../../THIRD_PARTY_NOTICES.md)。
+依赖准入规则见 [依赖政策](DEPENDENCY_POLICY.md)，许可信息见仓库根 [THIRD_PARTY_NOTICES.zh-CN.md](../../../THIRD_PARTY_NOTICES.zh-CN.md)。
 
 `frontend/package.json` 的运行依赖：
 

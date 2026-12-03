@@ -1,4 +1,4 @@
-<!-- translated-from: docs/zh-CN/dev/FRONTEND.md sha256:a3e0ec51114b -->
+<!-- translated-from: docs/zh-CN/dev/FRONTEND.md sha256:b1e7fac1346c -->
 
 # Frontend structure and development
 

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/zh-CN/dev/DEPENDENCY_POLICY.md sha256:cd5c380387d3 -->
+<!-- translated-from: docs/zh-CN/dev/DEPENDENCY_POLICY.md sha256:a3653d9014b1 -->
 
 # Dependency and reuse policy
 
@@ -23,7 +23,7 @@ Check each item. Where the "Enforcement" column names a test, not meeting the co
 | Frontend manifests are consistent | Frontend packages are pinned exactly; paths in `web/vendor/` match the versions in the root `package.json`; every symbol in the icon sprite has an owner | `test_frontend_manifest_is_exact_and_matches_vendored_paths`, `test_every_sprite_symbol_has_a_declared_owner` |
 | Included in automatic updates | New manifests are added to `.github/dependabot.yml`; npm manifests have a takeover recipe in `scripts/adopt_dependency_bump.py` | `test_automation_monitors_all_dependency_manifests`, `test_every_npm_manifest_under_dependabot_has_a_takeover_recipe` |
 | amane bridge isolation | The bridge has only one direct dependency, pinned by sha, and its dependency tree is locked separately from the main application | `AmaneBridgeManifestTests`, `test_bridge_dependencies_are_isolated_from_application_dependencies` |
-| Registered in the third-party list | Add a line to [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md): name, license, purpose, source, without a version | `test_every_direct_dependency_is_listed_in_the_third_party_notices` (checks names; whether the license is correct is review only) |
+| Registered in the third-party list | Add a line to [THIRD_PARTY_NOTICES.zh-CN.md](../../THIRD_PARTY_NOTICES.zh-CN.md) and to the English version: name, license, purpose, source, without a version | `test_every_direct_dependency_is_listed_in_the_third_party_notices` (checks the names in both versions; whether the license is correct is review only) |
 | Verbatim source copies | Put them in a separate folder with an `ORIGIN.md` giving the source, the pinned commit or file hashes, and the differences. Don't change the copy; combine differences in Peach's own folders | The BoardUI and EvilCharts copies are compared file by file against `UPSTREAM.sha256` by `tests/test_frontend_build.py`; others are review only |
 | Reference implementations | When an external project isn't suitable as a runtime dependency but has a more mature data model or algorithm, pin a revision as a reference. When the license doesn't allow derivatives or the source is unstable, use it only as behavioral evidence and don't copy code. Original texts are locked in `docs/reference-sources.json` | Review only |
 | Keeping an in-house implementation | State the rejected candidates and the constraints that can't be replaced; "special requirements" alone isn't enough. Register it in the matching table in this document | Review only |
