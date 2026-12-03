@@ -83,7 +83,13 @@ Peach is translated on [Hosted Weblate](https://hosted.weblate.org/engage/peach/
 
 ## Related projects
 
-Thanks to [amane](https://github.com/sqzw-x/amane), [Gfriends](https://github.com/gfriends/gfriends) and [CloudDrive2](https://www.clouddrive2.com/). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for every third-party component and its license.
+Peach works directly with these projects:
+
+- [amane](https://github.com/sqzw-x/amane): scrapes studio and mirror sites, running as a separate subprocess
+- [Gfriends](https://github.com/gfriends/gfriends): performer avatar candidates
+- [CloudDrive2](https://www.clouddrive2.com/): cloud drive mounts and cloud downloads
+
+Peach also learned from similar projects such as [MDCx](https://github.com/sqzw-x/mdcx), [Javinizer-Go](https://github.com/javinizer/javinizer-go), [MetaTube](https://github.com/metatube-community/metatube-sdk-go) and [OpenAver](https://github.com/slive777/OpenAver). Thanks to their authors. See the [third-party notices](THIRD_PARTY_NOTICES.md) for every third-party component, referenced project and license.
 
 ## Star History
 
